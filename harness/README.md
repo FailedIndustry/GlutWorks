@@ -6,8 +6,8 @@ One command takes a branch through the finalization process:
 harness/gw finalize --pr <number>
 ```
 
-It reads the change's claims (below), runs two stages and posts the result on the pull
-request.
+It checks the claims against the PR diff and loads each intended tour before booting the game.
+It then runs two stages, stores the packet in T3 and posts the highlights on GitHub.
 
 1. **Headless stage.** Boots a dedicated server on this checkout with no network, lets Helix
    create a bot character, and runs the checks in `addon/gw_harness/lua/gw_harness/checks/`:
@@ -66,19 +66,31 @@ The author describes the change as a few claims in `.gw/claims.json` (or `--clai
 {
   "summary": "optional: a few lines on what the change does",
   "claims": [
-    { "title": "Trade in world",
+    { "tour": "trade-in-world", "title": "Trade in world",
       "statement": "Trading happens beside the vendor; choosing a row trades one unit.",
       "paths": ["ixhl2rp/plugins/vendorpanel/"] }
   ]
 }
 ```
 
-`title` and `statement` are required. `paths` are the git pathspecs (files, folders,
-globs) that hold the claim's code, never line numbers. A claim's id is a slug of its title
-(`trade-in-world`); give an explicit `id` only to keep it across a retitle. The claims
-describe the change as it is today: rewrite, split, merge or drop them whenever it is
-better explained another way. Without a claims file, `--focus "<text>"` becomes a single
-claim.
+Give each PR claim a title, an observable statement and repo-relative paths that match
+the committed PR diff. A player-facing claim's `tour` is its stable ID. Commit
+`harness/addon/gw_harness/lua/gw_harness/tours/<id>.lua` with that name. Start from
+[the wound tour](addon/gw_harness/lua/gw_harness/tours/localized-wound-animation.lua).
+The file returns a table of short `steps`, each giving an action and what to look for.
+Optional `setup(player)` prepares the scene and may return a function to restore it.
+Use Lua 5.1 syntax in these files and access game APIs inside setup or cleanup. Preflight
+loads the table with LuaJIT or Lua 5.1. It leaves the actual setup to the game.
+
+Omit `tour` for claims about documents, tools or other work a player cannot exercise.
+Their IDs default to a slug of the title. An explicit `id` still works, including for
+older claims that already have a matching tour. Local exploratory play can use
+`--focus "<text>"` without a claims file.
+
+**Play this** in the T3 Packet tab starts a fresh session with `session start --claim <id>`.
+When the character loads, the harness starts that tour. In an existing session, enter
+`/Tour <id>` in chat. Use `/Tour next`, `/Tour back` and `/Tour stop`. The playtest
+agent gets the same commands. A recorded mark in a selected claim session defaults to that claim.
 
 The playtest agent is given the claims and reports each highlight and blocker against a
 claim id. A highlight that names no claim becomes a note with its evidence. Marks made in
@@ -99,6 +111,13 @@ each named by its SHA-256 and written once. A clip is exactly its `startMs`..`en
 session recording, in real time and without a caption, so it keeps its hash while that
 stretch is unchanged; the recording itself is hashed but not copied. The pull request body
 is rendered from the packet, with its reel cut separately, captioned and sped up.
+
+For a PR, finalize submits the assembled folder with the thread's T3 CLI
+(`T3CODE_CLI_PATH`, otherwise `t3` on PATH, honoring `T3CODE_HOME`). Its receipt
+confirms the PR, head, seen count and playable count. If delivery fails, fix the
+reported problem and run `harness/gw finalize --pr <number> --retry-delivery` to
+publish the saved packet at the same head without repeating either stage. A dry run
+keeps all output local. T3’s Guide tab is an optional walkthrough of the code.
 
 The media is uploaded as GitHub attachments with `gh pr edit --attach`, which uses the token
 `gh` is already signed in with and needs gh 2.99 or newer and push access to the repository;
