@@ -862,10 +862,14 @@ local function NumberOf(entity)
 end
 
 -- The main view this frame: where it looks from, and how far it is zoomed against a 75 degree view.
+-- RenderScene's fov is already widened from 4:3 to the screen's shape (91 degrees for 75 at 16:9), so
+-- the 75 is widened the same way.
 local view = {origin = Vector(), zoom = 1}
 
 function PLUGIN:RenderScene(origin, angles, fov)
-	view.origin, view.zoom = origin, math.tan(math.rad(37.5)) / math.tan(math.rad(math.Clamp(fov or 75, 1, 179) / 2))
+	local widened = math.tan(math.rad(37.5)) * (ScrW() / ScrH()) / (4 / 3)
+
+	view.origin, view.zoom = origin, widened / math.tan(math.rad(math.Clamp(fov or 75, 1, 179) / 2))
 end
 
 -- The suit and painted slot `entity` wears now, if it has a number and is near enough to read.
