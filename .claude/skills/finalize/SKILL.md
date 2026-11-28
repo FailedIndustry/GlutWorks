@@ -3,17 +3,18 @@ name: finalize
 description: Run the GlutWorks finalization process on the current branch before a PR is considered done - sandboxed headless server checks, then a recorded playtest by GPT-6.1-Terra, with the report and media written into the PR body. Use when a feature or fix is ready, when asked to finalize, test, or playtest a branch, or before asking for review.
 ---
 
-Run from the repository root, with the work committed:
+Follow the [PR handoff in AGENTS.md](../../../AGENTS.md#before-a-change-is-done) and
+the [claims example](../../../harness/README.md#claims-and-the-packet). From the checkout
+of the pushed PR head, run:
 
 ```
-harness/gw finalize --pr <number> --focus "<what the change is meant to let a player do>"
+harness/gw finalize --pr <number>
 ```
 
-- Write the PR body yourself as a few lines that say what the change does for a player or
-  an admin, and nothing else: no file lists, no test logs, no verification section. The
-  harness adds the evidence below it (a status line, one short video, one screenshot per
-  thing that works). Name the specific things in `--focus`; the playtest shows one
-  screenshot for each.
+- Write one observable claim per outcome. Each player-facing claim names its committed
+  tour. The author’s short PR description is followed by the evidence that finalize adds.
+- For each PR in a stack, give the reviewer its canonical URL, revision and seen/playable
+  counts from the delivery receipt. Open the Packet tab there and check its claim controls.
 - Open the PR as a draft (`gh pr create --draft`) and keep it one while you finalize. Mark it
   ready (`gh pr ready`) only once finalize has passed and nothing more is planned for it: an
   open PR that is not a draft may be merged at any time. Back to draft

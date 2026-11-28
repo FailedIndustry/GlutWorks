@@ -65,8 +65,13 @@ A new plugin gets a row in `docs/plugins.md` and a new project-fired hook an ent
 Write observable claims (title, statement, changed paths) in `.gw/claims.json`. For each
 player-facing claim, set `"tour": "<stable-id>"` and commit the matching
 `harness/addon/gw_harness/lua/gw_harness/tours/<stable-id>.lua` with the starting scene,
-actions and expected outcomes. See the wound tour there for an example. Run
-`harness/gw finalize --pr <number>`. Its receipt identifies the revision stored in T3’s Packet tab.
+actions and expected outcomes. See the wound tour there for an example.
+
+Finalize each stack layer from its own pushed head with `harness/gw finalize --pr <number>`.
+For a handoff, give the canonical PR URL, head, seen and playable counts, and the path to
+the claims file. Check that **Packet → Play this** is available on the player-facing
+claims at that URL. See [Claims and the packet](harness/README.md#claims-and-the-packet)
+if the tab or a controller is missing.
 
 Keep pull request descriptions short: a few lines on what the change does. `finalize` adds
 a short video and one screenshot per claim below that and posts the verdict as a commit
