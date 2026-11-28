@@ -29,6 +29,9 @@ PLUGIN.slotCount = 16
 local FONT_FACE = "Roboto Condensed"
 local DIGIT_HEIGHT, DIGIT_CENTRE = 0.61, 0.49
 
+-- Source's TEXTUREFLAGS_ANISOTROPIC; Garry's Mod defines no TEXTUREFLAGS_ globals.
+local TEXTURE_ANISOTROPIC = 16
+
 local fonts = {}
 
 local function Font(size)
@@ -78,13 +81,29 @@ local function DrawDigits(text, box, size)
 	surface.DrawText(text)
 end
 
+-- Materials that copy each suit texture into a render target, made with that texture: surface
+-- insets a quad's UVs by half a texel of the texture its material was made with, so one made
+-- with another texture and switched would draw the suit scaled. (render.DrawTextureToScreenRect
+-- would size its quad by the window, not the render target.)
+local copies = {}
+
+local function CopyMaterial(sheet, base)
+	copies[sheet] = copies[sheet] or CreateMaterial("ixNumberPatchCopy" .. table.Count(copies), "UnlitGeneric", {
+		["$basetexture"] = base:GetName(), ["$vertexcolor"] = 1, ["$ignorez"] = 1
+	})
+
+	return copies[sheet]
+end
+
 local function Paint(slot)
 	local half = math.floor(#slot.number / 2)
 	local first, rest = slot.number:sub(1, half), slot.number:sub(half + 1)
 
 	render.PushRenderTarget(slot.texture)
 	cam.Start2D()
-		render.DrawTextureToScreenRect(slot.base, 0, 0, slot.size, slot.size)
+		surface.SetMaterial(CopyMaterial(slot.sheet, slot.base))
+		surface.SetDrawColor(255, 255, 255)
+		surface.DrawTexturedRect(0, 0, slot.size, slot.size)
 
 		for _, shirt in ipairs(PLUGIN.sheets[slot.sheet]) do
 			local chest = Box(shirt.chest)
@@ -144,7 +163,7 @@ local function SlotFor(sheet, number)
 		spare = {size = size, materials = {}}
 		spare.name = string.format("ixNumberPatch%d_%d", size, count + 1)
 		spare.texture = GetRenderTargetEx(spare.name, size, size, RT_SIZE_LITERAL, MATERIAL_RT_DEPTH_NONE,
-			TEXTUREFLAGS_ANISOTROPIC, CREATERENDERTARGETFLAGS_AUTOMIPMAP, IMAGE_FORMAT_RGBA8888)
+			TEXTURE_ANISOTROPIC, CREATERENDERTARGETFLAGS_AUTOMIPMAP, IMAGE_FORMAT_RGBA8888)
 		PLUGIN.slots[#PLUGIN.slots + 1] = spare
 	elseif (!spare) then
 		return
