@@ -9,7 +9,7 @@ character does, each from where it touches the suit: dust kicked up from the gro
 from the hems, faster on dirt and sand than on concrete or tile; kneeling dusts the knees, sitting on the
 ground the seat, lying there the back or the front; wearing the suit at all grimes the collar and cuffs,
 and working rock with the hands grimes them, creeping up the sleeves. Water washes dust: wading takes the
-legs, under it everything. It barely shifts grime.
+legs, under it everything. Grime takes soap.
 
 Everyone sees them. The server publishes them, in steps, as the net var "marks" on the player and on every
 body made from them; each client paints them into the suit numberpatch paints, each mark creeping over the
