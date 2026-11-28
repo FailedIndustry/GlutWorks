@@ -5,23 +5,40 @@ ix.marks = ix.marks or {}
 -- Seconds between updates of every player's and body's marks.
 PLUGIN.tickTime = 5
 
--- How fast each zone gathers, per second (1 is as marked as it gets).
+-- How fast each zone gathers, per second, on the ground that marks most (1 is as marked as it gets; a
+-- mark creeps further from where it starts as it grows).
 PLUGIN.rates = {
-	-- on foot and moving, outdoors: the hems in about two hours of walking, the seat in four, the jacket in six
-	walk = {hems = 1 / 7200, seat = 1 / 14400, body = 1 / 21600},
-	indoors = 0.35, -- walking indoors gathers this share of it
+	walk = 1 / 3600, -- the feet, on foot and moving on dirt: the shoes in ten minutes, to the knees in an hour
+	run = 1.6, -- running kicks up this much more
 	kneel = 1 / 600, -- the knees, crouched: ten minutes
+	sit = 1 / 300, -- the seat, sitting on the ground (an act): five minutes
 	lie = 1 / 240, -- the side a body lies on, still on the ground: four minutes
-	wear = {collar = 1 / 36000} -- the collar and cuffs, from wearing the suit at all: ten hours
+	wear = {collar = 1 / 36000}, -- the collar and cuffs, from wearing the suit at all: ten hours
+	strike = 1 / 150 -- the hands, each blow struck at rock
+}
+
+-- How much of the ground comes off on the suit, by what it is made of (a trace's MatType); anything else
+-- is `other`. The rates above are for 1.
+PLUGIN.ground = {
+	[MAT_SAND] = 1.2, [MAT_DIRT] = 1, [MAT_SLOSH] = 1, [MAT_GRASS] = 0.5, [MAT_FOLIAGE] = 0.5,
+	[MAT_CONCRETE] = 0.25, [MAT_WOOD] = 0.15, [MAT_TILE] = 0.1, [MAT_METAL] = 0.1, [MAT_GRATE] = 0.1,
+	[MAT_VENT] = 0.1, [MAT_PLASTIC] = 0.1, [MAT_GLASS] = 0.05, [MAT_SNOW] = 0,
+	other = 0.2
+}
+
+-- The sequences of Helix's acts that put a player on the ground, and the zone that touches it.
+PLUGIN.seated = {
+	sit_ground = "seat", plazaidle4 = "seat", injured1 = "seat",
+	d1_town05_wounded_idle_1 = "seat", d1_town05_wounded_idle_2 = "seat", d1_town05_winston_down = "back"
 }
 
 -- What water takes off per second, by how deep it is (Player:WaterLevel(): 1 the feet, 2 the waist,
 -- 3 under). Water alone barely shifts grime; it takes soap (the laundromat, to come).
 PLUGIN.washing = {
-	[1] = {dust = {hems = 0.02}},
-	[2] = {dust = {hems = 0.1, seat = 0.08, knees = 0.08, back = 0.03, front = 0.03, body = 0.02}},
-	[3] = {dust = {hems = 0.25, seat = 0.25, knees = 0.25, back = 0.25, front = 0.25, body = 0.25},
-		grime = {collar = 0.004}}
+	[1] = {dust = {feet = 0.02}},
+	[2] = {dust = {feet = 0.1, knees = 0.08, seat = 0.08, back = 0.03, front = 0.03}},
+	[3] = {dust = {feet = 0.25, knees = 0.25, seat = 0.25, back = 0.25, front = 0.25},
+		grime = {collar = 0.004, hands = 0.004}}
 }
 
 -- Bodies made from living players, each carrying its own copy of the marks it lies in.
@@ -94,11 +111,17 @@ local function Store(client, character, marks)
 	PLUGIN:Publish(client, marks, Seed(character))
 end
 
+local function Known(kind, zone)
+	for _, name in ipairs(PLUGIN.zones[kind] or {}) do
+		if (name == zone) then return true end
+	end
+end
+
 --- Adds `amount` of `kind` to `zone` of `client`'s marks (every zone of the kind when `zone` is nil).
 function ix.marks.Add(client, kind, zone, amount)
 	local character = client:GetCharacter()
 
-	if (!character or !PLUGIN.zones[kind]) then return end
+	if (!character or !PLUGIN.zones[kind] or zone and !Known(kind, zone)) then return end
 
 	local marks = ix.marks.Get(character)
 
@@ -136,28 +159,54 @@ function PLUGIN:Wash(marks, depth, delta)
 	end
 end
 
--- A living player's marks over `delta` seconds: what they walk, kneel and wade in, and wearing the suit.
+-- What `entity` stands or lies on, as a MatType, or nil when it is off the ground.
+function PLUGIN:Ground(entity)
+	local pos = entity:GetPos()
+	local trace = util.TraceLine({start = pos + Vector(0, 0, 8), endpos = pos - Vector(0, 0, 24), filter = entity,
+		mask = MASK_PLAYERSOLID})
+
+	return trace.Hit and trace.MatType or nil
+end
+
+-- How much of the ground under `entity` comes off on it: 0 off the ground.
+function PLUGIN:Dirt(entity)
+	local material = self:Ground(entity)
+
+	return material and (self.ground[material] or self.ground.other) or 0
+end
+
+-- The zone `client` has on the ground through an act (sitting, lying wounded), or nil. Models name their
+-- sequences in any case ("Sit_Ground").
+function PLUGIN:Seated(client)
+	local sequence = client:GetNetVar("forcedSequence")
+
+	return sequence and self.seated[client:GetSequenceName(sequence):lower()]
+end
+
+-- A living player's marks over `delta` seconds: what they walk, kneel, sit and wade in, and wearing the suit.
 function PLUGIN:Wear(client, marks, delta)
 	local depth = client:WaterLevel()
 	local rates = self.rates
 
 	if (depth > 0) then
 		self:Wash(marks, depth, delta)
-	elseif (client:OnGround()) then
-		if (client:GetVelocity():Length2D() > 30) then
-			local place = 1
+	else
+		local seated = self:Seated(client)
 
-			if (ix.weather and !ix.weather.GetExposure(client).outdoors) then
-				place = rates.indoors
+		if (seated) then
+			Change(marks, "dust", seated, (seated == "seat" and rates.sit or rates.lie) * delta * self:Dirt(client))
+		elseif (client:OnGround()) then
+			local speed = client:GetVelocity():Length2D()
+
+			if (speed > 30) then
+				local running = speed > 180 and rates.run or 1
+
+				Change(marks, "dust", "feet", rates.walk * running * delta * self:Dirt(client))
 			end
 
-			for zone, rate in pairs(rates.walk) do
-				Change(marks, "dust", zone, rate * delta * place)
+			if (client:Crouching()) then
+				Change(marks, "dust", "knees", rates.kneel * delta * self:Dirt(client))
 			end
-		end
-
-		if (client:Crouching()) then
-			Change(marks, "dust", "knees", rates.kneel * delta)
 		end
 	end
 
@@ -186,7 +235,7 @@ function PLUGIN:Lie(body, delta)
 	local side = IsValid(physics) and physics:GetVelocity():Length() < 20 and self:DownSide(body)
 
 	if (side) then
-		Change(body.ixMarks, "dust", side, self.rates.lie * delta)
+		Change(body.ixMarks, "dust", side, self.rates.lie * delta * self:Dirt(body))
 		self:Publish(body, body.ixMarks, body.ixMarksSeed)
 	end
 end
@@ -266,5 +315,16 @@ function PLUGIN:EntityRemoved(entity)
 
 	if (entity.ixMarksCharacter and !entity:GetNetVar("isDeadPlayer")) then
 		self:Adopt(entity.ixMarksCharacter, entity.ixMarks)
+	end
+end
+
+-- A blow struck at rock from close by (mining an ore node) grimes the hands that struck it.
+function PLUGIN:EntityTakeDamage(target, damage)
+	local attacker = damage:GetAttacker()
+
+	if (target.IsOreNode and !target:IsDepleted() and IsValid(attacker) and attacker:IsPlayer()
+		and (damage:IsDamageType(DMG_CLUB) or damage:IsDamageType(DMG_SLASH))
+		and attacker:GetPos():DistToSqr(target:GetPos()) < 160 * 160) then
+		ix.marks.Add(attacker, "grime", "hands", self.rates.strike)
 	end
 end

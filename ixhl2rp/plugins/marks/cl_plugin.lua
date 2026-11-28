@@ -2,68 +2,65 @@ local PLUGIN = PLUGIN
 
 --[[ The marks, painted into the suit numberpatch paints, as one of its layers (after the number).
 
-Where each zone lies is worked out once per suit sheet from the model's own meshes: a weight per vertex
-(0 never, 1 first) from its bones, its height and which way it faces, drawn into a small map in the
-texture's UV space. A kind's zones are combined, the strongest wins, and the mark spreads from the
-heaviest places outward as it grows: a texel is covered once its weight (raised to `curve`) times the
-amount and `reach`, plus noise, passes 1, so a small amount shows only where its zone lies most, in patches. The
-noise is read from a different window of one big noise texture for every character (their seed), turned
-and mirrored, so no two suits wear the same patches; a second window of it varies a mark's strength
+Every zone is a mark that starts somewhere on the suit and creeps over the cloth from there as it grows:
+dust from the soles over the shoes and up the legs, grime from the cuffs up the sleeves and onto the shirt.
+Where each starts and how far it can reach are PLUGIN.sources. Once per suit sheet the model's meshes are
+welded into one surface and each zone's distance from its start is measured along it, so a mark climbs the
+sleeve and never jumps across to the leg beside it; that is drawn into a small map in the texture's UV space
+as 1 - distance / reach. A texel is covered once its distance, as a share of the reach, is under
+amount * (front + edge * (noise - 1/2)): nothing at none, the front at four-fifths of the reach at full on
+average and never past it, ragged by the noise in proportion to how far it has crept. A kind's zones are
+combined, the furthest-reaching wins.
+The noise is read from a different window of one big noise texture for every character (their seed),
+turned and mirrored, so no two suits wear the same edges; a second window of it varies a mark's strength
 even where it covers fully. All arithmetic is blending on render targets (no shaders), in linear light. ]]
 
--- How the marks look: `reach` scales the zones, `sharp` is how quickly a patch goes from its first trace
--- to fully covered, `mul` is what full cover multiplies the cloth by (linear) and `add` what it adds.
--- Dust drains the blue and lifts it a little; past `past` it cakes, browner. Grime darkens.
+-- How the marks look: `sharp` is how quickly a texel goes from the mark's first trace to fully covered,
+-- `mul` is what full cover multiplies the cloth by (linear) and `add` what it adds. Dust drains the blue
+-- and lifts it a little; where it lies thickest, `past` beyond covering, it cakes, browner. Grime pulls the
+-- cloth most of the way to a dark brown-grey (darkening alone barely shows on the navy suit).
 PLUGIN.look = {
-	dust = {reach = 1.3, sharp = 5, mul = {0.82, 0.80, 0.58}, add = {0.024, 0.020, 0.014},
+	dust = {sharp = 5, mul = {0.82, 0.80, 0.58}, add = {0.024, 0.020, 0.014},
 		cake = {past = 0.6, mul = {0.80, 0.74, 0.60}, add = {0.016, 0.012, 0.007}}},
-	grime = {reach = 0.95, sharp = 5, mul = {0.50, 0.46, 0.40}},
+	grime = {sharp = 5, mul = {0.2, 0.2, 0.2}, add = {0.0104, 0.0072, 0.0040}},
+	front = 0.8, -- where a mark's front sits at its fullest, as a share of its reach, on average
+	edge = 0.3, -- how ragged the front is, as a share of how far it has crept (front + edge / 2 stays under 1)
 	mottle = 0.6, -- how much a mark's strength varies, even where it covers fully
-	stretch = 3.5, -- the noise's contrast
-	grain = 0.9, -- the noise's share: below 1, so where a zone doesn't lie it never covers
-	curve = 0.5 -- weights are raised to this, so the places a zone reaches less still take some of it
+	stretch = 3.5 -- the noise's contrast
 }
 
 local function sat(x) return math.Clamp(x, 0, 1) end
 
---[[ Where each zone lies, from a vertex: W(bone) is its weight on that bone (sides merged), z its height
-(the feet 0, the neck about 62), front and back how much it faces forward (-y) or back, and `lower`
-whether it is on the trousers and shoes (a mesh reaching below z 20) rather than the jacket: they are
-separate meshes on one sheet, and a leg's rule on the jacket paints a stripe along its hem. ]]
-PLUGIN.where = {
-	-- trouser bottoms and shoes, and the shins they splash
-	hems = function(W, z, front, back, lower)
-		return lower and math.max(sat((14 - z) / 14), 0.25 * W("Calf")) or 0
-	end,
-	-- the seat, and the thighs, where hands are wiped
-	seat = function(W, z, front, back, lower)
-		return lower and math.max(0.8 * 4 * W("Pelvis") * W("Thigh") * (0.4 + 0.6 * back), 0.25 * W("Thigh") * front) or 0
-	end,
-	knees = function(W, z, front, back, lower)
-		return lower and math.max(0.95 * 4 * W("Thigh") * W("Calf") * (0.5 + 0.5 * front), 0.3 * W("Calf") * front) or 0
-	end,
-	-- everywhere a little; the jacket's front hem, rubbed by hands; the elbows and forearms, on tables
-	body = function(W, z, front, back, lower)
-		local weight = 0.02
-
-		if (!lower) then weight = math.max(weight, 0.3 * sat((39 - z) / 3) * front) end
-
-		weight = math.max(weight, 0.45 * 4 * W("UpperArm") * W("Forearm") * (0.2 + 0.8 * back))
-
-		return math.max(weight, 0.1 * W("Forearm"))
-	end,
-	-- what touches the ground lying down
-	back = function(W, z, front, back) return back * back end,
-	front = function(W, z, front, back) return front * front end,
-	-- the collar, the cuffs and the armpits, and the chest under the hands
-	collar = function(W, z, front, back)
-		local weight = 0.05
-
-		weight = math.max(weight, W("Neck1"), 0.9 * W("Spine4") * sat((z - 58.5) / 3))
-		weight = math.max(weight, W("Forearm") * sat((42.5 - z) / 4), 0.5 * 4 * W("Clavicle") * W("UpperArm"))
-
-		return math.max(weight, 0.3 * W("Spine2") * front)
-	end
+--[[ Where each zone's mark starts, and how far it creeps along the cloth at its fullest, in units. `from`
+says whether a point of the welded mesh is a start: `point.legs` (on the trousers, a mesh of their own,
+rather than the jacket), `point.pos` (the feet at z 0, the neck about 62), `point.front` and `point.back`
+(how much it faces forward or back, 0 to 1, doubled and clipped) and `point.facing` (-1 straight back, 1
+straight forward), `point.W(bone)` (its weight on that bone, sides merged), `point.side` (-1 or 1, which
+side of the body); and the sheet's `edges`: the trousers' lowest z (`soles`,
+the shoes being part of them), the calves' highest (`knees`), the jacket's highest (`collar`), and each
+sleeve's lowest (`cuffs[side]`), the arms hanging. ]]
+PLUGIN.sources = {
+	-- kicked up from the ground: from the soles, over the shoes and up the shins, at worst to the knees
+	feet = {reach = 28, from = function(point, edges) return point.legs and point.pos.z < edges.soles + 1.5 end},
+	-- kneeling: from the front of the knees
+	knees = {reach = 6, from = function(point, edges)
+		return point.legs and point.facing > 0.5 and math.abs(point.pos.z - edges.knees) < 2.5
+	end},
+	-- sitting on the ground: from the seat
+	seat = {reach = 10, from = function(point) return point.legs and point.W("Pelvis") > 0.3 and point.back > 0.6 end},
+	-- lying on the back or the front: from what faces the ground squarely, a little way round (a limb is
+	-- thin: much further and it wraps round to the other side)
+	back = {reach = 6, from = function(point) return point.facing < -0.7 end},
+	front = {reach = 6, from = function(point) return point.facing > 0.7 end},
+	-- wearing the suit at all: the collar and the cuffs
+	collar = {reach = 6, from = function(point, edges)
+		return !point.legs and (point.pos.z > edges.collar - 1.5 or point.W("Forearm") > 0.5
+			and point.pos.z < edges.cuffs[point.side] + 2)
+	end},
+	-- working with the hands: from the cuffs up the sleeves and, at its worst, onto the shirt
+	hands = {reach = 30, from = function(point, edges)
+		return !point.legs and point.W("Forearm") > 0.5 and point.pos.z < edges.cuffs[point.side] + 2
+	end}
 }
 
 local MAP, COVER, NOISE, GRID = 256, 512, 1024, 128
@@ -244,9 +241,11 @@ local function Window(seed, salt)
 	return window
 end
 
---[[ Each sheet's zone maps, from its meshes: every bodygroup's, each triangle once, each zone's weights
-as vertex colours on a mesh drawn into a MAP² map, spread a texel or two past each UV island's edge so
-filtering at a seam finds the island's own weight. ]]
+--[[ Each sheet's zone maps, from its meshes: every bodygroup's, each triangle once, welded where they
+share a point (the UV seams) into one surface per mesh, the trousers apart from the jacket. Each zone's
+distance from its start is measured along the surface's edges (a little longer than the shortest path
+across a triangle, which the reaches allow for) and drawn as vertex colours on a mesh into a MAP² map,
+spread a texel or two past each UV island's edge so filtering at a seam finds the island's own value. ]]
 local sheets = {}
 
 local function SheetName(name)
@@ -287,28 +286,101 @@ local function Masks(model)
 	return masks, names
 end
 
-local function Weights(vertex, names, lower)
-	local bones = {}
+-- A binary heap of {id, distance}, nearest on top.
+local function Heap()
+	local heap = {}
 
-	for _, weight in ipairs(vertex.weights or {}) do
-		local name = (names[weight.bone] or ""):gsub("ValveBiped%.Bip01_", ""):gsub("^[LR]_", "")
+	function heap.Push(id, distance)
+		local i = #heap + 1
 
-		bones[name] = (bones[name] or 0) + weight.weight
+		heap[i] = {id, distance}
+
+		while (i > 1) do
+			local parent = math.floor(i / 2)
+
+			if (heap[parent][2] <= heap[i][2]) then break end
+
+			heap[parent], heap[i] = heap[i], heap[parent]
+			i = parent
+		end
 	end
 
-	local function W(name) return bones[name] or 0 end
+	function heap.Pop()
+		local top, last = heap[1], table.remove(heap)
+		local count = #heap
 
-	local front, back = sat(-vertex.normal.y * 2), sat(vertex.normal.y * 2)
-	local weights = {}
+		if (count > 0) then
+			heap[1] = last
 
-	for zone, fn in pairs(PLUGIN.where) do
-		weights[zone] = sat(fn(W, vertex.pos.z, front, back, lower))
+			local i = 1
+
+			while (true) do
+				local left, right, nearest = 2 * i, 2 * i + 1, i
+
+				if (left <= count and heap[left][2] < heap[nearest][2]) then nearest = left end
+				if (right <= count and heap[right][2] < heap[nearest][2]) then nearest = right end
+				if (nearest == i) then break end
+
+				heap[nearest], heap[i] = heap[i], heap[nearest]
+				i = nearest
+			end
+		end
+
+		return top[1], top[2]
 	end
 
-	return weights
+	return heap
 end
 
--- Reads `sheet`'s meshes into one triangle list per zone (vertex colour its weight).
+-- Each point's distance along the surface from where `source` starts, up to its reach (nil beyond).
+local function Distances(points, source, edges)
+	local distance, heap = {}, Heap()
+
+	for id, point in ipairs(points) do
+		if (source.from(point, edges)) then
+			distance[id] = 0
+			heap.Push(id, 0)
+		end
+	end
+
+	while (#heap > 0) do
+		local id, d = heap.Pop()
+
+		if (d <= distance[id]) then
+			for other, length in pairs(points[id].links) do
+				local further = d + length
+
+				if (further < source.reach and further < (distance[other] or math.huge)) then
+					distance[other] = further
+					heap.Push(other, further)
+				end
+			end
+		end
+	end
+
+	return distance
+end
+
+-- Meshes of whole triangles from `list`, each under the vertex limit of one.
+local function Build(list)
+	local meshes = {}
+
+	for first = 1, #list, 30000 do
+		local chunk = {}
+
+		for i = first, math.min(#list, first + 29999) do chunk[#chunk + 1] = list[i] end
+
+		local built = Mesh()
+
+		built:BuildFromTriangles(chunk)
+		meshes[#meshes + 1] = built
+	end
+
+	return meshes
+end
+
+-- Reads `sheet`'s meshes into the welded surface, then one triangle list per zone, each corner's colour
+-- 1 - distance / reach (triangles the zone never reaches left out).
 local function ReadSheet(sheet)
 	local painter = ix.plugin.list.numberpatch
 	local data = painter and painter.sheets[sheet]
@@ -316,9 +388,31 @@ local function ReadSheet(sheet)
 	if (!data) then return end
 
 	local masks, names = Masks(data.model)
-	local lists, seen = {}, {}
+	local points, index, corners, seen = {}, {}, {}, {}
 
-	for zone in pairs(PLUGIN.where) do lists[zone] = {} end
+	local function Point(vertex, legs)
+		local pos = vertex.pos
+		local key = string.format("%s%.2f %.2f %.2f", legs and "L" or "T", pos.x, pos.y, pos.z)
+		local id = index[key]
+
+		if (!id) then
+			local bones = {}
+
+			for _, weight in ipairs(vertex.weights or {}) do
+				local name = (names[weight.bone] or ""):gsub("ValveBiped%.Bip01_", ""):gsub("^[LR]_", "")
+
+				bones[name] = (bones[name] or 0) + weight.weight
+			end
+
+			id = #points + 1
+			index[key] = id
+			points[id] = {pos = pos, legs = legs, links = {}, side = pos.x < 0 and -1 or 1,
+				facing = -vertex.normal.y, front = sat(-vertex.normal.y * 2), back = sat(vertex.normal.y * 2),
+				W = function(name) return bones[name] or 0 end}
+		end
+
+		return id
+	end
 
 	for _, mask in ipairs(masks) do
 		for _, part in ipairs(util.GetModelMeshes(data.model, 0, mask) or {}) do
@@ -326,6 +420,9 @@ local function ReadSheet(sheet)
 				local triangles, lowest = part.triangles, math.huge
 
 				for _, vertex in ipairs(triangles) do lowest = math.min(lowest, vertex.pos.z) end
+
+				-- the trousers and shoes reach below z 20; the jacket doesn't
+				local legs = lowest < 20
 
 				for i = 1, #triangles - 2, 3 do
 					local key = ""
@@ -340,16 +437,20 @@ local function ReadSheet(sheet)
 					if (!seen[key]) then
 						seen[key] = true
 
-						for j = 0, 2 do
-							local vertex = triangles[i + j]
-							local position = Vector(vertex.u * MAP, (vertex.v % 1) * MAP, 0)
+						local ids = {}
 
-							for zone, weight in pairs(Weights(vertex, names, lowest < 20)) do
-								local c = enc(weight ^ PLUGIN.look.curve)
-								local list = lists[zone]
+						for j = 1, 3 do
+							local vertex = triangles[i + j - 1]
 
-								list[#list + 1] = {pos = position, u = 0, v = 0, color = Color(c, c, c, 255)}
-							end
+							ids[j] = Point(vertex, legs)
+							corners[#corners + 1] = {id = ids[j], u = vertex.u, v = vertex.v}
+						end
+
+						for j = 1, 3 do
+							local a, b = ids[j], ids[j % 3 + 1]
+							local length = points[a].pos:Distance(points[b].pos)
+
+							points[a].links[b], points[b].links[a] = length, length
 						end
 					end
 				end
@@ -357,25 +458,60 @@ local function ReadSheet(sheet)
 		end
 	end
 
-	-- in meshes of whole triangles, under the vertex limit of one
-	local meshes = {}
+	local edges = {soles = math.huge, knees = -math.huge, collar = -math.huge, cuffs = {[-1] = math.huge, [1] = math.huge}}
 
-	for zone, list in pairs(lists) do
-		meshes[zone] = {}
+	for _, point in ipairs(points) do
+		local z = point.pos.z
 
-		for first = 1, #list, 30000 do
-			local chunk = {}
+		if (point.legs) then
+			edges.soles = math.min(edges.soles, z)
 
-			for i = first, math.min(#list, first + 29999) do chunk[#chunk + 1] = list[i] end
+			if (point.W("Calf") > 0.5) then edges.knees = math.max(edges.knees, z) end
+		else
+			edges.collar = math.max(edges.collar, z)
 
-			local built = Mesh()
-
-			built:BuildFromTriangles(chunk)
-			meshes[zone][#meshes[zone] + 1] = built
+			if (point.W("Forearm") > 0.5) then edges.cuffs[point.side] = math.min(edges.cuffs[point.side], z) end
 		end
 	end
 
-	return {meshes = meshes, maps = {}, painted = false}
+	local meshes, starts = {}, {}
+
+	for zone, source in pairs(PLUGIN.sources) do
+		local distance, list = Distances(points, source, edges), {}
+
+		starts[zone] = 0
+
+		for id in pairs(distance) do
+			if (distance[id] == 0) then starts[zone] = starts[zone] + 1 end
+		end
+
+		for first = 1, #corners, 3 do
+			local reached = false
+
+			for j = first, first + 2 do reached = reached or distance[corners[j].id] != nil end
+
+			if (reached) then
+				for j = first, first + 2 do
+					local corner = corners[j]
+					local c = enc(1 - (distance[corner.id] or source.reach) / source.reach)
+
+					list[#list + 1] = {pos = Vector(corner.u * MAP, (corner.v % 1) * MAP, 0), u = 0, v = 0,
+						color = Color(c, c, c, 255)}
+				end
+			end
+		end
+
+		meshes[zone] = Build(list)
+	end
+
+	return {meshes = meshes, maps = {}, painted = false, edges = edges, points = #points, starts = starts}
+end
+
+-- `sheet`'s welded surface as read: its point count, edges, and each zone's starting points (for checks).
+function PLUGIN:ReadSheet(sheet)
+	if (sheets[sheet] == nil) then sheets[sheet] = ReadSheet(sheet) or false end
+
+	return sheets[sheet] or nil
 end
 
 local SPREAD = {{1.5, 0}, {-1.5, 0}, {0, 1.5}, {0, -1.5}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}, {0, 0}}
@@ -413,24 +549,38 @@ local function Sheet(name)
 	return sheet or nil
 end
 
--- Into scratch "Base": (amount times weight, the strongest zone of `zones`, times `reach`, plus noise
--- times `grain`) / 2.
-local function Base(sheet, zones, reach, window)
-	Into(Scratch("Base"), function()
-		render.Clear(0, 0, 0, 255)
-		Blend("max")
+-- The scale marks are worked at in the 8-bit scratch targets: their sums / K stay under 1.
+local K = 2
 
-		for zone, step in pairs(zones) do
-			local map = sheet.maps[zone]
+-- Into scratch "Base", for one kind's zones ({zone = step}): the furthest any of them reaches, as
+-- (1 - distance / reach) + amount * (front - edge / 2 + edge * noise), all / K. Covered past 1: so
+-- the front sits at amount * (front + edge * (noise - 1/2)) of the reach, nothing shows at no amount,
+-- and nothing past the reach ever does.
+local function Base(sheet, zones, window)
+	local base, zone = Scratch("Base"), Scratch("Zone")
 
-			if (map and isnumber(step)) then
-				Quad(Mat(map), COVER, enc(step / PLUGIN.STEPS * reach / 2))
-			end
+	Into(base, function() render.Clear(0, 0, 0, 255) end)
+
+	for name, step in pairs(zones) do
+		local map = sheet.maps[name]
+
+		if (map and isnumber(step)) then
+			Into(zone, function()
+				local look, amount = PLUGIN.look, step / PLUGIN.STEPS
+				local floor = srgb(amount * (look.front - look.edge / 2) / K)
+
+				render.Clear(floor, floor, floor, 255)
+				Blend("add")
+				Quad(Mat(map), COVER, enc(1 / K))
+				Quad(Mat(noise), COVER, enc(amount * look.edge / K), nil, nil, window)
+			end)
+
+			Into(base, function()
+				Blend("max")
+				Quad(Mat(zone), COVER, 255)
+			end)
 		end
-
-		Blend("add")
-		Quad(Mat(noise), COVER, enc(PLUGIN.look.grain / 2), nil, nil, window)
-	end)
+	end
 end
 
 -- Into scratch "Mottle": a mark's strength, (1 - mottle) + mottle * noise.
@@ -446,8 +596,8 @@ local function Mottle(window)
 	end)
 end
 
--- Paints one coat over `slot`: where Base passes 1 + `past`, coverage rising `sharp` times as fast,
--- mottled, and the cloth there times `mul` plus `add`.
+-- Paints one coat over `slot`: where Base passes 1 + `past` (`past` of the reach behind the front),
+-- coverage rising `sharp` times as fast, mottled, and the cloth there times `mul` plus `add`.
 local function Coat(slot, past, sharp, mul, add)
 	local cover, final = Scratch("Cover"), Scratch("Final")
 
@@ -455,15 +605,15 @@ local function Coat(slot, past, sharp, mul, add)
 
 	Into(cover, function()
 		Blend("sub")
-		Quad(white, COVER, enc(0.5 + past / 2))
+		Quad(white, COVER, enc((1 + past) / K))
 		Blend("mul")
 		Quad(Mat(Scratch("Mottle")), COVER, 255)
 	end)
 
 	Into(final, function()
 		render.Clear(0, 0, 0, 255)
-		-- twice for the halving in Base, and the mottle's mean kept
-		Gained(cover, COVER, 2 * sharp / (1 - PLUGIN.look.mottle / 2))
+		-- K for the scale Base works at, and the mottle's mean kept
+		Gained(cover, COVER, K * sharp / (1 - PLUGIN.look.mottle / 2))
 	end)
 
 	Into(slot.texture, function()
@@ -516,7 +666,7 @@ function PLUGIN.layer:Paint(slot, marks)
 	if (istable(marks.dust)) then
 		local dust = look.dust
 
-		Base(sheet, marks.dust, dust.reach, Window(seed, 1))
+		Base(sheet, marks.dust, Window(seed, 1))
 		Coat(slot, 0, dust.sharp, dust.mul, dust.add)
 		Coat(slot, dust.cake.past, dust.sharp, dust.cake.mul, dust.cake.add)
 	end
@@ -524,8 +674,8 @@ function PLUGIN.layer:Paint(slot, marks)
 	if (istable(marks.grime)) then
 		local grime = look.grime
 
-		Base(sheet, marks.grime, grime.reach, Window(seed, 2))
-		Coat(slot, 0, grime.sharp, grime.mul)
+		Base(sheet, marks.grime, Window(seed, 2))
+		Coat(slot, 0, grime.sharp, grime.mul, grime.add)
 	end
 end
 
