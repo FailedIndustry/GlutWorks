@@ -1,40 +1,20 @@
 
 local PLUGIN = PLUGIN
 
--- Bounded aim tremor from arm wounds and felt step-dip from leg wounds. Moves the view by the
--- frame-to-frame delta of a bounded wave so aim shakes or dips noticeably without drifting, and
--- returns cleanly to zero.
-PLUGIN.tremor = {
-	smoothing = 2.5,
-	degrees = {0.14, 0.72},
-	speed = 11.5
-}
-
+-- Wound motion is applied to render poses. The input angles still belong to the player.
 PLUGIN.limp = {
 	smoothing = 4.0,
-	dipDegrees = {0.45, 1.35},
-	swayDegrees = {0.18, 0.55},
 	pelvisRoll = {4.0, 9.0},
 	spinePitch = {3.0, 7.0},
 	spineRoll = {2.5, 6.0},
 	range = 1400
 }
 
-local state = {
-	shake = 0,
-	limp = 0,
-	limpPhase = 0,
-	viewOffset = Angle(0, 0, 0),
-	character = nil
-}
-
+local state
 local function ResetState()
-	state.shake = 0
-	state.limp = 0
-	state.limpPhase = 0
-	state.viewOffset = Angle(0, 0, 0)
-	state.character = nil
+	state = {shake = 0, limp = 0, torso = 0, head = 0}
 end
+ResetState()
 
 local function ResetLimpBones(ply)
 	if (!IsValid(ply) or !ply.ixBodyLimpActive) then
@@ -63,47 +43,68 @@ local function Tremor(time)
 	return math.sin(time) * 0.45 + math.sin(time * 1.63 + 1.4) * 0.35 + math.sin(time * 2.91 + 0.7) * 0.2
 end
 
-local function UpdateViewEffects(client, now)
-	local offset = Angle(0, 0, 0)
+local function firstPerson(client)
+	return IsValid(client) and client:Alive() and client:GetViewEntity() == client
+		and !client:InVehicle() and client:GetObserverMode() == OBS_MODE_NONE
+		and !IsValid(Entity(client:GetLocalVar("ragdoll", 0))) and !(client.CanOverrideView and client:CanOverrideView())
+		and !(IsValid(ix.gui.menu) and ix.gui.menu:IsVisible())
+		and !(IsValid(ix.gui.characterMenu) and ix.gui.characterMenu:IsVisible())
+end
 
-	if (!ix.option.Get("reduceMotionEffects", false) and !client:InVehicle()
-		and !IsValid(Entity(client:GetLocalVar("ragdoll", 0)))) then
-		if (state.shake > 0.001) then
-			local degrees = Lerp(state.shake, PLUGIN.tremor.degrees[1], PLUGIN.tremor.degrees[2])
-			local time = now * PLUGIN.tremor.speed
+-- The handheld display uses the same grip as a weapon. Move its face and pointer plane together.
+function ix.body.ApplyHeldMotion(pos, angles)
+	if (ix.option.Get("reduceMotionEffects", false)) then return end
+	local exposure = ix.plugin.Get("exposure")
+	local cold = exposure and exposure:GetBodyState().shiver or 0
+	local arm = state.shake
+	if ((arm + cold) < 0.001 or !firstPerson(LocalPlayer())) then return end
 
-			offset.p = offset.p + Tremor(time + 3.7) * degrees
-			offset.y = offset.y + Tremor(time * 1.19) * degrees
-		end
+	local now = RealTime()
+	-- An injured arm drifts under the weight. Cold comes in short, finer bursts.
+	local burst = math.max(0, math.sin(now * 2.9)) ^ 4 * cold
+	local side = Tremor(now * 3.3) * arm + math.sin(now * 32) * burst * 0.32
+	local lift = Tremor(now * 4.2 + 1.3) * arm + math.sin(now * 39 + 1) * burst * 0.26
+	pos:Add(angles:Right() * (0.26 * side))
+	pos:Add(angles:Up() * (0.20 * lift))
+	angles.p = angles.p + lift * 1.05
+	angles.y = angles.y + side * 0.85
+	angles.r = angles.r + side * 2.3
+end
 
-		if (state.limp > 0.001) then
-			local hitch = math.max(0, math.sin(state.limpPhase)) ^ 2
-			local dip = Lerp(state.limp, PLUGIN.limp.dipDegrees[1], PLUGIN.limp.dipDegrees[2])
-			local sway = Lerp(state.limp, PLUGIN.limp.swayDegrees[1], PLUGIN.limp.swayDegrees[2])
+function PLUGIN:CalcViewModelView(weapon, model, oldPos, oldAngles, pos, angles)
+	ix.body.ApplyHeldMotion(pos, angles)
+end
 
-			offset.p = offset.p + hitch * dip
-			offset.y = offset.y + math.sin(state.limpPhase) * sway
-		end
+function PLUGIN:CalcView(client, origin, angles)
+	if (state.torso + state.limp < 0.001 or ix.option.Get("reduceMotionEffects", false) or !firstPerson(client)) then return end
+	-- Slow, oblique sway with the breath. A single shortened stride drops the eye on a bad leg.
+	local breath = Tremor(RealTime() * 1.8) * state.torso
+	local hitch = ix.body.StumbleStep(client) * state.limp
+	angles.p = angles.p + 0.38 * breath + 0.32 * hitch
+	angles.r = angles.r + 0.85 * breath - 0.58 * hitch
+	origin.z = origin.z - 1.55 * hitch
+end
+
+local defocus = Material("pp/blurscreen")
+function PLUGIN:RenderScreenspaceEffects()
+	if (state.head < 0.01 or render.GetRenderTarget() or !firstPerson(LocalPlayer())) then return end
+	local focus = 0.62
+	if (!ix.option.Get("reduceMotionEffects", false)) then
+		focus = 0.60 + 0.40 * math.sin(RealTime() * 1.7)
 	end
+	defocus:SetFloat("$blur", state.head * focus * 4.8)
+	defocus:Recompute()
+	render.UpdateScreenEffectTexture()
+	render.SetMaterial(defocus)
+	render.DrawScreenQuad()
+end
 
-	local delta = offset - state.viewOffset
-	state.viewOffset = offset
-
-	if (delta.p == 0 and delta.y == 0) then
-		return
-	end
-
-	if (client.CanOverrideView and client:CanOverrideView() and client.camAng) then
-		client.camAng.p = math.Clamp(client.camAng.p + delta.p, -85, 85)
-		client.camAng.y = client.camAng.y + delta.y
-	else
-		local angles = client:EyeAngles()
-		angles.p = math.Clamp(angles.p + delta.p, -89, 89)
-		angles.y = angles.y + delta.y
-		angles.r = 0
-
-		client:SetEyeAngles(angles)
-	end
+local function woundStrength(wound)
+	if (!wound) then return 0 end
+	local amount = math.Clamp((tonumber(wound.severity) or 0) / 100, 0, 1)
+	if (wound.kind != "gunshot") then amount = amount * 0.55 end
+	if (wound.state == "dressed") then amount = amount * 0.5 end
+	return amount
 end
 
 local function UpdateLimpBones(frameTime)
@@ -180,22 +181,13 @@ function PLUGIN:Think()
 		state.character = character:GetID()
 	end
 
-	local targetShake = ix.body.GetArmShake(client)
-	local rate = frameTime * self.tremor.smoothing
-	state.shake = math.Approach(state.shake, targetShake, rate)
-
-	local effects = client:GetNetVar("bodyWoundEffects")
-	local legPenalty = istable(effects) and tonumber(effects.legs) or 0
-	local speed = client:GetVelocity():Length2D()
-	local targetLimp = (legPenalty > 0 and client:OnGround() and speed > 15) and math.Clamp(legPenalty / 0.35, 0, 1) or 0
-
-	if (targetLimp > 0) then
-		state.limpPhase = state.limpPhase + frameTime * math.Clamp(speed / 36, 2.2, 5.5)
-	end
-
-	state.limp = math.Approach(state.limp, targetLimp, frameTime * self.limp.smoothing)
-
-	UpdateViewEffects(client, RealTime())
+	local wounds = ix.body.GetWounds(client)
+	local rate = frameTime * self.limp.smoothing
+	state.shake = math.Approach(state.shake, woundStrength(wounds.arms), rate)
+	state.torso = math.Approach(state.torso, math.max(woundStrength(wounds.chest), woundStrength(wounds.waist) * 0.75), rate)
+	state.head = math.Approach(state.head, woundStrength(wounds.head), rate)
+	local leg = math.max(woundStrength(wounds.legs), woundStrength(wounds.feet))
+	state.limp = math.Approach(state.limp, leg, rate)
 end
 
 function PLUGIN:PopulateCharacterInfo(client, character, tooltip)

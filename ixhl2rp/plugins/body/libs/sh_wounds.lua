@@ -165,7 +165,7 @@ function ix.body.GetLegSpeedScale(client)
 	return math.Clamp(1 - penalty, 0.5, 1)
 end
 
---- Aim tremor strength (0..1) from arm wounds: 0 when uninjured, 0.15..1.0 open, halved once dressed.
+--- Arm tremor strength (0..1) from arm wounds: 0 when uninjured, 0.15..1.0 open, halved once dressed.
 function ix.body.GetArmShake(client)
 	if (!ix.config.Get("bodyWoundsEnabled", true) or !IsValid(client)) then
 		return 0
