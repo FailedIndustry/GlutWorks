@@ -56,8 +56,9 @@ PLUGIN.border = {back = 3, chest = 1.5}
 -- The number is painted at the suit's own resolution, never finer: a sharper number than the cloth
 -- it's on looks stuck on.
 PLUGIN.slotCount = 16
--- Suits are painted only within this many units of the view (about 13 m): the digits read to about
--- 4 m, so no one sees the number go, and the slots go to those near enough to read.
+-- Suits are painted only within this many units of the view (about 13 m) at Garry's Mod's default
+-- 75 degree field of view, and as much further as the view is zoomed (binoculars, a scope): the
+-- digits read to about 4 m, so no one sees the number go, and the slots go to those near enough to read.
 PLUGIN.paintRange = 512
 
 -- Source's TEXTUREFLAGS_ANISOTROPIC; Garry's Mod defines no TEXTUREFLAGS_ globals.
@@ -860,11 +861,18 @@ local function NumberOf(entity)
 	return isstring(number) and number:find("^%d+$") and number or nil
 end
 
+-- The main view this frame: where it looks from, and how far it is zoomed against a 75 degree view.
+local view = {origin = Vector(), zoom = 1}
+
+function PLUGIN:RenderScene(origin, angles, fov)
+	view.origin, view.zoom = origin, math.tan(math.rad(37.5)) / math.tan(math.rad(math.Clamp(fov or 75, 1, 179) / 2))
+end
+
 -- The suit and painted slot `entity` wears now, if it has a number and is near enough to read.
 local function PatchOf(entity)
 	local number = NumberOf(entity)
-	local range = PLUGIN.paintRange
-	local suit = number and entity:GetPos():DistToSqr(EyePos()) <= range * range and SuitOf(entity)
+	local range = PLUGIN.paintRange * view.zoom
+	local suit = number and entity:GetPos():DistToSqr(view.origin) <= range * range and SuitOf(entity)
 
 	return suit, suit and SlotFor(suit.sheet, number)
 end
