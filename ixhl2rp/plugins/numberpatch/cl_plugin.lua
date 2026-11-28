@@ -20,11 +20,10 @@ PLUGIN.sheets = {
 
 PLUGIN.ink = Color(30, 28, 26, 235)
 -- Painted suits kept at once. A render target can't be freed, so they're reused, least recently
--- drawn first; each is size² × 4 bytes and a third more for its mipmaps.
+-- drawn first; each is the suit texture's size (1024²) × 4 bytes, 5.3 MB with its mipmaps.
+-- The number is painted at the suit's own resolution, never finer: a sharper number than the cloth
+-- it's on looks stuck on. If it reads too small, the patch grows instead.
 PLUGIN.slotCount = 16
-
-local scale = CreateClientConVar("ix_numberpatch_scale", "1", true, false,
-	"Size of a painted suit texture: 1 = 1024 (the suit's own), 2 = 2048.", 1, 4)
 
 -- Roboto's digits stand 0.61 of its line height, centred 0.49 of it from the top.
 local FONT_FACE = "Roboto Condensed"
@@ -41,14 +40,12 @@ local function Font(size)
 	return fonts[size]
 end
 
--- The printable box of a patch, in pixels of a sheet painted `k` times the suit's own size: a texel
--- of cloth shows round the digits, two on the seam side named by `align` ("right" or "left").
-local function Box(rect, k, align)
-	local margin, seamGap = k, 2 * k
-
+-- The printable box of a patch: a texel of cloth shows round the digits, two on the seam side named
+-- by `align` ("right" or "left").
+local function Box(rect, align)
 	return {
-		x0 = rect[1] * k + (align == "left" and seamGap or margin), y0 = rect[2] * k + margin,
-		x1 = rect[3] * k - (align == "right" and seamGap or margin), y1 = rect[4] * k - margin,
+		x0 = rect[1] + (align == "left" and 2 or 1), y0 = rect[2] + 1,
+		x1 = rect[3] - (align == "right" and 2 or 1), y1 = rect[4] - 1,
 		align = align
 	}
 end
@@ -82,18 +79,16 @@ local function DrawDigits(text, box, size)
 end
 
 local function Paint(slot)
-	local base = Material(slot.sheet):GetTexture("$basetexture")
-	local size, k = slot.size, slot.size / 1024
 	local half = math.floor(#slot.number / 2)
 	local first, rest = slot.number:sub(1, half), slot.number:sub(half + 1)
 
 	render.PushRenderTarget(slot.texture)
 	cam.Start2D()
-		render.DrawTextureToScreenRect(base, 0, 0, size, size)
+		render.DrawTextureToScreenRect(slot.base, 0, 0, slot.size, slot.size)
 
 		for _, shirt in ipairs(PLUGIN.sheets[slot.sheet]) do
-			local chest = Box(shirt.chest, k)
-			local left, right = Box(shirt.back[1], k, "right"), Box(shirt.back[2], k, "left")
+			local chest = Box(shirt.chest)
+			local left, right = Box(shirt.back[1], "right"), Box(shirt.back[2], "left")
 			-- both halves of the back at one size, so the number reads as one
 			local backSize = math.min(FitSize(first, left), FitSize(rest, right))
 
@@ -122,8 +117,9 @@ PLUGIN.slots = PLUGIN.slots or {}
 -- The painted suit for `number` on `sheet`, made or reused; nil while every slot is in use.
 -- It is painted before the next frame (PreRender), not in the middle of drawing one.
 local function SlotFor(sheet, number)
-	local size = 1024 * scale:GetInt()
-	local key = sheet .. "|" .. number .. "|" .. size
+	local base = Material(sheet):GetTexture("$basetexture")
+	local size = base:Width()
+	local key = sheet .. "|" .. number
 	local now = RealTime()
 	local spare, count
 
@@ -154,7 +150,8 @@ local function SlotFor(sheet, number)
 		return
 	end
 
-	spare.key, spare.sheet, spare.number, spare.used, spare.painted = key, sheet, number, now, false
+	spare.key, spare.sheet, spare.number, spare.base = key, sheet, number, base
+	spare.used, spare.painted = now, false
 	spare.materials[sheet] = spare.materials[sheet] or SheetMaterial(spare.name .. "_" .. table.Count(spare.materials),
 		sheet, spare.texture)
 	spare.material = spare.materials[sheet]
