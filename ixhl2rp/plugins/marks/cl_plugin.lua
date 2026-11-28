@@ -373,18 +373,30 @@ local function Distances(points, from, reach, edges)
 	return distance
 end
 
--- Meshes of whole triangles from `list`, each under the vertex limit of one.
-local function Build(list)
-	local meshes = {}
+-- Grey triangles in a `size`² map's UV space: `count` corners, `Corner(i)` giving the ith's u, v and
+-- linear value, in meshes each under the vertex limit of one. Filled in place, with no table, Vector or
+-- Color made per corner: built from tables, a character's surface (a suit's 8,000 corners) took 6.5 ms
+-- and left 4 MB of garbage, whose collection then stalled a frame for about 55 ms; filled, 3 ms and 27 KB.
+local function Build(count, size, Corner)
+	local meshes, point = {}, Vector()
 
-	for first = 1, #list, 30000 do
-		local chunk = {}
-
-		for i = first, math.min(#list, first + 29999) do chunk[#chunk + 1] = list[i] end
-
+	for first = 1, count, 30000 do
+		local last = math.min(count, first + 29999)
 		local built = Mesh()
 
-		built:BuildFromTriangles(chunk)
+		mesh.Begin(built, MATERIAL_TRIANGLES, (last - first + 1) / 3)
+
+		for i = first, last do
+			local u, v, l = Corner(i)
+			local c = enc(l)
+
+			point:SetUnpacked(u * size, v * size, 0)
+			mesh.Position(point)
+			mesh.Color(c, c, c, 255)
+			mesh.AdvanceVertex()
+		end
+
+		mesh.End()
 		meshes[#meshes + 1] = built
 	end
 
@@ -510,7 +522,7 @@ local function ReadSheet(sheet)
 
 	for zone, source in pairs(PLUGIN.sources) do
 		local reach = isfunction(source.reach) and source.reach(edges) or source.reach
-		local distance, list = Distances(points, source.from, reach, edges), {}
+		local distance, reached = Distances(points, source.from, reach, edges), {}
 
 		starts[zone] = 0
 
@@ -519,22 +531,16 @@ local function ReadSheet(sheet)
 		end
 
 		for first = 1, #corners, 3 do
-			local reached = false
-
-			for j = first, first + 2 do reached = reached or distance[corners[j].id] != nil end
-
-			if (reached) then
-				for j = first, first + 2 do
-					local corner = corners[j]
-					local c = enc(1 - (distance[corner.id] or reach) / reach)
-
-					list[#list + 1] = {pos = Vector(corner.u * MAP, (corner.v % 1) * MAP, 0), u = 0, v = 0,
-						color = Color(c, c, c, 255)}
-				end
+			if (distance[corners[first].id] or distance[corners[first + 1].id] or distance[corners[first + 2].id]) then
+				for j = first, first + 2 do reached[#reached + 1] = corners[j] end
 			end
 		end
 
-		meshes[zone] = Build(list)
+		meshes[zone] = Build(#reached, MAP, function(i)
+			local corner = reached[i]
+
+			return corner.u, corner.v % 1, 1 - (distance[corner.id] or reach) / reach
+		end)
 	end
 
 	-- kept for each character's surface noise: every point's place, every triangle corner's point and UV
@@ -596,11 +602,11 @@ end
 pose), from a lattice of `seed`'s own, drawn as vertex colours into a SURFACE² map in the sheet's UV
 space, spread past each island's edge like the zone maps. Its values are spread over 0..1 evenly by rank.
 Its scales are the coarse ones, a front's tongues and blotches (the mesh's edges are 2.4 long at the
-median); the grain stays in the texture. A character's map is kept in a pool of SURFACES, the longest
-unused given up first, so a suit painted again (near and far, a mark's next step) doesn't build it again:
-a build is about 5 ms. ]]
+median); the grain stays in the texture. A character's map is kept in a pool, the longest unused given
+up first, so a suit painted again (near and far, a mark's next step) doesn't build it again. The pool
+holds one for each suit the painter can show at once (its near and far slots, 48 maps of 64 KB), so
+however many marked people are about, only someone newly in view builds one. ]]
 local SCALES = {{12, 0.45}, {6, 0.33}, {3, 0.22}}
-local SURFACES = 16
 local surfaces = {}
 
 -- `seed`'s lattice: a value for every whole point of space, repeating every 256.
@@ -630,9 +636,12 @@ local function Value(at, x, y, z)
 	local x0, y0, z0 = math.floor(x), math.floor(y), math.floor(z)
 	local fx, fy, fz = Smooth(x - x0), Smooth(y - y0), Smooth(z - z0)
 
-	local function Row(y1, z1) return Lerp(fx, at(x0, y1, z1), at(x0 + 1, y1, z1)) end
+	local x1, y1, z1 = x0 + 1, y0 + 1, z0 + 1
 
-	return Lerp(fz, Lerp(fy, Row(y0, z0), Row(y0 + 1, z0)), Lerp(fy, Row(y0, z0 + 1), Row(y0 + 1, z0 + 1)))
+	-- written out rather than through a helper closure, which made garbage on every call
+	return Lerp(fz,
+		Lerp(fy, Lerp(fx, at(x0, y0, z0), at(x1, y0, z0)), Lerp(fx, at(x0, y1, z0), at(x1, y1, z0))),
+		Lerp(fy, Lerp(fx, at(x0, y0, z1), at(x1, y0, z1)), Lerp(fx, at(x0, y1, z1), at(x1, y1, z1))))
 end
 
 local function PaintSurface(sheet, seed, texture)
@@ -653,16 +662,8 @@ local function PaintSurface(sheet, seed, texture)
 
 	for rank, id in ipairs(order) do values[id] = (rank - 0.5) / #order end
 
-	local list = {}
-
-	for i, id in ipairs(surface.ids) do
-		local c = enc(values[id])
-
-		list[i] = {pos = Vector(surface.us[i] * SURFACE, surface.vs[i] * SURFACE, 0), u = 0, v = 0,
-			color = Color(c, c, c, 255)}
-	end
-
-	local chunks = Build(list)
+	local ids, us, vs = surface.ids, surface.us, surface.vs
+	local chunks = Build(#ids, SURFACE, function(i) return us[i], vs[i], values[ids[i]] end)
 
 	Into(texture, function()
 		local middle = srgb(0.5)
@@ -700,7 +701,9 @@ local function Surface(sheet, name, seed)
 		if (!oldest or entry.used < oldest.used) then oldest = entry end
 	end
 
-	if (#surfaces < SURFACES) then
+	local painter = ix.plugin.list.numberpatch
+
+	if (#surfaces < painter.slotCount + painter.farCount) then
 		oldest = {texture = RenderTarget("ixMarksSurface" .. #surfaces + 1, SURFACE), used = now}
 		surfaces[#surfaces + 1] = oldest
 	end
