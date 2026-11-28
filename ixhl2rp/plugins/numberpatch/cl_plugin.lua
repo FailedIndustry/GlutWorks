@@ -56,6 +56,9 @@ PLUGIN.border = {back = 3, chest = 1.5}
 -- The number is painted at the suit's own resolution, never finer: a sharper number than the cloth
 -- it's on looks stuck on.
 PLUGIN.slotCount = 16
+-- Suits are painted only within this many units of the view (about 13 m): the digits read to about
+-- 4 m, so no one sees the number go, and the slots go to those near enough to read.
+PLUGIN.paintRange = 512
 
 -- Source's TEXTUREFLAGS_ANISOTROPIC; Garry's Mod defines no TEXTUREFLAGS_ globals.
 local TEXTURE_ANISOTROPIC = 16
@@ -849,24 +852,21 @@ local function SuitOf(entity)
 	return suits[model]
 end
 
--- The numbers of players and bodies near enough to read, by entity index, as the server sends them
--- (sv_plugin.lua): "" takes one away.
-PLUGIN.numbers = PLUGIN.numbers or {}
-
-net.Receive("ixPatchNumbers", function()
-	for _ = 1, net.ReadUInt(8) do
-		local index, number = net.ReadUInt(16), net.ReadString()
-
-		PLUGIN.numbers[index] = number != "" and number or nil
-	end
-end)
-
--- The number `entity` wears, if any: one the server sent for it, or one a client-side ragdoll was
--- given when it was made.
+-- The number `entity` wears, if any: its net var (sv_plugin.lua), or the one a client-side ragdoll
+-- was given when it was made.
 local function NumberOf(entity)
-	local number = entity.ixPatchNumber or PLUGIN.numbers[entity:EntIndex()]
+	local number = entity.ixPatchNumber or entity:GetNetVar("patchNumber")
 
 	return isstring(number) and number:find("^%d+$") and number or nil
+end
+
+-- The suit and painted slot `entity` wears now, if it has a number and is near enough to read.
+local function PatchOf(entity)
+	local number = NumberOf(entity)
+	local range = PLUGIN.paintRange
+	local suit = number and entity:GetPos():DistToSqr(EyePos()) <= range * range and SuitOf(entity)
+
+	return suit, suit and SlotFor(suit.sheet, number)
 end
 
 -- Reads the meshes while the player is still loading in, not when the first suit is seen.
@@ -895,9 +895,7 @@ function PLUGIN:OnScreenSizeChanged()
 end
 
 function PLUGIN:PrePlayerDraw(client)
-	local number = NumberOf(client)
-	local suit = number and SuitOf(client)
-	local slot = suit and SlotFor(suit.sheet, number)
+	local suit, slot = PatchOf(client)
 
 	if (slot and slot.painted) then
 		render.MaterialOverrideByIndex(suit.index, slot.material)
@@ -938,9 +936,7 @@ function PLUGIN:Think()
 		if (!IsValid(body)) then
 			self.bodies[body] = nil
 		else
-			local number = NumberOf(body)
-			local suit = number and SuitOf(body)
-			local slot = suit and SlotFor(suit.sheet, number)
+			local suit, slot = PatchOf(body)
 			local material = slot and slot.painted and "!" .. slot.material:GetName()
 
 			if (material and body.ixPatchMaterial != material) then
