@@ -33,26 +33,40 @@ PLUGIN.seated = {
 }
 
 -- What water takes off per second, by how deep it is (Player:WaterLevel(): 1 the feet, 2 the waist,
--- 3 under). Water alone barely shifts grime; it takes soap (the laundromat, to come).
+-- 3 under). Water takes dust only: grime takes soap (the laundromat, to come).
 PLUGIN.washing = {
 	[1] = {dust = {feet = 0.02}},
 	[2] = {dust = {feet = 0.1, knees = 0.08, seat = 0.08, back = 0.03, front = 0.03}},
-	[3] = {dust = {feet = 0.25, knees = 0.25, seat = 0.25, back = 0.25, front = 0.25},
-		grime = {collar = 0.004, hands = 0.004}}
+	[3] = {dust = {feet = 0.25, knees = 0.25, seat = 0.25, back = 0.25, front = 0.25}}
 }
 
--- Bodies made from living players, each carrying its own copy of the marks it lies in.
+-- Bodies made from living players. Each keeps what it gathers lying there (body.ixMarksGathered) and
+-- wears its character's marks with that on top.
 PLUGIN.bodies = PLUGIN.bodies or {}
--- What a body left of a character's marks, kept until that character is next loaded.
+-- What bodies gathered for characters who weren't loaded when the body went, added when they next are.
 PLUGIN.pending = PLUGIN.pending or {}
 
--- Changes `kind`'s `zone` in `marks` by `delta`, kept between 0 and 1.
+-- Changes `kind`'s `zone` in `marks` by `delta`, kept between 0 and 1. Amounts keep their full precision:
+-- the slowest sources add a ten-thousandth a tick, and clients see marks only in steps anyway.
 local function Change(marks, kind, zone, delta)
 	local zones = marks[kind] or {}
 	local amount = math.Clamp((zones[zone] or 0) + delta, 0, 1)
 
-	zones[zone] = amount >= 0.0005 and math.Round(amount, 4) or nil
+	zones[zone] = amount > 0 and amount or nil
 	marks[kind] = next(zones) and zones or nil
+end
+
+-- `marks` with `gathered` added on top, as a new table.
+local function Plus(marks, gathered)
+	local sum = table.Copy(marks)
+
+	for kind, zones in pairs(gathered) do
+		for zone, amount in pairs(zones) do
+			Change(sum, kind, zone, amount)
+		end
+	end
+
+	return sum
 end
 
 local function Same(a, b)
@@ -106,9 +120,25 @@ function ix.marks.Get(character)
 	return character:GetData("marks") or {}
 end
 
+-- Shows on `body` its character's marks as they are now (or as they were when it went down, while the
+-- character isn't loaded) with what the body has gathered on top.
+function PLUGIN:Dress(body)
+	local character = ix.char.loaded[body.ixMarksCharacter]
+	local marks = character and ix.marks.Get(character) or body.ixMarks
+
+	self:Publish(body, Plus(marks, body.ixMarksGathered), body.ixMarksSeed)
+end
+
 local function Store(client, character, marks)
 	character:SetData("marks", next(marks) and marks or nil, true)
 	PLUGIN:Publish(client, marks, Seed(character))
+
+	-- a body the character is lying in wears the change too
+	for body in pairs(PLUGIN.bodies) do
+		if (IsValid(body) and body.ixMarksCharacter == character:GetID()) then
+			PLUGIN:Dress(body)
+		end
+	end
 end
 
 local function Known(kind, zone)
@@ -235,8 +265,8 @@ function PLUGIN:Lie(body, delta)
 	local side = IsValid(physics) and physics:GetVelocity():Length() < 20 and self:DownSide(body)
 
 	if (side) then
-		Change(body.ixMarks, "dust", side, self.rates.lie * delta * self:Dirt(body))
-		self:Publish(body, body.ixMarks, body.ixMarksSeed)
+		Change(body.ixMarksGathered, "dust", side, self.rates.lie * delta * self:Dirt(body))
+		self:Dress(body)
 	end
 end
 
@@ -267,24 +297,36 @@ function PLUGIN:InitializedPlugins()
 	end)
 end
 
--- A body left by a character who is back takes its marks with them; one whose character is away keeps
--- them for when they are loaded.
-function PLUGIN:Adopt(id, marks)
+-- What a body gathered goes to its character: at once while the character is loaded, else when it next is.
+-- Only what the body gathered: anything the character got while lying there is theirs already.
+function PLUGIN:Adopt(id, gathered)
+	if (!next(gathered)) then return end
+
 	local character = ix.char.loaded[id]
-	local client = character and character:GetPlayer()
+
+	if (!character) then
+		self.pending[id] = Plus(self.pending[id] or {}, gathered)
+		return
+	end
+
+	local marks = Plus(ix.marks.Get(character), gathered)
+	local client = character:GetPlayer()
 
 	if (IsValid(client) and client:GetCharacter() == character) then
 		Store(client, character, marks)
 	else
-		self.pending[id] = marks
+		character:SetData("marks", next(marks) and marks or nil, true)
 	end
 end
 
 function PLUGIN:PlayerLoadedCharacter(client, character)
 	local id = character:GetID()
+	local gathered = self.pending[id]
 
-	if (self.pending[id]) then
-		character:SetData("marks", next(self.pending[id]) and self.pending[id] or nil, true)
+	if (gathered) then
+		local marks = Plus(ix.marks.Get(character), gathered)
+
+		character:SetData("marks", next(marks) and marks or nil, true)
 		self.pending[id] = nil
 	end
 
@@ -302,6 +344,7 @@ function PLUGIN:OnPlayerRagdollCreated(client, ragdoll)
 
 	if (client:Alive()) then
 		ragdoll.ixMarks = table.Copy(ix.marks.Get(character))
+		ragdoll.ixMarksGathered = {}
 		ragdoll.ixMarksCharacter = character:GetID()
 		ragdoll.ixMarksSeed = Seed(character)
 		self.bodies[ragdoll] = true
@@ -314,7 +357,7 @@ function PLUGIN:EntityRemoved(entity)
 	self.bodies[entity] = nil
 
 	if (entity.ixMarksCharacter and !entity:GetNetVar("isDeadPlayer")) then
-		self:Adopt(entity.ixMarksCharacter, entity.ixMarks)
+		self:Adopt(entity.ixMarksCharacter, entity.ixMarksGathered)
 	end
 end
 

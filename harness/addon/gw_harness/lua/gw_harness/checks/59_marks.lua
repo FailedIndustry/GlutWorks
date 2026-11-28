@@ -49,6 +49,20 @@ GWH.Check("marks: each starts where the suit meets what marks it, as fast as the
 		end
 		if (!Near(Zone(marks, "grime", "collar"), 600 * rates.wear.collar)) then fail("wearing the suit gave no grime at the collar") end
 
+		-- a clean suit gathers from the slowest sources too, a tick at a time as the server ticks it
+		for _, material in ipairs({MAT_TILE, MAT_GLASS}) do
+			local ticked = {}
+
+			for _ = 1, 600 / P.tickTime do P:Wear(Someone({speed = 120, material = material}), ticked, P.tickTime) end
+			if (!Near(Zone(ticked, "dust", "feet"), 600 * rates.walk * ground[material])) then
+				fail(string.format("ten minutes walking on %s, a tick at a time, gave the feet %s, not %.4f", material == MAT_TILE
+					and "tile" or "glass", Zone(ticked, "dust", "feet"), 600 * rates.walk * ground[material]))
+			end
+			if (!Near(Zone(ticked, "grime", "collar"), 600 * rates.wear.collar)) then
+				fail("ten minutes wearing a clean suit, a tick at a time, gave the collar " .. Zone(ticked, "grime", "collar"))
+			end
+		end
+
 		local running = {}
 
 		P:Wear(Someone({speed = 250}), running, 600)
@@ -105,12 +119,12 @@ GWH.Check("marks: each starts where the suit meets what marks it, as fast as the
 		end
 		if (!(Zone(wading, "dust", "back") > 0.65)) then fail("wading waist deep washed the back as fast as the legs") end
 
-		-- under: dust gone in seconds, grime nearly untouched
+		-- under: dust gone in seconds, grime untouched (it takes soap)
 		local under = {dust = {feet = 1, seat = 1, back = 1}, grime = {collar = 0.5, hands = 0.5}}
 
-		P:Wear(Someone({water = 3}), under, 4)
-		if (under.dust) then fail("four seconds under water left dust: " .. util.TableToJSON(under.dust)) end
-		if (!(Zone(under, "grime", "hands") > 0.45)) then fail("water alone took the hands' grime from 0.5 to " .. Zone(under, "grime", "hands")) end
+		P:Wear(Someone({water = 3}), under, 600)
+		if (under.dust) then fail("ten minutes under water left dust: " .. util.TableToJSON(under.dust)) end
+		if (Zone(under, "grime", "hands") != 0.5) then fail("water alone took the hands' grime from 0.5 to " .. Zone(under, "grime", "hands")) end
 	end)
 
 	-- the real ground under a bot is read
@@ -258,17 +272,29 @@ GWH.Check("marks: a body wears its player's marks and hands back what it gathers
 		end
 		if (!P.bodies[body]) then return fail("a living player's body isn't kept to gather marks") end
 
-		-- lying there: the body gathers, and its player takes it back when it goes
-		body.ixMarks.dust.back = 0.4
+		-- lying there: the body gathers on its side, and wears what its character gets meanwhile
+		body.ixMarksGathered = {dust = {back = 0.4}}
+		P:Dress(body)
+		ix.marks.Add(bot, "dust", "knees", 0.25)
+
+		local worn = body:GetNetVar("marks") or {}
+
+		if (!(worn.dust and worn.dust.back and worn.dust.knees)) then
+			fail("a body lying there wears " .. util.TableToJSON(worn) .. ", not what it gathered and its character's new dust")
+		end
+
+		-- when it goes, its player takes back what it gathered and keeps what they got meanwhile
 		P:EntityRemoved(body)
 		if (!Near(Zone(ix.marks.Get(character), "dust", "back"), 0.4)) then fail("the player didn't take back the body's dust") end
 		if (!Near(Zone(ix.marks.Get(character), "dust", "feet"), 0.5)) then fail("the player lost their own dust taking the body's") end
+		if (!Near(Zone(ix.marks.Get(character), "dust", "knees"), 0.25)) then fail("the body's copy overwrote what the player got while down") end
 		if (!bot:GetNetVar("marks").dust.back) then fail("the dust from lying wasn't sent") end
 
-		-- a character away (asleep) gets theirs when they are next loaded
-		P.pending[character:GetID()] = {dust = {front = 0.25}}
+		-- a character away (asleep) gets theirs when they are next loaded, on top of what they have
+		P.pending[character:GetID()] = {dust = {front = 0.25, feet = 0.1}}
 		P:PlayerLoadedCharacter(bot, character)
 		if (!Near(Zone(ix.marks.Get(character), "dust", "front"), 0.25)) then fail("marks kept for a character away weren't applied on load") end
+		if (!Near(Zone(ix.marks.Get(character), "dust", "feet"), 0.6)) then fail("marks kept for a character away replaced theirs on load") end
 		if (P.pending[character:GetID()]) then fail("marks kept for a character were applied but kept") end
 
 		-- a corpse hands nothing back
@@ -276,7 +302,7 @@ GWH.Check("marks: a body wears its player's marks and hands back what it gathers
 
 		bodies[#bodies + 1] = corpse
 		corpse:SetNetVar("isDeadPlayer", true)
-		corpse.ixMarks = {dust = {back = 1}}
+		corpse.ixMarksGathered = {dust = {back = 1}}
 		P:EntityRemoved(corpse)
 		if (Near(Zone(ix.marks.Get(character), "dust", "back"), 1)) then fail("a corpse handed its dust to the living") end
 	end)
