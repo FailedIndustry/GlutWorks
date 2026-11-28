@@ -849,10 +849,22 @@ local function SuitOf(entity)
 	return suits[model]
 end
 
--- The number `entity` wears, if any: a player's, a body's copied from its player on the server, or
--- one a client-side ragdoll was given when it was made.
+-- The numbers of players and bodies near enough to read, by entity index, as the server sends them
+-- (sv_plugin.lua): "" takes one away.
+PLUGIN.numbers = PLUGIN.numbers or {}
+
+net.Receive("ixPatchNumbers", function()
+	for _ = 1, net.ReadUInt(8) do
+		local index, number = net.ReadUInt(16), net.ReadString()
+
+		PLUGIN.numbers[index] = number != "" and number or nil
+	end
+end)
+
+-- The number `entity` wears, if any: one the server sent for it, or one a client-side ragdoll was
+-- given when it was made.
 local function NumberOf(entity)
-	local number = entity.ixPatchNumber or entity:GetNetVar("patchNumber")
+	local number = entity.ixPatchNumber or PLUGIN.numbers[entity:EntIndex()]
 
 	return isstring(number) and number:find("^%d+$") and number or nil
 end
