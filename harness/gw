@@ -19,9 +19,12 @@ import signal
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import zipfile
+from contextlib import contextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 
 # The caller's environment names the cache, the output folder and a slot; every name has a
 # fallback, so nothing needs to be set. See "Environment" in harness/README.md.
@@ -1060,6 +1063,9 @@ def start_session(args):
     compositor and relays it out on one port, or with `--net direct` lets it bind that port
     itself (see "Streamed sessions" in harness/README.md).
     """
+    claim = getattr(args, "claim", None)
+    if claim:
+        validate_tour(claim)
     need_install()
     kind = getattr(args, "stream", None)
     streamed = bool(kind or getattr(args, "streamed", False)) or getattr(args, "by", None) == "person"
@@ -1106,7 +1112,7 @@ def start_session(args):
     rmtree(PLAY_OUT)
     for path in (PLAY, PLAY_OUT, RPC["sv"]):
         path.mkdir(parents=True)
-    (RPC["sv"] / "config.json").write_text(json.dumps({"mode": "play", "gamemode": GAMEMODE, "roots": MOUNT}))
+    (RPC["sv"] / "config.json").write_text(json.dumps({"mode": "play", "gamemode": GAMEMODE, "roots": MOUNT, "tour": claim}))
 
     env = dict(os.environ, GW_RES=args.res, GW_FPS=str(args.fps), GW_CLIENT=client_cmd, GW_NET=net,
                GW_RECORD="1" if record else "")
@@ -1145,6 +1151,8 @@ def start_session(args):
             "startedAt": now_iso(), "slot": SLOT_NUMBER, "client": "game" if client else "command",
             "net": net, "outbound": direct, "streamed": streamed, "stream": kind, "recorded": record,
             "recording": str(PLAY_OUT / "session.mkv") if record else None, "marks": str(MARKS)}
+    if claim:
+        info["claim"] = claim
     SESSION.write_text(json.dumps(info, indent=1) + "\n")
     say(f"play session starting (pid {proc.pid}, port {PORT}, {args.res}); logs in {PLAY_OUT}")
 
@@ -1547,7 +1555,8 @@ def cmd_mark(args):
     marked = time.time()
     began = recording_began()
     alive = session_alive()
-    if json.loads(read_text(SESSION) or "{}").get("recorded") is False:
+    session = json.loads(read_text(SESSION) or "{}")
+    if session.get("recorded") is False:
         die("this session is not recorded (it was started without a recorder), so a mark has nothing to point "
             "into; start it with --record to mark it", 1)
     if not alive and args.from_ is None:
@@ -1555,7 +1564,7 @@ def cmd_mark(args):
     if began is None:
         die("the session has not recorded a frame yet", 1)
     now_ms = round((marked - began) * 1000)
-    entry = {"by": args.by or json.loads(read_text(SESSION) or "{}").get("by") or "agent", "note": args.note.strip()}
+    entry = {"by": args.by or session.get("by") or "agent", "note": args.note.strip()}
     if not entry["note"]:
         die("a mark needs a note", 2)
     if args.last is not None:
@@ -1574,10 +1583,11 @@ def cmd_mark(args):
         entry["atMs"] = now_ms
     if args.region:
         entry["region"] = parse_region(args.region)
-    if args.claim:
-        if not CLAIM_ID.match(args.claim):
+    claim = args.claim or session.get("claim")
+    if claim:
+        if not CLAIM_ID.fullmatch(claim):
             die("--claim takes a claim id: lowercase letters, digits and single hyphens", 2)
-        entry["claim"] = args.claim
+        entry["claim"] = claim
 
     PLAY_OUT.mkdir(parents=True, exist_ok=True)
     with open(MARKS, "a+") as marks:
@@ -1622,7 +1632,8 @@ def base_ref(args):
 
 
 CLAIMS = OUT / "claims.json"
-CLAIM_KEYS, CLAIM_ID = {"title", "statement", "paths", "id"}, re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+TOURS = Path("harness/addon/gw_harness/lua/gw_harness/tours")
+CLAIM_KEYS, CLAIM_ID = {"title", "statement", "paths", "id", "tour"}, re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 
 def slug(text):
@@ -1645,7 +1656,8 @@ def load_claims(args):
     Returns {"summary": str or None, "claims": [{id, title, statement, paths}]}. Ids are
     the explicit `id` where given and a slug of the title otherwise. A bad file stops the run.
     """
-    path = Path(args.claims) if getattr(args, "claims", None) else (CLAIMS if CLAIMS.is_file() else None)
+    path = Path(args.claims) if getattr(args, "claims", None) else next(
+        (p for p in (REPO / ".gw/claims.json", CLAIMS) if p.is_file()), None)
     focus = (getattr(args, "focus", None) or "").strip()
     if not path:
         if not focus:
@@ -1681,7 +1693,11 @@ def load_claims(args):
         paths = claim.get("paths", [])
         if not isinstance(paths, list) or not all(isinstance(p, str) and p.strip() and not p.startswith("/") for p in paths):
             bad(f"claim {n}: paths must be a list of repository-relative paths or globs")
-        if "id" in claim and not (isinstance(claim["id"], str) and CLAIM_ID.match(claim["id"])):
+        if "tour" in claim and claim["tour"] is not False:
+            if "id" in claim and claim["id"] != claim["tour"]:
+                bad(f"claim {n}: tour supplies the stable claim id; remove the conflicting id")
+            claim["id"] = claim["tour"]
+        if "id" in claim and not (isinstance(claim["id"], str) and CLAIM_ID.fullmatch(claim["id"])):
             bad(f"claim {n}: id must be lowercase letters, digits and single hyphens")
     used, claims = set(), []
     for n, claim in enumerate(data["claims"], 1):
@@ -1691,8 +1707,61 @@ def load_claims(args):
             used.add(claim["id"])
     for claim in data["claims"]:
         claims.append({"id": claim.get("id") or unique(slug(claim["title"]), used), "title": claim["title"].strip(),
-                       "statement": claim["statement"].strip(), "paths": claim.get("paths", [])})
+                       "statement": claim["statement"].strip(), "paths": claim.get("paths", []),
+                       "tour": claim.get("tour")})
     return {"summary": (summary or "").strip() or focus or None, "claims": claims}
+
+
+def tour_file(cid):
+    return TOURS / (cid + ".lua")
+
+
+def has_tour(claim):
+    return claim.get("tour") is not False and (REPO / tour_file(claim["id"])).is_file()
+
+
+def validate_tour(cid):
+    if not CLAIM_ID.fullmatch(cid) or cid in ("next", "back", "stop"):
+        die(f"{cid!r} cannot name a tour; use a lowercase claim id other than next, back or stop")
+    path = REPO / tour_file(cid)
+    if not path.is_file():
+        die(f"claim {cid}: add {tour_file(cid)} with steps and optional setup")
+    lua = shutil.which("luajit") or shutil.which("lua5.1")
+    if not lua:
+        die("checking tours requires LuaJIT or Lua 5.1 (on Arch: pacman -S luajit)")
+    try:
+        done = subprocess.run([lua, str(REPO / "harness/validate-tour.lua")], input=path.read_bytes(),
+                              capture_output=True, timeout=3)
+    except subprocess.TimeoutExpired:
+        die(f"{path}: loading a tour must return promptly; prepare the scene inside setup")
+    if done.returncode:
+        detail = done.stderr.decode(errors="replace").splitlines()
+        die(f"{path}: {detail[0] if detail else 'invalid tour'}")
+
+
+def check_pr_claims(claims, base):
+    if not claims:
+        die("write at least one claim in .gw/claims.json (example in harness/README.md#claims-and-the-packet)")
+    base_sha = git("merge-base", "HEAD", base)
+    for claim in claims:
+        cid = claim["id"]
+        if not claim["paths"]:
+            die(f"claim {cid}: add the changed files or folders to paths")
+        game_lua = False
+        for path in claim["paths"]:
+            changed = git("diff", "--name-only", base_sha, "HEAD", "--", path).splitlines()
+            if not changed:
+                die(f"claim {cid}: {path} matches no change in this PR; fix paths or commit the change")
+            game_lua |= any(name.startswith(("ixhl2rp/", "helix/")) and name.endswith(".lua")
+                            and not name.startswith("helix/docs/") for name in changed)
+        if claim.get("tour") or has_tour(claim):
+            validate_tour(cid)
+            path = str(tour_file(cid))
+            if not git("ls-tree", "HEAD", "--", path) or git("diff", "--name-only", "HEAD", "--", path):
+                die(f"claim {cid}: commit {path} so a fresh checkout can play it")
+        elif game_lua and claim.get("tour") is not False:
+            die(f'claim {cid} touches game Lua: set "tour": "{cid}" and add {tour_file(cid)}, '
+                'or set "tour": false if the claim has no player-visible outcome')
 
 
 def change_brief(claims):
@@ -1701,7 +1770,11 @@ def change_brief(claims):
         return ("No claims were given. Work out from the diff and commit messages what the change is meant to do, "
                 "and treat each thing as a claim with a short title.")
     lines = [claims["summary"], ""] if claims["summary"] else []
-    lines += [f"- `{c['id']}`: **{c['title']}**. {c['statement']}" for c in claims["claims"]]
+    for claim in claims["claims"]:
+        cid = claim["id"]
+        lines.append(f"- `{cid}`: **{claim['title']}**. {claim['statement']}")
+        if has_tour(claim):
+            lines.append(f"  Play /Tour {cid} in chat, follow each step, and advance with /Tour next.")
     return "\n".join(lines)
 
 
@@ -1981,7 +2054,8 @@ def build_packet(args):
     base_sha = git("merge-base", "HEAD", base, check=False)
     if not base_sha:
         die(f"HEAD has no merge-base with {base}; `git fetch origin` first")
-    change = {"repository": repository(), "branch": git("rev-parse", "--abbrev-ref", "HEAD"),
+    change = {"repository": getattr(args, "pr_repo", None) or repository(),
+              "branch": getattr(args, "pr_branch", None) or git("rev-parse", "--abbrev-ref", "HEAD"),
               "base": base.removeprefix("origin/")}
     if getattr(args, "pr", None):
         change["pullRequest"] = args.pr
@@ -1999,6 +2073,8 @@ def build_packet(args):
     person = not play and session.get("by") == "person" and (marks or (PLAY_OUT / "session.mkv").exists())
     played_at = play.get("head") or (session.get("head") if person else None)
     if played_at and not head.startswith(played_at):
+        if getattr(args, "pr", None) and not getattr(args, "dry_run", False):
+            die(f"the playtest is from {played_at[:10]}; finalize PR #{args.pr} at the pushed head")
         say(f"warning: the playtest was recorded at {played_at[:10]}, not at HEAD {head[:10]}", sys.stderr)
     failed = (verdict and not verdict.get("pass")) or play.get("verdict") == "fail"
     blocked = not (verdict or play or person) or play.get("verdict") == "blocked"
@@ -2094,6 +2170,8 @@ def build_packet(args):
         cid = claim["id"]
         entry = {"id": cid, "title": claim["title"], "statement": claim["statement"],
                  "result": "not-seen" if cid in not_seen else "seen" if cid in observed else "untested"}
+        if has_tour(claim):
+            entry["playable"] = True
         if not_seen.get(cid) or observed.get(cid):
             entry["observed"] = not_seen.get(cid) or observed[cid]
         out.append({**entry, "evidence": evidence.get(cid, []), "paths": claim["paths"]})
@@ -2177,6 +2255,10 @@ def build_report(embed=True):
     files = {item["id"]: PACKET / item["file"] for item in packet.get("media", [])}
     play = packet.get("status", {}).get("playtest")
     lines = [START, ""]
+    tours = [c["id"] for c in packet.get("claims", []) if c.get("playable")]
+    if tours:
+        lines += ["Play from the T3 Packet tab, or enter " + ", ".join(f"`/Tour {cid}`" for cid in tours)
+                  + " in a harness session.", ""]
 
     if play:
         claims = packet["claims"]
@@ -2243,7 +2325,69 @@ def cmd_report(args):
     return 0
 
 
+def pr_revision(args):
+    """Resolve the branch T3 indexes and verify the revision GitHub is actually displaying."""
+    repo = repository()
+    done = subprocess.run(["gh", "pr", "view", str(args.pr), "--repo", repo, "--json",
+                           "url,baseRefName,headRefName,headRefOid"], cwd=REPO, capture_output=True, text=True)
+    if done.returncode:
+        die(f"cannot read PR #{args.pr}: {done.stderr.strip()}")
+    pr = json.loads(done.stdout)
+    if pr["headRefOid"] != git("rev-parse", "HEAD"):
+        die(f"PR #{args.pr} is at {pr['headRefOid'][:10]}; finalize the pushed revision")
+    # GitHub redirects old remote names. The Packet tab looks up the canonical PR repository.
+    url = urlsplit(pr["url"])
+    pr["repository"] = url.path.strip("/").rsplit("/pull/", 1)[0]
+    return pr
+
+
+@contextmanager
+def intake_folder(repo):
+    # T3 infers the forge host from the packet directory’s Git remote. Redirected origins
+    # and output folders outside Git need the canonical identity, without changing the checkout.
+    if PACKET.resolve().is_relative_to(REPO) and repo.lower() == repository().lower():
+        yield PACKET.resolve()
+        return
+    with tempfile.TemporaryDirectory(prefix="t3-intake-", dir=PACKET.parent) as temp:
+        folder = Path(temp)
+        subprocess.run(["git", "init", "--quiet", temp], check=True)
+        subprocess.run(["git", "-C", temp, "remote", "add", "origin", f"https://github.com/{repo}"], check=True)
+        os.link(PACKET / "packet.json", folder / "packet.json")
+        shutil.copytree(PACKET / "media", folder / "media", copy_function=os.link)
+        yield folder.resolve()
+
+
+def submit_packet(packet, pr):
+    """Submit exactly the assembled files, using the CLI and environment of the calling thread."""
+    cli = os.environ.get("T3CODE_CLI_PATH") or "t3"
+    retry = f"Packet kept in {PACKET}. Retry without a playtest: harness/gw finalize --pr {pr} --retry-delivery"
+    try:
+        with intake_folder(packet["change"]["repository"]) as folder:
+            done = subprocess.run([cli, "packet", "submit", "--json", str(folder)],
+                                  cwd=REPO, capture_output=True, text=True, timeout=300)
+    except (OSError, subprocess.SubprocessError) as error:
+        die(f"T3 packet submission failed: {error}. {retry}")
+    if done.returncode:
+        die(f"T3 packet submission failed: {(done.stderr or done.stdout).strip()[:600]}. {retry}")
+    try:
+        change = json.loads(done.stdout)["change"]
+        expected = packet["change"]
+        if (change["host"] != "github.com" or change["pullRequest"] != pr or change["head"] != packet["revision"]["head"]
+                or change["branch"] != expected["branch"] or change["repository"].lower() != expected["repository"].lower()):
+            raise ValueError("the receipt names a different change or revision")
+        seen = change["claims"]["seen"]
+    except (ValueError, TypeError, KeyError) as error:
+        die(f"invalid T3 packet receipt ({error}); check that {cli} supports packet submit --json. {retry}")
+    playable = sum(bool(c.get("playable")) for c in packet["claims"])
+    say(f"PR #{pr} · {seen}/{len(packet['claims'])} seen · {playable} playable · stored at {change['head'][:10]} in T3")
+
+
 def cmd_publish(args):
+    if not args.dry_run:
+        pr = pr_revision(args)
+        args.pr_branch, args.pr_repo = pr["headRefName"], pr["repository"]
+        args.base = args.base or "origin/" + pr["baseRefName"]
+        check_pr_claims(load_claims(args)["claims"], args.base)
     build_packet(args)
     return publish(args)
 
@@ -2256,7 +2400,17 @@ def publish(args):
     has and rewrites the report's local references to them; nothing is committed or
     pushed. Re-running replaces the previous report in the body.
     """
-    post_status(json.loads(read_text(PACKET / "packet.json")), dry_run=args.dry_run)
+    manifest = PACKET / "packet.json"
+    if not manifest.is_file():
+        die(f"no saved packet in {PACKET}; run harness/gw finalize --pr {args.pr}")
+    packet = json.loads(manifest.read_text())
+    if not args.dry_run:
+        pr = pr_revision(args)
+        if (packet["revision"]["head"] != pr["headRefOid"] or packet["change"].get("pullRequest") != args.pr
+                or packet["change"]["branch"] != pr["headRefName"] or packet["change"]["repository"].lower() != pr["repository"].lower()):
+            die(f"saved packet does not belong to PR #{args.pr} at its current head; run harness/gw finalize --pr {args.pr}")
+        submit_packet(packet, args.pr)
+    post_status(packet, dry_run=args.dry_run)
     notes = []
     embed = gh_can_attach()
     if not embed:
@@ -2268,7 +2422,7 @@ def publish(args):
             say(note)
         say(f"dry run: {len(files)} media file(s) would be attached; report at {path}; pull request not touched")
         return 0
-    body = subprocess.run(["gh", "pr", "view", str(args.pr), "--json", "body", "-q", ".body"],
+    body = subprocess.run(["gh", "pr", "view", str(args.pr), "--repo", repository(), "--json", "body", "-q", ".body"],
                           cwd=REPO, capture_output=True, text=True)
     if body.returncode:
         die(f"could not read pull request #{args.pr}: {body.stderr.strip()}")
@@ -2284,13 +2438,13 @@ def publish(args):
     failed = False
     for start in range(0, max(len(files), 1), ATTACH_MAX_FILES):
         if start:
-            current = subprocess.run(["gh", "pr", "view", str(args.pr), "--json", "body", "-q", ".body"],
+            current = subprocess.run(["gh", "pr", "view", str(args.pr), "--repo", repository(), "--json", "body", "-q", ".body"],
                                      cwd=REPO, capture_output=True, text=True)
             if current.returncode:
                 failed = True
                 break
             (OUT / "pr-body.md").write_text(current.stdout)
-        command = ["gh", "pr", "edit", str(args.pr), "--body-file", "pr-body.md"]
+        command = ["gh", "pr", "edit", str(args.pr), "--repo", repository(), "--body-file", "pr-body.md"]
         for media in files[start:start + ATTACH_MAX_FILES]:
             command += ["--attach", media_ref(media)]
         if subprocess.run(command, cwd=OUT, stdout=subprocess.DEVNULL).returncode:
@@ -2307,8 +2461,21 @@ def publish(args):
 
 def cmd_finalize(args):
     """Headless gate, then a recorded playtest, then (with --pr) the report on the pull request."""
-    load_claims(args)  # a bad claims file stops the run before the boots, not after them
+    if args.retry_delivery:
+        if not args.pr:
+            die("--retry-delivery needs --pr <number>")
+        result = publish(args)
+        packet = json.loads((PACKET / "packet.json").read_text())
+        return result or int(packet["status"]["verdict"] != "pass")
+    claims = load_claims(args)
+    if args.pr and not args.dry_run:
+        pr = pr_revision(args)
+        args.pr_branch, args.pr_repo = pr["headRefName"], pr["repository"]
+        args.base = args.base or "origin/" + pr["baseRefName"]
     base = base_ref(args)
+    if args.pr:
+        check_pr_claims(claims["claims"], base)
+    starting_head = git("rev-parse", "HEAD")
     if lint_gate(base):
         return 1
     if session_running():
@@ -2335,14 +2502,17 @@ def cmd_finalize(args):
             played = cmd_playtest(args)
         finally:
             stop_session()
+    if git("rev-parse", "HEAD") != starting_head:
+        die("the checkout changed during finalization; finalize the new revision")
     cmd_packet(args)
+    delivery = 0
     if args.pr:
-        publish(args)
+        delivery = publish(args)
     else:
         if args.dry_run:
             post_status(json.loads(read_text(PACKET / "packet.json")), dry_run=True)
         say(f"report: {build_report()[0]}")
-    return 1 if (code or played) else 0
+    return 1 if (code or played or delivery) else 0
 
 
 
@@ -2626,6 +2796,7 @@ def main():
     ssub = session.add_subparsers(dest="session_cmd", required=True)
     p = ssub.add_parser("start", help="start this checkout's session; streamed for a person")
     start_options(p)
+    p.add_argument("--claim", help="start this claim tour when the character loads")
     p.set_defaults(fn=cmd_session_start, json_out=True)
     ssub.add_parser("stop", help="stop the session and finish the recording").set_defaults(fn=cmd_session_stop, json_out=True)
     ssub.add_parser("status", help="the running session and how to attach to it").set_defaults(
@@ -2703,6 +2874,7 @@ def main():
     p.add_argument("--map", default="gm_construct")
     p.add_argument("--skip-play", action="store_true", help="headless stage only")
     p.add_argument("--dry-run", action="store_true", help="build the report; upload, edit and post nothing")
+    p.add_argument("--retry-delivery", action="store_true", help="publish the saved PR packet without running checks or playing again")
     p.set_defaults(fn=cmd_finalize)
 
     args = parser.parse_args()

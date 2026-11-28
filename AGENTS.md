@@ -62,11 +62,11 @@ A new plugin gets a row in `docs/plugins.md` and a new project-fired hook an ent
 
 ## Before a change is done
 
-Write the change's claims in `.gw/claims.json` (a title, a statement and the paths for
-each; see `harness/README.md`), then run `harness/gw finalize`. It boots the server in a
-sandbox, runs the checks against the merge-base, and records a playtest of the claims.
-`harness/gw headless --compare origin/main` is the quick version. Playtests of different
-checkouts can run at the same time.
+Write observable claims (title, statement, changed paths) in `.gw/claims.json`. For each
+player-facing claim, set `"tour": "<stable-id>"` and commit the matching
+`harness/addon/gw_harness/lua/gw_harness/tours/<stable-id>.lua` with the starting scene,
+actions and expected outcomes. See the wound tour there for an example. Run
+`harness/gw finalize --pr <number>`. Its receipt identifies the revision stored in T3’s Packet tab.
 
 Keep pull request descriptions short: a few lines on what the change does. `finalize` adds
 a short video and one screenshot per claim below that and posts the verdict as a commit
