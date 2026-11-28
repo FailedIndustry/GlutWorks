@@ -8,3 +8,17 @@ function PLUGIN:PlayerLoadedCharacter(client, character)
 
 	client:SetNetVar("patchNumber", number and tostring(number) or nil)
 end
+
+-- A body keeps the number it wore: a knocked-out player's ragdoll, and the corpse (which may be that
+-- same ragdoll), even after the player has gone.
+function PLUGIN:OnCharacterFallover(client, entity, bFallenOver)
+	if (bFallenOver and IsValid(entity)) then
+		entity:SetNetVar("patchNumber", client:GetNetVar("patchNumber"))
+	end
+end
+
+function PLUGIN:OnPlayerCorpseCreated(client, entity)
+	if (IsValid(entity)) then
+		entity:SetNetVar("patchNumber", client:GetNetVar("patchNumber"))
+	end
+end
