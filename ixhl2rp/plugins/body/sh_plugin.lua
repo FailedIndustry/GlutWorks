@@ -24,6 +24,14 @@ ix.config.Add("bodyWoundHealTime", 180, "Seconds for a full-severity dressed wou
 	category = "Body"
 })
 
+-- A short catch on the loaded leg, using predicted time on both sides. At rest or in
+-- the air there is no stride to interrupt. The first-person dip follows this same beat.
+function ix.body.StumbleStep(client)
+	if (client:GetMoveType() != MOVETYPE_WALK or !client:OnGround() or client:WaterLevel() >= 2
+		or client:GetVelocity():Length2DSqr() < 25 * 25) then return 0 end
+	return math.max(0, math.sin(CurTime() * 4.5 + client:EntIndex())) ^ 6
+end
+
 -- Shared so client prediction and server movement agree without rubber-banding.
 -- Scales movement speed and returns nothing so exposure, stamina and other hooks still run.
 function PLUGIN:SetupMove(client, moveData)
@@ -38,6 +46,7 @@ function PLUGIN:SetupMove(client, moveData)
 	local scale = ix.body.GetLegSpeedScale(client)
 
 	if (scale < 1) then
+		scale = scale - (1 - scale) * 0.64 * ix.body.StumbleStep(client)
 		moveData:SetMaxClientSpeed(moveData:GetMaxClientSpeed() * scale)
 		moveData:SetMaxSpeed(moveData:GetMaxSpeed() * scale)
 	end

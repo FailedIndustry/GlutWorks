@@ -838,6 +838,7 @@ hook.Add("PostDrawTranslucentRenderables", "ixDatapadDisplay", function(depth, s
 	scale = scale * math.min(1, (ScrW()/ScrH()) / (4/3))
 	local axis = Angle(view.p+3,view.y-2,view.r-1)
 	local center = eye+view:Forward()*dist-view:Up()*(0.6+math.max(0,1-(RealTime()-s.started)*4)*4)
+	if (ix.body and ix.body.ApplyHeldMotion) then ix.body.ApplyHeldMotion(center, axis) end
 	local right, down, normal = axis:Right(), -axis:Up(), -axis:Forward()
 	local pos = center-right*W*scale*0.5-down*H*scale*0.5
 	s.plane = {eye = eye, pos = pos, normal = normal, right = right, down = down, scale = scale}
