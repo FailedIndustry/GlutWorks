@@ -49,6 +49,8 @@ PLUGIN.ink = Color(66, 62, 56)
 PLUGIN.narrowest, PLUGIN.spaceMin, PLUGIN.spaceMax = 0.7, 0.1, 0.25
 -- The digits are softened by about this many texels, as soft as the suit's own painting.
 PLUGIN.softness = 0.5
+-- Texels of bare patch kept round the digits: the chest patch is only 8 texels tall.
+PLUGIN.border = {back = 3, chest = 1.5}
 -- Painted suits kept at once. A render target can't be freed, so they're reused, least recently
 -- used first; each is the suit texture's size (1024²) × 4 bytes, 5.3 MB with its mipmaps.
 -- The number is painted at the suit's own resolution, never finer: a sharper number than the cloth
@@ -540,21 +542,24 @@ end
 local function DrawChestDigits(number, rect)
 	SetInk(#TAPS)
 
-	Layout(number, rect[1] + 1, rect[2] + 1, rect[3] - 1, rect[4] - 1, function(x0, y0, x1, y1, u0, v0, u1, v1)
-		for _, tap in ipairs(TAPS) do
-			local dx, dy = tap[1] * PLUGIN.softness, tap[2] * PLUGIN.softness
+	local border = PLUGIN.border.chest
 
-			surface.DrawPoly({
-				{x = x0 + dx, y = y0 + dy, u = u0, v = v0}, {x = x1 + dx, y = y0 + dy, u = u1, v = v0},
-				{x = x1 + dx, y = y1 + dy, u = u1, v = v1}, {x = x0 + dx, y = y1 + dy, u = u0, v = v1}
-			})
-		end
-	end)
+	Layout(number, rect[1] + border, rect[2] + border, rect[3] - border, rect[4] - border,
+		function(x0, y0, x1, y1, u0, v0, u1, v1)
+			for _, tap in ipairs(TAPS) do
+				local dx, dy = tap[1] * PLUGIN.softness, tap[2] * PLUGIN.softness
+
+				surface.DrawPoly({
+					{x = x0 + dx, y = y0 + dy, u = u0, v = v0}, {x = x1 + dx, y = y0 + dy, u = u1, v = v0},
+					{x = x1 + dx, y = y1 + dy, u = u1, v = v1}, {x = x0 + dx, y = y1 + dy, u = u0, v = v1}
+				})
+			end
+		end)
 end
 
 -- The number across the joined back patch, through the mesh, on past the spine on both sides.
 local function DrawBackDigits(number, shape, tris)
-	local margin = 1.8 * shape.texel
+	local margin = PLUGIN.border.back * shape.texel
 
 	SetInk(#TAPS)
 
