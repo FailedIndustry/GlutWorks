@@ -82,7 +82,8 @@ Optional `setup(player)` prepares the scene and may return a function to restore
 Use Lua 5.1 syntax in these files and access game APIs inside setup or cleanup. Preflight
 loads the table with LuaJIT or Lua 5.1. It leaves the actual setup to the game.
 
-Omit `tour` for claims about documents, tools or other work a player cannot exercise.
+Omit `tour` for documents and tooling. If a claim changes gamemode Lua but has no
+player-visible outcome, use `"tour": false`. Finalize flags an unclassified game claim.
 Their IDs default to a slug of the title. An explicit `id` still works, including for
 older claims that already have a matching tour. Local exploratory play can use
 `--focus "<text>"` without a claims file.
