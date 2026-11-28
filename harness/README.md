@@ -120,6 +120,22 @@ reported problem and run `harness/gw finalize --pr <number> --retry-delivery` to
 publish the saved packet at the same head without repeating either stage. A dry run
 keeps all output local. T3’s Guide tab is an optional walkthrough of the code.
 
+**When handing a PR to another thread.** Include the PR URL returned by the forge,
+the pushed head SHA, the receipt's seen and playable counts, and the location of the
+claims file. Each stack layer has its own branch, base, claims and receipt. The default
+`.gw/claims.json` is ignored by Git. A fresh worktree needs access to that file or a
+tracked claims file supplied with `--claims <path>`.
+
+If T3 shows Summary with no Packet tab, compare the owner/repository in the T3 PR
+header with the canonical PR URL, then check the branch and the host that received the
+packet. GitHub redirects old repository names, while T3 keys packets by host, repository
+and branch. Open the canonical PR in T3. If a checkout still opens the old name, verify
+that both names resolve to the same repository before updating its remote URL. If the
+Packet tab opens but a claim lacks **Play this**, check the PR head against the packet
+revision and check that the claim in `packet.json` has `"playable": true`. A new head
+needs a new packet. At the same head, a failed delivery can reuse the saved packet with
+`--retry-delivery` and the same output directory.
+
 The media is uploaded as GitHub attachments with `gh pr edit --attach`, which uses the token
 `gh` is already signed in with and needs gh 2.99 or newer and push access to the repository;
 nothing is committed or pushed to any branch. With an older gh the report is still written
