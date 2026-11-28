@@ -241,7 +241,7 @@ end
 -- 	ix.log.AddRaw(name .. " came into the city as " .. number)
 -- end
 --
--- The result is ignored. No implementation in this repository.
+-- The result is ignored. Implemented by `numberpatch`, which shows the number on the suit at once.
 function CharacterRegistered(client, character, name, number)
 end
 
