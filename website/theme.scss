@@ -1,0 +1,9 @@
+.d-header { border-bottom: 3px solid #b76a36; }
+.gw-links {
+  background: #233536;
+  color: #fff;
+  font-family: "Barlow", system-ui, sans-serif;
+  .wrap { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; padding-block: .45rem; }
+  a { color: #fff; padding: .25rem 0; text-decoration: underline; text-underline-offset: .2em; }
+  a:hover, a:focus-visible { color: #ffd0a6; }
+}

@@ -1,0 +1,51 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: GlutWorks Garry's Mod dedicated server with persistent Helix data.
+Parameters:
+  HostTemplateURL: {Type: String, Description: Regional S3 HTTPS URL of host.yaml}
+  VpcId: {Type: AWS::EC2::VPC::Id}
+  SubnetId: {Type: AWS::EC2::Subnet::Id}
+  AvailabilityZone: {Type: AWS::EC2::AvailabilityZone::Name}
+  HostedZoneId: {Type: AWS::Route53::HostedZone::Id}
+  Hostname: {Type: String, AllowedPattern: '[a-z0-9.-]+'}
+  ForumHostname: {Type: String, AllowedPattern: '[a-z0-9.-]+'}
+  AlertEmail: {Type: String}
+  InstanceType: {Type: String, Default: c6a.large}
+  ReleaseBucket: {Type: String, AllowedPattern: '[a-z0-9.-]+'}
+  ReleaseKey: {Type: String, AllowedPattern: '[a-zA-Z0-9._/-]+'}
+  ReleaseSHA256: {Type: String, AllowedPattern: '[a-f0-9]{64}'}
+  SteamTokenArn: {Type: String, Description: Secrets Manager ARN containing a Steam game server login token as plain text, AllowedPattern: 'arn:[a-z0-9-]+:secretsmanager:[a-z0-9-]+:[0-9]+:secret:[a-zA-Z0-9/_+=.@-]+'}
+  StartMap: {Type: String, Default: gm_construct, AllowedPattern: '[a-zA-Z0-9_]+'}
+  MaxPlayers: {Type: Number, Default: 24, MinValue: 2, MaxValue: 128}
+Resources:
+  GamePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Action: 'secretsmanager:GetSecretValue', Resource: !Ref SteamTokenArn}]
+  Host:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: !Ref HostTemplateURL
+      Parameters:
+        Service: game
+        VpcId: !Ref VpcId
+        SubnetId: !Ref SubnetId
+        AvailabilityZone: !Ref AvailabilityZone
+        HostedZoneId: !Ref HostedZoneId
+        Hostname: !Ref Hostname
+        InstanceType: !Ref InstanceType
+        DataSize: '80'
+        ReleaseBucket: !Ref ReleaseBucket
+        ReleaseKey: !Ref ReleaseKey
+        ReleaseSHA256: !Ref ReleaseSHA256
+        AlertEmail: !Ref AlertEmail
+        ServicePolicy: !Ref GamePolicy
+        ServiceEnvironment: !Sub |
+          STEAM_TOKEN_ARN=${SteamTokenArn}
+          FORUM_HOST=${ForumHostname}
+          START_MAP=${StartMap}
+          MAX_PLAYERS=${MaxPlayers}
+Outputs:
+  Connect: {Value: !Sub 'connect ${Hostname}:27015'}
+  InstanceId: {Value: !GetAtt Host.Outputs.InstanceId}

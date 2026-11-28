@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Invoked by Systems Manager on an EC2 host after mounting the retained data volume.
+set -euo pipefail
+set -a
+source /etc/glutworks.env
+set +a
+export DEBIAN_FRONTEND=noninteractive
+cd /opt/glutworks
+mountpoint -q /srv/glutworks
+chmod 755 /opt/glutworks /srv/glutworks
+# Repeated State Manager associations should leave a healthy running release alone.
+if [[ $SERVICE == forum ]]; then secret=$SMTP_SECRET_ARN; else secret=$STEAM_TOKEN_ARN; fi
+version=$(aws secretsmanager get-secret-value --secret-id "$secret" --query VersionId --output text)
+stamp=$( { sha256sum /etc/glutworks.env; realpath /opt/glutworks; findmnt -no UUID /srv/glutworks; echo "$version"; } | sha256sum)
+if [[ -f /var/lib/glutworks-installed && $(cat /var/lib/glutworks-installed) == "$stamp" ]]; then
+  if [[ $SERVICE == game ]] && systemctl is-active --quiet glutworks-game; then exit 0; fi
+  if [[ $SERVICE == forum ]] && curl -fsS "https://$HOSTNAME_PUBLIC/srv/status" | grep -qx ok; then exit 0; fi
+fi
+apt-get install -y git jq python3
+if [[ $SERVICE == forum ]]; then
+  apt-get install -y docker.io
+  systemctl enable --now docker
+  export FORUM_MODE=production FORUM_HOST="$HOSTNAME_PUBLIC" FORUM_STATE=/srv/glutworks/forum
+  export FROM_EMAIL="forum@$FORUM_HOST" SMTP_HOST="email-smtp.$AWS_REGION.amazonaws.com"
+  smtp=$(aws secretsmanager get-secret-value --secret-id "$SMTP_SECRET_ARN" --query SecretString --output text)
+  SMTP_USER=$(jq -er '.username' <<< "$smtp")
+  SMTP_PASSWORD=$(jq -er '.password' <<< "$smtp")
+  export SMTP_USER SMTP_PASSWORD
+  # The upstream launcher prints the container environment during rebuild.
+  install -m 0600 /dev/null /var/log/glutworks-forum-setup.log
+  website/forum rebuild >> /var/log/glutworks-forum-setup.log 2>&1
+  curl --retry 20 --retry-delay 3 --retry-all-errors -fsS "https://$FORUM_HOST/srv/status" | grep -qx ok
+else
+  apt-get install -y lib32gcc-s1 lib32stdc++6 libsdl2-2.0-0
+  id glutworks >/dev/null 2>&1 || useradd --system --create-home --home-dir /srv/glutworks/steam --shell /bin/bash glutworks
+  install -d -o glutworks -g glutworks -m 0750 /srv/glutworks/steam /srv/glutworks/game
+  game=/srv/glutworks/game
+  steam=/srv/glutworks/steam
+  systemctl stop glutworks-game.service 2>/dev/null || true
+  if [[ ! -x $steam/steamcmd.sh ]]; then
+    curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz |
+      runuser -u glutworks -- tar xz -C "$steam"
+  fi
+  runuser -u glutworks -- "$steam/steamcmd.sh" +force_install_dir "$game" +login anonymous \
+    +app_update 4020 -beta x86-64 validate +quit
+  install -d -o glutworks -g glutworks "$steam/.steam/sdk64"
+  ln -sfn "$steam/linux64/steamclient.so" "$steam/.steam/sdk64/steamclient.so"
+  for mode in helix ixhl2rp; do
+    ln -sfnT "/opt/glutworks/$mode" "$game/garrysmod/gamemodes/$mode"
+  done
+  runuser -u glutworks -- python3 infrastructure/game-config.py "$game/garrysmod" "https://$FORUM_HOST/play"
+  # Keep the token off command lines, logs and snapshots of the data volume.
+  token=$(aws secretsmanager get-secret-value --secret-id "$STEAM_TOKEN_ARN" --query SecretString --output text)
+  [[ $token =~ ^[[:alnum:]]+$ ]]
+  install -m 0640 -o root -g glutworks /dev/null /etc/glutworks-login.cfg
+  printf 'sv_setsteamaccount "%s"\n' "$token" > /etc/glutworks-login.cfg
+  ln -sf /etc/glutworks-login.cfg "$game/garrysmod/cfg/glutworks-login.cfg"
+  cat > /etc/systemd/system/glutworks-game.service <<UNIT
+[Unit]
+Description=GlutWorks HL2RP
+After=network-online.target
+Wants=network-online.target
+RequiresMountsFor=/srv/glutworks
+[Service]
+User=glutworks
+Group=glutworks
+WorkingDirectory=$game
+ExecStart=$game/srcds_run_x64 -norestart -game garrysmod -console -port 27015 +exec glutworks-login.cfg +hostname GlutWorks +sv_lan 0 +maxplayers $MAX_PLAYERS +gamemode ixhl2rp +map $START_MAP
+Restart=always
+RestartSec=10
+KillSignal=SIGINT
+[Install]
+WantedBy=multi-user.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable --now glutworks-game
+fi
+install -m 0644 infrastructure/glutworks-monitor.{service,timer} /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now glutworks-monitor.timer
+printf '%s\n' "$stamp" > /var/lib/glutworks-installed

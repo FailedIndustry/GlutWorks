@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Provision the standalone Cognito stack inside the local Docker emulator."""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import urlopen
+
+ROOT = Path(__file__).resolve().parents[2]
+STATE = Path(os.environ.get("FORUM_STATE", ROOT / ".gw/forum")).resolve()
+DATA = STATE / "cognito"
+EMULATOR = "glutworks-localstack"
+GATEWAY = "glutworks-oidc"
+FORUM = "glutworks-forum"
+BACK = "glutworks-identity-back"
+FRONT = "glutworks-identity-front"
+STACK = "glutworks-identity"
+ADMIN = "http://127.0.0.1:14566"
+INTERNAL = "http://gw-oidc:8080"
+PORT = "14567"
+
+def run(*args, **kwargs):
+    return subprocess.run(list(args), check=True, text=True, **kwargs)
+
+def output(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+def exists(kind, name):
+    return subprocess.run(["docker", kind, "inspect", name], capture_output=True).returncode == 0
+
+def aws(*args):
+    # Both the CLI and endpoint live inside this emulator. Never consult a host AWS profile.
+    return output("docker", "exec", EMULATOR, "awslocal", "--region", "us-east-1",
+                  "--endpoint-url", "http://localhost:4566", *args)
+
+def attach(network, name, *options):
+    networks = json.loads(output("docker", "inspect", "-f", "{{json .NetworkSettings.Networks}}", name))
+    if network not in networks:
+        run("docker", "network", "connect", *options, network, name)
+
+def settings(secret=None):
+    args = ["docker", "exec", "-i", "-u", "discourse", "-w", "/var/www/discourse"]
+    if secret is None:
+        args.extend(["-e", "DISABLE_GW_COGNITO=1"])
+    run(*args, FORUM, "bundle", "exec", "rails", "runner", "/glutworks/website/cognito/settings.rb",
+        input=json.dumps(secret))
+
+def main(action):
+    mounted = output("docker", "inspect", "-f", '{{range .Mounts}}{{if eq .Destination "/shared"}}{{.Source}}{{end}}{{end}}', FORUM)
+    if Path(mounted) != STATE / "data":
+        sys.exit("The running forum uses a different state directory")
+    tailfile = STATE / "tailnet-origin"
+    origin = tailfile.read_text().strip() if tailfile.exists() else "http://localhost:4080"
+    host = urlsplit(origin).hostname
+    if tailfile.exists() and not (origin.startswith("https://") and host and host.endswith(".ts.net")):
+        sys.exit("Invalid forum tailnet origin")
+    public = f"https://{host}:8446" if tailfile.exists() else f"http://localhost:{PORT}"
+    if action == "down":
+        settings()
+        if tailfile.exists():
+            routes = json.loads(output("tailscale", "serve", "status", "--json"))
+            handlers = routes.get("Web", {}).get(f"{host}:8446", {}).get("Handlers", {})
+            if handlers.get("/", {}).get("Proxy") == f"http://127.0.0.1:{PORT}":
+                run("tailscale", "serve", "--https=8446", "off")
+        for container in [GATEWAY, EMULATOR]:
+            if exists("container", container):
+                run("docker", "stop", container)
+        return
+    if action != "up":
+        sys.exit("usage: website/cognito/poc [up|down]")
+    if not exists("container", EMULATOR) and not os.environ.get("LOCALSTACK_AUTH_TOKEN"):
+        sys.exit("Set a Cognito-enabled LOCALSTACK_AUTH_TOKEN before starting the emulator.")
+    DATA.mkdir(parents=True, exist_ok=True)
+    for network in [BACK, FRONT]:
+        if not exists("network", network):
+            run("docker", "network", "create", network)
+    if not exists("container", EMULATOR):
+        run("docker", "run", "-d", "--name", EMULATOR, "--network", BACK,
+            "-p", "127.0.0.1:14566:4566", "-e", "LOCALSTACK_AUTH_TOKEN",
+            "-e", "SERVICES=cognito-idp,cloudformation", "-e", "PERSISTENCE=1",
+            "-v", f"{DATA}/state:/var/lib/localstack", "localstack/localstack:2026.11.1")
+    else:
+        run("docker", "start", EMULATOR)
+    for _ in range(60):
+        try:
+            with urlopen(f"{ADMIN}/_localstack/health", timeout=2) as res:
+                if res.status == 200:
+                    break
+        except OSError:
+            pass
+        if output("docker", "inspect", "-f", "{{.State.Running}}", EMULATOR) != "true":
+            sys.exit("LocalStack stopped. Check its activation status and logs.")
+        time.sleep(1)
+    else:
+        sys.exit("LocalStack did not become ready on loopback")
+
+    run("docker", "cp", str(ROOT / "infrastructure/cognito.yaml"), f"{EMULATOR}:/tmp/glutworks-cognito.yaml")
+    aws("cloudformation", "deploy", "--stack-name", STACK, "--template-file", "/tmp/glutworks-cognito.yaml",
+        "--parameter-overrides", f"ForumOrigin={origin}", "--no-fail-on-empty-changeset")
+    stack = json.loads(aws("cloudformation", "describe-stacks", "--stack-name", STACK))["Stacks"][0]
+    params = {item["OutputKey"]: item["OutputValue"] for item in stack["Outputs"]}
+    client = json.loads(aws("cognito-idp", "describe-user-pool-client", "--user-pool-id", params["PoolId"],
+                            "--client-id", params["ClientId"]))["UserPoolClient"]
+    # Keep the emulator's issuer exactly as minted in ID tokens. Route browser and
+    # back-channel endpoints separately because a remote browser cannot reach Docker DNS.
+    with urlopen(f"{ADMIN}/{params['PoolId']}/.well-known/openid-configuration", timeout=10) as res:
+        discovery = json.load(res)
+    for key, base in [("authorization_endpoint", public), ("token_endpoint", INTERNAL), ("userinfo_endpoint", INTERNAL)]:
+        path = urlsplit(discovery[key]).path
+        discovery[key] = base + path
+    docs = DATA / "discovery"
+    docs.mkdir(exist_ok=True)
+    temporary = docs / "discovery.tmp"
+    temporary.write_text(json.dumps(discovery))
+    temporary.chmod(0o644)
+    temporary.replace(docs / "discovery.json")
+    docs.chmod(0o755)
+    if not exists("container", GATEWAY):
+        run("docker", "run", "-d", "--name", GATEWAY, "--network", BACK, "-p", f"127.0.0.1:{PORT}:8080",
+            "-v", f"{ROOT}/website/cognito/nginx.conf:/etc/nginx/conf.d/default.conf:ro",
+            "-v", f"{docs}:/srv/oidc:ro", "nginx:1.30-alpine")
+    else:
+        run("docker", "start", GATEWAY)
+    attach(FRONT, GATEWAY, "--alias", "gw-oidc")
+    attach(FRONT, FORUM)
+    run("docker", "exec", GATEWAY, "nginx", "-t")
+    run("docker", "exec", GATEWAY, "nginx", "-s", "reload")
+    if tailfile.exists():
+        routes = json.loads(output("tailscale", "serve", "status", "--json"))
+        handlers = routes.get("Web", {}).get(f"{host}:8446", {}).get("Handlers", {})
+        target = f"http://127.0.0.1:{PORT}"
+        if "8446" in routes.get("TCP", {}) and handlers.get("/", {}).get("Proxy") != target:
+            sys.exit("Tailscale port 8446 is already in use by another service")
+        run("tailscale", "serve", "--bg", "--https=8446", target)
+    with urlopen(public + "/discovery.json", timeout=10) as res:
+        assert json.load(res)["issuer"] == discovery["issuer"]
+    settings({k: client[k] for k in ("ClientId", "ClientSecret")})
+    print(f"LocalStack Cognito configured. Sign in at {origin}/login")
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "up")

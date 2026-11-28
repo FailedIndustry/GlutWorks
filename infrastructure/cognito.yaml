@@ -1,0 +1,39 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Cognito user pool for the GlutWorks Discourse OpenID Connect client.
+Parameters:
+  ForumOrigin:
+    Type: String
+    AllowedPattern: 'https://[a-zA-Z0-9.-]+(:[0-9]+)?|http://localhost(:[0-9]+)?'
+  DomainPrefix:
+    Type: String
+    Default: glutworks-forum
+    AllowedPattern: '[a-z0-9]([a-z0-9-]*[a-z0-9])?'
+Resources:
+  Pool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: GlutWorks forum
+      UsernameAttributes: [email]
+      UsernameConfiguration: {CaseSensitive: false}
+      AutoVerifiedAttributes: [email]
+      AccountRecoverySetting:
+        RecoveryMechanisms: [{Name: verified_email, Priority: 1}]
+  Domain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties: {Domain: !Ref DomainPrefix, UserPoolId: !Ref Pool}
+  ForumClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: GlutWorks Discourse
+      UserPoolId: !Ref Pool
+      GenerateSecret: true
+      SupportedIdentityProviders: [COGNITO]
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email, profile]
+      CallbackURLs: [!Sub '${ForumOrigin}/auth/oidc/callback']
+      LogoutURLs: [!Sub '${ForumOrigin}/']
+      PreventUserExistenceErrors: ENABLED
+Outputs:
+  PoolId: {Value: !Ref Pool}
+  ClientId: {Value: !Ref ForumClient}

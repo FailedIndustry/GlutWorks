@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>GlutWorks</title>
+  <link rel="stylesheet" href="/forum.css">
+  <script type="module" src="/forum.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="topbar">
+    <div class="top-inner">
+      <button id="menu" class="menu" aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false"><span></span></button>
+      <a class="brand" href="/">GlutWorks</a>
+      <div class="account-actions"><button id="signup">Sign Up</button><button id="account">Log In</button></div>
+    </div>
+  </header>
+  <div class="layout">
+    <aside id="sidebar" aria-label="Forum navigation">
+      <nav>
+        <a href="/?view=latest"><span aria-hidden="true">▤</span>Topics</a>
+        <details class="more">
+          <summary>More</summary>
+          <a href="/play">Play GlutWorks</a>
+          <a href="/handbook">Player handbook</a>
+          <a href="/workshop">Workshop addons</a>
+          <a href="/contact-staff">Contact staff</a>
+        </details>
+        <details open>
+          <summary>Categories</summary>
+          <a href="/board?id=general"><i class="dot general"></i>General</a>
+          <a href="/board?id=feedback"><i class="dot feedback"></i>Site Feedback</a>
+          <a href="/"><span aria-hidden="true">☷</span>All categories</a>
+        </details>
+      </nav>
+    </aside>
+    <div class="outlet">
+      <section class="welcome" hidden>
+        <h1>Welcome to GlutWorks!</h1>
+        <label class="search"><span aria-hidden="true"></span><input id="search" type="search" placeholder="Search" aria-label="Search categories and guides"></label>
+      </section>
+      <nav class="gw-links" aria-label="GlutWorks">
+        <a href="/play">Play GlutWorks</a><a href="/handbook">Player handbook</a><a href="/workshop">Required Steam Workshop addons</a><a href="/contact-staff">Contact staff</a>
+      </nav>
+      <main id="main" tabindex="-1"><p>Loading forum…</p></main>
+    </div>
+  </div>
+</body>
+</html>

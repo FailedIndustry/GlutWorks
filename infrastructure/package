@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Assemble only tracked/repository-source inputs, including new uncommitted source files.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p .gw
+git ls-files -co --exclude-standard -z -- helix ixhl2rp website infrastructure harness/addons.json |
+  tar --create --gzip --file=.gw/glutworks.tgz --null --files-from=-
+sha256sum .gw/glutworks.tgz
