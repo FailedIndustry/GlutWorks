@@ -628,20 +628,72 @@ def plugin_ids(root=REPO):
     return plugins
 
 
-def plugins_doc_findings(text, plugins, doc="docs/plugins.md"):
-    """docs/plugins.md must have a table row whose first cell names each plugin as `id`."""
-    listed = {}
+# Third-party code stays only under a licence that lets a server that takes money run it and lets
+# anyone share it (a server sends every cl_ and sh_ file to each player who joins). A row under a
+# licence that doesn't is marked **replace** in docs/plugins.md; a row may also be marked by choice.
+REPLACE_LICENCES = ("CC BY-NC-SA", "no licence")
+LICENCES = REPLACE_LICENCES + ("MIT", "Unlicense", "Apache-2.0", "BSD", "MPL-2.0", "CC BY-SA", "own terms")
+REPLACE_MARK = "**replace**"
+
+
+def plugin_rows(text):
+    """{plugin id: (line number, row)} for each `id` in the first cell of a table row."""
+    rows = {}
     for number, line in enumerate(text.splitlines(), 1):
         cells = line.strip().split("|")
         if line.lstrip().startswith("|") and len(cells) > 2:
             for name in re.findall(r"`([^`]+)`", cells[1]):
-                listed.setdefault(name, number)
+                rows.setdefault(name, (number, line))
+    return rows
+
+
+def row_licence(row):
+    """The licence named in a row's `third-party (...)`: "" when it names none, None for our own.
+    A row naming several (a licensed original, an unlicensed port) is as free as the least free."""
+    match = re.search(r"third-party \(([^)]*)\)", row)
+    if not match:
+        return None
+    return next((name for name in LICENCES
+                 if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", match.group(1))), "")
+
+
+def plugins_doc_findings(text, plugins, doc="docs/plugins.md"):
+    """docs/plugins.md must have a table row whose first cell names each plugin as `id`; a
+    third-party row names its licence, and one under a licence we can't keep is marked."""
+    rows = plugin_rows(text)
     findings = [{"path": where, "line": 1, "severity": "warning",
                  "message": f"plugin `{name}` has no row in {doc}"}
-                for name, where in sorted(plugins.items()) if name not in listed]
-    findings += [{"path": doc, "line": number, "severity": "warning",
-                  "message": f"row for `{name}`, which is not a plugin under {GAMEMODE}/plugins"}
-                 for name, number in sorted(listed.items(), key=lambda item: item[1]) if name not in plugins]
+                for name, where in sorted(plugins.items()) if name not in rows]
+    for name, (number, row) in sorted(rows.items(), key=lambda item: item[1][0]):
+        licence = row_licence(row)
+        if name not in plugins:
+            message = f"row for `{name}`, which is not a plugin under {GAMEMODE}/plugins"
+        elif licence == "":
+            message = f"row for `{name}` names no licence in `third-party (...)`: one of {', '.join(LICENCES)}"
+        elif licence in REPLACE_LICENCES and REPLACE_MARK not in row:
+            message = f"row for `{name}`: code under {licence} can't stay, so its origin needs {REPLACE_MARK}"
+        else:
+            continue
+        findings.append({"path": doc, "line": number, "severity": "warning", "message": message})
+    return findings
+
+
+def replaced_plugin_findings(rows, changed):
+    """A warning at the first line the branch added to each plugin marked **replace**: new
+    behaviour goes in a plugin of ours beside it. Lines only removed say nothing."""
+    findings = []
+    for name, (_, row) in sorted(rows.items()):
+        if REPLACE_MARK not in row:
+            continue
+        for path in sorted(changed):
+            lines = changed[path]
+            inside = path == f"{GAMEMODE}/plugins/{name}.lua" or path.startswith(f"{GAMEMODE}/plugins/{name}/")
+            if inside and (lines is None or lines):
+                why = row_licence(row) or "our choice"
+                findings.append({"path": path, "line": min(lines) if lines else 1, "severity": "warning",
+                                 "message": f"`{name}` is marked replace in docs/plugins.md ({why}): a fix is fine, "
+                                            "but new behaviour goes in a plugin of ours beside it"})
+                break
     return findings
 
 
@@ -694,6 +746,9 @@ def lint(files, base, every=False, docs=True):
             shown.append(finding)
         else:
             hidden += 1
+    plugins_md = REPO / "docs/plugins.md"
+    if plugins_md.is_file():
+        shown += replaced_plugin_findings(plugin_rows(read_text(plugins_md)), changed)
     extra = doc_findings() if docs else []
     for finding in sorted(shown, key=lambda f: (f["path"], f["line"])) + extra:
         print(f"{finding['path']}:{finding['line']}: {finding['severity']}: {finding['message']}")

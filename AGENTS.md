@@ -39,6 +39,8 @@ The rules that are easiest to break:
 - The file prefix is the realm: `sv_` server, `cl_` client, `sh_` both.
 - Only plugins go directly in `ixhl2rp/plugins/`. Helix loads every file there as one, a
   README included.
+- A plugin marked **replace** in `docs/plugins.md` (non-commercial, or no licence) is not
+  extended: fix it if you must, but new behaviour goes in a plugin of ours beside it.
 
 ## While working
 

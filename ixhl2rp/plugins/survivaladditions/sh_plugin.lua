@@ -4,6 +4,15 @@ local PLUGIN = PLUGIN
 PLUGIN.name = "Survival Additions"
 PLUGIN.author = "firehellrain, Oebelysk"
 PLUGIN.description = "Hunger and thirst, and the food and drink that restore them."
+PLUGIN.license = [[
+© Copyright 2021 by firehellrain
+
+This plugin is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License.
+To view a copy of this license, visit http://creativecommons.org/licenses/by-sa/4.0/
+
+Adapted from firehellrain's "Primary Needs" by the GlutWorks contributors since 2022, under the
+same licence.
+]]
 
 ix.char.RegisterVar("hunger", {
 	field = "hunger",

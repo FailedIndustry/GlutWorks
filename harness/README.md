@@ -171,7 +171,9 @@ mixed with `and`, whitespace) and keeps the ones that catch mistakes: unused var
 shadowing, deprecated calls, empty blocks, duplicate keys.
 
 It also warns when `docs/plugins.md` lacks a row for a plugin (or has one for a plugin that
-is gone) and when a hook the project fires is neither Helix's nor in `docs/hooks.lua`.
+is gone), when a third-party row names no licence or lacks the **replace** mark its licence
+needs, and when a hook the project fires is neither Helix's nor in `docs/hooks.lua`. A change
+that adds lines to a plugin marked **replace** gets a warning at the first of them.
 
 ## Registry dump
 
