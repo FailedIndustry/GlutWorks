@@ -415,3 +415,553 @@ GWH.Check("cityeconomy: only a Combine character can open the city safe", functi
 		Expect(fail, "combine: closed again", bot.ixOpenStorage, nil)
 	end)
 end)
+
+-- The stocked station, crates and depot (economy 2/4). A stocked entity spawned in a check may
+-- not have its inventory yet (it is made through the database), so a synchronous one is attached
+-- the way NewSafe does; everything spawned is removed again, inventory and items included.
+local function AttachInventory(entity, width, height, vars)
+	local inventory = entity:GetInventory()
+
+	if (!inventory) then
+		nextInventoryID = nextInventoryID + 1
+		inventory = ix.inventory.Create(width, height, nextInventoryID)
+
+		for k, v in pairs(vars) do
+			inventory.vars[k] = v
+		end
+
+		entity:SetInventory(inventory)
+	end
+
+	return inventory
+end
+
+local function RemoveInventoried(defer, entity, inventory)
+	defer(function()
+		if (inventory) then
+			for _, item in pairs(inventory:GetItems()) do
+				item:Remove()
+			end
+
+			ix.item.inventories[inventory:GetID()] = nil
+		end
+
+		if (IsValid(entity)) then
+			entity:Remove()
+		end
+	end)
+end
+
+local function NewDispenser(defer, bot)
+	local dispenser = ents.Create("ix_rationdispenser")
+	dispenser:SetPos(bot:GetPos() + Vector(40, 0, 10))
+	dispenser:Spawn()
+
+	local inventory = AttachInventory(dispenser, 8, 6, {isBag = true, isContainer = true, isRationStation = true})
+
+	RemoveInventoried(defer, dispenser, inventory)
+
+	return dispenser, inventory
+end
+
+local function NewCrate(defer, position)
+	local crate = ents.Create("ix_shipping_crate")
+	crate:SetPos(position)
+	crate:Spawn()
+
+	local inventory = AttachInventory(crate, 4, 4, {isBag = true, isContainer = true, isShippingCrate = true})
+
+	RemoveInventoried(defer, crate, inventory)
+
+	return crate, inventory
+end
+
+local function NewPad(defer, position)
+	local pad = ents.Create("ix_depot_pad")
+	pad:SetPos(position)
+	pad:Spawn()
+	pad.ixNextDeparture = os.time() + 100000
+
+	defer(function()
+		if (IsValid(pad)) then pad:Remove() end
+	end)
+
+	return pad
+end
+
+GWH.Check("cityeconomy: an unstocked station refuses without cooldown, a stocked one dispenses exactly its stock", function(fail)
+	local bot = GWH.Bot()
+	if (!bot) then return fail("no bot") end
+
+	local plugin = Plugin("cityeconomy", fail)
+	if (!plugin) then return end
+
+	Scoped(function(defer)
+		ResetBot(bot)
+
+		local state = S.Snapshot(bot)
+		defer(function() S.Restore(bot, state) end)
+
+		local character = RestoreMoney(defer, bot)
+		local inventory = Fresh(bot)
+		local dispenser, stock = NewDispenser(defer, bot)
+
+		S.Become(bot, FACTION_CITIZEN)
+		character:SetMoney(0)
+
+		local cid = GiveItem(inventory, "cid")
+		cid:SetData("nextRationTime", 0)
+
+		local config = plugin:GetRationConfig(dispenser)
+		Expect(fail, "default config: entries", #config.contents, 2)
+		Expect(fail, "default config: tokens is rationTokens", config.tokensPerRation, ix.config.Get("rationTokens"))
+		Expect(fail, "unstocked: cannot dispense", plugin:CanDispenseRation(dispenser), false)
+
+		dispenser.canUse = true
+		dispenser.nextUseTime = 0
+		dispenser:Use(bot)
+		Expect(fail, "unstocked: display sits OFFLINE", dispenser:GetDisplay(), 6)
+		Expect(fail, "unstocked: card not on cooldown", cid:GetData("nextRationTime", 0), 0)
+		Expect(fail, "unstocked: commit refused", plugin:CommitRationDraw(dispenser, cid), nil)
+		Expect(fail, "unstocked: card still not on cooldown", cid:GetData("nextRationTime", 0), 0)
+
+		ix.stack.Give(stock, "supplements", 2)
+		ix.stack.Give(stock, "water", 2)
+		ix.stack.Give(stock, "token", 50)
+		Expect(fail, "stocked: can dispense", plugin:CanDispenseRation(dispenser), true)
+
+		local data = plugin:CommitRationDraw(dispenser, cid)
+
+		if (!data) then return fail("stocked: commit refused") end
+
+		Expect(fail, "dispense: tokens carried", data.tokens, config.tokensPerRation)
+		Expect(fail, "dispense: stock supplements debited", plugin:RationStockCount(dispenser, "supplements"), 1)
+		Expect(fail, "dispense: stock water debited", plugin:RationStockCount(dispenser, "water"), 1)
+		Expect(fail, "dispense: float debited", Tokens(stock), 50 - config.tokensPerRation)
+
+		if (!(cid:GetData("nextRationTime", 0) > os.time())) then fail("dispense: card was not put on cooldown") end
+
+		local ration = GiveItem(inventory, "ration")
+		ration:SetData("contents", data.contents)
+		ration:SetData("tokens", data.tokens)
+		ration.player = bot
+		ration.functions.Open.OnRun(ration)
+
+		Expect(fail, "open: supplements granted", #inventory:GetItemsByUniqueID("supplements"), 1)
+		Expect(fail, "open: water granted", #inventory:GetItemsByUniqueID("water"), 1)
+		Expect(fail, "open: physical tokens granted", Tokens(inventory), config.tokensPerRation)
+
+		-- A configured station dispenses its own ration, on its own interval.
+		plugin:SetRationConfig(dispenser, {
+			contents = {{uniqueID = "supplements", amount = 2}},
+			tokensPerRation = 5,
+			interval = 999
+		})
+		Expect(fail, "configured: interval override", plugin:GetRationInterval(dispenser), 999)
+		Expect(fail, "configured: one supplements short", plugin:CanDispenseRation(dispenser), false)
+
+		ix.stack.Give(stock, "supplements", 1)
+		cid:SetData("nextRationTime", 0)
+
+		local custom = plugin:CommitRationDraw(dispenser, cid)
+
+		if (!custom) then return fail("configured: commit refused") end
+
+		Expect(fail, "configured: tokens carried", custom.tokens, 5)
+		Expect(fail, "configured: supplements debited", plugin:RationStockCount(dispenser, "supplements"), 0)
+
+		if (math.abs(cid:GetData("nextRationTime", 0) - (os.time() + 999)) > 2) then
+			fail("configured: cooldown is not the station interval")
+		end
+	end)
+end)
+
+GWH.Check("cityeconomy: station config is validated and the terminal and stock refuse citizens", function(fail)
+	local bot = GWH.Bot()
+	if (!bot) then return fail("no bot") end
+
+	local plugin = Plugin("cityeconomy", fail)
+	if (!plugin) then return end
+
+	Scoped(function(defer)
+		ResetBot(bot)
+
+		local state = S.Snapshot(bot)
+		defer(function() S.Restore(bot, state) end)
+		RestoreMoney(defer, bot)
+		Fresh(bot)
+
+		local dispenser, stock = NewDispenser(defer, bot)
+		local good = {contents = {{uniqueID = "water", amount = 1}}, tokensPerRation = 3, interval = 0}
+
+		Expect(fail, "validate: good config", plugin:ValidateRationConfig(good) != nil, true)
+		Expect(fail, "validate: unknown item", plugin:ValidateRationConfig({
+			contents = {{uniqueID = "no_such_item", amount = 1}}, tokensPerRation = 0, interval = 0}), nil)
+
+		local oversize = {contents = {}, tokensPerRation = 0, interval = 0}
+
+		for i = 1, 7 do oversize.contents[i] = {uniqueID = "water", amount = 1} end
+
+		Expect(fail, "validate: oversize list", plugin:ValidateRationConfig(oversize), nil)
+		Expect(fail, "validate: amount too big", plugin:ValidateRationConfig({
+			contents = {{uniqueID = "water", amount = 51}}, tokensPerRation = 0, interval = 0}), nil)
+		Expect(fail, "validate: fractional amount", plugin:ValidateRationConfig({
+			contents = {{uniqueID = "water", amount = 1.5}}, tokensPerRation = 0, interval = 0}), nil)
+		Expect(fail, "validate: tokens too big", plugin:ValidateRationConfig({
+			contents = {}, tokensPerRation = 501, interval = 0}), nil)
+		Expect(fail, "validate: an item twice", plugin:ValidateRationConfig({
+			contents = {{uniqueID = "water", amount = 1}, {uniqueID = "water", amount = 2}},
+			tokensPerRation = 0, interval = 0}), nil)
+
+		S.Become(bot, FACTION_CITIZEN)
+		Expect(fail, "citizen: not an operator", plugin:IsOperator(bot), false)
+		Expect(fail, "citizen: terminal edit refused", plugin:ApplyRationTerminal(bot, dispenser, good), false)
+		Expect(fail, "citizen: config unchanged", plugin:GetRationConfig(dispenser).tokensPerRation,
+			ix.config.Get("rationTokens"))
+		Expect(fail, "citizen: terminal refused", plugin:OpenRationTerminal(bot, dispenser), false)
+		Expect(fail, "citizen: stock refused", plugin:OpenRationStock(bot, dispenser), false)
+		Expect(fail, "citizen: nothing opened", bot.ixOpenStorage, nil)
+
+		S.Become(bot, FACTION_ADMIN)
+		Expect(fail, "administrator: an operator", plugin:IsOperator(bot), true)
+		S.Become(bot, FACTION_MPF)
+		Expect(fail, "combine: an operator", plugin:IsOperator(bot), true)
+
+		local far, _ = NewDispenser(defer, bot)
+		far:SetPos(bot:GetPos() + Vector(2000, 0, 0))
+		Expect(fail, "combine, out of reach: edit refused", plugin:ApplyRationTerminal(bot, far, good), false)
+		Expect(fail, "combine, out of reach: stock refused", plugin:OpenRationStock(bot, far), false)
+
+		good.enabled = false
+		Expect(fail, "combine: terminal edit applied", plugin:ApplyRationTerminal(bot, dispenser, good), true)
+		Expect(fail, "combine: config applied", plugin:GetRationConfig(dispenser).tokensPerRation, 3)
+		Expect(fail, "combine: enable toggle applied", dispenser:GetEnabled(), false)
+		Expect(fail, "combine: a forged edit is refused whole", plugin:ApplyRationTerminal(bot, dispenser, oversize), false)
+		Expect(fail, "combine: config kept after forged edit", plugin:GetRationConfig(dispenser).tokensPerRation, 3)
+
+		Expect(fail, "combine: stock opens", plugin:OpenRationStock(bot, dispenser), true)
+		Expect(fail, "combine: the stock is open", bot.ixOpenStorage, stock)
+		ix.storage.Close(stock, bot)
+
+		defer(function()
+			if (bot.ixOpenStorage) then ix.storage.Close(bot.ixOpenStorage, bot) end
+		end)
+	end)
+end)
+
+GWH.Check("cityeconomy: sealing locks a crate and a departure ships sealed crates near the pad, minus the levy", function(fail)
+	local bot = GWH.Bot()
+	if (!bot) then return fail("no bot") end
+
+	local plugin = Plugin("cityeconomy", fail)
+	if (!plugin) then return end
+
+	WithConfig({depotLevy = 0.3, depotInterval = 1800, depotImportMarkup = 1.5}, function()
+		Scoped(function(defer)
+			ResetBot(bot)
+
+			local state = S.Snapshot(bot)
+			defer(function() S.Restore(bot, state) end)
+			RestoreMoney(defer, bot)
+			Fresh(bot)
+			S.Become(bot, FACTION_CITIZEN)
+
+			local base = bot:GetPos()
+			local pad = NewPad(defer, base + Vector(80, 0, 10))
+			local _, safeInventory = NewSafe(defer, bot, 0)
+
+			local crate, crateInventory = NewCrate(defer, base + Vector(100, 0, 10))
+			ix.stack.Give(crateInventory, "bandage", 2)
+			ix.stack.Give(crateInventory, "metal_scrap", 10)
+			ix.stack.Give(crateInventory, "supplements", 1)
+
+			-- bandage 18 x2 + metal_scrap 4 x10kg; the supplements have no price and count 0.
+			Expect(fail, "value: priced contents only", plugin:GetCrateValue(crate), 76)
+			Expect(fail, "seal: anyone at the crate may seal", plugin:SealCrate(bot, crate), true)
+			Expect(fail, "seal: networked sealed", crate:GetSealed(), true)
+			Expect(fail, "seal: sealer recorded", crate.ixSealer, bot:GetCharacter():GetID())
+			Expect(fail, "seal: twice refused", plugin:SealCrate(bot, crate), false)
+
+			bot.ixNextOpen = 0
+			crate:Use(bot)
+			Expect(fail, "sealed: inventory will not open", bot.ixOpenStorage, nil)
+
+			local unsealed, unsealedInventory = NewCrate(defer, base + Vector(120, 0, 10))
+			ix.stack.Give(unsealedInventory, "bandage", 1)
+
+			local distant, distantInventory = NewCrate(defer, base + Vector(2000, 0, 10))
+			ix.stack.Give(distantInventory, "bandage", 1)
+			distant:SetSealed(true)
+
+			pad.ixNextDeparture = os.time() - 1
+			plugin:CheckDepartures(os.time())
+
+			Expect(fail, "departure: sealed near crate shipped", crate:IsMarkedForDeletion(), true)
+			Expect(fail, "departure: unsealed crate stayed", unsealed:IsMarkedForDeletion(), false)
+			Expect(fail, "departure: distant crate stayed", distant:IsMarkedForDeletion(), false)
+			-- floor(76 x 0.7); the levy share exists nowhere.
+			Expect(fail, "departure: safe paid minus levy", Tokens(safeInventory), 53)
+
+			if (!(pad.ixNextDeparture > os.time())) then fail("departure: the next one was not scheduled") end
+
+			-- With no safe on the map the same proceeds land on the pad as token stacks:
+			-- covered through PayToCity's safe path above; here the unsealed crate, once
+			-- sealed, ships on a faked second departure and pays the only safe again.
+			plugin:SealCrate(bot, unsealed)
+			plugin:RunDeparture(pad, os.time())
+			Expect(fail, "second departure: newly sealed crate shipped", unsealed:IsMarkedForDeletion(), true)
+			Expect(fail, "second departure: paid floor(18 x 0.7)", Tokens(safeInventory), 53 + 12)
+		end)
+	end)
+end)
+
+GWH.Check("cityeconomy: an import is paid by the safe all-or-nothing and arrives sealed, not re-exported", function(fail)
+	local bot = GWH.Bot()
+	if (!bot) then return fail("no bot") end
+
+	local plugin = Plugin("cityeconomy", fail)
+	if (!plugin) then return end
+
+	WithConfig({depotLevy = 0.3, depotInterval = 1800, depotImportMarkup = 1.5}, function()
+		Scoped(function(defer)
+			ResetBot(bot)
+
+			local state = S.Snapshot(bot)
+			defer(function() S.Restore(bot, state) end)
+
+			local character = RestoreMoney(defer, bot)
+			local inventory = Fresh(bot)
+
+			local base = bot:GetPos()
+			local pad = NewPad(defer, base + Vector(80, 0, 10))
+			local _, safeInventory = NewSafe(defer, bot, 100)
+
+			-- bandage: 5 per order at 18, x1.5 markup = 135.
+			local price, quantity = plugin:GetImportPrice("bandage")
+			Expect(fail, "price: bandage order", price, 135)
+			Expect(fail, "price: bandage quantity", quantity, 5)
+			Expect(fail, "price: an unlisted good", plugin:GetImportPrice("supplements"), nil)
+
+			character:SetMoney(7)
+			S.Become(bot, FACTION_CITIZEN)
+			Expect(fail, "citizen: order refused", plugin:OrderImport(bot, pad, "bandage"), false)
+
+			S.Become(bot, FACTION_MPF)
+			Expect(fail, "short safe: order refused", plugin:OrderImport(bot, pad, "bandage"), false)
+			Expect(fail, "short safe: nothing taken", Tokens(safeInventory), 100)
+			Expect(fail, "short safe: orderer not charged instead", Tokens(inventory), 7)
+			Expect(fail, "short safe: nothing queued", #pad.ixImportQueue, 0)
+
+			ix.stack.Give(safeInventory, "token", 50)
+			Expect(fail, "order: accepted", plugin:OrderImport(bot, pad, "bandage"), true)
+			Expect(fail, "order: safe paid", Tokens(safeInventory), 15)
+			Expect(fail, "order: orderer kept their tokens", Tokens(inventory), 7)
+			Expect(fail, "order: queued on the pad", #pad.ixImportQueue, 1)
+
+			local before = {}
+
+			for _, v in ipairs(ents.FindByClass("ix_shipping_crate")) do before[v] = true end
+
+			plugin:RunDeparture(pad, os.time())
+			Expect(fail, "arrival: queue cleared", #pad.ixImportQueue, 0)
+			Expect(fail, "arrival: safe not paid again", Tokens(safeInventory), 15)
+
+			local arrival
+
+			for _, v in ipairs(ents.FindByClass("ix_shipping_crate")) do
+				if (!before[v] and !v:IsMarkedForDeletion()) then arrival = v end
+			end
+
+			if (!arrival) then return fail("arrival: no crate arrived (or it was instantly re-exported)") end
+
+			defer(function()
+				local arrivalInventory = arrival:GetInventory()
+
+				if (arrivalInventory) then
+					for _, item in pairs(arrivalInventory:GetItems()) do item:Remove() end
+					ix.item.inventories[arrivalInventory:GetID()] = nil
+				end
+
+				if (IsValid(arrival)) then arrival:Remove() end
+			end)
+
+			Expect(fail, "arrival: sealed", arrival:GetSealed(), true)
+			Expect(fail, "arrival: flagged inbound", arrival:GetInbound(), true)
+
+			local arrivalInventory = AttachInventory(arrival, 4, 4, {isBag = true, isContainer = true, isShippingCrate = true})
+			Expect(fail, "arrival: holds the ordered goods", ix.stack.Count(arrivalInventory, "bandage"), 5)
+
+			-- An inbound crate still sitting on the pad is not re-exported by a later departure.
+			plugin:RunDeparture(pad, os.time())
+			Expect(fail, "arrival: stays after a second departure", arrival:IsMarkedForDeletion(), false)
+			Expect(fail, "arrival: second departure pays nothing for inbound crate", Tokens(safeInventory), 15)
+
+			-- Unsealing breaks the seal and lets a player open the crate to take the goods out.
+			Expect(fail, "arrival: unseal succeeds in reach", plugin:UnsealCrate(bot, arrival), true)
+			Expect(fail, "arrival: unsealed", arrival:GetSealed(), false)
+			Expect(fail, "arrival: inbound cleared", arrival:GetInbound(), false)
+
+			bot.ixNextOpen = 0
+			arrival:Use(bot)
+			Expect(fail, "arrival: opens once unsealed", bot.ixOpenStorage, arrivalInventory)
+			ix.storage.Close(arrivalInventory, bot)
+		end)
+	end)
+end)
+
+GWH.Check("cityeconomy: saves round-trip station stock and config, crates, and the pad with its queue", function(fail)
+	local bot = GWH.Bot()
+	if (!bot) then return fail("no bot") end
+
+	local plugin = Plugin("cityeconomy", fail)
+	if (!plugin) then return end
+
+	Scoped(function(defer)
+		ResetBot(bot)
+		RestoreMoney(defer, bot)
+		Fresh(bot)
+
+		local oldPluginData = table.Copy(plugin:GetData())
+		local oldDispensers = ix.data.Get("rationDispensers")
+
+		defer(function()
+			plugin:SetData(oldPluginData)
+			ix.data.Set("rationDispensers", oldDispensers)
+		end)
+
+		local base = bot:GetPos() + Vector(0, 300, 10)
+		local dispenser, stock = NewDispenser(defer, bot)
+		dispenser:SetPos(base)
+		ix.stack.Give(stock, "supplements", 3)
+		ix.stack.Give(stock, "token", 33)
+		plugin:SetRationConfig(dispenser, {
+			contents = {{uniqueID = "supplements", amount = 1}},
+			tokensPerRation = 7,
+			interval = 444
+		})
+
+		local crate, crateInventory = NewCrate(defer, base + Vector(60, 0, 0))
+		ix.stack.Give(crateInventory, "bandage", 1)
+		crate:SetSealed(true)
+		crate:SetInbound(true)
+		crate.ixSealer = 4242
+
+		local pad = NewPad(defer, base + Vector(120, 0, 0))
+		pad.ixNextDeparture = os.time() + 9999
+		pad.ixImportQueue = {{uniqueID = "bandage", amount = 5}}
+
+		local stockID, crateID = stock:GetID(), crateInventory:GetID()
+		local dispenserPos, cratePos, padPos = dispenser:GetPos(), crate:GetPos(), pad:GetPos()
+
+		plugin:SaveAll()
+		Schema:SaveRationDispensers()
+
+		local saved = plugin:GetData()
+		local savedCrate, savedPad
+
+		for _, v in ipairs(saved.crates or {}) do
+			if (v.invID == crateID) then savedCrate = v end
+		end
+
+		for _, v in ipairs(saved.pads or {}) do
+			if (v.pos == padPos) then savedPad = v end
+		end
+
+		if (!savedCrate) then return fail("save: the crate was not saved") end
+
+		Expect(fail, "save: crate sealed", savedCrate.sealed, true)
+		Expect(fail, "save: crate inbound", savedCrate.inbound, true)
+		Expect(fail, "save: crate sealer", savedCrate.sealer, 4242)
+
+		if (!savedPad) then return fail("save: the pad was not saved") end
+
+		Expect(fail, "save: pad queue kept", savedPad.queue[1] and savedPad.queue[1].uniqueID, "bandage")
+
+		local savedDispenser
+
+		for _, v in ipairs(ix.data.Get("rationDispensers") or {}) do
+			if (v[4] == stockID) then savedDispenser = v end
+		end
+
+		if (!savedDispenser) then return fail("save: the dispenser's stock was not saved with it") end
+
+		Expect(fail, "save: dispenser config tokens", savedDispenser[5].tokensPerRation, 7)
+
+		local old = {}
+
+		for _, class in ipairs({"ix_rationdispenser", "ix_shipping_crate", "ix_depot_pad", "ix_city_safe"}) do
+			for _, v in ipairs(ents.FindByClass(class)) do old[v] = true end
+		end
+
+		defer(function()
+			for _, class in ipairs({"ix_rationdispenser", "ix_shipping_crate", "ix_depot_pad", "ix_city_safe"}) do
+				for _, v in ipairs(ents.FindByClass(class)) do
+					if (!old[v]) then
+						local restoredInventory = v.GetInventory and v:GetInventory()
+
+						if (restoredInventory) then
+							for _, item in pairs(restoredInventory:GetItems()) do item:Remove() end
+							ix.item.inventories[restoredInventory:GetID()] = nil
+						end
+
+						v:Remove()
+					end
+				end
+			end
+		end)
+
+		plugin:LoadData()
+		Schema:LoadRationDispensers()
+
+		local function Restored(class, position)
+			for _, v in ipairs(ents.FindByClass(class)) do
+				if (!old[v] and !v:IsMarkedForDeletion() and v:GetPos():Distance(position) < 1) then
+					return v
+				end
+			end
+		end
+
+		local restoredDispenser = Restored("ix_rationdispenser", dispenserPos)
+
+		if (!restoredDispenser) then return fail("load: the dispenser was not restored") end
+
+		Expect(fail, "load: dispenser config tokens", plugin:GetRationConfig(restoredDispenser).tokensPerRation, 7)
+		Expect(fail, "load: dispenser config interval", plugin:GetRationConfig(restoredDispenser).interval, 444)
+
+		if (!ix.item.inventories[stockID]) then fail("load: the dispenser's stock inventory was not restored") end
+
+		local restoredCrate = Restored("ix_shipping_crate", cratePos)
+
+		if (!restoredCrate) then return fail("load: the crate was not restored") end
+
+		Expect(fail, "load: crate sealed", restoredCrate:GetSealed(), true)
+		Expect(fail, "load: crate inbound", restoredCrate:GetInbound(), true)
+		Expect(fail, "load: crate sealer", restoredCrate.ixSealer, 4242)
+
+		local restoredPad = Restored("ix_depot_pad", padPos)
+
+		if (!restoredPad) then return fail("load: the pad was not restored") end
+
+		Expect(fail, "load: pad queue", restoredPad.ixImportQueue[1] and restoredPad.ixImportQueue[1].uniqueID, "bandage")
+
+		if (math.abs(restoredPad.ixNextDeparture - (os.time() + 9999)) > 5) then
+			fail("load: the pad's departure time was not restored")
+		end
+
+		-- A save from before stocked stations (position, angles, enabled only) loads as a
+		-- fresh station on the default config.
+		local legacyPos = base + Vector(300, 0, 0)
+
+		for _, v in ipairs(ents.FindByClass("ix_rationdispenser")) do old[v] = true end
+
+		ix.data.Set("rationDispensers", {{legacyPos, angle_zero, true}})
+		Schema:LoadRationDispensers()
+
+		local legacy = Restored("ix_rationdispenser", legacyPos)
+
+		if (!legacy) then return fail("legacy: an old-format dispenser was not restored") end
+
+		Expect(fail, "legacy: default tokens", plugin:GetRationConfig(legacy).tokensPerRation,
+			ix.config.Get("rationTokens"))
+	end)
+end)
