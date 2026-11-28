@@ -2,7 +2,7 @@ local PLUGIN = PLUGIN
 
 PLUGIN.name = "City Economy"
 PLUGIN.author = "GlutWorks"
-PLUGIN.description = "Physical tokens replace character money; salaries, stocked ration stations and a shipping depot move tokens and goods as items."
+PLUGIN.description = "Physical tokens replace character money; salaries, stocked ration stations, a shipping depot and off-map trade caches move tokens and goods as items."
 PLUGIN.readme = [[
 Money is physical. A character's money is the `token` items in their inventory (one merging stack,
 counted through `ix.stack`), and the character money methods Helix defines
@@ -43,10 +43,19 @@ PLUGIN.rationHeight = 6
 PLUGIN.crateModel = "models/props_junk/wood_crate001a.mdl"
 PLUGIN.crateWidth = 4
 PLUGIN.crateHeight = 4
+-- The off-map trader's drop cache: the HL2 item crate Helix containers already register (5x3),
+-- distinct from both the wooden shipping crate and the city safe. Its token pool is the
+-- physical token items sitting in its inventory.
+PLUGIN.cacheModel = "models/items/item_item_crate.mdl"
+PLUGIN.cacheWidth = 5
+PLUGIN.cacheHeight = 3
 -- How far from a depot pad a sealed crate still ships, and how close a player must be to a
--- station, crate or pad to act on it (the ix_station/menu reach, a little over Helix's use trace).
+-- station, crate, pad or trade cache to act on it (the ix_station/menu reach).
 PLUGIN.depotRadius = 256
 PLUGIN.reach = 128
+PLUGIN.traderRequestInterval = 0.25
+PLUGIN.traderPanelRows = 12
+PLUGIN.traderPanelRefresh = 0.5
 
 if (ix.inventory and ix.inventory.Register) then
 	ix.inventory.Register("ration_station", PLUGIN.rationWidth, PLUGIN.rationHeight, true)
@@ -63,6 +72,53 @@ PLUGIN.importGoods = {
 	bandage = 5,
 	health_vial = 2,
 	metal_scrap = 10
+}
+
+-- Goods the off-map trader buys at a trade cache: item uniqueID -> tokens per trade unit,
+-- paid out of the physical `token` items inside that cache's inventory. Priced goods sit at
+-- or below the depot's post-levy export payout (floor(ITEM.price x (1 - depotLevy))) so
+-- selling to the cache never beats shipping through the depot, and sold goods leave the map.
+PLUGIN.traderBuy = {
+	metal_scrap = 2,
+	wooden_scrap = 2,
+	plastic_scrap = 2,
+	coal_ore = 2,
+	copper_ore = 2,
+	iron_ore = 2,
+	tin_ore = 2,
+	gold_ore = 6,
+	supplements = 4,
+	water = 2,
+	box_of_gears = 7,
+	box_of_screws = 5,
+	box_of_springs = 6,
+	junk_weapon_components = 14,
+	pipe = 5,
+	cable_spool = 6,
+	duct_tape = 3,
+	large_gear = 11,
+	kevlar_roll = 17,
+	string_spool = 3
+}
+
+-- Goods the off-map trader sells at a trade cache: item uniqueID -> tokens per trade unit,
+-- each above the item's ITEM.price so the cache never undercuts Business or invites depot
+-- arbitrage. Paid tokens move physically into that cache's inventory.
+PLUGIN.traderSell = {
+	box_of_gears = 15,
+	box_of_screws = 10,
+	box_of_springs = 13,
+	junk_weapon_components = 32,
+	pipe = 10,
+	cable_spool = 13,
+	duct_tape = 8,
+	large_gear = 25,
+	kevlar_roll = 38,
+	string_spool = 7,
+	blowtorch = 50,
+	crowbar = 40,
+	bandage = 22,
+	health_vial = 50
 }
 
 ix.config.Add("cityPayFromSafe", true,
@@ -88,6 +144,12 @@ ix.config.Add("depotImportMarkup", 1.5,
 	category = "economy"
 })
 
+ix.config.Add("traderFundsSeed", 2000,
+	"Physical tokens placed into a newly spawned trade cache's inventory.", nil, {
+	data = {min = 0, max = 1000000},
+	category = "economy"
+})
+
 -- The safe is a Helix container (helix/plugins/containers): registering its model gives its inventory
 -- a type, a name and a description. It also means a prop of this model becomes an ordinary
 -- ix_container anyone can open; only the ix_city_safe entity is Combine-only and pays salaries.
@@ -103,6 +165,7 @@ end
 ix.util.Include("sv_hooks.lua")
 ix.util.Include("sv_ration.lua")
 ix.util.Include("sv_depot.lua")
+ix.util.Include("sv_trader.lua")
 ix.util.Include("cl_terminal.lua")
 
 -- Physical money. The character metatable is ix.meta.character; RegisterVar("money") generated its

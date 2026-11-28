@@ -217,7 +217,23 @@ function PLUGIN:SaveAll()
 		end
 	end
 
-	self:SetData({safes = safes, crates = crates, pads = pads})
+	local caches = table.Copy(self.unloadedCaches or {})
+
+	for _, cache in ipairs(ents.FindByClass("ix_trade_cache")) do
+		local inventory = cache:GetInventory()
+
+		if (!cache:IsMarkedForDeletion() and inventory) then
+			caches[#caches + 1] = {
+				pos = cache:GetPos(),
+				ang = cache:GetAngles(),
+				invID = inventory:GetID(),
+				model = cache:GetModel(),
+				money = cache:GetMoney()
+			}
+		end
+	end
+
+	self:SetData({safes = safes, crates = crates, pads = pads, caches = caches})
 end
 
 function PLUGIN:SaveSafes()
@@ -241,11 +257,13 @@ function PLUGIN:LoadData()
 	self.unloaded = {}
 	self.unloadedCrates = {}
 	self.unloadedPads = {}
+	self.unloadedCaches = {}
 
 	local saved = self:GetData()
 	local safes = istable(saved.safes) and saved.safes or (istable(saved[1]) and saved or {})
 	local crates = istable(saved.crates) and saved.crates or {}
 	local pads = istable(saved.pads) and saved.pads or {}
+	local caches = istable(saved.caches) and saved.caches or {}
 
 	for _, v in ipairs(safes) do
 		local invID = istable(v) and tonumber(v.invID)
@@ -355,5 +373,46 @@ function PLUGIN:LoadData()
 		entity:SetPos(v.pos)
 		entity:SetAngles(isangle(v.ang) and v.ang or angle_zero)
 		entity:Spawn()
+	end
+
+	for _, v in ipairs(caches) do
+		local invID = istable(v) and tonumber(v.invID)
+
+		if (!istable(v) or !isvector(v.pos) or !invID or invID < 1) then
+			continue
+		end
+
+		local entity = ents.Create("ix_trade_cache")
+
+		if (!IsValid(entity)) then
+			self.unloadedCaches[#self.unloadedCaches + 1] = v
+			continue
+		end
+
+		entity.ixRestoring = true
+		entity.ixNeedsSeed = false
+		entity:SetPos(v.pos)
+		entity:SetAngles(isangle(v.ang) and v.ang or angle_zero)
+
+		if (isstring(v.model) and v.model != "") then
+			entity:SetModel(v.model)
+		end
+
+		entity:Spawn()
+		entity:SetMoney(tonumber(v.money) or 0)
+
+		local definition = ix.container and ix.container.stored[(entity:GetModel() or ""):lower()]
+		local width = definition and definition.width or self.cacheWidth
+		local height = definition and definition.height or self.cacheHeight
+
+		ix.inventory.Restore(invID, width, height, function(inventory)
+			inventory.vars.isBag = true
+			inventory.vars.isContainer = true
+			inventory.vars.isTradeCache = true
+
+			if (IsValid(entity)) then
+				entity:SetInventory(inventory)
+			end
+		end)
 	end
 end

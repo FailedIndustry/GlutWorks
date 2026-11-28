@@ -544,20 +544,244 @@ netstream.Hook("ixDepotResult", function(bSuccess, text)
 	end
 end)
 
--- Sealing and unsealing a shipping crate are entity-menu options beside the crate; the choice
--- runs through ix.menu.NetworkChoice to the crate's OnOptionSelected, which validates again.
-function PLUGIN:PopulateInteractionOptions(entity, client, options)
-	if (!IsValid(entity) or entity:GetClass() != "ix_shipping_crate") then
+-- Off-map trade cache: a worldui panel beside the cache showing what it buys from the player's
+-- pockets (paid out of this cache's physical tokens) and what it sells back into the cache.
+local function SortedKeys(tbl)
+	local keys = {}
+
+	for uniqueID in pairs(tbl or {}) do
+		keys[#keys + 1] = uniqueID
+	end
+
+	table.sort(keys, function(a, b)
+		return ItemName(a):lower() < ItemName(b):lower()
+	end)
+
+	return keys
+end
+
+local function TradeUnit(uniqueID)
+	return ix.stack and ix.stack.IsStackable(uniqueID) and ix.stack.GetTradeAmount(uniqueID) or 1
+end
+
+local function TradeLabel(uniqueID)
+	local itemTable = ix.item.list[uniqueID]
+	local name = ItemName(uniqueID)
+
+	if (!itemTable or !ix.stack or !ix.stack.IsStackable(itemTable)) then
+		return name
+	end
+
+	local unit = ix.stack.GetTradeAmount(uniqueID)
+	local label = ix.stack.Format(itemTable, unit)
+
+	return name .. " (" .. label .. ")"
+end
+
+local function RowsSignature(rows)
+	local parts = {}
+
+	for _, row in ipairs(rows) do
+		parts[#parts + 1] = table.concat({
+			tostring(row.label or ""),
+			tostring(row.detail or ""),
+			row.dim and "d" or "",
+			row.enabled == false and "x" or "",
+			row.heading and "h" or ""
+		}, "|")
+	end
+
+	return table.concat(parts, "\n")
+end
+
+function PLUGIN:BuildTraderRows()
+	local client = LocalPlayer()
+	local character = IsValid(client) and client:GetCharacter()
+	local inventory = character and character:GetInventory()
+	local funds = self.traderFunds or 0
+	local rows = {}
+
+	rows[#rows + 1] = {label = "Sell to cache (" .. tostring(funds) .. " tokens in cache)", heading = true}
+
+	local sales = 0
+
+	for _, uniqueID in ipairs(SortedKeys(self.traderBuy)) do
+		local unit = TradeUnit(uniqueID)
+		local held = inventory and ix.stack and ix.stack.Count(inventory, uniqueID) or 0
+
+		if (!ix.item.list[uniqueID] or held < unit) then
+			continue
+		end
+
+		local amount = math.floor(self.traderBuy[uniqueID] * unit)
+
+		sales = sales + 1
+		rows[#rows + 1] = {
+			label = TradeLabel(uniqueID),
+			detail = "pays " .. tostring(amount),
+			dim = funds < amount,
+			action = "traderSell",
+			uniqueID = uniqueID
+		}
+	end
+
+	if (sales == 0) then
+		rows[#rows + 1] = {label = "Nothing the cache wants", enabled = false}
+	end
+
+	rows[#rows + 1] = {label = "Buy from cache", heading = true}
+
+	for _, uniqueID in ipairs(SortedKeys(self.traderSell)) do
+		if (!ix.item.list[uniqueID]) then
+			continue
+		end
+
+		local unit = TradeUnit(uniqueID)
+		local amount = math.floor(self.traderSell[uniqueID] * unit)
+
+		rows[#rows + 1] = {
+			label = TradeLabel(uniqueID),
+			detail = "costs " .. tostring(amount),
+			dim = character != nil and !character:HasMoney(amount),
+			action = "traderBuy",
+			uniqueID = uniqueID
+		}
+	end
+
+	return rows
+end
+
+function PLUGIN:GetTraderPanel()
+	local panel = self.traderPanel
+
+	if (panel and panel:IsOpen()) then
+		return panel
+	end
+end
+
+function PLUGIN:ChooseTrader(row)
+	local panel = self:GetTraderPanel()
+
+	if (!panel or !IsValid(panel.traderCache) or (self.nextTraderTrade or 0) > RealTime() or !row.uniqueID) then
 		return
 	end
 
-	if (entity:GetSealed()) then
-		options["Unseal Crate"] = function()
-			return {action = "unseal"}
+	self.nextTraderTrade = RealTime() + self.traderRequestInterval
+
+	netstream.Start(row.action == "traderSell" and "ixTraderSell" or "ixTraderBuy", {
+		entity = panel.traderCache,
+		uniqueID = row.uniqueID
+	})
+end
+
+function PLUGIN:OpenTraderPanel(cache)
+	if (!IsValid(cache) or !ix.worldui) then
+		return
+	end
+
+	local rows = self:BuildTraderRows()
+	local panel = ix.worldui.Open({
+		anchor = cache,
+		title = "Trade Cache",
+		rows = rows,
+		name = "tradeCache",
+		bKeepOpen = true,
+		maxRows = self.traderPanelRows,
+		reach = self.reach,
+		OnSelect = function(_, row)
+			self:ChooseTrader(row)
 		end
+	})
+
+	if (panel) then
+		panel.traderCache = cache
+		panel.traderSignature = RowsSignature(rows)
+		panel.traderRefresh = RealTime() + self.traderPanelRefresh
+		self.traderPanel = panel
+	end
+
+	return panel
+end
+
+function PLUGIN:RefreshTraderPanel(bNow)
+	local panel = self:GetTraderPanel()
+
+	if (!panel or (!bNow and RealTime() < panel.traderRefresh) or !IsValid(panel.traderCache)) then
+		return
+	end
+
+	panel.traderRefresh = RealTime() + self.traderPanelRefresh
+
+	local rows = self:BuildTraderRows()
+	local signature = RowsSignature(rows)
+
+	if (signature != panel.traderSignature) then
+		panel.traderSignature = signature
+		panel:SetRows(rows)
+	end
+end
+
+function PLUGIN:Think()
+	if (self.traderPanel) then
+		self:RefreshTraderPanel()
+	end
+end
+
+netstream.Hook("ixTraderOpen", function(data)
+	if (!istable(data) or !IsValid(data.entity)) then
+		return
+	end
+
+	PLUGIN.traderFunds = math.max(math.floor(tonumber(data.funds) or 0), 0)
+	PLUGIN:OpenTraderPanel(data.entity)
+end)
+
+netstream.Hook("ixTraderState", function(data)
+	if (!istable(data)) then
+		return
+	end
+
+	PLUGIN.traderFunds = math.max(math.floor(tonumber(data.funds) or 0), 0)
+	PLUGIN:RefreshTraderPanel(true)
+end)
+
+netstream.Hook("ixTraderResult", function(bSuccess, text)
+	local interaction = ix.plugin.list.interaction
+
+	if (interaction and interaction.PlayFeedbackSound) then
+		interaction:PlayFeedbackSound(bSuccess and "complete" or "cancel")
 	else
-		options["Seal Crate"] = function()
-			return {action = "seal"}
+		surface.PlaySound(bSuccess and "buttons/button14.wav" or "buttons/button10.wav")
+	end
+
+	if (isstring(text) and text != "") then
+		ix.util.Notify(text)
+	end
+end)
+
+-- Sealing and unsealing a shipping crate, and staff stock access on a trade cache, are
+-- entity-menu options beside the entity; each choice runs through ix.menu.NetworkChoice to
+-- the entity's OnOptionSelected, which validates again server-side.
+function PLUGIN:PopulateInteractionOptions(entity, client, options)
+	if (!IsValid(entity)) then
+		return
+	end
+
+	local class = entity:GetClass()
+
+	if (class == "ix_shipping_crate") then
+		if (entity:GetSealed()) then
+			options["Unseal Crate"] = function()
+				return {action = "unseal"}
+			end
+		else
+			options["Seal Crate"] = function()
+				return {action = "seal"}
+			end
+		end
+	elseif (class == "ix_trade_cache" and IsValid(client) and client:IsAdmin()) then
+		options["Open Stock"] = function()
+			return {action = "stock"}
 		end
 	end
 end

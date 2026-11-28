@@ -965,3 +965,223 @@ GWH.Check("cityeconomy: saves round-trip station stock and config, crates, and t
 			ix.config.Get("rationTokens"))
 	end)
 end)
+
+-- Physical off-map trade caches (economy 4/4).
+local function NewCache(defer, position, tokens)
+	local cache = ents.Create("ix_trade_cache")
+	cache.ixNeedsSeed = false
+	cache:SetPos(position)
+	cache:Spawn()
+
+	local inventory = AttachInventory(cache, 5, 3, {isBag = true, isContainer = true, isTradeCache = true})
+
+	if (tokens and tokens > 0) then
+		ix.stack.Give(inventory, "token", tokens)
+	end
+
+	RemoveInventoried(defer, cache, inventory)
+
+	return cache, inventory
+end
+
+GWH.Check("cityeconomy: trade cache tables name real goods with no depot arbitrage", function(fail)
+	local plugin = Plugin("cityeconomy", fail)
+	if (!plugin) then return end
+
+	local stored = scripted_ents.GetStored("ix_trade_cache")
+	local cache = stored and stored.t
+
+	if (!cache) then return fail("no ix_trade_cache entity") end
+
+	Expect(fail, "cache: not persisted by Helix", cache.bNoPersist, true)
+	Expect(fail, "cache: staff-placed", cache.AdminOnly, true)
+	Expect(fail, "config: traderFundsSeed defaults positive", ix.config.Get("traderFundsSeed") > 0, true)
+
+	local levy = math.Clamp(tonumber(ix.config.Get("depotLevy", 0.3)) or 0.3, 0, 1)
+
+	for uniqueID, price in pairs(plugin.traderBuy) do
+		local itemTable = ix.item.list[uniqueID]
+
+		if (!itemTable) then fail("traderBuy names unknown item " .. uniqueID) end
+		if (!(price > 0)) then fail("traderBuy " .. uniqueID .. " has a bad price") end
+
+		if (itemTable and tonumber(itemTable.price) and itemTable.price > 0) then
+			local depotExport = math.floor(itemTable.price * (1 - levy))
+
+			if (price > depotExport) then
+				fail("traderBuy " .. uniqueID .. " (" .. price .. ") beats depot export (" .. depotExport .. ")")
+			end
+		end
+
+		if (plugin.traderSell[uniqueID] and price >= plugin.traderSell[uniqueID]) then
+			fail("traderBuy " .. uniqueID .. " (" .. price .. ") is not below traderSell (" .. plugin.traderSell[uniqueID] .. ")")
+		end
+	end
+
+	for uniqueID, price in pairs(plugin.traderSell) do
+		local itemTable = ix.item.list[uniqueID]
+
+		if (!itemTable) then fail("traderSell names unknown item " .. uniqueID) end
+		if (!(price > 0)) then fail("traderSell " .. uniqueID .. " has a bad price") end
+		if (itemTable and price < (itemTable.price or 0)) then
+			fail("traderSell " .. uniqueID .. " undercuts its ITEM.price")
+		end
+	end
+end)
+
+GWH.Check("cityeconomy: trade caches move physical tokens on sell and buy, refuse short and out of reach", function(fail)
+	local bot = GWH.Bot()
+	if (!bot) then return fail("no bot") end
+
+	local plugin = Plugin("cityeconomy", fail)
+	if (!plugin) then return end
+
+	Scoped(function(defer)
+		ResetBot(bot)
+
+		local state = S.Snapshot(bot)
+		defer(function() S.Restore(bot, state) end)
+
+		local character = RestoreMoney(defer, bot)
+		local inventory = Fresh(bot)
+
+		S.Become(bot, FACTION_CITIZEN)
+
+		local base = bot:GetPos()
+		local cache, cacheInventory = NewCache(defer, base + Vector(60, 0, 10), 100)
+		local far, farInventory = NewCache(defer, base + Vector(2000, 0, 10), 100)
+
+		local unit = ix.stack.GetTradeAmount("metal_scrap")
+		local pay = math.floor(plugin.traderBuy.metal_scrap * unit)
+
+		ix.stack.Give(inventory, "metal_scrap", unit * 2)
+		character:SetMoney(50)
+
+		-- Selling moves physical tokens out of this cache's inventory into the seller's pockets.
+		local ok = plugin:SellToTrader(bot, cache, "metal_scrap")
+		Expect(fail, "sell: succeeded", ok, true)
+		Expect(fail, "sell: seller tokens", Tokens(inventory), 50 + pay)
+		Expect(fail, "sell: cache physical tokens", Tokens(cacheInventory), 100 - pay)
+		Expect(fail, "sell: GetCacheTokens matches inventory", plugin:GetCacheTokens(cache), 100 - pay)
+		Expect(fail, "sell: scrap taken", ix.stack.Count(inventory, "metal_scrap"), unit)
+
+		-- Short physical pool refuses whole: nothing taken, no tokens moved.
+		local dropTo = pay - 1
+		ix.stack.Take(cacheInventory, "token", Tokens(cacheInventory) - dropTo)
+		Expect(fail, "short: refused", plugin:SellToTrader(bot, cache, "metal_scrap"), false)
+		Expect(fail, "short: seller tokens kept", Tokens(inventory), 50 + pay)
+		Expect(fail, "short: cache tokens kept", Tokens(cacheInventory), dropTo)
+		Expect(fail, "short: scrap kept", ix.stack.Count(inventory, "metal_scrap"), unit)
+
+		-- Buying moves physical tokens from the buyer into this cache's inventory.
+		local buyCost = math.floor(plugin.traderSell.duct_tape * ix.stack.GetTradeAmount("duct_tape"))
+		local beforePlayer = Tokens(inventory)
+		local beforeCache = Tokens(cacheInventory)
+
+		Expect(fail, "buy: succeeded", plugin:BuyFromTrader(bot, cache, "duct_tape"), true)
+		Expect(fail, "buy: buyer tokens debited", Tokens(inventory), beforePlayer - buyCost)
+		Expect(fail, "buy: cache tokens credited", Tokens(cacheInventory), beforeCache + buyCost)
+		Expect(fail, "buy: item received", ix.stack.Count(inventory, "duct_tape") > 0, true)
+
+		-- Out of reach is refused silently; nothing moves.
+		local moneyNow = Tokens(inventory)
+		Expect(fail, "far: sell refused", plugin:SellToTrader(bot, far, "metal_scrap"), false)
+		Expect(fail, "far: buy refused", plugin:BuyFromTrader(bot, far, "duct_tape"), false)
+		Expect(fail, "far: player tokens untouched", Tokens(inventory), moneyNow)
+		Expect(fail, "far: far cache tokens untouched", Tokens(farInventory), 100)
+
+		-- Citizens cannot open the cache's container inventory directly.
+		Expect(fail, "citizen: stock open refused", plugin:OpenCacheStock(bot, cache), false)
+		Expect(fail, "citizen: no storage opened", bot.ixOpenStorage, nil)
+	end)
+end)
+
+GWH.Check("cityeconomy: trade caches seed physical tokens once and round-trip through save and load", function(fail)
+	local bot = GWH.Bot()
+	if (!bot) then return fail("no bot") end
+
+	local plugin = Plugin("cityeconomy", fail)
+	if (!plugin) then return end
+
+	Scoped(function(defer)
+		ResetBot(bot)
+		RestoreMoney(defer, bot)
+		Fresh(bot)
+
+		local oldPluginData = table.Copy(plugin:GetData())
+
+		defer(function()
+			plugin:SetData(oldPluginData)
+		end)
+
+		local base = bot:GetPos() + Vector(0, 420, 10)
+
+		-- A newly placed cache gets traderFundsSeed physical tokens once when its inventory attaches.
+		WithConfig({traderFundsSeed = 345}, function()
+			local seeded = ents.Create("ix_trade_cache")
+			seeded:SetPos(base)
+			seeded:Spawn()
+
+			local seededInventory = AttachInventory(seeded, 5, 3, {isBag = true, isContainer = true, isTradeCache = true})
+			RemoveInventoried(defer, seeded, seededInventory)
+
+			Expect(fail, "seed: physical tokens placed", Tokens(seededInventory), 345)
+			Expect(fail, "seed: second SeedCache is a no-op", plugin:SeedCache(seeded), 0)
+			Expect(fail, "seed: still 345", Tokens(seededInventory), 345)
+		end)
+
+		local cachePos = base + Vector(80, 0, 0)
+		local _, cacheInventory = NewCache(defer, cachePos, 777)
+		local cacheID = cacheInventory:GetID()
+
+		plugin:SaveAll()
+
+		local saved = plugin:GetData()
+		local savedCache
+
+		for _, v in ipairs(saved.caches or {}) do
+			if (v.invID == cacheID) then savedCache = v end
+		end
+
+		if (!savedCache) then return fail("save: the trade cache was not saved") end
+
+		local old = {}
+
+		for _, class in ipairs({"ix_city_safe", "ix_shipping_crate", "ix_depot_pad", "ix_trade_cache"}) do
+			for _, v in ipairs(ents.FindByClass(class)) do old[v] = true end
+		end
+
+		defer(function()
+			for _, class in ipairs({"ix_city_safe", "ix_shipping_crate", "ix_depot_pad", "ix_trade_cache"}) do
+				for _, v in ipairs(ents.FindByClass(class)) do
+					if (!old[v]) then
+						local restoredInventory = v.GetInventory and v:GetInventory()
+
+						if (restoredInventory) then
+							for _, item in pairs(restoredInventory:GetItems()) do item:Remove() end
+							ix.item.inventories[restoredInventory:GetID()] = nil
+						end
+
+						v:Remove()
+					end
+				end
+			end
+		end)
+
+		plugin:LoadData()
+
+		local restored
+
+		for _, v in ipairs(ents.FindByClass("ix_trade_cache")) do
+			if (!old[v] and !v:IsMarkedForDeletion() and v:GetPos():Distance(cachePos) < 1) then
+				restored = v
+			end
+		end
+
+		if (!restored) then return fail("load: the trade cache was not restored") end
+
+		Expect(fail, "load: restored cache does not re-seed", restored.ixNeedsSeed, false)
+
+		if (!ix.item.inventories[cacheID]) then fail("load: the trade cache's inventory was not restored") end
+	end)
+end)
