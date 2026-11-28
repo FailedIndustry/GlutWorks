@@ -11,6 +11,8 @@ PLUGIN.description = "Wake-up hooks and the dead-player flag for character ragdo
 --     when it is deleted, just after this.
 --   OnCharacterWakeupWeapon(client, weaponClass): the player got up by any means and was
 --     handed back the weapon they were holding (a class name, not an entity).
+--   OnPlayerRagdollCreated(client, ragdoll): a ragdoll was made from the player, for any reason
+--     (knocked out, a corpse, a body left asleep).
 -- Ragdoll net var: "isDeadPlayer" is true on a ragdoll whose owner is dead.
 
 if (CLIENT) then
@@ -69,8 +71,12 @@ Wrap("CreateServerRagdoll", function(base)
 	return function(self, ...)
 		local entity = base(self, ...)
 
-		if (IsValid(entity) and !self:Alive()) then
-			entity:SetNetVar("isDeadPlayer", true)
+		if (IsValid(entity)) then
+			if (!self:Alive()) then
+				entity:SetNetVar("isDeadPlayer", true)
+			end
+
+			hook.Run("OnPlayerRagdollCreated", self, entity)
 		end
 
 		return entity
