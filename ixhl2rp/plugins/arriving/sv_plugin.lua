@@ -992,6 +992,9 @@ end
 -- ------------------------------------------------------------------ leaving the city
 
 -- The station is a safe place to leave from (ix.logoff): within reach of the platform or the desk.
+-- Reach is measured flat, within 200 units of their height. On a map with rooms or tunnels over or under
+-- the station, that would count them as the station too: draw those as `dangerous` areas (dangerous wins),
+-- or make this test a box of its own.
 function PLUGIN:GetLogOffSafety(client, pos)
 	for _, spot in ipairs({self:GetPlatform(), self:GetPlace("desk")}) do
 		if (spot and math.abs(pos.z - spot.origin.z) < 200
