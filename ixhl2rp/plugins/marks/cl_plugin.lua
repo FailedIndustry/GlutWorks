@@ -9,36 +9,49 @@ welded into one surface and each zone's distance from its start is measured alon
 sleeve and never jumps across to the leg beside it; that is drawn into a small map in the texture's UV space
 as 1 - distance / reach. A texel is covered once its distance, as a share of the reach, is under
 amount * (front + edge * (noise - 1/2)): nothing at none, the front at four-fifths of the reach at full on
-average and never past it, ragged by the noise in proportion to how far it has crept. A kind's zones are
-combined, the furthest-reaching wins.
-The noise is read from a different window of one big noise texture for every character (their seed),
-turned and mirrored, so no two suits wear the same edges; a second window of it varies a mark's strength
-even where it covers fully. All arithmetic is blending on render targets (no shaders), in linear light. ]]
+average and never past it, ragged by the noise in proportion to how far it has crept. Behind the front a
+mark thickens as fast as its kind's `sharp`: grime most at the cuffs and thinning up the arm. A kind's
+zones are combined, the furthest-reaching wins.
+The noise is every character's own (their seed), so no two suits wear the same edges, and it varies a
+mark's strength too, even where it covers fully. Its coarse part (the front's tongues, the blotches) is
+worked out on the welded surface, from each point's place on the body, so it runs on over the UV seams
+where the sleeve's patch of texture meets the jacket's; its grain comes from a window of one big noise
+texture, turned and mirrored. All arithmetic is blending on render targets (no shaders), in linear light. ]]
 
 -- How the marks look: `sharp` is how quickly a texel goes from the mark's first trace to fully covered,
--- `mul` is what full cover multiplies the cloth by (linear) and `add` what it adds. Dust drains the blue
--- and lifts it a little; where it lies thickest, `past` beyond covering, it cakes, browner. Grime pulls the
--- cloth most of the way to a dark brown-grey (darkening alone barely shows on the navy suit).
+-- as the front passes it (1 / sharp of the reach to cover fully), `mul` is what full cover multiplies the
+-- cloth by (linear) and `add` what it adds. Dust drains the blue and lifts it a little; where it lies
+-- thickest, `past` beyond covering, it cakes, browner. Grime pulls the cloth most of the way to a dark
+-- brown-grey (darkening alone barely shows on the navy suit), and thickens slowly behind its front, so a
+-- sleeve is darkest at the cuff rather than one even brown.
 PLUGIN.look = {
 	dust = {sharp = 5, mul = {0.82, 0.80, 0.58}, add = {0.024, 0.020, 0.014},
 		cake = {past = 0.6, mul = {0.80, 0.74, 0.60}, add = {0.016, 0.012, 0.007}}},
-	grime = {sharp = 5, mul = {0.2, 0.2, 0.2}, add = {0.0104, 0.0072, 0.0040}},
+	grime = {sharp = 1.0, mul = {0.2, 0.2, 0.2}, add = {0.0104, 0.0072, 0.0040}},
 	front = 0.8, -- where a mark's front sits at its fullest, as a share of its reach, on average
 	edge = 0.3, -- how ragged the front is, as a share of how far it has crept (front + edge / 2 stays under 1)
 	mottle = 0.6, -- how much a mark's strength varies, even where it covers fully
-	stretch = 3.5 -- the noise's contrast
+	surface = 0.7, -- how much of the noise is the surface's (coarse, seamless) rather than the texture's grain
+	stretch = 2.2 -- the grain's contrast
 }
 
 local function sat(x) return math.Clamp(x, 0, 1) end
 
---[[ Where each zone's mark starts, and how far it creeps along the cloth at its fullest, in units. `from`
-says whether a point of the welded mesh is a start: `point.legs` (on the trousers, a mesh of their own,
-rather than the jacket), `point.pos` (the feet at z 0, the neck about 62), `point.front` and `point.back`
-(how much it faces forward or back, 0 to 1, doubled and clipped) and `point.facing` (-1 straight back, 1
-straight forward), `point.W(bone)` (its weight on that bone, sides merged), `point.side` (-1 or 1, which
-side of the body); and the sheet's `edges`: the trousers' lowest z (`soles`,
-the shoes being part of them), the calves' highest (`knees`), the jacket's highest (`collar`), and each
-sleeve's lowest (`cuffs[side]`), the arms hanging. ]]
+--[[ Where each zone's mark starts, and how far it creeps along the cloth at its fullest, in units (or a
+function of the sheet's `edges` giving that). `from` says whether a point of the welded mesh is a start:
+`point.legs` (on the trousers, a mesh of their own, rather than the jacket), `point.pos` (the feet at z 0,
+the neck about 62), `point.front` and `point.back` (how much it faces forward or back, 0 to 1, doubled and
+clipped) and `point.facing` (-1 straight back, 1 straight forward), `point.W(bone)` (its weight on that
+bone, sides merged), `point.side` (-1 or 1, which side of the body); and the sheet's `edges`: the
+trousers' lowest z (`soles`, the shoes being part of them), the calves' highest (`knees`), the jacket's
+highest (`collar`), each sleeve's lowest (`cuffs[side]`), the arms hanging, and how far the sleeves run
+from there to the jacket along the cloth (`sleeve`, the median: 23 on the men's suit, 16 on the women's). ]]
+
+-- Whether `point` is on a cuff: the bottom of a sleeve.
+local function Cuff(point, edges)
+	return !point.legs and point.W("Forearm") > 0.5 and point.pos.z < edges.cuffs[point.side] + 2
+end
+
 PLUGIN.sources = {
 	-- kicked up from the ground: from the soles, over the shoes and up the shins, at worst to the knees
 	feet = {reach = 28, from = function(point, edges) return point.legs and point.pos.z < edges.soles + 1.5 end},
@@ -54,16 +67,14 @@ PLUGIN.sources = {
 	front = {reach = 6, from = function(point) return point.facing > 0.7 end},
 	-- wearing the suit at all: the collar and the cuffs
 	collar = {reach = 6, from = function(point, edges)
-		return !point.legs and (point.pos.z > edges.collar - 1.5 or point.W("Forearm") > 0.5
-			and point.pos.z < edges.cuffs[point.side] + 2)
+		return !point.legs and point.pos.z > edges.collar - 1.5 or Cuff(point, edges)
 	end},
-	-- working with the hands: from the cuffs up the sleeves and, at its worst, onto the shirt
-	hands = {reach = 30, from = function(point, edges)
-		return !point.legs and point.W("Forearm") > 0.5 and point.pos.z < edges.cuffs[point.side] + 2
-	end}
+	-- working with the hands: from the cuffs up the sleeves and, at its worst, over the shoulders and onto
+	-- the shirt, as far on every suit for the length of its sleeves
+	hands = {reach = function(edges) return 2.25 * edges.sleeve end, from = Cuff}
 }
 
-local MAP, COVER, NOISE, GRID = 256, 512, 1024, 128
+local MAP, COVER, NOISE, GRID, SURFACE = 256, 512, 1024, 128, 128
 
 local function enc(l) return sat(l) ^ (1 / 2.2) * 255 end -- the vertex colour for a linear value
 local function srgb(l) -- the byte render.Clear stores for a linear value
@@ -146,8 +157,9 @@ local function Gained(texture, size, gain, x, y)
 	material:SetVector("$color", Vector(1, 1, 1))
 end
 
---[[ The noise: fbm value noise (a random grid read at five scales), contrast-stretched to spread it over
-0..1 about evenly, NOISE² texels. It is built through the COVER² scratch a quarter at a time. ]]
+--[[ The grain: fbm value noise (a random grid read at its two finest scales, a texel or two of the
+cover), contrast-stretched to spread it over 0..1 about evenly, NOISE² texels. It is built through the
+COVER² scratch a quarter at a time. ]]
 local scratch = {}
 local noise, grid
 local noisePainted = false
@@ -185,7 +197,7 @@ local function PaintNoise()
 	render.SetScissorRect(0, 0, 0, 0, false)
 	render.PopRenderTarget()
 
-	local octaves = {{8, 0.30}, {16, 0.24}, {32, 0.18}, {64, 0.13}, {128, 0.15}}
+	local octaves = {{64, 0.5}, {128, 0.5}}
 	local stretch = PLUGIN.look.stretch
 	local half = 0.5 / GRID
 
@@ -332,12 +344,12 @@ local function Heap()
 	return heap
 end
 
--- Each point's distance along the surface from where `source` starts, up to its reach (nil beyond).
-local function Distances(points, source, edges)
+-- Each point's distance along the surface from where `from` starts, up to `reach` (nil beyond).
+local function Distances(points, from, reach, edges)
 	local distance, heap = {}, Heap()
 
 	for id, point in ipairs(points) do
-		if (source.from(point, edges)) then
+		if (from(point, edges)) then
 			distance[id] = 0
 			heap.Push(id, 0)
 		end
@@ -350,7 +362,7 @@ local function Distances(points, source, edges)
 			for other, length in pairs(points[id].links) do
 				local further = d + length
 
-				if (further < source.reach and further < (distance[other] or math.huge)) then
+				if (further < reach and further < (distance[other] or math.huge)) then
 					distance[other] = further
 					heap.Push(other, further)
 				end
@@ -474,10 +486,31 @@ local function ReadSheet(sheet)
 		end
 	end
 
+	-- the sleeves' length: from the cuffs to the jacket's points next to the sleeve's (where the arm's
+	-- weight gives way to the body's)
+	local fromCuffs, seam = Distances(points, Cuff, math.huge, edges), {}
+
+	local function Arm(point) return point.W("UpperArm") + point.W("Forearm") + point.W("Hand") >= 0.5 end
+
+	for id, point in ipairs(points) do
+		if (!point.legs and !Arm(point) and fromCuffs[id]) then
+			for other in pairs(point.links) do
+				if (Arm(points[other])) then
+					seam[#seam + 1] = fromCuffs[id]
+					break
+				end
+			end
+		end
+	end
+
+	table.sort(seam)
+	edges.sleeve = seam[math.floor(#seam / 2) + 1] or 20
+
 	local meshes, starts = {}, {}
 
 	for zone, source in pairs(PLUGIN.sources) do
-		local distance, list = Distances(points, source, edges), {}
+		local reach = isfunction(source.reach) and source.reach(edges) or source.reach
+		local distance, list = Distances(points, source.from, reach, edges), {}
 
 		starts[zone] = 0
 
@@ -493,7 +526,7 @@ local function ReadSheet(sheet)
 			if (reached) then
 				for j = first, first + 2 do
 					local corner = corners[j]
-					local c = enc(1 - (distance[corner.id] or source.reach) / source.reach)
+					local c = enc(1 - (distance[corner.id] or reach) / reach)
 
 					list[#list + 1] = {pos = Vector(corner.u * MAP, (corner.v % 1) * MAP, 0), u = 0, v = 0,
 						color = Color(c, c, c, 255)}
@@ -504,7 +537,17 @@ local function ReadSheet(sheet)
 		meshes[zone] = Build(list)
 	end
 
-	return {meshes = meshes, maps = {}, painted = false, edges = edges, points = #points, starts = starts}
+	-- kept for each character's surface noise: every point's place, every triangle corner's point and UV
+	local surface = {positions = {}, ids = {}, us = {}, vs = {}}
+
+	for id, point in ipairs(points) do surface.positions[id] = point.pos end
+
+	for i, corner in ipairs(corners) do
+		surface.ids[i], surface.us[i], surface.vs[i] = corner.id, corner.u, corner.v % 1
+	end
+
+	return {meshes = meshes, maps = {}, painted = false, edges = edges, points = #points, starts = starts,
+		surface = surface}
 end
 
 -- `sheet`'s welded surface as read: its point count, edges, and each zone's starting points (for checks).
@@ -549,14 +592,143 @@ local function Sheet(name)
 	return sheet or nil
 end
 
+--[[ The surface noise: fbm value noise of each welded point's place on the body (the model's reference
+pose), from a lattice of `seed`'s own, drawn as vertex colours into a SURFACE² map in the sheet's UV
+space, spread past each island's edge like the zone maps. Its values are spread over 0..1 evenly by rank.
+Its scales are the coarse ones, a front's tongues and blotches (the mesh's edges are 2.4 long at the
+median); the grain stays in the texture. A character's map is kept in a pool of SURFACES, the longest
+unused given up first, so a suit painted again (near and far, a mark's next step) doesn't build it again:
+a build is about 5 ms. ]]
+local SCALES = {{12, 0.45}, {6, 0.33}, {3, 0.22}}
+local SURFACES = 16
+local surfaces = {}
+
+-- `seed`'s lattice: a value for every whole point of space, repeating every 256.
+local function Lattice(seed)
+	local state, order, value = seed * 7919 + 1, {}, {}
+
+	local function Random()
+		state = (state * 1103515245 + 12345) % 2147483648
+
+		return state / 2147483648
+	end
+
+	for i = 0, 255 do order[i], value[i] = i, Random() end
+
+	for i = 255, 1, -1 do
+		local j = math.floor(Random() * (i + 1))
+
+		order[i], order[j] = order[j], order[i]
+	end
+
+	return function(x, y, z) return value[order[(order[(order[x % 256] + y) % 256] + z) % 256]] end
+end
+
+local function Smooth(t) return t * t * (3 - 2 * t) end
+
+local function Value(at, x, y, z)
+	local x0, y0, z0 = math.floor(x), math.floor(y), math.floor(z)
+	local fx, fy, fz = Smooth(x - x0), Smooth(y - y0), Smooth(z - z0)
+
+	local function Row(y1, z1) return Lerp(fx, at(x0, y1, z1), at(x0 + 1, y1, z1)) end
+
+	return Lerp(fz, Lerp(fy, Row(y0, z0), Row(y0 + 1, z0)), Lerp(fy, Row(y0, z0 + 1), Row(y0 + 1, z0 + 1)))
+end
+
+local function PaintSurface(sheet, seed, texture)
+	local surface, at, values, order = sheet.surface, Lattice(seed), {}, {}
+
+	for id, pos in ipairs(surface.positions) do
+		local sum = 0
+
+		-- each scale reads its own stretch of the lattice
+		for i, scale in ipairs(SCALES) do
+			sum = sum + scale[2] * Value(at, pos.x / scale[1] + i * 64, pos.y / scale[1], pos.z / scale[1])
+		end
+
+		values[id], order[id] = sum, id
+	end
+
+	table.sort(order, function(a, b) return values[a] < values[b] end)
+
+	for rank, id in ipairs(order) do values[id] = (rank - 0.5) / #order end
+
+	local list = {}
+
+	for i, id in ipairs(surface.ids) do
+		local c = enc(values[id])
+
+		list[i] = {pos = Vector(surface.us[i] * SURFACE, surface.vs[i] * SURFACE, 0), u = 0, v = 0,
+			color = Color(c, c, c, 255)}
+	end
+
+	local chunks = Build(list)
+
+	Into(texture, function()
+		local middle = srgb(0.5)
+
+		render.Clear(middle, middle, middle, 255)
+		render.SetMaterial(white)
+
+		-- the island itself drawn last, over its spread
+		for _, offset in ipairs(SPREAD) do
+			local matrix = Matrix()
+
+			matrix:Translate(Vector(offset[1], offset[2], 0))
+			cam.PushModelMatrix(matrix)
+
+			for _, chunk in ipairs(chunks) do chunk:Draw() end
+
+			cam.PopModelMatrix()
+		end
+	end)
+
+	for _, chunk in ipairs(chunks) do chunk:Destroy() end
+end
+
+-- `seed`'s surface noise on `sheet` (named `name`), from the pool or painted into it.
+local function Surface(sheet, name, seed)
+	local key, now, oldest = name .. "|" .. seed, RealTime(), nil
+
+	for _, entry in ipairs(surfaces) do
+		if (entry.key == key) then
+			entry.used = now
+
+			return entry.texture
+		end
+
+		if (!oldest or entry.used < oldest.used) then oldest = entry end
+	end
+
+	if (#surfaces < SURFACES) then
+		oldest = {texture = RenderTarget("ixMarksSurface" .. #surfaces + 1, SURFACE), used = now}
+		surfaces[#surfaces + 1] = oldest
+	end
+
+	-- keyed only once painted, so a paint that fails is tried again rather than kept blank
+	oldest.key = nil
+	PaintSurface(sheet, seed, oldest.texture)
+	oldest.key, oldest.used = key, now
+
+	return oldest.texture
+end
+
 -- The scale marks are worked at in the 8-bit scratch targets: their sums / K stay under 1.
 local K = 2
+
+-- Adds `weight` times the noise: `surface`'s share of the surface noise, the rest the grain in `window`.
+local function Noise(surface, window, weight)
+	local share = PLUGIN.look.surface
+
+	Quad(Mat(surface), COVER, enc(weight * share))
+	Quad(Mat(noise), COVER, enc(weight * (1 - share)), nil, nil, window)
+end
 
 -- Into scratch "Base", for one kind's zones ({zone = step}): the furthest any of them reaches, as
 -- (1 - distance / reach) + amount * (front - edge / 2 + edge * noise), all / K. Covered past 1: so
 -- the front sits at amount * (front + edge * (noise - 1/2)) of the reach, nothing shows at no amount,
 -- and nothing past the reach ever does.
-local function Base(sheet, zones, window)
+local function Base(sheet, zones, surface, window)
 	local base, zone = Scratch("Base"), Scratch("Zone")
 
 	Into(base, function() render.Clear(0, 0, 0, 255) end)
@@ -572,7 +744,7 @@ local function Base(sheet, zones, window)
 				render.Clear(floor, floor, floor, 255)
 				Blend("add")
 				Quad(Mat(map), COVER, enc(1 / K))
-				Quad(Mat(noise), COVER, enc(amount * look.edge / K), nil, nil, window)
+				Noise(surface, window, amount * look.edge / K)
 			end)
 
 			Into(base, function()
@@ -584,7 +756,7 @@ local function Base(sheet, zones, window)
 end
 
 -- Into scratch "Mottle": a mark's strength, (1 - mottle) + mottle * noise.
-local function Mottle(window)
+local function Mottle(surface, window)
 	local mottle = PLUGIN.look.mottle
 
 	Into(Scratch("Mottle"), function()
@@ -592,7 +764,7 @@ local function Mottle(window)
 
 		render.Clear(floor, floor, floor, 255)
 		Blend("add")
-		Quad(Mat(noise), COVER, enc(mottle), nil, nil, window)
+		Noise(surface, window, mottle)
 	end)
 end
 
@@ -660,13 +832,14 @@ function PLUGIN.layer:Paint(slot, marks)
 	if (!noisePainted) then PaintNoise() end
 
 	local look, seed = PLUGIN.look, marks.seed or 0
+	local surface = Surface(sheet, slot.sheet, seed)
 
-	Mottle(Window(seed, 3))
+	Mottle(surface, Window(seed, 3))
 
 	if (istable(marks.dust)) then
 		local dust = look.dust
 
-		Base(sheet, marks.dust, Window(seed, 1))
+		Base(sheet, marks.dust, surface, Window(seed, 1))
 		Coat(slot, 0, dust.sharp, dust.mul, dust.add)
 		Coat(slot, dust.cake.past, dust.sharp, dust.cake.mul, dust.cake.add)
 	end
@@ -674,7 +847,7 @@ function PLUGIN.layer:Paint(slot, marks)
 	if (istable(marks.grime)) then
 		local grime = look.grime
 
-		Base(sheet, marks.grime, Window(seed, 2))
+		Base(sheet, marks.grime, surface, Window(seed, 2))
 		Coat(slot, 0, grime.sharp, grime.mul, grime.add)
 	end
 end
@@ -697,6 +870,8 @@ end
 -- A device reset (alt-tab from fullscreen, a resolution change) can wipe render targets.
 function PLUGIN:OnScreenSizeChanged()
 	noisePainted = false
+
+	for _, entry in ipairs(surfaces) do entry.key = nil end
 
 	for _, sheet in pairs(sheets) do
 		if (sheet) then sheet.painted = false end
