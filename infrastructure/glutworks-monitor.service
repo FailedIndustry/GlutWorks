@@ -1,0 +1,8 @@
+[Unit]
+Description=Check GlutWorks service and storage
+After=network-online.target
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/glutworks.env
+ExecStart=/usr/bin/python3 /opt/glutworks/infrastructure/monitor.py
+TimeoutStartSec=90

@@ -1,0 +1,619 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: GlutWorks serverless community forum. Deploy in us-east-1 for CloudFront ACM.
+Parameters:
+  Hostname: {Type: String, Default: glutworks.failed.fail}
+  HostedZoneId: {Type: 'AWS::Route53::HostedZone::Id', Default: Z00074122SP0D3PT4I41A}
+Resources:
+  Storage:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption: {ServerSideEncryptionConfiguration: [{ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}}]}
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, IgnorePublicAcls: true, BlockPublicPolicy: true, RestrictPublicBuckets: true}
+  Table:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: pk, AttributeType: S}, {AttributeName: sk, AttributeType: S}]
+      KeySchema: [{AttributeName: pk, KeyType: HASH}, {AttributeName: sk, KeyType: RANGE}]
+      StreamSpecification: {StreamViewType: NEW_IMAGE}
+      PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: true}
+  Pool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub '${AWS::StackName}-members'
+      UserPoolTier: ESSENTIALS
+      UsernameAttributes: [email]
+      UsernameConfiguration: {CaseSensitive: false}
+      AutoVerifiedAttributes: [email]
+      AccountRecoverySetting: {RecoveryMechanisms: [{Name: verified_email, Priority: 1}]}
+  Moderators:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: {UserPoolId: !Ref Pool, GroupName: moderators, Description: May review private cases and moderate public discussions}
+  LoginDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties: {UserPoolId: !Ref Pool, Domain: !Sub 'glutworks-${AWS::AccountId}-${AWS::Region}', ManagedLoginVersion: 1}
+  Client:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref Pool
+      ClientName: Forum browser
+      GenerateSecret: false
+      SupportedIdentityProviders: [COGNITO]
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email, profile]
+      ExplicitAuthFlows: [ALLOW_USER_SRP_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      CallbackURLs: [!Sub 'https://${Hostname}/callback']
+      LogoutURLs: [!Sub 'https://${Hostname}/']
+  Certificate:
+    Type: AWS::CertificateManager::Certificate
+    Properties:
+      DomainName: !Ref Hostname
+      ValidationMethod: DNS
+      DomainValidationOptions: [{DomainName: !Ref Hostname, HostedZoneId: !Ref HostedZoneId}]
+  HttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties: {Name: !Ref 'AWS::StackName', ProtocolType: HTTP}
+  Authorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref HttpApi
+      Name: Members
+      AuthorizerType: JWT
+      IdentitySource: ['$request.header.Authorization']
+      JwtConfiguration:
+        Audience: [!Ref Client]
+        Issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${Pool}'
+  Stage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref HttpApi
+      StageName: '$default'
+      AutoDeploy: true
+      DefaultRouteSettings: {ThrottlingBurstLimit: 40, ThrottlingRateLimit: 20}
+  Route:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: 'ANY /api/{proxy+}'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref Authorizer
+      Target: !Sub 'integrations/${Integration}'
+  Integration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt Handler.Arn
+      PayloadFormatVersion: '2.0'
+      TimeoutInMillis: 29000
+  Invoke:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Handler
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*/*/api/*'
+  OriginAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AWS::StackName}-site'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+  Routes:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub '${AWS::StackName}-paths'
+      AutoPublish: true
+      FunctionConfig: {Comment: Map forum navigation to the application entry point, Runtime: cloudfront-js-2.0}
+      FunctionCode: |
+        function handler(event) {
+          var req = event.request;
+          if (/^\/(?:play|handbook|workshop|contact-staff|new|board|topic|case|callback)?\/?$/.test(req.uri)) req.uri = '/index.html';
+          return req;
+        }
+  Headers:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub '${AWS::StackName}-headers'
+        SecurityHeadersConfig:
+          ContentTypeOptions: {Override: true}
+          FrameOptions: {FrameOption: DENY, Override: true}
+          ReferrerPolicy: {ReferrerPolicy: no-referrer, Override: true}
+          StrictTransportSecurity: {AccessControlMaxAgeSec: 31536000, Override: true}
+          ContentSecurityPolicy:
+            Override: true
+            ContentSecurityPolicy: !Sub "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://${LoginDomain}.auth.${AWS::Region}.amazoncognito.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+  PublicCache:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: !Sub '${AWS::StackName}-public'
+        DefaultTTL: 10
+        MinTTL: 0
+        MaxTTL: 3600
+        ParametersInCacheKeyAndForwardedToOrigin:
+          CookiesConfig: {CookieBehavior: none}
+          HeadersConfig: {HeaderBehavior: none}
+          QueryStringsConfig: {QueryStringBehavior: none}
+          EnableAcceptEncodingGzip: true
+          EnableAcceptEncodingBrotli: true
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Aliases: [!Ref Hostname]
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        ViewerCertificate: {AcmCertificateArn: !Ref Certificate, SslSupportMethod: sni-only, MinimumProtocolVersion: TLSv1.2_2021}
+        Origins:
+          - Id: site
+            DomainName: !GetAtt Storage.RegionalDomainName
+            OriginPath: /site
+            S3OriginConfig: {OriginAccessIdentity: ''}
+            OriginAccessControlId: !GetAtt OriginAccess.Id
+          - Id: api
+            DomainName: !Sub '${HttpApi}.execute-api.${AWS::Region}.amazonaws.com'
+            CustomOriginConfig: {OriginProtocolPolicy: https-only, OriginSSLProtocols: [TLSv1.2]}
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: !Ref PublicCache
+          ResponseHeadersPolicyId: !Ref Headers
+          FunctionAssociations: [{EventType: viewer-request, FunctionARN: !GetAtt Routes.FunctionARN}]
+        CacheBehaviors:
+          - PathPattern: /api/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+            ResponseHeadersPolicyId: !Ref Headers
+  ReadSite:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Storage
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Action: s3:GetObject
+            Resource: !Sub '${Storage.Arn}/site/*'
+            Condition: {StringEquals: {'AWS:SourceArn': !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}'}}
+  Records:
+    Type: AWS::Route53::RecordSetGroup
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      RecordSets:
+        - {Name: !Ref Hostname, Type: A, AliasTarget: {HostedZoneId: Z2FDTNDATAQYW2, DNSName: !GetAtt Distribution.DomainName}}
+        - {Name: !Ref Hostname, Type: AAAA, AliasTarget: {HostedZoneId: Z2FDTNDATAQYW2, DNSName: !GetAtt Distribution.DomainName}}
+  HandlerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: sts:AssumeRole}]
+      ManagedPolicyArns: [!Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole']
+      Policies:
+        - PolicyName: ForumData
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - {Effect: Allow, Action: ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:Query', 'dynamodb:ConditionCheckItem'], Resource: !GetAtt Table.Arn}
+              - {Effect: Allow, Action: ['dynamodb:DescribeStream', 'dynamodb:GetRecords', 'dynamodb:GetShardIterator', 'dynamodb:ListStreams'], Resource: !GetAtt Table.StreamArn}
+              - {Effect: Allow, Action: s3:ListBucket, Resource: !GetAtt Storage.Arn}
+              - {Effect: Allow, Action: ['s3:GetObject', 's3:PutObject'], Resource: [!Sub '${Storage.Arn}/content/*', !Sub '${Storage.Arn}/site/data/*']}
+              - {Effect: Allow, Action: cloudfront:CreateInvalidation, Resource: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}'}
+  Handler:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: python3.12
+      Handler: index.handler
+      Timeout: 28
+      MemorySize: 512
+      Role: !GetAtt HandlerRole.Arn
+      Environment: {Variables: {TABLE: !Ref Table, BUCKET: !Ref Storage, DISTRIBUTION: !Ref Distribution}}
+      Code:
+        ZipFile: |
+          """GlutWorks forum writes, public page publishing and private cases."""
+          import base64
+          import json
+          import os
+          import re
+          import uuid
+          from datetime import datetime, timezone
+
+          import boto3
+          from boto3.dynamodb.conditions import Key
+          from boto3.dynamodb.types import TypeSerializer
+          from botocore.config import Config
+          from botocore.exceptions import ClientError
+
+          s3 = boto3.client("s3", config=Config(signature_version="s3v4"))
+          db = boto3.resource("dynamodb").Table(os.environ["TABLE"])
+          ddb = boto3.client("dynamodb")
+          bucket = os.environ["BUCKET"]
+          boards = {"general", "feedback", "announcements", "help", "community", "bulletin"}
+          cases = {"report", "appeal"}
+          size = 20
+          serializer = TypeSerializer()
+
+
+          class Refusal(Exception):
+              def __init__(self, status, message):
+                  self.status, self.message = status, message
+
+
+          def require(ok, status, text):
+              if not ok:
+                  raise Refusal(status, text)
+
+
+          def encode(obj):
+              return json.dumps(obj, default=int, ensure_ascii=False, separators=(",", ":")).encode()
+
+
+          def row(pk, sk):
+              return db.get_item(Key={"pk": pk, "sk": sk}, ConsistentRead=True).get("Item")
+
+
+          def put(item, condition="attribute_not_exists(pk)", **values):
+              op = {"TableName": db.name, "Item": {k: serializer.serialize(v) for k, v in item.items()},
+                    "ConditionExpression": condition}
+              if values:
+                  op["ExpressionAttributeValues"] = {":" + k: serializer.serialize(v) for k, v in values.items()}
+              return {"Put": op}
+
+
+          def seq(i):
+              return f"{i:09d}"
+
+
+          def field(data, key, limit):
+              v = data.get(key)
+              require(isinstance(v, str) and 0 < len(v.strip()) <= limit, 400, f"Check {key} (up to {limit} characters).")
+              return v.strip()
+
+
+          def body_key(actor, request):
+              return f"content/{actor}/{request}"
+
+
+          def save_once(key, value, mime):
+              try:
+                  s3.put_object(Bucket=bucket, Key=key, Body=value, ContentType=mime, IfNoneMatch="*")
+              except ClientError as e:
+                  if e.response["ResponseMetadata"]["HTTPStatusCode"] != 412:
+                      raise
+                  existing = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
+                  require(existing == value, 409, "This submission ID was already used. Refresh before resubmitting.")
+
+
+          def attachment(data, key):
+              if not data:
+                  return ""
+              require(isinstance(data, str) and len(data) <= 1400000, 400, "Choose a PNG or JPEG under 1 MiB.")
+              try:
+                  raw = base64.b64decode(data, validate=True)
+              except ValueError:
+                  raise Refusal(400, "Invalid image.")
+              mime = "image/png" if raw.startswith(b"\x89PNG\r\n\x1a\n") else "image/jpeg" if raw.startswith(b"\xff\xd8\xff") else ""
+              require(mime and len(raw) <= 1048576, 400, "Choose a PNG or JPEG under 1 MiB.")
+              save_once(key + ".image", raw, mime)
+              return key + ".image"
+
+
+          def topic_info(meta):
+              return {k: meta[k] for k in ("id", "title", "board", "created", "locked", "count")}
+
+
+          def page_posts(meta, page, private=False):
+              start = (page - 1) * size + 1
+              rows = db.query(KeyConditionExpression=Key("pk").eq(meta["pk"]) &
+                              Key("sk").between("p" + seq(start), "p" + seq(start + size - 1)), ConsistentRead=True)["Items"]
+              result = []
+              for r in rows:
+                  p = {k: r[k] for k in ("number", "name", "created", "staff")}
+                  if r.get("removed"):
+                      p["body"] = "Removed by a moderator."
+                  else:
+                      p["body"] = s3.get_object(Bucket=bucket, Key=r["bodyKey"])["Body"].read().decode()
+                      if private and r.get("image"):
+                          p["attachment"] = s3.generate_presigned_url("get_object", Params={
+                              "Bucket": bucket, "Key": r["image"], "ResponseContentDisposition": "attachment"
+                          }, ExpiresIn=120)
+                  result.append(p)
+              return result
+
+
+          def publish(path, render):
+              # Compare the prior S3 version before reading the authoritative rows. A slow
+              # publisher cannot replace a page that another writer published in the meantime.
+              key = "site/data/" + path + ".json"
+              for _ in range(6):
+                  try:
+                      etag = s3.head_object(Bucket=bucket, Key=key)["ETag"]
+                  except ClientError as e:
+                      if e.response["ResponseMetadata"]["HTTPStatusCode"] != 404:
+                          raise
+                      etag = None
+                  payload = encode(render())
+                  try:
+                      s3.put_object(Bucket=bucket, Key=key, Body=payload, ContentType="application/json",
+                                    CacheControl="public,max-age=0,s-maxage=10,must-revalidate",
+                                    **({"IfMatch": etag} if etag else {"IfNoneMatch": "*"}))
+                      return
+                  except ClientError as e:
+                      if e.response["ResponseMetadata"]["HTTPStatusCode"] not in (409, 412):
+                          raise
+              raise RuntimeError("Public page changed during publication")
+
+
+          def project(meta):
+              if meta["board"] not in boards:
+                  return
+              pk, tid, board = meta["pk"], meta["id"], meta["board"]
+              page = int(meta["changedPage"])
+              publish(f"t/{tid}/{page}", lambda: {"posts": page_posts(row(pk, "meta"), page)})
+              publish(f"t/{tid}/index", lambda: topic_info(row(pk, "meta")))
+              boardpk = "board#" + board
+              boardpage = (int(meta["position"]) - 1) // size + 1
+
+              def board_data():
+                  first = (boardpage - 1) * size + 1
+                  pointers = db.query(KeyConditionExpression=Key("pk").eq(boardpk) &
+                                      Key("sk").between(seq(first), seq(first + size - 1)),
+                                      ConsistentRead=True, ScanIndexForward=False)["Items"]
+                  return {"topics": [topic_info(row("t#" + r["id"], "meta")) for r in pointers]}
+              publish(f"b/{board}/{boardpage}", board_data)
+              publish(f"b/{board}/index", lambda: {"count": row(boardpk, "meta")["count"]})
+
+
+          def groups(claim):
+              if isinstance(claim, list):
+                  return claim
+              return re.findall(r"[\w-]+", claim or "")
+
+
+          def handle(event):
+              ctx = event["requestContext"]
+              claims = ctx["authorizer"]["jwt"]["claims"]
+              actor = claims["sub"]
+              require(claims.get("token_use") == "access", 403, "Sign in again.")
+              staff = "moderators" in groups(claims.get("cognito:groups"))
+              route = event["rawPath"].removeprefix("/api/")
+              method = ctx["http"]["method"]
+              params = event.get("queryStringParameters") or {}
+              if method == "GET" and route == "me":
+                  return {"moderator": staff}
+              if method == "GET" and route == "cases":
+                  scope = "staff" if staff else actor
+                  before = params.get("before", "~")
+                  entries = db.query(KeyConditionExpression=Key("pk").eq("cases#" + scope) & Key("sk").lt(before),
+                                     ConsistentRead=True, ScanIndexForward=False, Limit=21)["Items"]
+                  return {"topics": [topic_info(row("t#" + e["id"], "meta")) for e in entries[:20]],
+                          "before": entries[19]["sk"] if len(entries) > 20 else ""}
+              create = method == "POST" and route == "topics"
+              if not create:
+                  match = re.fullmatch(r"topics/([0-9a-f]{32})(?:/(reply|moderate))?", route)
+                  require(match, 404, "Page not found.")
+                  tid, action = match.groups()
+                  pk = "t#" + tid
+                  meta = row(pk, "meta")
+                  require(meta and (meta["board"] in boards or meta["owner"] == actor or staff), 404, "Page not found.")
+                  if method == "GET" and not action:
+                      page = str(params.get("page", "1"))
+                      require(page.isdigit() and 1 <= int(page) <= (int(meta["count"]) + size - 1) // size, 400, "Invalid page.")
+                      return {**topic_info(meta), "posts": page_posts(meta, int(page), meta["board"] in cases)}
+                  require(method == "POST" and action in {"reply", "moderate"}, 404, "Page not found.")
+              data = json.loads(event.get("body") or "{}")
+              require(isinstance(data, dict), 400, "Invalid submission.")
+              if not create and action == "moderate":
+                  require(staff, 403, "Moderator access required.")
+                  command = data.get("command")
+                  if command in ("lock", "unlock"):
+                      latest = db.update_item(Key={"pk": pk, "sk": "meta"}, UpdateExpression="SET #locked=:lock, #v=#v+:one",
+                                              ExpressionAttributeNames={"#locked":"locked", "#v":"rev"},
+                                              ExpressionAttributeValues={":lock": command == "lock", ":one": 1},
+                                              ReturnValues="ALL_NEW")["Attributes"]
+                  else:
+                      n = data.get("number")
+                      require(command == "remove" and type(n) is int and 1 <= n <= meta["count"], 400, "Invalid moderation action.")
+                      post = row(pk, "p" + seq(n))
+                      post["removed"] = True
+                      latest = dict(meta, changedPage=(n-1)//size+1, rev=meta["rev"]+1)
+                      ddb.transact_write_items(TransactItems=[
+                          put(latest, "rev=:prev", prev=meta["rev"]), put(post, "attribute_exists(pk)")])
+                  project(latest)
+                  if command == "remove" and meta["board"] in boards:
+                      path = f"/data/t/{tid}/{latest['changedPage']}.json"
+                      boto3.client("cloudfront").create_invalidation(DistributionId=os.environ["DISTRIBUTION"],
+                          InvalidationBatch={"CallerReference": uuid.uuid4().hex, "Paths": {"Quantity": 1, "Items": [path]}})
+                  return {"id": tid}
+              request = data.get("request")
+              require(isinstance(request, str) and re.fullmatch("[0-9a-f]{32}", request), 400, "Invalid submission ID.")
+              if create:
+                  tid = uuid.uuid5(uuid.NAMESPACE_URL, actor + "/" + request).hex
+                  pk = "t#" + tid
+                  board = data.get("board")
+                  require(board in boards | cases, 400, "Choose a board.")
+                  require(board != "announcements" or staff, 403, "Only moderators can publish announcements.")
+              else:
+                  board = meta["board"]
+              receipt = {"pk": "req#" + actor, "sk": request, "id": tid}
+              existing = row(receipt["pk"], request)
+              if existing:
+                  require(existing["id"] == tid, 409, "Submission already used.")
+                  return {"id": tid}
+              require(create or not meta["locked"], 409, "This discussion is closed.")
+              name = field(data, "name", 40) + " · " + actor[:6]
+              text = field(data, "body", 8000)
+              title = field(data, "title", 100) if create else meta["title"]
+              require(not data.get("image") or board in cases, 400, "Evidence is available in private cases.")
+              now = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+              key = body_key(actor, request)
+              image = attachment(data.get("image"), key)
+              save_once(key, text.encode(), "text/plain; charset=utf-8")
+              writes = [put(receipt)]
+              if create:
+                  count = 1
+                  latest = {"pk": pk, "sk": "meta", "id": tid, "owner": actor, "created": now, "board": board,
+                            "title": title, "locked": False, "rev": 1, "count": 1, "changedPage": 1}
+                  if board in boards:
+                      bp = "board#" + board
+                      counter = row(bp, "meta")
+                      position = int(counter["count"]) + 1 if counter else 1
+                      latest["position"] = position
+                      item = {"pk": bp, "sk": "meta", "count": position}
+                      writes.append(put(item, "#n=:prev", prev=position-1) if counter else put(item))
+                      if counter:
+                          op = writes[-1]["Put"]
+                          op["ExpressionAttributeNames"] = {"#n": "count"}
+                      writes.append(put({"pk": bp, "sk": seq(position), "id": tid}))
+                  else:
+                      for scope in (actor, "staff"):
+                          writes.append(put({"pk": "cases#" + scope, "sk": now + "#" + tid, "id": tid}))
+                  writes.append(put(latest))
+              else:
+                  count = int(meta["count"]) + 1
+                  latest = dict(meta, rev=meta["rev"]+1, count=count, changedPage=(count-1)//size+1)
+                  writes.append(put(latest, "rev=:prev", prev=meta["rev"]))
+              writes.append(put({"pk": pk, "sk": "p" + seq(count), "number": count, "bodyKey": key,
+                                 "image": image, "name": name, "staff": staff, "created": now}))
+              ddb.transact_write_items(TransactItems=writes)
+              project(latest)
+              return {"id": tid}
+
+
+          def handler(event, context):
+              if "Records" in event:
+                  from boto3.dynamodb.types import TypeDeserializer
+                  decode = TypeDeserializer()
+                  for record in event["Records"]:
+                      image = record["dynamodb"].get("NewImage", {})
+                      if "changedPage" in image:
+                          project({k: decode.deserialize(v) for k, v in image.items()})
+                  return
+              try:
+                  status, body = 200, handle(event)
+              except Refusal as err:
+                  status, body = err.status, {"error": err.message}
+              except (ValueError, TypeError):
+                  status, body = 400, {"error": "Invalid request."}
+              except ClientError as err:
+                  if err.response["Error"]["Code"] != "TransactionCanceledException":
+                      raise
+                  status, body = 409, {"error": "Another post arrived. Please submit again."}
+              return {"statusCode": status, "headers": {"Content-Type": "application/json", "Cache-Control": "no-store"},
+                      "body": encode(body).decode()}
+
+  Changes:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt Table.StreamArn
+      FunctionName: !Ref Handler
+      StartingPosition: TRIM_HORIZON
+      BatchSize: 5
+      BisectBatchOnFunctionError: true
+      FilterCriteria: {Filters: [{Pattern: '{"dynamodb":{"NewImage":{"changedPage":{"N":[{"exists":true}]}}}}'}]}
+  ApiLog:
+    Type: AWS::Logs::LogGroup
+    Properties: {LogGroupName: !Sub '/aws/lambda/${Handler}', RetentionInDays: 14}
+  InstallerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: sts:AssumeRole}]
+      ManagedPolicyArns: [!Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole']
+      Policies:
+        - PolicyName: InstallSite
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement: [{Effect: Allow, Action: s3:PutObject, Resource: !Sub '${Storage.Arn}/site/*'}]
+  Installer:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: python3.12
+      Handler: index.handler
+      Timeout: 90
+      Role: !GetAtt InstallerRole.Arn
+      Code:
+        ZipFile: |
+          import base64
+          import gzip
+          import json
+          import traceback
+          import urllib.request
+
+          import boto3
+          from botocore.exceptions import ClientError
+
+          # The build embeds this checkout's static content without staging an S3 release.
+          bundle = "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"
+
+
+          def handler(event, context):
+              props = event["ResourceProperties"]
+              status, reason = "SUCCESS", "Site installed"
+              try:
+                  if event["RequestType"] != "Delete":
+                      files = json.loads(gzip.decompress(base64.b64decode(bundle)))
+                      config = json.loads(files["config.json"][1])
+                      config.update(client=props["Client"], auth=props["Auth"], origin=props["Origin"])
+                      files["config.json"][1] = json.dumps(config)
+                      s3 = boto3.client("s3")
+                      # Update the entry point after its referenced assets are available.
+                      for name in sorted(files, key=lambda name: name == "index.html"):
+                          mime, text = files[name]
+                          s3.put_object(Bucket=props["Bucket"], Key="site/" + name, Body=text.encode(),
+                                        ContentType=mime, CacheControl="public,max-age=0,s-maxage=30")
+                      for board in ("general", "feedback", "announcements", "help", "community", "bulletin"):
+                          try:
+                              s3.put_object(Bucket=props["Bucket"], Key=f"site/data/b/{board}/index.json",
+                                            Body=b'{"count":0}', ContentType="application/json", IfNoneMatch="*",
+                                            CacheControl="public,max-age=0,s-maxage=10,must-revalidate")
+                          except ClientError as err:
+                              if err.response["ResponseMetadata"]["HTTPStatusCode"] != 412:
+                                  raise
+              except Exception as exc:
+                  traceback.print_exc()
+                  status, reason = "FAILED", str(exc)[:450]
+              response = {"Status": status, "Reason": reason, "PhysicalResourceId": "glutworks-site-" + props["Bucket"],
+                          **{k: event[k] for k in ("StackId", "RequestId", "LogicalResourceId")}}
+              body = json.dumps(response).encode()
+              req = urllib.request.Request(event["ResponseURL"], data=body, headers={"Content-Type": ""}, method="PUT")
+              with urllib.request.urlopen(req, timeout=15) as result:
+                  result.read()
+
+  InstallLog:
+    Type: AWS::Logs::LogGroup
+    Properties: {LogGroupName: !Sub '/aws/lambda/${Installer}', RetentionInDays: 14}
+  Site:
+    Type: Custom::ForumAssets
+    DependsOn: InstallLog
+    Properties:
+      ServiceToken: !GetAtt Installer.Arn
+      ServiceTimeout: 120
+      Revision: 22c7a3361c594932ef3cd1695fb3f6583e9c40ba48c52e3edbf7df621581cf64
+      Bucket: !Ref Storage
+      Client: !Ref Client
+      Auth: !Sub 'https://${LoginDomain}.auth.${AWS::Region}.amazoncognito.com'
+      Origin: !Sub 'https://${Hostname}'
+Outputs:
+  ForumURL: {Value: !Sub 'https://${Hostname}/'}
+  UserPoolId: {Value: !Ref Pool}
+  ClientId: {Value: !Ref Client}
+  DistributionId: {Value: !Ref Distribution}

@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+export FORUM_STATE=${FORUM_STATE:-"$root/.gw/forum"}
+name=glutworks-forum
+FORUM_STATE=$(realpath -m "$FORUM_STATE")
+launcher="$FORUM_STATE/launcher/launcher"
+mounted=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/shared"}}{{.Source}}{{end}}{{end}}' "$name" 2>/dev/null || true)
+if [[ -n $mounted && $mounted != "$FORUM_STATE/data" ]]; then
+  echo "Container $name belongs to the forum at $mounted." >&2
+  exit 1
+fi
+export FORUM_MODE=${FORUM_MODE:-local}
+if [[ $FORUM_MODE == local && ${1:-up} != down ]]; then
+  umask 077
+  mkdir -p "$FORUM_STATE"
+  if [[ ! -f $FORUM_STATE/local-storage-key ]]; then
+    python3 -c 'import secrets; print(secrets.token_hex(32))' > "$FORUM_STATE/local-storage-key"
+  fi
+  MINIO_ROOT_PASSWORD=$(cat "$FORUM_STATE/local-storage-key")
+  export MINIO_ROOT_PASSWORD
+  if [[ -f $FORUM_STATE/tailnet-origin ]]; then
+    FORUM_ORIGIN=$(cat "$FORUM_STATE/tailnet-origin")
+    export FORUM_ORIGIN
+  fi
+fi
+case "${1:-up}" in
+  up|rebuild)
+    docker info >/dev/null
+    mkdir -p "$FORUM_STATE/data/log/var-log"
+    if [[ ! -d "$FORUM_STATE/launcher/.git" ]]; then
+      git clone -q https://github.com/discourse/discourse_docker "$FORUM_STATE/launcher"
+    fi
+    git -C "$FORUM_STATE/launcher" checkout -q --detach e00572d3e3de9768dd609c1a35ee93cd40e7c8e5
+    python3 "$root/website/configure.py"
+    if [[ ${1:-up} == rebuild ]] || ! docker container inspect "$name" >/dev/null 2>&1; then
+      if [[ $FORUM_MODE == local ]]; then docker rm -f glutworks-mailpit glutworks-media >/dev/null 2>&1 || true; fi
+      "$launcher" rebuild "$name"
+    else
+      docker start "$name" >/dev/null
+    fi
+    if [[ ${FORUM_MODE:-local} == local ]]; then
+      if docker container inspect glutworks-mailpit >/dev/null 2>&1; then
+        docker start glutworks-mailpit >/dev/null
+      else
+        docker run -d --restart unless-stopped --name glutworks-mailpit --network "container:$name" axllent/mailpit:v1.27.4 >/dev/null
+      fi
+      if docker container inspect glutworks-media >/dev/null 2>&1; then
+        docker start glutworks-media >/dev/null
+      else
+        docker run -d --restart unless-stopped --name glutworks-media --network "container:$name" \
+          -v "$FORUM_STATE/media:/data" -e MINIO_ROOT_USER=glutworks -e MINIO_ROOT_PASSWORD \
+          pgsty/minio:RELEASE.2026-08-04T00-00-00Z server /data --address :4090 >/dev/null
+      fi
+    fi
+    "$0" seed
+    ;;
+  seed|check)
+    for attempt in {1..120}; do
+      if docker exec "$name" curl -fsS http://127.0.0.1/srv/status >/dev/null 2>&1; then break; fi
+      sleep 2
+    done
+    task=${1:-seed}
+    docker exec -u discourse -w /var/www/discourse -e FORUM_MODE -e FORUM_ORIGIN -e MINIO_ROOT_PASSWORD -e "GAME_ADDRESS=${GAME_ADDRESS:-}" "$name" \
+      bundle exec rails runner "/glutworks/website/$task.rb"
+    ;;
+  down)
+    if [[ ${FORUM_MODE:-local} == local ]]; then docker stop glutworks-mailpit glutworks-media >/dev/null; fi
+    docker stop "$name" >/dev/null
+    ;;
+  *) echo "usage: website/forum [up|seed|check|rebuild|down]" >&2; exit 2 ;;
+esac
