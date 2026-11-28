@@ -813,8 +813,10 @@ GWH.Check("stacking review: vendor trades one unit of a stackable, and whole non
 		end
 
 		-- buying with no room drops the purchase through the stack API, not the vendor's default instance
+		-- (money is a physical token stack now, so one cell is left for it: SetMoney's stack takes
+		-- that last cell, and the purchase still has nowhere to go)
 		inventory = Fresh(bot)
-		FillAll(inventory)
+		Fill(inventory, 1)
 		character:SetMoney(100)
 
 		local spawned = {}

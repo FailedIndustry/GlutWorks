@@ -1,0 +1,199 @@
+local PLUGIN = PLUGIN
+
+PLUGIN.name = "City Economy"
+PLUGIN.author = "GlutWorks"
+PLUGIN.description = "Physical tokens replace character money; salaries are paid out of a physical city safe."
+PLUGIN.readme = [[
+Money is physical. A character's money is the `token` items in their inventory (one merging stack,
+counted through `ix.stack`), and the character money methods Helix defines
+(`helix/gamemode/core/libs/sh_currency.lua`, over the `money` character var in
+`helix/gamemode/core/libs/sh_character.lua`) are wrapped here so every existing caller — business,
+vendors, doors, the vending machine, `/DropMoney`, storage money — moves token items instead of a
+number. Nothing here creates a city ledger: the city's reserve is whatever token items sit in an
+`ix_city_safe`, a staff-placed container only Combine characters can open, and salaries move tokens
+out of the nearest stocked safe. Tokens otherwise enter and leave only through the trade mechanisms
+that move items (later economy work); the wrapped `GiveMoney` still mints when a caller with no
+physical source uses it (vendor sales, door sales, admin commands), which is the documented faucet
+those callers always were.
+
+The legacy `money` character var is kept only for migration: on `CharacterLoaded` a positive legacy
+balance is granted once as tokens (char data `tokensMigrated`) and the var is zeroed through the
+original setter. Stock Helix `SetMoney` could take a character negative — `TakeMoney` subtracted
+without checking — but every in-repo caller checks `HasMoney` first, so the physical `TakeMoney`
+takes only what is held and balances never go below zero. Helix container money (the number an
+`ix_container` holds, deposited through the storage panel) still works through the wrapped methods:
+depositing burns held tokens into the container's number and withdrawing mints them back out of it,
+so a container's number is a token float of its own. Containers can also simply hold token items.
+
+With config `cityPayFromSafe` off, salaries fall back to stock Helix behaviour, which now means the
+salary timer's `GiveMoney` grants physical tokens from nowhere: a staff escape hatch, and a faucet.
+]]
+
+-- The city safe's model and inventory size. The entity file repeats the model, because entity files
+-- cannot see this one.
+PLUGIN.safeModel = "models/props_junk/wood_crate002a.mdl"
+PLUGIN.safeWidth = 6
+PLUGIN.safeHeight = 4
+
+ix.config.Add("cityPayFromSafe", true,
+	"Pay faction salaries out of the nearest stocked city safe instead of granting tokens from nowhere.", nil, {
+	category = "economy"
+})
+
+-- The safe is a Helix container (helix/plugins/containers): registering its model gives its inventory
+-- a type, a name and a description. It also means a prop of this model becomes an ordinary
+-- ix_container anyone can open; only the ix_city_safe entity is Combine-only and pays salaries.
+if (ix.container and ix.container.Register) then
+	ix.container.Register(PLUGIN.safeModel, {
+		name = "City Safe",
+		description = "A heavy strongbox. The city's tokens sit in here, or nowhere.",
+		width = PLUGIN.safeWidth,
+		height = PLUGIN.safeHeight
+	})
+end
+
+ix.util.Include("sv_hooks.lua")
+
+-- Physical money. The character metatable is ix.meta.character; RegisterVar("money") generated its
+-- GetMoney (shared) and SetMoney (server), and sh_currency.lua defined HasMoney, GiveMoney and
+-- TakeMoney over them. The originals are kept on the metatable for legacy-var access (migration and
+-- characters whose inventory is not loaded), the same way vendorpanel keeps a vendor's stock methods
+-- on its ENT.
+local CHAR = ix.meta.character
+
+if (!CHAR.ixLegacyGetMoney) then
+	CHAR.ixLegacyGetMoney = CHAR.GetMoney
+
+	if (SERVER) then
+		CHAR.ixLegacySetMoney = CHAR.SetMoney
+	end
+
+	-- Tokens held. On the client only the local player's inventory is replicated, so another
+	-- character reads as the legacy var (which is local to its owner, i.e. 0): the only client
+	-- readers (business, vendor and vendorpanel panels, the datapad, the information tab, storage)
+	-- all read LocalPlayer's own character.
+	function CHAR:GetMoney(default)
+		if (CLIENT) then
+			local client = LocalPlayer()
+
+			if (!IsValid(client) or self:GetPlayer() != client) then
+				return CHAR.ixLegacyGetMoney(self, default)
+			end
+		end
+
+		local inventory = self:GetInventory()
+
+		if (inventory and ix.stack) then
+			return math.floor(ix.stack.Count(inventory, "token"))
+		end
+
+		return CHAR.ixLegacyGetMoney(self, default)
+	end
+
+	if (SERVER) then
+		-- Stores an amount in the legacy var for a character with no loaded inventory, marked
+		-- unmigrated so CharacterLoaded converts it when the inventory exists.
+		local function StoreLegacy(character, amount)
+			CHAR.ixLegacySetMoney(character, amount)
+
+			if (amount > 0) then
+				character:SetData("tokensMigrated", false)
+			end
+		end
+
+		function CHAR:GiveMoney(amount, bNoLog)
+			amount = math.floor(math.abs(tonumber(amount) or 0))
+
+			-- A salary already moved out of a safe by GetSalaryAmount (sv_hooks.lua): Helix's
+			-- timer calls GiveMoney right after, in the same stack, and granting again would mint.
+			if (self.ixCitySalaryPaid != nil and amount == self.ixCitySalaryPaid) then
+				self.ixCitySalaryPaid = nil
+
+				if (!bNoLog) then
+					ix.log.Add(self:GetPlayer(), "money", amount)
+				end
+
+				return true
+			end
+
+			if (!bNoLog) then
+				ix.log.Add(self:GetPlayer(), "money", amount)
+			end
+
+			if (amount <= 0) then
+				return true
+			end
+
+			local inventory = self:GetInventory()
+
+			if (!inventory) then
+				StoreLegacy(self, CHAR.ixLegacyGetMoney(self) + amount)
+				return true
+			end
+
+			local client = self:GetPlayer()
+
+			-- Tokens are one merging stack, so this only drops when there is no token stack and
+			-- no free slot at all.
+			if (IsValid(client)) then
+				ix.stack.GiveOrDrop(client, "token", amount)
+			else
+				local bSuccess, leftover = ix.stack.Give(inventory, "token", amount)
+
+				if (!bSuccess and leftover and leftover > 0) then
+					StoreLegacy(self, CHAR.ixLegacyGetMoney(self) + leftover)
+				end
+			end
+
+			return true
+		end
+
+		function CHAR:TakeMoney(amount, bNoLog)
+			amount = math.floor(math.abs(tonumber(amount) or 0))
+
+			-- Physical truth: only what is held can be taken. Stock Helix subtracted into a
+			-- negative balance; no in-repo caller relies on that (they check HasMoney first).
+			local taken = math.min(amount, self:GetMoney())
+
+			if (!bNoLog) then
+				ix.log.Add(self:GetPlayer(), "money", -taken)
+			end
+
+			if (taken > 0) then
+				local inventory = self:GetInventory()
+
+				if (inventory) then
+					ix.stack.Take(inventory, "token", taken)
+				else
+					CHAR.ixLegacySetMoney(self, math.max(CHAR.ixLegacyGetMoney(self) - taken, 0))
+				end
+			end
+
+			return true
+		end
+
+		function CHAR:SetMoney(amount)
+			local target = math.max(math.floor(tonumber(amount) or 0), 0)
+			local inventory = self:GetInventory()
+
+			if (!inventory) then
+				StoreLegacy(self, target)
+				return
+			end
+
+			local held = math.floor(ix.stack.Count(inventory, "token"))
+
+			if (target > held) then
+				local client = self:GetPlayer()
+
+				if (IsValid(client)) then
+					ix.stack.GiveOrDrop(client, "token", target - held)
+				else
+					ix.stack.Give(inventory, "token", target - held)
+				end
+			elseif (target < held) then
+				ix.stack.Take(inventory, "token", held - target)
+			end
+		end
+	end
+end

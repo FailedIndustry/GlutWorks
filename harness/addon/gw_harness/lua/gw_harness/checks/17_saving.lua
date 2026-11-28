@@ -52,13 +52,15 @@ GWH.Check("saving: a character's saved vars are saved in the tick they change, o
 
 		local character, saves = Counted(defer, bot)
 
-		character:SetMoney(77)
+		-- A field var through its RegisterVar setter. Not SetMoney: money is physical token
+		-- items now (cityeconomy), saved as item data, so it no longer writes the character row.
+		character:SetDescription("gwh 77")
 		Expect(fail, "saves before the tick ends", saves(), 0)
 		ix.data.SaveQueued()
-		Expect(fail, "saves after SetMoney", saves(), 1)
+		Expect(fail, "saves after a saved var changes", saves(), 1)
 
 		for i = 1, 50 do
-			character:SetMoney(i)
+			character:SetDescription("gwh " .. i)
 			character:SetData("gwhSaving", i)
 		end
 
@@ -72,7 +74,7 @@ GWH.Check("saving: a character's saved vars are saved in the tick they change, o
 
 		-- a bot's character is never saved
 		character.isBot = true
-		character:SetMoney(5)
+		character:SetDescription("gwh bot")
 		ix.data.SaveQueued()
 		Expect(fail, "saves of a bot's character", saves(), 2)
 	end)
