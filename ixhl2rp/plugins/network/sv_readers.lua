@@ -40,7 +40,8 @@ function network.ReaderCheck(client, required, node, bQuiet)
 end
 
 --- The highest clearance on a live card someone carries, for what asks too often to go through their
--- pockets every time (a forcefield asks on every tick someone leans on it): read again every half second.
+-- pockets every time (a forcefield asks on every tick someone leans on it): read again every half second,
+-- and told to its carrier (local var `netCarried`) so their client predicts the same.
 function network.CarriedClearance(client)
 	local cached = client.ixNetworkCarried
 
@@ -57,6 +58,10 @@ function network.CarriedClearance(client)
 	end
 
 	client.ixNetworkCarried = {clearance = best, expires = CurTime() + 0.5}
+
+	if (client:GetLocalVar("netCarried", 0) != best) then
+		client:SetLocalVar("netCarried", best)
+	end
 
 	return best
 end

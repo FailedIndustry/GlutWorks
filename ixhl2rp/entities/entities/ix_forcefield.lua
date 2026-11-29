@@ -16,8 +16,43 @@ function ENT:SetupDataTables()
 end
 
 local MODE_ALLOW_ALL = 1
-local MODE_ALLOW_CID = 2
-local MODE_ALLOW_NONE = 3
+
+-- What each mode lets through, as the clearance a live card carried needs (none: nothing stops anyone);
+-- what the field says when it's set, and what the audit log keeps.
+local MODES = {
+	{nil, "Off.", "FIELD OFF"},
+	{"CITIZEN", "Only allow a live card.", "FIELD PASSES ANY LIVE CARD"},
+	{"UNIT", "Only allow unit cards.", "FIELD PASSES UNIT CARDS"}
+}
+
+-- The clearance a mode needs, or nil when it lets anyone through. Without the network it lets no one.
+local function Required(mode)
+	local level = MODES[mode] and MODES[mode][1]
+
+	if (level) then
+		return ix.network and ix.network[level] or math.huge
+	end
+end
+
+-- The field's collision: a thin wall from its post to the far one, the same on the server and the client,
+-- so a client predicts what the server decides.
+local function Wall(entity)
+	local trace = util.TraceLine({
+		start = entity:GetPos() + entity:GetRight() * -16,
+		endpos = entity:GetPos() + entity:GetRight() * -480,
+		filter = entity
+	})
+	local far = entity:WorldToLocal(trace.HitPos)
+
+	return {
+		{pos = Vector(0, 0, -25)},
+		{pos = Vector(0, 0, 150)},
+		{pos = far + Vector(0, 0, 150)},
+		{pos = far + Vector(0, 0, 150)},
+		{pos = far - Vector(0, 0, 25)},
+		{pos = Vector(0, 0, -25)}
+	}, trace.HitPos
+end
 
 if (SERVER) then
 	function ENT:SpawnFunction(client, trace)
@@ -42,31 +77,15 @@ if (SERVER) then
 		self:SetUseType(SIMPLE_USE)
 		self:PhysicsInit(SOLID_VPHYSICS)
 
-		local data = {}
-			data.start = self:GetPos() + self:GetRight() * -16
-			data.endpos = self:GetPos() + self:GetRight() * -480
-			data.filter = self
-		local trace = util.TraceLine(data)
-
-		local angles = self:GetAngles()
-		angles:RotateAroundAxis(angles:Up(), 90)
+		local verts, farPos = Wall(self)
 
 		self.dummy = ents.Create("prop_physics")
 		self.dummy:SetModel("models/props_combine/combine_fence01a.mdl")
-		self.dummy:SetPos(trace.HitPos)
+		self.dummy:SetPos(farPos)
 		self.dummy:SetAngles(self:GetAngles())
 		self.dummy:Spawn()
 		self.dummy.PhysgunDisabled = true
 		self:DeleteOnRemove(self.dummy)
-
-		local verts = {
-			{pos = Vector(0, 0, -25)},
-			{pos = Vector(0, 0, 150)},
-			{pos = self:WorldToLocal(self.dummy:GetPos()) + Vector(0, 0, 150)},
-			{pos = self:WorldToLocal(self.dummy:GetPos()) + Vector(0, 0, 150)},
-			{pos = self:WorldToLocal(self.dummy:GetPos()) - Vector(0, 0, 25)},
-			{pos = Vector(0, 0, -25)}
-		}
 
 		self:PhysicsFromMesh(verts)
 
@@ -127,23 +146,6 @@ if (SERVER) then
 
 		if (!ix.shuttingDown and !self.ixIsSafe and !Schema.bCleaningUp) then
 			Schema:SaveForceFields()
-		end
-	end
-
-	-- What each mode lets through, as the clearance a live card carried needs (none: nothing stops anyone);
-	-- what the field says when it's set, and what the audit log keeps.
-	local MODES = {
-		{nil, "Off.", "FIELD OFF"},
-		{"CITIZEN", "Only allow a live card.", "FIELD PASSES ANY LIVE CARD"},
-		{"UNIT", "Only allow unit cards.", "FIELD PASSES UNIT CARDS"}
-	}
-
-	-- The clearance a mode needs, or nil when it lets anyone through. Without the network it lets no one.
-	local function Required(mode)
-		local level = MODES[mode] and MODES[mode][1]
-
-		if (level) then
-			return ix.network and ix.network[level] or math.huge
 		end
 	end
 
@@ -209,45 +211,19 @@ if (SERVER) then
 		end
 	end
 
-	hook.Add("ShouldCollide", "ix_forcefields", function(a, b)
-		local client
-		local entity
-
-		if (a:IsPlayer()) then
-			client = a
-			entity = b
-		elseif (b:IsPlayer()) then
-			client = b
-			entity = a
-		end
-
-		if (IsValid(entity) and entity:GetClass() == "ix_forcefield") then
-			if (IsValid(client)) then
-				local required = Required(entity:GetMode() or 1)
-
-				return required != nil and (!ix.network or ix.network.CarriedClearance(client) < required)
-			else
-				return entity:GetMode() != 4
-			end
-		end
-	end)
 else
 	local SHIELD_MATERIAL = ix.util.GetMaterial("effects/combineshield/comshieldwall3")
 
 	function ENT:Initialize()
-		local data = {}
-			data.start = self:GetPos() + self:GetRight()*-16
-			data.endpos = self:GetPos() + self:GetRight()*-480
-			data.filter = self
-		local trace = util.TraceLine(data)
-
+		self:PhysicsFromMesh((Wall(self)))
+		self:SetCustomCollisionCheck(true)
 		self:EnableCustomCollisions(true)
-		self:PhysicsInitConvex({
-			vector_origin,
-			Vector(0, 0, 150),
-			trace.HitPos + Vector(0, 0, 150),
-			trace.HitPos
-		})
+
+		local physObj = self:GetPhysicsObject()
+
+		if (IsValid(physObj)) then
+			physObj:EnableMotion(false)
+		end
 	end
 
 	function ENT:Draw()
@@ -303,3 +279,44 @@ else
 		mesh.End()
 	end
 end
+
+-- Whether a field stops someone, decided alike on the server and on their own client (which predicts its
+-- own movement): the server reads their pockets, and tells them the highest clearance they carry.
+hook.Add("ShouldCollide", "ix_forcefields", function(a, b)
+	local client
+	local entity
+
+	if (a:IsPlayer()) then
+		client = a
+		entity = b
+	elseif (b:IsPlayer()) then
+		client = b
+		entity = a
+	end
+
+	if (IsValid(entity) and entity:GetClass() == "ix_forcefield") then
+		if (IsValid(client)) then
+			if (CLIENT and client != LocalPlayer()) then
+				return
+			end
+
+			local required = Required(entity:GetMode() or 1)
+
+			if (!required) then
+				return false
+			end
+
+			local carried
+
+			if (SERVER) then
+				carried = ix.network and ix.network.CarriedClearance(client) or 0
+			else
+				carried = client:GetLocalVar("netCarried", 0)
+			end
+
+			return carried < required
+		else
+			return entity:GetMode() != 4
+		end
+	end
+end)
