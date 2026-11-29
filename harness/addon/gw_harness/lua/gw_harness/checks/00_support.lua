@@ -1034,8 +1034,166 @@ do
 		return figure != nil
 	end
 
+	-- A device placed as Place places it, whose slots are emptied just before it's taken out: a device removed with
+	-- something fitted drops it at its feet.
+	local function Device(defer, bot, yaw, class, forward, right)
+		local entity = Place(defer, bot, yaw, class, forward, right)
+
+		defer(function()
+			if (IsValid(entity) and entity.dnet) then
+				entity.dnet.slots = {}
+			end
+		end)
+
+		return entity
+	end
+
+	-- Registered right after Tidy, so it runs once every device the check placed is gone: every replica made since
+	-- that nothing still standing holds is taken out of memory, out of the save queue and out of the database.
+	local function Forget(defer)
+		local datanet = ix.datanet
+		local before = {}
+
+		for id in pairs(datanet.replicas) do
+			before[id] = true
+		end
+
+		defer(function()
+			local held = {}
+
+			for _, entity in pairs(datanet.devices) do
+				if (IsValid(entity) and entity.dnet) then
+					if (entity.dnet.replica) then
+						held[entity.dnet.replica] = true
+					end
+
+					for _, fitted in pairs(entity.dnet.slots or {}) do
+						if (istable(fitted.data) and fitted.data.replica) then
+							held[fitted.data.replica] = true
+						end
+					end
+				end
+			end
+
+			for id, replica in pairs(table.Copy(datanet.replicas)) do
+				if (!before[id] and !held[id]) then
+					datanet.replicas[id] = nil
+					datanet.dirtyReplicas[id] = nil
+
+					if (replica.bStored) then
+						local query = mysql:Delete("ix_dnet_replicas")
+							query:Where("id", id)
+						query:Execute()
+					end
+				end
+			end
+		end)
+	end
+
 	Lib.Datanet = {
 		RemoveNow = RemoveNow, Tidy = Tidy, OpenYaw = OpenYaw, Ready = Ready, Place = Place, Blocker = Blocker,
-		Choose = Choose, Key = Key, Screen = Screen, RowWith = RowWith, Open = Open,
+		Choose = Choose, Key = Key, Screen = Screen, RowWith = RowWith, Open = Open, Device = Device, Forget = Forget,
 	}
+end
+
+-- What the datanet checks of layer 3 and after share: the regime's devices and cards, and logging in at a terminal
+-- key by key. The regime is put back as it was (Scene().KeepRegime, the same the tours use), so a check may issue
+-- cards, open records and even rotate the regime's root.
+do
+	local Dnet = Lib.Datanet
+
+	-- The scenes the datanet tours share (scenes/datanet.lua), read when a check runs: what restores the regime is
+	-- written once, there.
+	local function Scene()
+		return include("gw_harness/scenes/datanet.lua")
+	end
+
+	-- Puts the regime back as it is now when the check ends (registered after Forget, so it runs before it).
+	local function KeepRegime(defer)
+		defer(Scene().KeepRegime())
+	end
+
+	-- A device placed as Device places it and claimed for the regime, as the city's own are. A kind another plugin
+	-- spawns (a lock, a safe) is adopted a moment after it appears; here it is adopted at once.
+	local function Claimed(defer, bot, yaw, class, forward, right)
+		local entity = Dnet.Device(defer, bot, yaw, class, forward, right)
+
+		ix.datanet.Adopt(entity)
+		ix.datanet.Claim(entity, ix.datanet.regime.root)
+
+		return entity
+	end
+
+	-- A blank card put in the client's pockets and signed by the regime's registry at a tier (1 CITIZEN, 2 UNIT,
+	-- 3 COMMAND, 4 ADMINISTRATION), naming `subject` ({char, name, number}) or the client's own character. Returns
+	-- the item; it goes with the inventory when the check empties it.
+	local function Card(client, tier, subject)
+		local datanet = ix.datanet
+		local character = client:GetCharacter()
+		local item = Lib.GiveItem(character:GetInventory(), "dnet_card")
+
+		subject = subject or {char = character:GetID(), name = character:GetName(),
+			number = tostring(character:GetData("cid", ""))}
+
+		datanet.IssueCard(datanet.GetKey(datanet.regime.registry), item, subject, tier, "GWH")
+
+		return item
+	end
+
+	-- Logs in at a claimed terminal as its operator does, key by key: steps up, PRESENT A CARD, the card's figure in
+	-- the list, the PIN and Enter (twice, the first time a card is used). Returns true, or nil and why not.
+	local function Login(terminal, client, item, pin)
+		local datanet = ix.datanet
+		local Key, Screen = Dnet.Key, Dnet.Screen
+
+		datanet.Operate(terminal, client)
+
+		local session = datanet.sessions[terminal]
+
+		if (!session or session.operator != client) then
+			return nil, "Operate did not put " .. client:Name() .. " at " .. datanet.NodeID(terminal)
+		end
+
+		datanet.Reset(session)
+
+		if (datanet.Page(session).page != "idle") then
+			return nil, "the terminal does not ask for a card:\n" .. Screen(terminal)
+		end
+
+		Key(terminal, client, datanet.KEY_CHAR, "1")
+
+		local figure
+
+		for i, held in ipairs(datanet.CardsCarried(client)) do
+			if (held.item:GetID() == item:GetID()) then
+				figure = i
+			end
+		end
+
+		if (datanet.Page(session).page != "cards" or !figure or figure > 9) then
+			return nil, "PRESENT A CARD did not list the card:\n" .. Screen(terminal)
+		end
+
+		Key(terminal, client, datanet.KEY_CHAR, tostring(figure))
+
+		if (datanet.Page(session).page != "pin") then
+			return nil, "presenting the card said '" .. tostring(session.message) .. "':\n" .. Screen(terminal)
+		end
+
+		Key(terminal, client, datanet.KEY_CHAR, pin)
+		Key(terminal, client, datanet.KEY_ENTER)
+
+		if (datanet.Page(session).page == "pin" and datanet.Page(session).state.first) then
+			Key(terminal, client, datanet.KEY_CHAR, pin)
+			Key(terminal, client, datanet.KEY_ENTER)
+		end
+
+		if (!session.cert or session.cert.serial != item:GetData("cert", {}).serial) then
+			return nil, "the PIN did not log in: '" .. tostring(session.message) .. "':\n" .. Screen(terminal)
+		end
+
+		return true
+	end
+
+	Dnet.Scene, Dnet.KeepRegime, Dnet.Claimed, Dnet.Card, Dnet.Login = Scene, KeepRegime, Claimed, Card, Login
 end

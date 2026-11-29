@@ -2,7 +2,8 @@
 -- Each tour starts the player afresh, whatever an earlier tour left: carrying no cable, no packed device, no data
 -- module or stick, running no cable, turned to face open floor. The cleanup takes away every device the tour put
 -- down (wherever it stands by then: an unbolted one may have been placed again elsewhere), the items that came of
--- them, the spools, and every replica of data they held, in memory and in the database.
+-- them, the spools, and every replica of data they held, in memory and in the database; then the cards it gave, and
+-- (scene.Regime) the regime as it was: its keys, its archive and its hubs' rows, whatever the tour did to them.
 -- The authority tours (layer 3) add doors with Combine locks, regime hubs, terminals and cards, and call
 -- scene.Authority first, which puts the player's own cards and sticks away until the tour ends.
 local datanet = ix.datanet
@@ -172,6 +173,7 @@ function scene.Start(client, build, room)
 
 		Forget(replicas)
 
+		-- what the tour gave or changed besides its devices (cards, the regime), the last thing it changed first
 		for i = #ctx.after, 1, -1 do
 			ctx.after[i]()
 		end
@@ -226,15 +228,6 @@ function scene.Cable(ctx, a, b)
 	return meters
 end
 
---- Puts an item in the player's pockets (at their feet when they have no room), with `data`.
-function scene.Give(ctx, uniqueID, data)
-	local inventory = ctx.client:GetCharacter():GetInventory()
-
-	if (!inventory:Add(uniqueID, 1, data)) then
-		ix.item.Spawn(uniqueID, ctx.client:GetPos() + Vector(0, 0, 16), nil, angle_zero, data)
-	end
-end
-
 --- Fits a new data module (or stick) into a device's slot, as though someone had screwed it in. Returns whether it
 -- went in.
 function scene.Fit(ctx, entity, slot)
@@ -251,6 +244,130 @@ function scene.Notice(ctx, hub, author, text, minutes)
 	datanet.ReplicaPut(replica, "notices", tostring(stamp), {
 		author = author, text = text, node = datanet.NodeID(hub), time = os.time() - (minutes or 0) * 60,
 	}, stamp, replica.id)
+end
+
+-- ------------------------------------------------------------------ the regime (layers 3 and after)
+
+-- What Helix's data keeps for the realms: a rotated root's successor, and each realm's archive.
+local REALM_DATA = {"datanetRealmAliases", "datanetArchives"}
+
+--- What the regime is now, and the function that puts it back as it was: its root and registry, every key's role and
+-- retirement (a key made since is taken away again, from memory and the database), the realm aliases and archives
+-- Helix's data keeps, and the rows of every replica of the regime's realm that stood before (its archive, and its
+-- hubs and modules wherever they are: the registry writes into all of them). An archive made since goes too. The
+-- datanet checks use this as well (Lib.Datanet.KeepRegime).
+function scene.KeepRegime()
+	local regime = datanet.regime
+	local root, registry = regime.root, regime.registry
+	local keys, kept, stores = {}, {}, {}
+
+	for id, key in pairs(datanet.keys) do
+		keys[id] = {retired = key.retired, role = key.role}
+	end
+
+	for _, name in ipairs(REALM_DATA) do
+		local value = ix.data.Get(name, nil, false, true)
+
+		kept[name] = istable(value) and table.Copy(value) or value
+	end
+
+	for id, replica in pairs(datanet.replicas) do
+		if (replica.realm == root) then
+			stores[id] = {realm = replica.realm, sets = table.Copy(replica.sets), metHub = replica.metHub}
+		end
+	end
+
+	return function()
+		local made = {}
+
+		for id, key in pairs(datanet.keys) do
+			local before = keys[id]
+
+			if (!before) then
+				made[#made + 1] = id
+			elseif (key.retired != before.retired or key.role != before.role) then
+				key.retired, key.role = before.retired, before.role
+				datanet.SaveKey(key)
+			end
+		end
+
+		for _, id in ipairs(made) do
+			datanet.keys[id] = nil
+
+			local query = mysql:Delete("ix_dnet_keys")
+				query:Where("id", id)
+			query:Execute()
+		end
+
+		regime.root, regime.registry = root, registry
+
+		-- an archive made since is no one's once the archives are put back
+		local before = {}
+
+		for _, id in pairs(istable(kept.datanetArchives) and kept.datanetArchives or {}) do
+			before[id] = true
+		end
+
+		for _, id in pairs(ix.data.Get("datanetArchives", {}, false, true)) do
+			if (!before[id] and !stores[id]) then
+				Forget({[id] = true})
+			end
+		end
+
+		for _, name in ipairs(REALM_DATA) do
+			if (kept[name] == nil) then
+				ix.data.Delete(name, false, true)
+			else
+				ix.data.Set(name, kept[name], false, true)
+			end
+		end
+
+		for id, store in pairs(stores) do
+			local replica = datanet.replicas[id]
+
+			if (replica) then
+				-- saved again: what the tour wrote may have been saved meanwhile
+				replica.realm, replica.sets, replica.metHub = store.realm, store.sets, store.metHub
+				datanet.MarkReplica(replica)
+			end
+		end
+	end
+end
+
+--- Keeps the regime for the tour: its cleanup puts it back (scene.KeepRegime). Call it first, before anything the
+-- tour issues or writes.
+function scene.Regime(ctx)
+	ctx.after[#ctx.after + 1] = scene.KeepRegime()
+end
+
+--- Claims a device for the regime, as the city's own are (one another plugin spawns, such as a lock, is adopted
+-- first: it would be a moment after it appeared). Returns it.
+function scene.Claim(ctx, entity)
+	datanet.Adopt(entity)
+	datanet.Claim(entity, datanet.regime.root)
+	ctx.ids[datanet.NodeID(entity)] = true
+
+	return entity
+end
+
+--- A citizen the registry knows who is no character on the server: their record opened as the registry opens one,
+-- in the realm's archive and every regime hub (scene.Regime takes it back). Returns what their papers would name:
+-- {char, name, number}.
+function scene.Citizen(ctx, name, number)
+	local subject = {char = 990000000 + (tonumber(number) or 0), name = name, number = number}
+
+	datanet.WriteRealm(datanet.regime.root, "records", tostring(subject.char), {number = number, name = name,
+		status = "CITIZEN", wanted = ""})
+
+	return subject
+end
+
+--- An entry on a citizen's record (from scene.Citizen), filed `days` ago by `author`.
+function scene.Entry(ctx, subject, kind, points, text, author, days)
+	datanet.WriteRealm(datanet.regime.root, "entries", tostring(datanet.NextStamp()), {
+		record = tostring(subject.char), kind = kind, points = points or 0, text = text, author = author or "",
+		card = "", node = "", time = os.time() - (days or 0) * 86400,
+	})
 end
 
 --- Whether two relays see each other: nothing of the world between their tops, as their radio needs.
@@ -525,6 +642,44 @@ function scene.FloorCard(ctx, tier, name, forward, right)
 	end, angle_zero, card.data)
 
 	return card.data.cert
+end
+
+--- A card signed by the regime's registry at a tier (1 CITIZEN, 2 UNIT, 3 COMMAND, 4 ADMINISTRATION), naming
+-- `subject` ({char, name, number}) or the player: in their pockets, or lying at `position`. The cleanup takes it
+-- back wherever it is. Returns the item (in pockets). (scene.Card is the layer 3 one: the player's own, no subject.)
+function scene.SignedCard(ctx, tier, subject, position)
+	local character = ctx.client:GetCharacter()
+
+	subject = subject or {char = character:GetID(), name = character:GetName(),
+		number = tostring(character:GetData("cid", ""))}
+
+	local function Sign(item)
+		datanet.IssueCard(Registry(), item, subject, tier, "CIVIL REGISTRY")
+
+		ctx.after[#ctx.after + 1] = function()
+			local held = ix.item.instances[item:GetID()]
+
+			if (held) then
+				held:Remove()
+			end
+		end
+	end
+
+	if (position) then
+		ix.item.Spawn("dnet_card", position, function(item)
+			Sign(item)
+		end, angle_zero, {})
+
+		return
+	end
+
+	local item = Given(character:GetInventory(), "dnet_card")
+
+	if (item) then
+		Sign(item)
+	end
+
+	return item
 end
 
 return scene
