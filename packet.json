@@ -1,0 +1,346 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "network-readers",
+  "base": "network-personnel",
+  "pullRequest": 80
+ },
+ "revision": {
+  "base": "28846f6b62c3ae8c2bb662a11649ced5a8f67a98",
+  "head": "0c40ec7c4c1b0e1a9b23e395e47fafffb4d0e752",
+  "recordedAt": "2026-11-29T15:12:18Z"
+ },
+ "summary": "Combine locks and forcefields read the cards a player carries, never their uniform (stacked on the network's terminals and personnel). Each claim's tour sets its scene on the platform: it registers you (Elena Varga, #48213, a citizen) if you haven't been, leaves you carrying only your own card, and places a Combine lock (at chest height, ahead and to the left), a forcefield (about 3 m ahead across the way, its post at the near end on the right) and the cards the claim needs, lying on the floor to pick up (tap E on one (don't hold E) and keep looking at it for half a second): a unit's (MPF-RCT.66261, live or revoked) and, for the log, a commander's (PIN 2468). Press E on the lock and on the field's post at least two seconds apart: each reader rests between reads. The terminal takes real keyboard input (`play xdo key` / `play xdo type`, a little delay between keys); xdotool's `type` types every argument after it, so give it a call of its own (a `sleep` chained after it is typed too). E steps up to it with a press of about 0.1 s.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 241,
+   "newFailures": 0,
+   "knownFailures": 1
+  },
+  "playtest": {
+   "by": "agent",
+   "model": "claude-opus-5-5"
+  }
+ },
+ "claims": [
+  {
+   "id": "network-lock-reads-card",
+   "title": "A Combine lock reads the card carried, not the uniform",
+   "statement": "With only a citizen card, E on a door's Combine lock flashes it red with a refusal sound and it stays open, and E on the door itself, away from the lock, opens the door as any door. Once the same citizen, still in citizen clothes, picks up a unit's card, E on the lock shuts it (blue, a lock sound) and its door swings shut and locks; a press on the door away from the lock leaves it shut and the lock blue; E on the lock again opens it (green), and then E on the door opens the door.",
+   "result": "seen",
+   "playable": true,
+   "observed": "Still in citizen clothes, I picked up a unit's card, pressed E on the lock, and it turned blue as its door swung shut and locked.",
+   "evidence": [
+    {
+     "id": "network-lock-reads-card-clip",
+     "kind": "clip",
+     "media": "sha256:3e91f8b02754a0a0468358e626c7a1969b17d854fa11ce9ea85654d846e26bb2",
+     "recording": "sha256:942afbf2717b0307299a55bb5ca08c013a872e1cf1b42da0a46b29f27385d98f",
+     "startMs": 75532,
+     "endMs": 81085
+    },
+    {
+     "id": "network-lock-reads-card-shot",
+     "kind": "image",
+     "media": "sha256:81930fbfdfa75ab3bb675debb993c0aec458e61b10b242e4ab60fd3f2532df73"
+    },
+    {
+     "id": "network-lock-reads-card-clip-2",
+     "kind": "clip",
+     "media": "sha256:62a7a60eb8fe0759ba48c9e0a69e4fcbaababd38f4fa1ee59717b4a17d18abbb",
+     "recording": "sha256:942afbf2717b0307299a55bb5ca08c013a872e1cf1b42da0a46b29f27385d98f",
+     "startMs": 29542,
+     "endMs": 47827
+    },
+    {
+     "id": "network-lock-reads-card-shot-2",
+     "kind": "image",
+     "media": "sha256:ada30ddba26f999db5d7b70bcb2e42b7b5064840ceafb47e8c1c8ede776aeb1a"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/entities/entities/ix_combinelock.lua",
+    "ixhl2rp/plugins/network/sv_readers.lua"
+   ]
+  },
+  {
+   "id": "network-forcefield-modes",
+   "title": "A forcefield lets through the cards its mode names, set by a unit's card",
+   "statement": "In its middle mode (any live card) the field lets a citizen's own card through, and E on its post with only that card changes nothing. Carrying a unit's card, E on the post steps the mode and the chat says which (Off, Only allow a live card, Only allow unit cards), from a step away (about 1.2 m) as well as up close, and in every mode, the ones that let you through included: the post is solid even when the shield isn't, so the press lands on it and the player can't walk into the post itself. In mode 3 the unit's card passes. Off, the shield is not drawn and anyone passes.",
+   "result": "seen",
+   "playable": true,
+   "observed": "With the unit's card, E on the post from about 1.2 m away cycled Off → Only allow a live card → Only allow unit cards, with a chat line for each and the shield coming back.",
+   "evidence": [
+    {
+     "id": "network-forcefield-modes-clip",
+     "kind": "clip",
+     "media": "sha256:b3b0f9e4201583a847bd25104fe95c926a8a5cdc8fe3cdfff5f79be9eed25438",
+     "recording": "sha256:942afbf2717b0307299a55bb5ca08c013a872e1cf1b42da0a46b29f27385d98f",
+     "startMs": 235685,
+     "endMs": 243257
+    },
+    {
+     "id": "network-forcefield-modes-shot",
+     "kind": "image",
+     "media": "sha256:2b7c952ea7b1eab2846fe78d9e23a82bbfcb1530be350ef46d6747a5cd61fdea"
+    },
+    {
+     "id": "network-forcefield-modes-clip-2",
+     "kind": "clip",
+     "media": "sha256:7ebb8f22e37b9759e2b34fba8804204cf9df439c49ee71bd53149ea6f122e31b",
+     "recording": "sha256:942afbf2717b0307299a55bb5ca08c013a872e1cf1b42da0a46b29f27385d98f",
+     "startMs": 215180,
+     "endMs": 223318
+    },
+    {
+     "id": "network-forcefield-modes-shot-2",
+     "kind": "image",
+     "media": "sha256:1d398d90a253e02493ffb3eacda62231e9257269b9a25a2e322881db6e586029"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/entities/entities/ix_forcefield.lua",
+    "ixhl2rp/entities/entities/ix_forcefield_post.lua"
+   ]
+  },
+  {
+   "id": "network-forcefield-crossing",
+   "title": "Crossing a forcefield is smooth for whoever it lets through, and a clean stop for whoever it doesn't",
+   "statement": "Set to unit cards only, the field stops a citizen card alone at the shield itself (where it's drawn), not before it or after a step through it, with no jitter. Carrying a unit's card, walking forward carries you straight across with no stutter, snapping back or being pushed sideways.",
+   "result": "seen",
+   "playable": true,
+   "observed": "With only a citizen card, walking into the unit-cards field stopped me exactly at the shield, and 40 position samples over 2 s of pushing stayed within 0.02 units.",
+   "evidence": [
+    {
+     "id": "network-forcefield-crossing-clip",
+     "kind": "clip",
+     "media": "sha256:c65cea7e1fa0ec87d977aad5096a507eb9c82e9439beb447bb03efa9f5575eb4",
+     "recording": "sha256:942afbf2717b0307299a55bb5ca08c013a872e1cf1b42da0a46b29f27385d98f",
+     "startMs": 267998,
+     "endMs": 283869
+    },
+    {
+     "id": "network-forcefield-crossing-shot",
+     "kind": "image",
+     "media": "sha256:af5d04af8cd4187b9c350f3f301c320a9a7b1f0fe94acc0cdc751f642513f93f"
+    },
+    {
+     "id": "network-forcefield-crossing-clip-2",
+     "kind": "clip",
+     "media": "sha256:e79f34b904541e197a57dee5577e6a1c8482ea193ceb1e08207190e410e37fd6",
+     "recording": "sha256:942afbf2717b0307299a55bb5ca08c013a872e1cf1b42da0a46b29f27385d98f",
+     "startMs": 299810,
+     "endMs": 310391
+    },
+    {
+     "id": "network-forcefield-crossing-shot-2",
+     "kind": "image",
+     "media": "sha256:f32952ca97e90a7677ec9ebd7e4f24f7ecd234fd47eb1953e8fb934021162f33"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/entities/entities/ix_forcefield.lua"
+   ]
+  },
+  {
+   "id": "network-revoked-card-logged",
+   "title": "A revoked card opens nothing, and the access log keeps every door, field and dead card",
+   "statement": "A unit's revoked card no longer opens the lock (red) or passes the field, and both raise the alarm to the visors. A commander's card picked up after it locks and unlocks the lock and sets the field, and logs in at the terminal with its PIN, where ACCESS LOG lists the revoked card presented, in red, at the lock (a node starting L-) and at the field (F-), and the lock's DOOR LOCKED and DOOR UNLOCKED and the field's mode as each press left it (FIELD OFF, FIELD CARDS, FIELD UNITS, named in the list itself), each by the card that did it; filtering by the lock's node shows only its rows.",
+   "result": "seen",
+   "playable": true,
+   "observed": "ACCESS LOG on the commander's login listed the revoked card's red DEAD CARD rows at L- and F- nodes, plus DOOR LOCKED/UNLOCKED and FIELD OFF/CARDS/UNITS by the commander's card.",
+   "evidence": [
+    {
+     "id": "network-revoked-card-logged-clip",
+     "kind": "clip",
+     "media": "sha256:330ba4a0d166ffec289824f5872c224bc8f6a26630761931963752000cb8a225",
+     "recording": "sha256:942afbf2717b0307299a55bb5ca08c013a872e1cf1b42da0a46b29f27385d98f",
+     "startMs": 423350,
+     "endMs": 430609
+    },
+    {
+     "id": "network-revoked-card-logged-shot",
+     "kind": "image",
+     "media": "sha256:026ebf205d02aa1bec3032e80bb10be346edbe9338831a67e486a961a63974ce"
+    },
+    {
+     "id": "network-revoked-card-logged-clip-2",
+     "kind": "clip",
+     "media": "sha256:900cc19f885bd8b7bd1f9366fbd209ac360fff378e9d2668814e0523d5c1272c",
+     "recording": "sha256:942afbf2717b0307299a55bb5ca08c013a872e1cf1b42da0a46b29f27385d98f",
+     "startMs": 427609,
+     "endMs": 435816
+    },
+    {
+     "id": "network-revoked-card-logged-shot-2",
+     "kind": "image",
+     "media": "sha256:8e27057983af3bf1e08b24d1894578e64326451767e1901aa5eb6c726a79d7f8"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/network/sv_readers.lua",
+    "ixhl2rp/entities/entities/ix_combinelock.lua",
+    "ixhl2rp/entities/entities/ix_forcefield.lua"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [
+  {
+   "text": "`state` never showed the post as `focus` and reported the shield (`ix_forcefield`) under the crosshair even when the press landed on the post. Presses worked once I aimed at the post's lower body, but `look {\"ent\": post}` aims at its origin, which is on the shield.",
+   "evidence": []
+  },
+  {
+   "text": "A citizen pressing E on the post gets only a refusal sound and no chat line, so the \"nothing changes\" step is hard to tell apart from a press that missed.",
+   "evidence": []
+  },
+  {
+   "text": "I couldn't confirm the \"Combine visors are told\" alarm as a citizen; the only evidence is the red DEAD CARD rows in the access log.",
+   "evidence": []
+  },
+  {
+   "text": "I didn't walk through with the field Off carrying only a citizen card; the unit card was always in my pocket when it was Off.",
+   "evidence": []
+  }
+ ],
+ "media": [
+  {
+   "id": "sha256:3e91f8b02754a0a0468358e626c7a1969b17d854fa11ce9ea85654d846e26bb2",
+   "file": "media/3e91f8b02754a0a0468358e626c7a1969b17d854fa11ce9ea85654d846e26bb2.mp4",
+   "type": "video/mp4",
+   "bytes": 478089,
+   "durationMs": 5567,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:81930fbfdfa75ab3bb675debb993c0aec458e61b10b242e4ab60fd3f2532df73",
+   "file": "media/81930fbfdfa75ab3bb675debb993c0aec458e61b10b242e4ab60fd3f2532df73.jpg",
+   "type": "image/jpeg",
+   "bytes": 288081,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:330ba4a0d166ffec289824f5872c224bc8f6a26630761931963752000cb8a225",
+   "file": "media/330ba4a0d166ffec289824f5872c224bc8f6a26630761931963752000cb8a225.mp4",
+   "type": "video/mp4",
+   "bytes": 241796,
+   "durationMs": 7267,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:026ebf205d02aa1bec3032e80bb10be346edbe9338831a67e486a961a63974ce",
+   "file": "media/026ebf205d02aa1bec3032e80bb10be346edbe9338831a67e486a961a63974ce.jpg",
+   "type": "image/jpeg",
+   "bytes": 153172,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:900cc19f885bd8b7bd1f9366fbd209ac360fff378e9d2668814e0523d5c1272c",
+   "file": "media/900cc19f885bd8b7bd1f9366fbd209ac360fff378e9d2668814e0523d5c1272c.mp4",
+   "type": "video/mp4",
+   "bytes": 290655,
+   "durationMs": 8233,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:8e27057983af3bf1e08b24d1894578e64326451767e1901aa5eb6c726a79d7f8",
+   "file": "media/8e27057983af3bf1e08b24d1894578e64326451767e1901aa5eb6c726a79d7f8.jpg",
+   "type": "image/jpeg",
+   "bytes": 123788,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:b3b0f9e4201583a847bd25104fe95c926a8a5cdc8fe3cdfff5f79be9eed25438",
+   "file": "media/b3b0f9e4201583a847bd25104fe95c926a8a5cdc8fe3cdfff5f79be9eed25438.mp4",
+   "type": "video/mp4",
+   "bytes": 481242,
+   "durationMs": 7600,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:2b7c952ea7b1eab2846fe78d9e23a82bbfcb1530be350ef46d6747a5cd61fdea",
+   "file": "media/2b7c952ea7b1eab2846fe78d9e23a82bbfcb1530be350ef46d6747a5cd61fdea.jpg",
+   "type": "image/jpeg",
+   "bytes": 309381,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:7ebb8f22e37b9759e2b34fba8804204cf9df439c49ee71bd53149ea6f122e31b",
+   "file": "media/7ebb8f22e37b9759e2b34fba8804204cf9df439c49ee71bd53149ea6f122e31b.mp4",
+   "type": "video/mp4",
+   "bytes": 776132,
+   "durationMs": 8167,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:1d398d90a253e02493ffb3eacda62231e9257269b9a25a2e322881db6e586029",
+   "file": "media/1d398d90a253e02493ffb3eacda62231e9257269b9a25a2e322881db6e586029.jpg",
+   "type": "image/jpeg",
+   "bytes": 229280,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:c65cea7e1fa0ec87d977aad5096a507eb9c82e9439beb447bb03efa9f5575eb4",
+   "file": "media/c65cea7e1fa0ec87d977aad5096a507eb9c82e9439beb447bb03efa9f5575eb4.mp4",
+   "type": "video/mp4",
+   "bytes": 1827232,
+   "durationMs": 15900,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:af5d04af8cd4187b9c350f3f301c320a9a7b1f0fe94acc0cdc751f642513f93f",
+   "file": "media/af5d04af8cd4187b9c350f3f301c320a9a7b1f0fe94acc0cdc751f642513f93f.jpg",
+   "type": "image/jpeg",
+   "bytes": 303578,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:e79f34b904541e197a57dee5577e6a1c8482ea193ceb1e08207190e410e37fd6",
+   "file": "media/e79f34b904541e197a57dee5577e6a1c8482ea193ceb1e08207190e410e37fd6.mp4",
+   "type": "video/mp4",
+   "bytes": 2102573,
+   "durationMs": 10600,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:f32952ca97e90a7677ec9ebd7e4f24f7ecd234fd47eb1953e8fb934021162f33",
+   "file": "media/f32952ca97e90a7677ec9ebd7e4f24f7ecd234fd47eb1953e8fb934021162f33.jpg",
+   "type": "image/jpeg",
+   "bytes": 308125,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:62a7a60eb8fe0759ba48c9e0a69e4fcbaababd38f4fa1ee59717b4a17d18abbb",
+   "file": "media/62a7a60eb8fe0759ba48c9e0a69e4fcbaababd38f4fa1ee59717b4a17d18abbb.mp4",
+   "type": "video/mp4",
+   "bytes": 889592,
+   "durationMs": 18300,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:ada30ddba26f999db5d7b70bcb2e42b7b5064840ceafb47e8c1c8ede776aeb1a",
+   "file": "media/ada30ddba26f999db5d7b70bcb2e42b7b5064840ceafb47e8c1c8ede776aeb1a.jpg",
+   "type": "image/jpeg",
+   "bytes": 330586,
+   "width": 1280,
+   "height": 720
+  }
+ ]
+}
