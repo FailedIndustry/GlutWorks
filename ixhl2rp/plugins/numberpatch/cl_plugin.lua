@@ -117,6 +117,8 @@ local function GlyphOrigin(d)
 	return (d % 5) * 192 + 32, 256 + math.floor(d / 5) * 256 + 48
 end
 
+local glyphTri = {{}, {}, {}}
+
 local function PaintAtlas()
 	atlas = atlas or RenderTarget("ixNumberPatchAtlas", ATLAS, ATLAS)
 
@@ -133,11 +135,11 @@ local function PaintAtlas()
 			local scale = GLYPH / 1000
 
 			for i = 1, #tris, 6 do
-				surface.DrawPoly({
-					{x = ox + tris[i] * scale, y = oy + tris[i + 1] * scale},
-					{x = ox + tris[i + 2] * scale, y = oy + tris[i + 3] * scale},
-					{x = ox + tris[i + 4] * scale, y = oy + tris[i + 5] * scale}
-				})
+				for k = 1, 3 do
+					glyphTri[k].x, glyphTri[k].y = ox + tris[i + k * 2 - 2] * scale, oy + tris[i + k * 2 - 1] * scale
+				end
+
+				surface.DrawPoly(glyphTri)
 			end
 		end
 	cam.End2D()
@@ -318,26 +320,35 @@ local function TexelToBody(tris, side, u, v)
 	return s, t, best
 end
 
+-- Whether `p` is inside edge `edge` (1 to 4: s0, s1, t0, t1) of the rectangle (s0, t0)-(s1, t1).
+local function Inside(edge, p, s0, t0, s1, t1)
+	if (edge == 1) then return p.s >= s0 elseif (edge == 2) then return p.s <= s1 end
+	if (edge == 3) then return p.t >= t0 end
+
+	return p.t <= t1
+end
+
+-- How far along p-q edge `edge` of the rectangle crosses it.
+local function Cut(edge, p, q, s0, t0, s1, t1)
+	if (edge == 1) then return (s0 - p.s) / (q.s - p.s) elseif (edge == 2) then return (s1 - p.s) / (q.s - p.s) end
+	if (edge == 3) then return (t0 - p.t) / (q.t - p.t) end
+
+	return (t1 - p.t) / (q.t - p.t)
+end
+
 -- `poly` ({s, t} corners) kept to the rectangle (s0, t0)-(s1, t1).
 local function Clip(poly, s0, t0, s1, t1)
-	local edges = {
-		{function(p) return p.s >= s0 end, function(p, q) return (s0 - p.s) / (q.s - p.s) end},
-		{function(p) return p.s <= s1 end, function(p, q) return (s1 - p.s) / (q.s - p.s) end},
-		{function(p) return p.t >= t0 end, function(p, q) return (t0 - p.t) / (q.t - p.t) end},
-		{function(p) return p.t <= t1 end, function(p, q) return (t1 - p.t) / (q.t - p.t) end}
-	}
-
-	for _, edge in ipairs(edges) do
-		local inside, cut = edge[1], edge[2]
+	for edge = 1, 4 do
 		local out = {}
 
 		for i = 1, #poly do
 			local p, q = poly[i], poly[i % #poly + 1]
+			local pIn, qIn = Inside(edge, p, s0, t0, s1, t1), Inside(edge, q, s0, t0, s1, t1)
 
-			if (inside(p)) then out[#out + 1] = p end
+			if (pIn) then out[#out + 1] = p end
 
-			if (inside(p) != inside(q)) then
-				local f = cut(p, q)
+			if (pIn != qIn) then
+				local f = Cut(edge, p, q, s0, t0, s1, t1)
 
 				out[#out + 1] = {s = p.s + (q.s - p.s) * f, t = p.t + (q.t - p.t) * f}
 			end
@@ -355,32 +366,107 @@ end
 -- drawn finer into a scratch target and shrunk onto the suit (see PaintBack).
 local originX, originY, zoom = 0, 0, 1
 
--- Draws `poly` (body inches) through triangle `tri` onto the suit, moved (dx, dy) texels, with
--- texture coordinates uv(s, t).
-local function DrawPoly(tri, poly, uv, dx, dy)
+--[[ What a paint draws through the mesh is worked out once (the back's art per sheet, the digits per
+sheet and number) as flat polygons: x, y (suit texels), u, v for each corner in turn. Drawing one
+fills vertex tables kept for reuse, so a paint leaves only surface.DrawPoly's own garbage (64 bytes a
+call, about 40 KB a paint): worked out and built anew on every paint they left 0.9 MB, and marks
+repaint a suit at every step. ]]
+
+-- `poly` (body inches) through triangle `tri` as a flat polygon, with texture coordinates
+-- uv(s, t, tri), clockwise on the suit (surface.DrawPoly draws nothing anticlockwise, and a mirrored
+-- UV island turns a piece over); nil if it has under three corners.
+local function Flat(tri, poly, uv)
 	if (#poly < 3) then return end
 
-	local vertices, area = {}, 0
+	local flat, area, count = {}, 0, #poly
 
 	for i, p in ipairs(poly) do
 		local x, y = TriTexel(tri, p.s, p.t)
 		local u, v = uv(p.s, p.t, tri)
 
-		vertices[i] = {x = (x + dx - originX) * zoom, y = (y + dy - originY) * zoom, u = u, v = v}
+		flat[i * 4 - 3], flat[i * 4 - 2], flat[i * 4 - 1], flat[i * 4] = x, y, u, v
 	end
 
-	for i = 1, #vertices do
-		local p, q = vertices[i], vertices[i % #vertices + 1]
+	for i = 1, count do
+		local j = i % count + 1
+
+		area = area + flat[i * 4 - 3] * flat[j * 4 - 2] - flat[j * 4 - 3] * flat[i * 4 - 2]
+	end
+
+	if (area < 0) then
+		local turned = {}
+
+		for i = 1, count do
+			for k = 0, 3 do turned[i * 4 - 3 + k] = flat[(count - i + 1) * 4 - 3 + k] end
+		end
+
+		flat = turned
+	end
+
+	return flat
+end
+
+-- `pieces` ({tri, poly}) as flat polygons with texture coordinates uv(s, t, tri), added to `flats`.
+local function Bake(pieces, uv, flats)
+	flats = flats or {}
+
+	for _, piece in ipairs(pieces) do
+		flats[#flats + 1] = Flat(piece.tri, piece.poly, uv)
+	end
+
+	return flats
+end
+
+local reused = {} -- reused[n]: n vertex tables
+
+-- Draws the flat polygon `flat` onto the render target, moved (dx, dy) texels; nothing if it has no area.
+local function DrawFlat(flat, dx, dy)
+	local count = #flat / 4
+	local vertices = reused[count]
+
+	if (!vertices) then
+		vertices = {}
+
+		for i = 1, count do vertices[i] = {} end
+
+		reused[count] = vertices
+	end
+
+	local area = 0
+
+	for i = 1, count do
+		local vertex, k = vertices[i], i * 4 - 3
+
+		vertex.x, vertex.y = (flat[k] + dx - originX) * zoom, (flat[k + 1] + dy - originY) * zoom
+		vertex.u, vertex.v = flat[k + 2], flat[k + 3]
+	end
+
+	for i = 1, count do
+		local p, q = vertices[i], vertices[i % count + 1]
 
 		area = area + p.x * q.y - q.x * p.y
 	end
 
 	if (math.abs(area) < 1e-3) then return end
 
-	-- surface.DrawPoly draws only clockwise on screen; some UV islands are mirrored
-	if (area < 0) then table.Reverse(vertices) end
-
 	surface.DrawPoly(vertices)
+end
+
+local function DrawFlats(flats, dx, dy)
+	for _, flat in ipairs(flats) do DrawFlat(flat, dx or 0, dy or 0) end
+end
+
+local quad = {{}, {}, {}, {}}
+
+-- Draws the screen rectangle (x0, y0)-(x1, y1) with texture coordinates (u0, v0)-(u1, v1).
+local function DrawQuad(x0, y0, x1, y1, u0, v0, u1, v1)
+	local a, b, c, d = quad[1], quad[2], quad[3], quad[4]
+
+	a.x, a.y, a.u, a.v = x0, y0, u0, v0
+	b.x, b.y, b.u, b.v = x1, y0, u1, v0
+	c.x, c.y, c.u, c.v = x1, y1, u1, v1
+	d.x, d.y, d.u, d.v = x0, y1, u0, v1
+	surface.DrawPoly(quad)
 end
 
 -- Whether triangle `tri` has an edge on the spine, and how far up and down it that edge reaches.
@@ -428,13 +514,6 @@ local function Pieces(tris, s0, t0, s1, t1)
 	for _, piece in ipairs(own) do past[#past + 1] = piece end
 
 	return past
-end
-
--- Draws `pieces` onto the suit with texture coordinates uv(s, t), moved (dx, dy) texels.
-local function DrawPieces(pieces, uv, dx, dy)
-	for _, piece in ipairs(pieces) do
-		DrawPoly(piece.tri, piece.poly, uv, dx or 0, dy or 0)
-	end
 end
 
 -- Texels the new back patch reaches past the old art's corners, over the steps of its edges.
@@ -497,10 +576,11 @@ local function HalfSpan(shape, i)
 	return -SEAM_OVERLAP, shape.s1
 end
 
--- Fills half `i`'s side of the patch with that half's art. The art's inside, `inset` texels clear of
--- its edges (the female's are stepped), fills the patch's inside one to one, carried corner to
--- corner; the patch's last texels repeat the inside's edge outward, so its edges are straight.
-local function DrawBackArt(back, shape, tris, i, size, inset)
+-- Half `i`'s side of the patch filled with that half's art, as flat polygons. The art's inside,
+-- `inset` texels clear of its edges (the female's are stepped), fills the patch's inside one to one,
+-- carried corner to corner; the patch's last texels repeat the inside's edge outward, so its edges
+-- are straight.
+local function BackArt(back, shape, tris, i, size, inset)
 	local corners = ArtCorners(back[i], inset)
 	local outerTop, seamTop, outerBottom = corners[1], corners[2], corners[3]
 	local s0, s1 = HalfSpan(shape, i)
@@ -523,12 +603,15 @@ local function DrawBackArt(back, shape, tris, i, size, inset)
 	-- cut along the inside's edges, so the clamp is affine within each piece
 	local sCuts = {s0, inS, s1}
 	local tCuts = {shape.t0, inT0, inT1, shape.t1}
+	local flats = {}
 
 	for a = 1, 2 do
 		for b = 1, 3 do
-			DrawPieces(Pieces(tris, sCuts[a], tCuts[b], sCuts[a + 1], tCuts[b + 1]), Source)
+			Bake(Pieces(tris, sCuts[a], tCuts[b], sCuts[a + 1], tCuts[b + 1]), Source, flats)
 		end
 	end
+
+	return flats
 end
 
 -- The suit's texels half `i`'s side of the patch covers, padded by two: {x0, y0, x1, y1}.
@@ -569,41 +652,83 @@ local function SetInk(passes)
 		255 * (ink.b / 255) ^ (1 / passes), 255)
 end
 
-local function DrawChestDigits(number, rect)
-	SetInk(#TAPS)
+-- Each digit of `number` on the chest's `rect`: its quad and its place in the atlas, eight values.
+local function ChestDigits(number, rect)
+	local border, quads = PLUGIN.border.chest, {}
 
-	local border = PLUGIN.border.chest
+	Layout(number, rect[1] + border, rect[2] + border, rect[3] - border, rect[4] - border, function(...)
+		quads[#quads + 1] = {...}
+	end)
 
-	Layout(number, rect[1] + border, rect[2] + border, rect[3] - border, rect[4] - border,
-		function(x0, y0, x1, y1, u0, v0, u1, v1)
-			for _, tap in ipairs(TAPS) do
-				local dx, dy = tap[1] * PLUGIN.softness, tap[2] * PLUGIN.softness
-
-				surface.DrawPoly({
-					{x = x0 + dx, y = y0 + dy, u = u0, v = v0}, {x = x1 + dx, y = y0 + dy, u = u1, v = v0},
-					{x = x1 + dx, y = y1 + dy, u = u1, v = v1}, {x = x0 + dx, y = y1 + dy, u = u0, v = v1}
-				})
-			end
-		end)
+	return quads
 end
 
--- The number across the joined back patch, through the mesh, on past the spine on both sides.
-local function DrawBackDigits(number, shape, tris)
-	local margin = PLUGIN.border.back * shape.texel
-
-	SetInk(#TAPS)
+-- Each digit of `number` across the joined back patch, through the mesh, on past the spine on both
+-- sides: a list of flat polygons for each.
+local function BackDigits(number, shape, tris)
+	local margin, digits = PLUGIN.border.back * shape.texel, {}
 
 	Layout(number, shape.s0 + margin, shape.t0 + margin, shape.s1 - margin, shape.t1 - margin,
 		function(s0, t0, s1, t1, u0, v0, u1, v1)
-			local function Atlas(s, t)
+			digits[#digits + 1] = Bake(Pieces(tris, s0, t0, s1, t1), function(s, t)
 				return u0 + (u1 - u0) * (s - s0) / (s1 - s0), v0 + (v1 - v0) * (t - t0) / (t1 - t0)
-			end
-			local pieces = Pieces(tris, s0, t0, s1, t1)
-
-			for _, tap in ipairs(TAPS) do
-				DrawPieces(pieces, Atlas, tap[1] * PLUGIN.softness, tap[2] * PLUGIN.softness)
-			end
+			end)
 		end)
+
+	return digits
+end
+
+-- The number laid out on each shirt of `slot`'s sheet: {sheet, number, chest = {quads}, back =
+-- {digits}} by shirt, shared by every slot wearing the same number on the same sheet (a suit whose
+-- marks change moves to another slot).
+local function Inked(slot, number)
+	local inked = slot.inked
+
+	if (inked and inked.sheet == slot.sheet and inked.number == number) then return inked end
+
+	for _, other in ipairs(PLUGIN.slots) do
+		inked = other.inked
+
+		if (inked and inked.sheet == slot.sheet and inked.number == number) then
+			slot.inked = inked
+
+			return inked
+		end
+	end
+
+	inked = {sheet = slot.sheet, number = number, chest = {}, back = {}}
+
+	for n, shirt in ipairs(PLUGIN.sheets[slot.sheet]) do
+		inked.chest[n] = ChestDigits(number, shirt.chest)
+		inked.back[n] = BackDigits(number, BackShape(slot.sheet, n), BackMesh(slot.sheet, n))
+	end
+
+	slot.inked = inked
+
+	return inked
+end
+
+-- Draws each digit TAPS times, the chest's as quads and the back's through the mesh, digit by digit.
+local function DrawDigits(inked, n)
+	SetInk(#TAPS)
+
+	local softness = PLUGIN.softness
+
+	for _, q in ipairs(inked.chest[n]) do
+		for _, tap in ipairs(TAPS) do
+			local dx, dy = tap[1] * softness, tap[2] * softness
+
+			DrawQuad(q[1] + dx, q[2] + dy, q[3] + dx, q[4] + dy, q[5], q[6], q[7], q[8])
+		end
+	end
+
+	SetInk(#TAPS)
+
+	for _, digit in ipairs(inked.back[n]) do
+		for _, tap in ipairs(TAPS) do
+			DrawFlats(digit, tap[1] * softness, tap[2] * softness)
+		end
+	end
 end
 
 --[[ The normal map, one copy per sheet whatever the number: flat under the back patch, so the groove
@@ -650,11 +775,11 @@ local function NormalMap(sheet)
 				local far = tri.side * GROOVE -- inches on toward this side's own cloth
 				local s0, s1 = tri.side < 0 and -GROOVE or -SEAM_OVERLAP, tri.side < 0 and SEAM_OVERLAP or GROOVE
 
-				DrawPieces(Pieces({tri}, s0, shape.t0, s1, shape.t1), function(s, t, piece)
+				DrawFlats(Bake(Pieces({tri}, s0, shape.t0, s1, shape.t1), function(s, t, piece)
 					local u, v = TriTexel(piece, s + far, t)
 
 					return u / size, v / size
-				end)
+				end))
 			end
 		end
 
@@ -694,6 +819,7 @@ local function InkBlend(on)
 end
 
 local SCRATCH, FINER = 512, 4
+local SHRINK = {{-1, -1}, {1, -1}, {-1, 1}, {1, 1}}
 local scratch, scratchMaterial
 
 -- Draws shirt `n`'s new back patch onto the suit in `slot` (the current render target). Each half's
@@ -712,12 +838,14 @@ local function PaintBack(slot, n)
 	scratchMaterial = scratchMaterial or CreateMaterial("ixNumberPatchScratchFlat", "UnlitGeneric", {
 		["$basetexture"] = scratch:GetName(), ["$vertexcolor"] = 1, ["$vertexalpha"] = 1, ["$translucent"] = 1
 	})
-	back.regions = back.regions or {}
+	back.regions, back.sides, back.art = back.regions or {}, back.sides or {}, back.art or {}
 
 	for i = 1, 2 do
-		local side = SideOf(tris, i)
+		local side = back.sides[i] or SideOf(tris, i)
 
+		back.sides[i] = side
 		back.regions[i] = back.regions[i] or HalfRegion(shape, side, i)
+		back.art[i] = back.art[i] or BackArt(back, shape, side, i, size, PLUGIN.sheets[slot.sheet].inset)
 
 		local x0, y0, x1, y1 = unpack(back.regions[i])
 		local finer = math.min(FINER, math.floor(SCRATCH / math.max(x1 - x0, y1 - y0)))
@@ -734,14 +862,11 @@ local function PaintBack(slot, n)
 			render.PushFilterMin(TEXFILTER.POINT)
 			surface.SetMaterial(CopyMaterial(slot.sheet, slot.base))
 			surface.SetDrawColor(255, 255, 255, 255)
-			surface.DrawPoly({
-				{x = 0, y = 0, u = x0 / size, v = y0 / size}, {x = w, y = 0, u = x1 / size, v = y0 / size},
-				{x = w, y = h, u = x1 / size, v = y1 / size}, {x = 0, y = h, u = x0 / size, v = y1 / size}
-			})
+			DrawQuad(0, 0, w, h, x0 / size, y0 / size, x1 / size, y1 / size)
 			render.PopFilterMin()
 			render.PopFilterMag()
 
-			DrawBackArt(back, shape, side, i, size, PLUGIN.sheets[slot.sheet].inset)
+			DrawFlats(back.art[i])
 
 			originX, originY, zoom = 0, 0, 1
 		cam.End2D()
@@ -754,14 +879,11 @@ local function PaintBack(slot, n)
 
 		local quarter = finer / 4 / SCRATCH
 
-		for k, tap in ipairs({{-1, -1}, {1, -1}, {-1, 1}, {1, 1}}) do
+		for k, tap in ipairs(SHRINK) do
 			local du, dv = tap[1] * quarter, tap[2] * quarter
 
 			surface.SetDrawColor(255, 255, 255, 255 / k)
-			surface.DrawPoly({
-				{x = x0, y = y0, u = du, v = dv}, {x = x1, y = y0, u = w / SCRATCH + du, v = dv},
-				{x = x1, y = y1, u = w / SCRATCH + du, v = h / SCRATCH + dv}, {x = x0, y = y1, u = du, v = h / SCRATCH + dv}
-			})
+			DrawQuad(x0, y0, x1, y1, du, dv, w / SCRATCH + du, h / SCRATCH + dv)
 		end
 	end
 end
@@ -789,12 +911,13 @@ local function Paint(slot)
 				PaintBack(slot, n)
 			end
 
+			local inked = Inked(slot, number)
+
 			surface.SetMaterial(atlasMaterial)
 			InkBlend(true)
 
-			for n, shirt in ipairs(sheet) do
-				DrawChestDigits(number, shirt.chest)
-				DrawBackDigits(number, BackShape(slot.sheet, n), BackMesh(slot.sheet, n))
+			for n in ipairs(sheet) do
+				DrawDigits(inked, n)
 			end
 
 			InkBlend(false)
@@ -1014,7 +1137,7 @@ function PLUGIN:OnScreenSizeChanged()
 	atlasPainted = false
 
 	for _, entry in pairs(normals) do entry.painted = false end
-	for _, slot in ipairs(self.slots) do slot.painted = false end
+	for _, slot in ipairs(self.slots) do slot.painted, slot.inked = false, nil end
 end
 
 function PLUGIN:PrePlayerDraw(client)

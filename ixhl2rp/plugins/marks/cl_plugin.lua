@@ -106,6 +106,8 @@ local white = CreateMaterial("ixMarksWhite", "UnlitGeneric", {
 local CORNERS = {{0, 0}, {1, 0}, {1, 1}, {0, 1}}
 local WHOLE = {{0, 0}, {1, 0}, {1, 1}, {0, 1}}
 
+local position = Vector() -- mesh.Position copies it, so one serves every corner
+
 -- A `size`² quad (at x, y), `uv` its texture's corners (WHOLE by default), in the colour r, g, b.
 local function Quad(material, size, r, g, b, uv, x, y)
 	uv, x, y = uv or WHOLE, x or 0, y or 0
@@ -113,7 +115,8 @@ local function Quad(material, size, r, g, b, uv, x, y)
 	mesh.Begin(MATERIAL_QUADS, 1)
 
 	for i, corner in ipairs(CORNERS) do
-		mesh.Position(Vector(x + corner[1] * size, y + corner[2] * size, 0))
+		position:SetUnpacked(x + corner[1] * size, y + corner[2] * size, 0)
+		mesh.Position(position)
 		mesh.TexCoord(0, uv[i][1], uv[i][2])
 		mesh.Color(r, g or r, b or r, 255)
 		mesh.AdvanceVertex()
@@ -138,23 +141,29 @@ local function Blend(mode)
 	end
 end
 
--- Runs `fn` with `target` pushed and a 2D camera on it.
-local function Into(target, fn)
+-- Draws into `target` with a 2D camera on it, until Out(). A pair rather than a function to run, so
+-- painting a suit makes no closures (marks repaint a suit at every step).
+local function Into(target)
 	render.PushRenderTarget(target)
 	cam.Start2D()
-		fn()
-		Blend()
+end
+
+local function Out()
+	Blend()
 	cam.End2D()
 	render.PopRenderTarget()
 end
+
+local gainColor, ONE = Vector(), Vector(1, 1, 1)
 
 -- Draws `texture` as a `size`² quad (at x, y) times `gain`, which may pass 1 (the material's $color).
 local function Gained(texture, size, gain, x, y)
 	local material = Mat(texture)
 
-	material:SetVector("$color", Vector(gain, gain, gain))
+	gainColor:SetUnpacked(gain, gain, gain)
+	material:SetVector("$color", gainColor)
 	Quad(material, size, 255, nil, nil, nil, x, y)
-	material:SetVector("$color", Vector(1, 1, 1))
+	material:SetVector("$color", ONE)
 end
 
 --[[ The grain: fbm value noise (a random grid read at its two finest scales, a texel or two of the
@@ -210,7 +219,7 @@ local function PaintNoise()
 	for tile = 0, 3 do
 		local tx, ty = tile % 2, math.floor(tile / 2)
 
-		Into(part, function()
+		Into(part)
 			render.Clear(0, 0, 0, 255)
 			Blend("add")
 
@@ -226,11 +235,11 @@ local function PaintNoise()
 
 			Blend("sub")
 			Quad(white, COVER, enc(0.5 - 0.5 / stretch))
-		end)
+		Out()
 
-		Into(noise, function()
+		Into(noise)
 			Gained(part, COVER, stretch, tx * COVER, ty * COVER)
-		end)
+		Out()
 	end
 
 	noisePainted = true
@@ -238,17 +247,32 @@ end
 
 -- A window on the noise for `seed`'s `salt`th use: half its width, anywhere in it, turned and mirrored
 -- any of eight ways, as a quad's texture corners.
+-- The window is one kept for each salt and filled anew, since it is read only while painting; it keeps
+-- the names of its random draws too.
+local windows = {}
+local WINDOW_U, WINDOW_V = {0, 0.5, 0.5, 0}, {0, 0, 0.5, 0.5} -- its corners, before it is placed
+
 local function Window(seed, salt)
-	local function R(n) return util.SharedRandom("ixMarks" .. salt .. "_" .. n, 0, 1, seed) end
+	local window = windows[salt]
 
-	local u0, v0 = R(1) * 0.5, R(2) * 0.5
-	local corners = {{u0, v0}, {u0 + 0.5, v0}, {u0 + 0.5, v0 + 0.5}, {u0, v0 + 0.5}}
-	local turn = math.floor(R(3) * 4) % 4
-	local window = {}
+	if (!window) then
+		local name = "ixMarks" .. salt .. "_"
 
-	for i = 1, 4 do window[i] = corners[(i - 1 + turn) % 4 + 1] end
+		window = {{}, {}, {}, {}, names = {name .. 1, name .. 2, name .. 3, name .. 4}}
+		windows[salt] = window
+	end
 
-	if (R(4) < 0.5) then window[2], window[4] = window[4], window[2] end
+	local names = window.names
+	local u0, v0 = util.SharedRandom(names[1], 0, 1, seed) * 0.5, util.SharedRandom(names[2], 0, 1, seed) * 0.5
+	local turn = math.floor(util.SharedRandom(names[3], 0, 1, seed) * 4) % 4
+	local mirror = util.SharedRandom(names[4], 0, 1, seed) < 0.5
+
+	for i = 1, 4 do
+		local corner = (i - 1 + turn) % 4 + 1
+		local at = mirror and (i == 2 and 4 or i == 4 and 2) or i -- mirrored: the second and fourth swap
+
+		window[at][1], window[at][2] = u0 + WINDOW_U[corner], v0 + WINDOW_V[corner]
+	end
 
 	return window
 end
@@ -574,7 +598,7 @@ local function Sheet(name)
 		for zone, chunks in pairs(sheet.meshes) do
 			sheet.maps[zone] = sheet.maps[zone] or RenderTarget("ixMarksMap" .. util.CRC(name) .. zone, MAP)
 
-			Into(sheet.maps[zone], function()
+			Into(sheet.maps[zone])
 				render.Clear(0, 0, 0, 255)
 				Blend("max")
 				render.SetMaterial(white)
@@ -589,7 +613,7 @@ local function Sheet(name)
 
 					cam.PopModelMatrix()
 				end
-			end)
+			Out()
 		end
 
 		sheet.painted = true
@@ -665,9 +689,9 @@ local function PaintSurface(sheet, seed, texture)
 	local ids, us, vs = surface.ids, surface.us, surface.vs
 	local chunks = Build(#ids, SURFACE, function(i) return us[i], vs[i], values[ids[i]] end)
 
-	Into(texture, function()
-		local middle = srgb(0.5)
+	local middle = srgb(0.5)
 
+	Into(texture)
 		render.Clear(middle, middle, middle, 255)
 		render.SetMaterial(white)
 
@@ -682,7 +706,7 @@ local function PaintSurface(sheet, seed, texture)
 
 			cam.PopModelMatrix()
 		end
-	end)
+	Out()
 
 	for _, chunk in ipairs(chunks) do chunk:Destroy() end
 end
@@ -734,26 +758,28 @@ end
 local function Base(sheet, zones, surface, window)
 	local base, zone = Scratch("Base"), Scratch("Zone")
 
-	Into(base, function() render.Clear(0, 0, 0, 255) end)
+	Into(base)
+		render.Clear(0, 0, 0, 255)
+	Out()
 
 	for name, step in pairs(zones) do
 		local map = sheet.maps[name]
 
 		if (map and isnumber(step)) then
-			Into(zone, function()
-				local look, amount = PLUGIN.look, step / PLUGIN.STEPS
-				local floor = srgb(amount * (look.front - look.edge / 2) / K)
+			local look, amount = PLUGIN.look, step / PLUGIN.STEPS
+			local floor = srgb(amount * (look.front - look.edge / 2) / K)
 
+			Into(zone)
 				render.Clear(floor, floor, floor, 255)
 				Blend("add")
 				Quad(Mat(map), COVER, enc(1 / K))
 				Noise(surface, window, amount * look.edge / K)
-			end)
+			Out()
 
-			Into(base, function()
+			Into(base)
 				Blend("max")
 				Quad(Mat(zone), COVER, 255)
-			end)
+			Out()
 		end
 	end
 end
@@ -762,13 +788,13 @@ end
 local function Mottle(surface, window)
 	local mottle = PLUGIN.look.mottle
 
-	Into(Scratch("Mottle"), function()
-		local floor = srgb(1 - mottle)
+	local floor = srgb(1 - mottle)
 
+	Into(Scratch("Mottle"))
 		render.Clear(floor, floor, floor, 255)
 		Blend("add")
 		Noise(surface, window, mottle)
-	end)
+	Out()
 end
 
 -- Paints one coat over `slot`: where Base passes 1 + `past` (`past` of the reach behind the front),
@@ -778,20 +804,20 @@ local function Coat(slot, past, sharp, mul, add)
 
 	render.CopyTexture(Scratch("Base"), cover)
 
-	Into(cover, function()
+	Into(cover)
 		Blend("sub")
 		Quad(white, COVER, enc((1 + past) / K))
 		Blend("mul")
 		Quad(Mat(Scratch("Mottle")), COVER, 255)
-	end)
+	Out()
 
-	Into(final, function()
+	Into(final)
 		render.Clear(0, 0, 0, 255)
 		-- K for the scale Base works at, and the mottle's mean kept
 		Gained(cover, COVER, K * sharp / (1 - PLUGIN.look.mottle / 2))
-	end)
+	Out()
 
-	Into(slot.texture, function()
+	Into(slot.texture)
 		Blend("darken")
 		Quad(Mat(final), slot.size, enc(1 - mul[1]), enc(1 - mul[2]), enc(1 - mul[3]))
 
@@ -799,7 +825,7 @@ local function Coat(slot, past, sharp, mul, add)
 			Blend("add")
 			Quad(Mat(final), slot.size, enc(add[1]), enc(add[2]), enc(add[3]))
 		end
-	end)
+	Out()
 end
 
 PLUGIN.layer = PLUGIN.layer or {}
