@@ -1,7 +1,7 @@
 
 -- luacheck: globals pac pace FACTION_MPF
 
--- Extends the bundled PAC3 integration (helix/plugins/pac.lua, which shares this uniqueID and so
+-- Extends the bundled PAC3 integration (gears/plugins/pac.lua, which shares this uniqueID and so
 -- this PLUGIN table). Besides pacData an item may define pacDataMale, pacDataFemale and
 -- pacDataMPF; each is registered as the part uniqueID .. "male", "female" or "mpf", and a player
 -- wears the one that fits them. The weapon being held is never shown as a holstered part.

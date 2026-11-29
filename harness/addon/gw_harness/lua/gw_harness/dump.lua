@@ -102,7 +102,7 @@ local function GamemodeFile(definition)
 			local path = Source(v) or ""
 			local relative = path:match("^gamemodes/(.+)$")
 
-			if (relative and (relative:find("^helix/") or relative:find("^" .. engine.ActiveGamemode() .. "/"))) then
+			if (relative and (relative:find("^gears/") or relative:find("^" .. engine.ActiveGamemode() .. "/"))) then
 				return relative
 			end
 		end

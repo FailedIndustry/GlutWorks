@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: GlutWorks Garry's Mod dedicated server with persistent Helix data.
+Description: GlutWorks Garry's Mod dedicated server with persistent Gears data.
 Parameters:
   HostTemplateURL: {Type: String, Description: Regional S3 HTTPS URL of host.yaml}
   VpcId: {Type: AWS::EC2::VPC::Id}

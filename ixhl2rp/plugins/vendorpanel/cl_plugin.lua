@@ -9,7 +9,7 @@ PLUGIN.answerTime = 1
 
 PLUGIN.tradeSound = "ambient/levels/labs/coinslot1.wav"
 
--- The phrases Helix's vendor (helix/plugins/vendor/sh_plugin.lua, ixVendorTrade) and the stacking plugin send
+-- The phrases Helix's vendor (gears/plugins/vendor/sh_plugin.lua, ixVendorTrade) and the stacking plugin send
 -- as the answer to a trade: the ones for a trade that went through, and the refusals. No other notice is taken
 -- for an answer, whenever it arrives.
 PLUGIN.successNotices = {
@@ -307,7 +307,7 @@ function PLUGIN:ShouldShowNotice(text, phrase)
 	end
 end
 
--- Helix's client receivers for the vendor (helix/plugins/vendor/sh_plugin.lua) are wrapped: opening shows the
+-- Helix's client receivers for the vendor (gears/plugins/vendor/sh_plugin.lua) are wrapped: opening shows the
 -- world panel instead of the window, and money and stock updates go to the panel's vendor. The editor still
 -- opens Helix's window (ixVendorEditor, untouched), and while that window is up the originals run.
 function PLUGIN:WrapReceivers()

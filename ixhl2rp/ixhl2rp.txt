@@ -1,6 +1,6 @@
 "ixhl2rp"
 {
-	"base"		"helix"
+	"base"		"gears"
 	"title"		"HL2 RP"
 	"author"	"nebulous.cloud"
 	"category"	"rp"

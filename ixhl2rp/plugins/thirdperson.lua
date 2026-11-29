@@ -1,5 +1,5 @@
 
--- Extends the bundled third person plugin (helix/plugins/thirdperson.lua, which shares this
+-- Extends the bundled third person plugin (gears/plugins/thirdperson.lua, which shares this
 -- uniqueID): third person is allowed by default, and each player's thirdpersonEnabled option is
 -- networked so server code (kickdoor) can read it with ix.option.Get(client, "thirdpersonEnabled").
 

@@ -1,4 +1,4 @@
--- Compat checks: the behaviour the team used to get from edits inside helix/, now provided by
+-- Compat checks: the behaviour the team used to get from edits inside the engine (gears/), now provided by
 -- schema plugins (enhancedanims, ragdollstate, pac, thirdperson, uifonts, addfactionhands).
 
 local Lib = GWH.Lib

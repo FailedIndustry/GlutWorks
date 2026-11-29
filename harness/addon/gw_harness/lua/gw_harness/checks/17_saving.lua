@@ -158,3 +158,62 @@ GWH.Check("saving: a container's money is saved in the tick a player moves it", 
 		Expect(fail, "container saves after paying 10 back in", saves, 2)
 	end)
 end)
+
+-- The engine's rename (Helix to Gears, UPSTREAM.md): what it saved under data/helix is copied to data/gears once, at
+-- load (ix.data.CarryOver). Tried on folders of its own under data/gw_harness/carryover, removed before and after.
+GWH.Check("saving: data saved under the engine's old name is carried over once, keeping what is there", function(fail)
+	local from, to = "gw_harness/carryover/helix", "gw_harness/carryover/gears"
+	local files = {
+		from .. "/config.txt", from .. "/ixhl2rp/config.txt", from .. "/ixhl2rp/gm_construct/doors.txt",
+		from .. "/logs/01-01-26.txt", from .. "/later.txt",
+		to .. "/config.txt", to .. "/ixhl2rp/config.txt", to .. "/ixhl2rp/gm_construct/doors.txt", to .. "/carried-over.txt"
+	}
+	local folders = {
+		from .. "/ixhl2rp/gm_construct", from .. "/ixhl2rp", from .. "/logs", from,
+		to .. "/ixhl2rp/gm_construct", to .. "/ixhl2rp", to, "gw_harness/carryover"
+	}
+
+	local function Clear()
+		for _, path in ipairs(files) do file.Delete(path) end
+		for _, path in ipairs(folders) do file.Delete(path) end
+	end
+
+	local function Write(path, text)
+		file.CreateDir(string.GetPathFromFilename(path))
+		file.Write(path, text)
+	end
+
+	Scoped(function(defer)
+		Clear()
+		defer(Clear)
+
+		Write(from .. "/config.txt", "global")
+		Write(from .. "/ixhl2rp/config.txt", "older")
+		Write(from .. "/ixhl2rp/gm_construct/doors.txt", "doors")
+		Write(from .. "/logs/01-01-26.txt", "a log")
+		Write(to .. "/ixhl2rp/config.txt", "newer")
+
+		local copied, failed = ix.data.CarryOver(from, to, {logs = true})
+
+		Expect(fail, "files copied", copied, 2)
+		Expect(fail, "files that could not be written", failed and #failed, 0)
+		Expect(fail, "a global file", file.Read(to .. "/config.txt", "DATA"), "global")
+		Expect(fail, "a map's file", file.Read(to .. "/ixhl2rp/gm_construct/doors.txt", "DATA"), "doors")
+		Expect(fail, "a file already there", file.Read(to .. "/ixhl2rp/config.txt", "DATA"), "newer")
+		Expect(fail, "a skipped folder copied", file.Exists(to .. "/logs", "DATA"), false)
+		Expect(fail, "the source", file.Read(from .. "/ixhl2rp/config.txt", "DATA"), "older")
+
+		Write(from .. "/later.txt", "later")
+		Expect(fail, "a second carry-over", ix.data.CarryOver(from, to, {logs = true}), nil)
+		Expect(fail, "a file saved after it copied", file.Exists(to .. "/later.txt", "DATA"), false)
+	end)
+end)
+
+GWH.Check("saving: the engine saves under data/gears", function(fail)
+	Scoped(function(defer)
+		defer(function() ix.data.Delete("gwh_probe", true, true) end)
+
+		Expect(fail, "the folder saved to", ix.data.Set("gwh_probe", true, true, true), "gears/")
+		Expect(fail, "the saved file", file.Exists("gears/gwh_probe.txt", "DATA"), true)
+	end)
+end)

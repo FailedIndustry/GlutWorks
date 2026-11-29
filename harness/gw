@@ -45,10 +45,18 @@ JSON_MODE = False  # set by the verbs whose standard output is one JSON document
 RESULT = sys.stdout  # where that document goes; in JSON_MODE everything else written to fd 1 goes to stderr
 
 GAMEMODE = "ixhl2rp"
-# Gamemode folders taken from the checkout. base/sandbox/terrortown in the repo are a 2022
-# copy of the stock gamemodes; the server's own current copies are used unless GW_MOUNT=all.
-MOUNT = ["helix", "ixhl2rp"]
+# Copies of the stock gamemodes a tree may hold: the server's own current ones are used unless
+# GW_MOUNT=all.
 STOCK = ["base", "sandbox", "terrortown"]
+
+
+def gamemode_folders(src):
+    """The gamemode folders a source tree holds, as Garry's Mod finds them (<name>/<name>.txt),
+    less the stock copies unless GW_MOUNT=all. Each tree has its own: a base booted for
+    --compare may be from before a folder was renamed (the engine's helix/ became gears/)."""
+    skip = set() if os.environ.get("GW_MOUNT") == "all" else set(STOCK)
+    return sorted(d.name for d in Path(src).iterdir()
+                  if d.is_dir() and d.name not in skip and (d / f"{d.name}.txt").is_file())
 
 # glualint (FPtje/GLuaFixer) parses Garry's Mod Lua (`!=`, `&&`, `continue`, `//`), which
 # plain luajit cannot. Pinned so every machine reports the same findings.
@@ -58,9 +66,9 @@ GLUALINT_URL = (f"https://github.com/FPtje/GLuaFixer/releases/download/{GLUALINT
 GLUALINT_SHA256 = "ddceb69c949a8a09d320b4f810e1baae1b46f0efa77aa31ca326a14dc4f6193a"
 GLUALINT = TOOLS / "glualint" / GLUALINT_VERSION / "glualint"
 LINTED = ["ixhl2rp", "harness"]  # what --all lints
-# What a branch's changes are linted in: helix/ is our fork of upstream (UPSTREAM.md), so the files a branch
+# What a branch's changes are linted in: gears/ is our fork of upstream (UPSTREAM.md), so the files a branch
 # changes there are linted too, while the rest of it is upstream's and is linted only when named.
-CHANGE_LINTED = LINTED + ["helix"]
+CHANGE_LINTED = LINTED + ["gears"]
 
 # Selkies (selkies-project/selkies) streams a person's session to a browser. Its Arch package is a
 # Python virtual environment for the system's Python, so it is pinned to that Python's version too.
@@ -158,10 +166,9 @@ def sandbox(src, layer, data, play=None, net=False):
     if not play:
         argv.append("--die-with-parent")  # a play session outlives the command that started it
 
-    folders = MOUNT + (STOCK if os.environ.get("GW_MOUNT") == "all" else [])
+    folders = gamemode_folders(src)
     for name in folders:
-        if (src / name).is_dir():
-            argv += ["--ro-bind", str(src / name), f"/gw/ds/garrysmod/gamemodes/{name}"]
+        argv += ["--ro-bind", str(src / name), f"/gw/ds/garrysmod/gamemodes/{name}"]
 
     argv += ["--ro-bind", str(REPO / "harness/addon/gw_harness"), "/gw/ds/garrysmod/addons/gw_harness"]
     argv += ["--bind", str(data), "/gw/ds/garrysmod/data/gw_harness"]
@@ -187,8 +194,7 @@ def sandbox(src, layer, data, play=None, net=False):
                 path.mkdir(parents=True, exist_ok=True)
             argv += ["--overlay-src", str(client), "--overlay", str(cupper), str(cwork), "/gw/client"]
             for name in folders:
-                if (src / name).is_dir():
-                    argv += ["--ro-bind", str(src / name), f"/gw/client/garrysmod/gamemodes/{name}"]
+                argv += ["--ro-bind", str(src / name), f"/gw/client/garrysmod/gamemodes/{name}"]
             argv += ["--ro-bind", str(REPO / "harness/addon/gw_harness"), "/gw/client/garrysmod/addons/gw_harness",
                      "--bind", str(data), "/gw/client/garrysmod/data/gw_harness"]
             for workshop_id, path in mounted:
@@ -252,7 +258,7 @@ def run_headless(src, name, map_name, timeout, only=None, mode="smoke"):
     data = layer / "data"
     data.mkdir(parents=True)
     (data / "config.json").write_text(json.dumps({
-        "mode": mode, "quit": True, "gamemode": GAMEMODE, "roots": MOUNT, "only": only,
+        "mode": mode, "quit": True, "gamemode": GAMEMODE, "roots": gamemode_folders(src), "only": only,
     }))
 
     stdout = layer / "stdout.log"
@@ -342,7 +348,10 @@ def cmd_headless(args):
         ref = subprocess.run(["git", "-C", str(REPO), "merge-base", "HEAD", args.compare],
                              capture_output=True, text=True).stdout.strip() or args.compare
         say(f"headless boot of base {ref[:10]} for comparison")
-        archive = subprocess.Popen(["git", "-C", str(REPO), "archive", ref] + MOUNT, stdout=subprocess.PIPE)
+        folders = [name for name in git("ls-tree", "-d", "--name-only", ref).splitlines()
+                   if subprocess.run(["git", "-C", str(REPO), "cat-file", "-e", f"{ref}:{name}/{name}.txt"],
+                                     capture_output=True).returncode == 0]
+        archive = subprocess.Popen(["git", "-C", str(REPO), "archive", ref] + folders, stdout=subprocess.PIPE)
         subprocess.run(["tar", "-x", "-C", str(base_src)], stdin=archive.stdout, check=True)
         base_result = run_headless(base_src, "headless-base", args.map, args.timeout, args.only)
         base = failures_of(base_result)
@@ -389,7 +398,7 @@ def cmd_check(args):
 FINDING = re.compile(r"^(?P<path>.+?): \[(?P<severity>Error|Warning)\] line (?P<line>\d+), column \d+ - "
                      r"line \d+, column \d+: (?P<message>.*)$")
 LINT_CRASH = re.compile(r"^glualint: (?P<path>[^:]+): ")
-# hookRun: helix/gamemode/core/hooks/cl_hooks.lua fires its look-at hooks through `local hookRun = hook.Run`
+# hookRun: gears/gamemode/core/hooks/cl_hooks.lua fires its look-at hooks through `local hookRun = hook.Run`
 HOOK_FIRED = re.compile(r"""(?:\bhook\.(?:Run|Call)|\bhookRun)\(\s*["']([A-Za-z_]\w*)["']""")
 HOOK_DOCUMENTED = re.compile(r"^function\s+(?:\w+[:.])?(\w+)\s*\(", re.M)
 
@@ -508,10 +517,13 @@ def changed_lines(base, files):
             changed[f] = None
     if not tracked:
         return changed
+    # The whole tree, not just these files: a moved file's old path is outside them, and git pairs
+    # the two (so only the lines that changed count) only when it sees both.
+    wanted = set(tracked)
     current = None
-    for line in git("diff", "-U0", "--no-color", "--no-ext-diff", base, "--", *tracked, check=False).splitlines():
+    for line in git("diff", "-U0", "--no-color", "--no-ext-diff", "--find-renames", base, check=False).splitlines():
         if line.startswith("+++ "):
-            current = line[6:] if line.startswith("+++ b/") else None
+            current = line[6:] if line.startswith("+++ b/") and line[6:] in wanted else None
         elif line.startswith("@@") and current:
             match = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
             if match:
@@ -659,8 +671,8 @@ def doc_findings():
     if plugins_md.is_file():
         findings += plugins_doc_findings(read_text(plugins_md), plugin_ids())
     if hooks_lua.is_file():
-        known = set(fired_hooks(REPO / "helix")) | set(
-            name for path in (REPO / "helix/docs/hooks").glob("*.lua") for name in HOOK_DOCUMENTED.findall(read_text(path)))
+        known = set(fired_hooks(REPO / "gears")) | set(
+            name for path in (REPO / "gears/docs/hooks").glob("*.lua") for name in HOOK_DOCUMENTED.findall(read_text(path)))
         findings += hooks_doc_findings(read_text(hooks_lua), fired_hooks(REPO / GAMEMODE), known)
     return findings
 
@@ -719,7 +731,7 @@ def lint_gate(base):
 # --------------------------------------------------------------------------- dump
 
 REGISTRY = OUT / "registry.json"
-WATCHED = ["helix", GAMEMODE, "harness/addon"]  # a change under these makes a cached registry stale
+WATCHED = gamemode_folders(REPO) + ["harness/addon"]  # a change under these makes a cached registry stale
 
 
 def newest_source():
@@ -758,7 +770,7 @@ def source_index():
     items/base/sh_x.lua is base_x; ixcraft loads recipes/sh_x.lua and stations/sh_x.lua.
     """
     index = {"items": {}, "recipes": {}, "stations": {}, "entities": {}}
-    for top in MOUNT:
+    for top in gamemode_folders(REPO):
         for path in sorted((REPO / top).rglob("sh_*.lua")):
             relative, uid = str(path.relative_to(REPO)), path.stem[3:]
             parent, grand = path.parent.name, path.parent.parent.name
@@ -1140,7 +1152,7 @@ def start_session(args):
     rmtree(PLAY_OUT)
     for path in (PLAY, PLAY_OUT, RPC["sv"]):
         path.mkdir(parents=True)
-    (RPC["sv"] / "config.json").write_text(json.dumps({"mode": "play", "gamemode": GAMEMODE, "roots": MOUNT, "tour": claim}))
+    (RPC["sv"] / "config.json").write_text(json.dumps({"mode": "play", "gamemode": GAMEMODE, "roots": gamemode_folders(REPO), "tour": claim}))
 
     env = dict(os.environ, GW_RES=args.res, GW_FPS=str(args.fps), GW_CLIENT=client_cmd, GW_NET=net,
                GW_RECORD="1" if record else "")
@@ -1782,8 +1794,8 @@ def check_pr_claims(claims, base):
             changed = git("diff", "--name-only", base_sha, "HEAD", "--", path).splitlines()
             if not changed:
                 die(f"claim {cid}: {path} matches no change in this PR; fix paths or commit the change")
-            game_lua |= any(name.startswith(("ixhl2rp/", "helix/")) and name.endswith(".lua")
-                            and not name.startswith("helix/docs/") for name in changed)
+            game_lua |= any(name.startswith(("ixhl2rp/", "gears/")) and name.endswith(".lua")
+                            and not name.startswith("gears/docs/") for name in changed)
         if claim.get("tour") or has_tour(claim):
             validate_tour(cid)
             path = str(tour_file(cid))
@@ -3093,7 +3105,7 @@ def main():
     p.set_defaults(fn=cmd_headless)
 
     p = sub.add_parser("lint", help="glualint on the changed .lua files, plus docs freshness (under a second)")
-    p.add_argument("paths", nargs="*", help="lint these files or directories instead (helix/ only this way)")
+    p.add_argument("paths", nargs="*", help="lint these files or directories instead (gears/ only this way)")
     p.add_argument("--all", action="store_true", help="every tracked .lua file under ixhl2rp/ and harness/")
     p.add_argument("--base", default="origin/main", help="ref whose merge-base the changes are taken against")
     p.add_argument("--all-warnings", action="store_true", help="show warnings on unchanged lines too")

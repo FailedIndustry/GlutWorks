@@ -21,7 +21,7 @@ The two EC2 entry templates are `forum.yaml` and `game.yaml`. Each uses `host.ya
 | Stack | Service |
 |---|---|
 | Forum | The repository's Discourse build with local PostgreSQL and Redis, HTTPS via Let's Encrypt, SES sender identity and DKIM records. S3 holds private backups and uploads. CloudFront can read only media Discourse explicitly tags public. Private attachments use short-lived signed URLs after Discourse checks access. |
-| Game | SteamCMD installs the x86-64 Garry's Mod dedicated server. A systemd service runs the repository's Helix and ixhl2rp gamemodes as an unprivileged user. Player traffic uses UDP 27015. Game settings, SQLite databases and installed content live on the data disk. |
+| Game | SteamCMD installs the x86-64 Garry's Mod dedicated server. A systemd service runs the repository's Gears (our fork of Helix) and ixhl2rp gamemodes as an unprivileged user. Player traffic uses UDP 27015. Game settings, SQLite databases and installed content live on the data disk. |
 
 ## Local checks and release inputs
 
@@ -40,7 +40,7 @@ To inspect the generated game configuration in an empty directory:
 python3 infrastructure/game-config.py .gw/game-config http://localhost:4080/play
 ```
 
-The generator writes Garry's Mod's native `cfg/srcds_workshop_ids.txt`, the client Workshop download declarations and the Helix community-menu settings. Only required entries in `harness/addons.json` are included. The game host uses a current SRCDS with support for that configuration file. Choose an installed map for `StartMap`; the initial `gm_construct` is bundled. [Facepunch Workshop configuration](https://wiki.facepunch.com/gmod/Workshop_for_Dedicated_Servers)
+The generator writes Garry's Mod's native `cfg/srcds_workshop_ids.txt`, the client Workshop download declarations and the Gears community-menu settings. Only required entries in `harness/addons.json` are included. The game host uses a current SRCDS with support for that configuration file. Choose an installed map for `StartMap`; the initial `gm_construct` is bundled. [Facepunch Workshop configuration](https://wiki.facepunch.com/gmod/Workshop_for_Dedicated_Servers)
 
 ## Inputs for a future AWS deployment
 

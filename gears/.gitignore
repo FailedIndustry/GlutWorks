@@ -1,0 +1,8 @@
+
+*.sublime-*
+gamemode/config/sv_database.lua
+docs/html
+.vscode/*
+.DS_Store
+gears.yml
+gears.local.yml

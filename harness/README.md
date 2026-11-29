@@ -152,12 +152,12 @@ Before either stage, `finalize` lints the changed files (below) and stops on a s
 ```
 harness/gw lint                  # .lua files the branch changed, about a quarter of a second
 harness/gw lint --all            # every tracked .lua file under ixhl2rp/ and harness/
-harness/gw lint helix/plugins/doors   # named files or folders: how the rest of helix/ is linted
+harness/gw lint gears/plugins/doors   # named files or folders: how the rest of gears/ is linted
 ```
 
 It runs [glualint](https://github.com/FPtje/GLuaFixer) (pinned in `gw`, fetched into the
 tools prefix on first use), which understands Garry's Mod Lua. The default set is every
-`.lua` file under `ixhl2rp/`, `harness/` and `helix/` that differs from the merge-base with
+`.lua` file under `ixhl2rp/`, `harness/` and `gears/` that differs from the merge-base with
 `origin/main` (`--base` changes it), untracked files included. Each finding is printed as
 `path:line: severity: message`.
 
@@ -186,7 +186,7 @@ recipes that require, use as a tool, or produce them.
 
 Building it boots the server in its own sandbox layer (about 15 seconds; it can run while a
 headless run of the same checkout does). The file is reused while HEAD is the same and
-nothing under `helix/`, `ixhl2rp/` or `harness/addon/` has changed since; `--fresh` boots
+nothing under `gears/`, `ixhl2rp/` or `harness/addon/` has changed since; `--fresh` boots
 anyway. It boots without the Workshop content, which none of these definitions depend on;
 `--addons` mounts it. It is the server's view: client-only functions are not in it.
 
@@ -243,7 +243,7 @@ A run is a bubblewrap sandbox with:
   `--net direct` gives this up (see Streamed sessions);
 - a copy-on-write view of the game install, discarded at the start of the next run, so
   the SQLite database and data files always start empty;
-- the checkout's `helix/` and `ixhl2rp/` mounted read-only over the server's gamemodes
+- the checkout's `gears/` and `ixhl2rp/` mounted read-only over the server's gamemodes
   (the server's own current `base`/`sandbox` are used, not the 2022 copies in this repo;
   `GW_MOUNT=all` mounts those too);
 - its own Wayland compositor, Xwayland and `XDG_RUNTIME_DIR`, none of them visible to the

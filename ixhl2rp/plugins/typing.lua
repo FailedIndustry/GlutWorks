@@ -1,6 +1,6 @@
 local PLUGIN = PLUGIN
 
--- Extends Helix's typing indicator (helix/plugins/typing.lua), which shares this ID and loads first into the same
+-- Extends Helix's typing indicator (gears/plugins/typing.lua), which shares this ID and loads first into the same
 -- table. The word above someone who is typing ("Typing...", "Yelling...") is the one social cue text roleplay
 -- cannot do without, and it is in the world, so it stays; it is only made quiet: smaller, dim, with no outline,
 -- and fading with distance as before. Who sees it, and when, is Helix's.

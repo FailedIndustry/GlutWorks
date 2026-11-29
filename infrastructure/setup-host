@@ -45,9 +45,11 @@ else
     +app_update 4020 -beta x86-64 validate +quit
   install -d -o glutworks -g glutworks "$steam/.steam/sdk64"
   ln -sfn "$steam/linux64/steamclient.so" "$steam/.steam/sdk64/steamclient.so"
-  for mode in helix ixhl2rp; do
+  for mode in gears ixhl2rp; do
     ln -sfnT "/opt/glutworks/$mode" "$game/garrysmod/gamemodes/$mode"
   done
+  # The engine's link from before it was renamed (Helix to Gears), pointing into an older release.
+  if [[ -L $game/garrysmod/gamemodes/helix ]]; then rm "$game/garrysmod/gamemodes/helix"; fi
   runuser -u glutworks -- python3 infrastructure/game-config.py "$game/garrysmod" "https://$FORUM_HOST/play"
   # Keep the token off command lines, logs and snapshots of the data volume.
   token=$(aws secretsmanager get-secret-value --secret-id "$STEAM_TOKEN_ARN" --query SecretString --output text)
