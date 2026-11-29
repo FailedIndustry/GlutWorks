@@ -576,14 +576,16 @@ function PLUGIN:Spurt(client, region, severity, pos)
 	ix.marks.Add(client, kind, zone, spurt[1] + spurt[2] * math.min(severity, 100) / 100)
 end
 
--- A wound bleeds at once where it was struck: the hit kept this tick, if it made it.
+-- A wound bleeds at once where it was struck: the hit kept this tick, if it made it, and as much as that hit,
+-- since a hit on a wound already open worsens that wound (body reports the worsened one). A wound with no hit
+-- (an admin's) bleeds as much as it is.
 function PLUGIN:OnCharacterWounded(client, wound)
 	local hit = client.ixMarksHit
 	local struck = hit and hit.at == CurTime() and !hit.bled
 
 	if (struck) then hit.bled = true end
 
-	self:Spurt(client, wound.region, wound.severity, struck and hit.pos or nil)
+	self:Spurt(client, wound.region, struck and hit.severity or wound.severity, struck and hit.pos or nil)
 end
 
 function PLUGIN:OnWoundHealed(client, region)
