@@ -1,0 +1,63 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "plugin-licences",
+  "base": "main",
+  "pullRequest": 67
+ },
+ "revision": {
+  "base": "56137dd47c3c49faf0c915892fbce624c4e15cc2",
+  "head": "2207e41a891f50588e90fbc3951fb759c6753aa4",
+  "recordedAt": "2026-11-29T05:35:27Z"
+ },
+ "summary": "Marks every third-party plugin with its licence, checked against where it was first published, and the 12 that can't ship on a server that takes money with **replace**; lint keeps the marks true and warns when a change extends a marked plugin.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 238,
+   "newFailures": 0,
+   "knownFailures": 1
+  }
+ },
+ "claims": [
+  {
+   "id": "every-third-party-plugin-names-its-licence",
+   "title": "Every third-party plugin names its licence",
+   "statement": "Each third-party row in docs/plugins.md names its licence in its parentheses; the 12 that can't ship on a server that takes money (4 CC BY-NC-SA, 8 without a licence we can rely on) are marked **replace**, with a rule not to extend them.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "docs/plugins.md",
+    "AGENTS.md"
+   ]
+  },
+  {
+   "id": "lint-warns-on-missing-marks-and-on-extending-a-marked-plugin",
+   "title": "Lint warns on missing marks and on extending a marked plugin",
+   "statement": "harness/gw lint warns when a third-party row names no licence or lacks the **replace** mark its licence needs, and at the first line a change adds to a marked plugin; a change that only removes lines gets no warning.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/gw",
+    "harness/README.md"
+   ]
+  },
+  {
+   "id": "licence-notices-travel-with-the-code",
+   "title": "Licence notices travel with the code",
+   "statement": "survivaladditions carries firehellrain's CC BY-SA notice again, shootlock carries Chessnut's MIT notice, dropitems names its author and us as his terms ask, and door_saver says it was changed, as Apache-2.0 asks.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "ixhl2rp/plugins/survivaladditions/sh_plugin.lua",
+    "ixhl2rp/plugins/shootlock.lua",
+    "ixhl2rp/plugins/dropitems/sh_plugin.lua",
+    "ixhl2rp/plugins/door_saver.lua"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [],
+ "media": []
+}
