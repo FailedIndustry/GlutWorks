@@ -282,6 +282,13 @@ display, network and writable game files, and the clients share the machine's on
 login. `harness/gw play start --client-cmd "sleep 3600"` starts a dedicated server with no
 client instead, for poking server Lua with `play sv`.
 
+The game client draws at most 30 frames a second (`fps_max`), so several can run beside
+someone playing on the same machine. `--fps-max N` sets the cap for a session, 0 for none,
+and `GMOD_FPS_MAX=N` in the environment changes the default for agents' sessions. A person's
+session (`--by person`) has no cap unless `--fps-max` gives one, and a recorded session is
+never capped below its recording rate (`--fps`). The cap is on the launch line: Garry's Mod
+blocks `fps_max` from Lua, so a session keeps it until it restarts.
+
 `harness/gw play --help` lists the rest. `harness/playtest.md` is the brief the playtest
 agent receives.
 
@@ -300,7 +307,8 @@ harness/gw packet                      # the marks become claim evidence and not
 ```
 
 `session start` takes the options of `play start` and answers with the session's `id`,
-`by`, `net` and `outbound` (the network profile, below), `stream`, `recorded`, `recording`
+`by`, `net` and `outbound` (the network profile, below), `stream`, `fpsMax` (the frame cap
+above, 0 for none, null without the game client), `recorded`, `recording`
 (the raw `.gw/play/session.mkv`, whose times every mark and clip use; null when not recorded),
 `marks` (the marks file), `attach` (how to reach a streamed session) and `locks`. `session
 stop` answers with the recording, its duration, the encoded `video` and the number of
@@ -400,6 +408,7 @@ Nothing has to be set. A caller such as T3 Code can set:
 | `T3CODE_CACHE_PATH` | `GW_HARNESS_HOME`, else `~/.local/share/gw-harness` | the harness home: server, tools, Workshop content, run state |
 | `T3CODE_OUTPUT_PATH` | `GW_OUT`, else `.gw/` in the checkout | where every result is written |
 | `T3CODE_SLOT` | none | a number from 0 to 99, unique among the checkouts running at once: the stream port is 5900 + slot (TCP, and UDP for WebRTC) and the session's server port 27100 + slot |
+| `GMOD_FPS_MAX` | `30` | the game client's frame cap in an agent's session, 0 for none (Driving a session by hand); `--fps-max` overrides it |
 | `T3CODE_STREAM_PATH` | `/` | the URL path a Selkies stream is served under (`/harness/stream/<id>/`), so a caller can reverse-proxy it from its own origin; reported as `attach.path` |
 
 The checkout is always the one `harness/gw` is in. If `T3CODE_WORKTREE_PATH` names another
