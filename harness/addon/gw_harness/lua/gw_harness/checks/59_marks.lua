@@ -356,18 +356,18 @@ GWH.Check("marks: a wound bleeds where it was struck, on that side, and goes on 
 		if (!Near(Blood("chestBack"), Spurt(60))) then fail("a shot in the back of the chest put " .. Blood("chestBack") .. " there") end
 		if (Blood("chest") > 0) then fail("a shot in the back bled on the front") end
 
-		-- another shot on that open wound worsens it, but spurts only as much as the shot itself
-		Hit(-8, 0)
-		bot.ixMarksHit.severity = 30
-		ix.body.AddWound(bot, "chest", "gunshot", 30)
-		if (!Near(Blood("chestBack"), Spurt(60) + Spurt(30))) then
-			fail("a second shot on an open wound put " .. Blood("chestBack") .. " there, as if it were the whole wound")
-		end
-
 		-- no hit this tick (an admin's wound): the front, the left
 		bot.ixMarksHit = nil
 		ix.body.AddWound(bot, "legs", "cut", 20)
 		if (!Near(Blood("legL"), Spurt(20))) then fail("a wound with no hit to place it didn't bleed on the left thigh") end
+
+		-- another cut on that open wound worsens it, but spurts only as much as the cut itself
+		Hit(0, -10)
+		bot.ixMarksHit.severity = 10
+		ix.body.AddWound(bot, "legs", "cut", 10)
+		if (!Near(Blood("legL"), Spurt(20) + Spurt(10))) then
+			fail("a second cut on an open wound put " .. Blood("legL") .. " there, as if it were the whole wound")
+		end
 
 		local zones = {}
 
