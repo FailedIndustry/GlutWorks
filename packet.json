@@ -1,0 +1,78 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "packets-in-refs",
+  "base": "main",
+  "pullRequest": 72
+ },
+ "revision": {
+  "base": "a550bfbf9404b2964700f6f30c41e3e1f306374f",
+  "head": "c59c44d4913bbaae0c026995dd26446979161094",
+  "recordedAt": "2026-11-29T02:55:40Z"
+ },
+ "summary": "Review packets travel through the repo (#69): publish pushes .gw/packet to refs/packets/<head> and carries on without t3; harness/gw packet pull --pr <n> fetches, checks and hands it to T3; each change keeps its 20 newest.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 228,
+   "newFailures": 0,
+   "knownFailures": 1
+  }
+ },
+ "claims": [
+  {
+   "id": "publish-shares-the-packet-at-refs-packets-head",
+   "title": "Publish shares the packet at refs/packets/<head>",
+   "statement": "harness/gw publish (and finalize --pr) checks .gw/packet, writes it as one parentless commit whose tree is packet.json and media/<sha256><ext>, dated revision.recordedAt with the change in trailers, keeps it at refs/packets/<full head sha> locally and pushes it there on origin; the same packet again is the same commit. Without a T3 CLI it says so and goes on to the commit status and the body; with one it submits as before.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/gw"
+   ]
+  },
+  {
+   "id": "packet-pull-fetches-checks-and-delivers-a-pr-s-packet",
+   "title": "packet pull fetches, checks and delivers a PR's packet",
+   "statement": "harness/gw packet pull --pr <n> fetches refs/packets/<PR head> from origin into the clone, refuses a tree holding anything but packet.json and media/<sha256><ext>, a file whose size or SHA-256 differs from packet.json, an unlisted file, evidence naming missing media, or a packet naming another PR, branch or head (deleting that ref and leaving .gw/packet as it was), otherwise replaces .gw/packet with it, runs t3 packet submit when a T3 CLI exists, and answers with one JSON document.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/gw"
+   ]
+  },
+  {
+   "id": "each-change-keeps-its-20-newest-packets",
+   "title": "Each change keeps its 20 newest packets",
+   "statement": "After pushing, publish lists origin's packet refs with their dates and trailers in one GraphQL query per hundred, deletes on origin and locally the packets of the same repository and branch beyond the 20 newest, leaves other changes' and untrailered refs alone, and warns when that listing lacks a ref git ls-remote sees.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/gw"
+   ]
+  },
+  {
+   "id": "a-check-of-the-round-trip-the-refusals-and-the-pruning",
+   "title": "A check of the round trip, the refusals and the pruning",
+   "statement": "python3 -m unittest discover -s harness/tests runs a publish and a pull through a bare repository standing in for origin and gets the same bytes, refuses tampered and foreign packets, and prunes a change to its newest packets, with no game or GitHub.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/tests/test_review_packet.py"
+   ]
+  },
+  {
+   "id": "the-readme-says-how-packets-travel",
+   "title": "The README says how packets travel",
+   "statement": "harness/README.md's T3 Code section has a Shared packets part (the ref, the commit's layout, packet pull, its checks, pruning and weight), the verb table lists packet pull, and the delivery paragraphs no longer say publish pushes nothing.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/README.md"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [],
+ "media": []
+}
