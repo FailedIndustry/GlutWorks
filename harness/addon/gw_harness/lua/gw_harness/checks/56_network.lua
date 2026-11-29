@@ -1173,9 +1173,10 @@ GWH.Check("network: Combine locks and forcefields read the cards carried, not th
 			field:SetMode(2)
 		end
 
-		local set = Logged("field set")[1]
+		-- the action says which mode, so the log's list shows it without opening the row
+		local set = Logged("field units")[1]
 
-		if (!set or set.card != unitCard.serial or !set.node:find("^F%-")) then fail("setting a forcefield was not logged with the card") end
+		if (!set or set.card != unitCard.serial or !set.node:find("^F%-")) then fail("setting a forcefield was not logged with the card and its mode") end
 
 		-- leaning on a field with a live card reports nothing, and so holds back no report that follows
 		local mode = field:GetMode()

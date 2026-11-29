@@ -22,11 +22,12 @@ end
 local MODE_ALLOW_ALL = 1
 
 -- What each mode lets through, as the clearance a live card carried needs (none: nothing stops anyone);
--- what the field says when it's set, and what the audit log keeps.
+-- what the field says when it's set; and what the audit log keeps: the action, short enough for the log's
+-- list to show which mode was set, and the whole of it for the event's page.
 local MODES = {
-	{nil, "Off.", "FIELD OFF"},
-	{"CITIZEN", "Only allow a live card.", "FIELD PASSES ANY LIVE CARD"},
-	{"UNIT", "Only allow unit cards.", "FIELD PASSES UNIT CARDS"}
+	{nil, "Off.", "field off", "FIELD PASSES ANYONE"},
+	{"CITIZEN", "Only allow a live card.", "field cards", "FIELD PASSES ANY LIVE CARD"},
+	{"UNIT", "Only allow unit cards.", "field units", "FIELD PASSES UNIT CARDS"}
 }
 
 -- The clearance a mode needs, or nil when it lets anyone through. Without the network it lets no one.
@@ -233,8 +234,8 @@ if (SERVER) then
 			self:EmitSound("buttons/combine_button5.wav", 140, 100 + (self:GetMode() - 1) * 15)
 			activator:ChatPrint("Changed barrier mode to: "..MODES[self:GetMode()][2])
 
-			network.Audit({record = held.record, card = held.card.serial, node = node}, "field set", nil,
-				MODES[self:GetMode()][3])
+			network.Audit({record = held.record, card = held.card.serial, node = node}, MODES[self:GetMode()][3],
+				nil, MODES[self:GetMode()][4])
 			Schema:SaveForceFields()
 		else
 			self:EmitSound("buttons/combine_button3.wav")
