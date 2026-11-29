@@ -54,6 +54,7 @@ function pad.Open()
 		elseif (code == MOUSE_LEFT) then
 			if (IsValid(s.entry)) then s.entry:OnEnter() end
 			s.pressed = pad.HitAt(s)
+			s.pressX, s.pressY, s.dragging = s.mx, s.my, nil
 			panel:MouseCapture(true)
 		end
 	end
@@ -61,7 +62,7 @@ function pad.Open()
 		if (code != MOUSE_LEFT) then return end
 		panel:MouseCapture(false)
 		local hit, pressed = pad.HitAt(s), s.pressed
-		s.pressed = nil
+		s.pressed, s.pressX, s.pressY, s.dragging = nil, nil, nil, nil
 		if (!pressed or !hit) then return end
 		if (pressed.item and hit.drop and !s.witness) then
 			pad.SendMove(pressed.item.id, hit.drop)
