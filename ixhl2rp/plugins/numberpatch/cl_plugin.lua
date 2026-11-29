@@ -72,7 +72,9 @@ PLUGIN.farCount = 32
 data to paint it from; `layer:Paint(slot, data, resume)` paints it into `slot.texture`, `slot.size`²
 texels. A layer may spread its work over frames: returning true, it is called again the next frame with
 `resume` true, and nothing else is painted meanwhile, so its scratch work keeps; the suit is shown once
-every layer is done, wearing its old paint till then. Suits whose keys match share a painted slot. ]]
+every layer is done, wearing its old paint till then. A paint whose suit stops being wanted is given up,
+so a layer called without `resume` drops whatever a paint it began left behind. Suits whose keys match
+share a painted slot. ]]
 PLUGIN.layers = PLUGIN.layers or {}
 
 function PLUGIN:AddLayer(name, layer)
@@ -1054,7 +1056,7 @@ local function SlotFor(sheet, number, layers, far, entity, distance)
 	for _, slot in ipairs(PLUGIN.slots) do
 		if (slot.far == far) then
 			if (slot.key == key) then
-				slot.used, slot.distance = now, distance
+				slot.used, slot.distance, slot.wanted = now, distance, FrameNumber()
 				return slot
 			end
 
@@ -1081,6 +1083,7 @@ local function SlotFor(sheet, number, layers, far, entity, distance)
 
 	spare.key, spare.sheet, spare.number, spare.base = key, sheet, number, base
 	spare.used, spare.distance, spare.painted, spare.layer = now, distance, false, nil
+	spare.wanted = FrameNumber()
 
 	if (!spare.materials[sheet]) then
 		spare.materials[sheet] = SheetMaterial(spare.name .. "_" .. table.Count(spare.materials), sheet, spare.texture)
@@ -1202,18 +1205,24 @@ function PLUGIN:InitPostEntity()
 end
 
 -- One suit a frame, the nearest first, so several at once spread over frames rather than all landing on one;
--- a paint a layer has left in progress goes on first, since its scratch work is half done.
+-- a paint a layer has left in progress goes on first, since its scratch work is half done. Only suits still
+-- wanted (by a player drawn last frame, a body this one) are painted: marks that change faster than a paint
+-- leave slots no suit wears any more, and painting each in turn held back the one wanted (8 changes in half
+-- a second painted all 8). A paint in progress whose suit stopped wanting it is given up; its layer starts
+-- afresh, leaving nothing behind, should that suit be wanted again.
 function PLUGIN:PreRender()
-	local nearest
+	local nearest, recent = nil, FrameNumber() - 1
 
 	for _, slot in ipairs(self.slots) do
 		if (!slot.painted and slot.key) then
-			if (slot.layer) then
+			if ((slot.wanted or 0) < recent) then
+				slot.layer = nil
+			elseif (slot.layer) then
 				nearest = slot
 				break
+			elseif (!nearest or slot.distance < nearest.distance) then
+				nearest = slot
 			end
-
-			if (!nearest or slot.distance < nearest.distance) then nearest = slot end
 		end
 	end
 
