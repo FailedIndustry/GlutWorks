@@ -781,7 +781,8 @@ local function ReadEvent(row)
 end
 
 --- Calls back with audit events, newest first: at most `limit`, and if `filter` is given only those it
--- names: a record's number (what it did, and what was done to it), a card serial, or a node ID.
+-- names: a record's number (what it did, and what was done to it), a card serial (what was done with it,
+-- and to it: the events whose words name it), or a node ID.
 function network.QueryAudit(filter, limit, callback)
 	filter = string.Trim(tostring(filter or ""))
 	limit = limit or 100
@@ -795,7 +796,7 @@ function network.QueryAudit(filter, limit, callback)
 		-- the query builder ANDs its conditions, so the two sides are asked for apart and merged
 		wheres = {{"record", record.id}, {"subject", record.id}}
 	elseif (filter:find("-", 1, true) and filter:match("^%d")) then
-		wheres = {{"card", filter}}
+		wheres = {{"card", filter}, {"detail", "CARD " .. filter, true}}
 	else
 		wheres = {{"node", string.upper(filter)}}
 	end
@@ -804,7 +805,9 @@ function network.QueryAudit(filter, limit, callback)
 
 	for _, where in ipairs(wheres) do
 		local query = mysql:Select("ix_net_audit")
-			if (where[1]) then
+			if (where[3]) then
+				query:WhereLike(where[1], where[2])
+			elseif (where[1]) then
 				query:Where(where[1], where[2])
 			end
 

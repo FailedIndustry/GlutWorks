@@ -111,6 +111,12 @@ network.pages.personnel = {
 		screen:Text(2, TOP + 1, "CLEARANCE " .. network.clearanceNames[record.clearance], BRIGHT)
 		screen:Right(TOP + 1, "POSTED AS " .. network.clearanceNames[record.post], DIM)
 
+		local bWrite = network.CanWrite(session.record, record)
+
+		if (bWrite and #cards > 0) then
+			screen:Text(2, TOP + 2, "CARDS: [UP/DN] CHOOSE  [P] CLEAR ITS PIN  [R] REVOKE IT", DIM)
+		end
+
 		screen:Text(2, TOP + 3, string.format("  %-9s  %-7s  %-7s  %-7s  %s", "CARD", "STATE", "PIN", "TRIES", "ISSUED BY"),
 			DIM)
 
@@ -120,8 +126,8 @@ network.pages.personnel = {
 			network.DrawList(screen, state, cards, TOP + 4, BOTTOM - TOP - 3)
 		end
 
-		if (network.CanWrite(session.record, record)) then
-			network.Hints(screen, "[C] CLEARANCE [I] ISSUE [P] PIN [R] REVOKE")
+		if (bWrite) then
+			network.Hints(screen, "[C] CLEARANCE  [I] ISSUE A CARD  [BKSP] BACK")
 		else
 			network.Hints(screen, "[UP/DN] CHOOSE   [BKSP] BACK")
 		end
@@ -246,7 +252,7 @@ network.pages.clearance = {
 network.RegisterApp({
 	id = "personnel", name = "PERSONNEL", clearance = network.UNIT, order = 30,
 	Open = function(session)
-		network.Push(session, "search", {title = "PERSONNEL: FIND A RECORD", input = "", opens = "personnel"})
+		network.Push(session, "search", {title = "PERSONNEL: FIND A RECORD", input = "", opens = "personnel", shows = "clearance"})
 	end,
 })
 
@@ -275,19 +281,32 @@ local function EventLine(event)
 	}
 end
 
-local function LoadLog(session, state)
+-- Reads the log for the page's filter. Read again (`bAgain`: coming back to it from one of its events) it
+-- takes in what happened since, keeps the event that was chosen, and isn't logged as a second reading.
+local function LoadLog(session, state, bAgain)
 	local filter = string.Trim(state.input or "")
 	local viewer = session.record
+	local chosen = bAgain and state.events and state.events[state.sel or 1]
+	local chosenID = chosen and chosen.event.id
 
-	state.events, state.bDirty, state.sel, state.top = nil, false, 1, 1
+	state.bDirty = false
 
-	network.Audit(network.By(session), "log read", nil, "ACCESS LOG" .. (filter != "" and (" FOR " .. string.upper(filter)) or ""))
+	if (!bAgain) then
+		state.events, state.sel, state.top = nil, 1, 1
+
+		network.Audit(network.By(session), "log read", nil, "ACCESS LOG" .. (filter != "" and (" FOR " .. string.upper(filter)) or ""))
+	end
+
 	network.QueryAudit(filter, 200, function(events)
 		local lines = {}
 
 		for _, event in ipairs(events) do
 			if (MaySee(viewer, event) and #lines < 100) then
 				lines[#lines + 1] = EventLine(event)
+
+				if (event.id == chosenID) then
+					state.sel = #lines
+				end
 			end
 		end
 
@@ -304,7 +323,7 @@ network.pages.audit = {
 		network.Title(screen, "ACCESS LOG")
 		screen:Text(2, TOP + 1, "NUMBER, CARD OR NODE:", DIM)
 		screen:Text(24, TOP + 1, ">", BRIGHT)
-		network.DrawInput(screen, state, 26, TOP + 1, 20)
+		network.DrawInput(screen, state, 26, TOP + 1, 20, 20)
 
 		if (!state.events) then
 			screen:Text(2, TOP + 3, "RETRIEVING...", DIM)
@@ -375,8 +394,16 @@ network.pages.auditevent = {
 		network.Hints(screen, "[BKSP] BACK")
 	end,
 	Key = function(session, state, key)
-		if (key == KEY_BACK) then
-			network.Pop(session)
+		if (key != KEY_BACK) then
+			return
+		end
+
+		network.Pop(session)
+
+		local below = network.Page(session)
+
+		if (below.page == "audit") then
+			LoadLog(session, below.state, true)
 		end
 	end,
 }

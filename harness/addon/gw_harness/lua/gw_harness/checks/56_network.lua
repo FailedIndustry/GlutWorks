@@ -747,11 +747,20 @@ GWH.Check("network: personnel issues, resets and revokes cards and sets clearanc
 			return fail("PERSONNEL did not open:\n" .. Screen(terminal))
 		end
 
-		Keys(terminal, bot, "Gwh Staffed", network.KEY_ENTER, network.KEY_ENTER)
+		-- its search names the column it shows: clearance, not the civil status (both can say CITIZEN)
+		Keys(terminal, bot, "Gwh Staffed", network.KEY_ENTER)
+		if (!Screen(terminal):find("RECORD%s+CLEARANCE") or Screen(terminal):find("RECORD%s+STATUS")) then
+			fail("PERSONNEL's search does not head its column CLEARANCE:\n" .. Screen(terminal))
+		end
+
+		Keys(terminal, bot, network.KEY_ENTER)
 		if (network.Page(session).page != "personnel" or network.Page(session).state.record != citizen) then
 			return fail("the search did not open the citizen in PERSONNEL:\n" .. Screen(terminal))
 		end
 		if (!Screen(terminal):find(citizenCard.serial, 1, true)) then fail("PERSONNEL does not list the citizen's card:\n" .. Screen(terminal)) end
+		if (!Screen(terminal):find("[P] CLEAR ITS PIN", 1, true) or !Screen(terminal):find("[BKSP] BACK", 1, true)) then
+			fail("PERSONNEL does not show how to choose a card and go back:\n" .. Screen(terminal))
+		end
 
 		-- a new card, printed at the terminal on the citizen's record, signed by whoever issued it
 		Keys(terminal, bot, "i")
@@ -855,8 +864,46 @@ GWH.Check("network: personnel issues, resets and revokes cards and sets clearanc
 			end
 		end
 
+		-- filtered to the citizen's old card: what was done to it as well (its PIN cleared, its revoking), which
+		-- the commander's own card did
+		Keys(terminal, bot, network.KEY_DELETE, citizenCard.serial, network.KEY_ENTER)
+		actions = Actions()
+
+		for _, action in ipairs({"pin reset", "card revoked"}) do
+			if (!table.HasValue(actions, action)) then fail("the old card's access log has no '" .. action .. "': " .. table.concat(actions, ",")) end
+		end
+
+		-- an event opened, and something happens meanwhile: back on the log it's there, the event opened is
+		-- still the one chosen, and coming back isn't logged as reading the log again
+		local log = network.Page(session).state
+
+		log.sel = math.min(2, #log.events)
+
+		local opened = log.events[log.sel].event
+
 		Keys(terminal, bot, network.KEY_ENTER)
 		if (!Screen(terminal):find("ACCESS LOG: EVENT", 1, true)) then fail("Enter on an event did not open it:\n" .. Screen(terminal)) end
+
+		local reads = 0
+
+		Replace(defer, network, "Audit", (function(audited)
+			return function(by, action, ...)
+				if (action == "log read") then reads = reads + 1 end
+				return audited(by, action, ...)
+			end
+		end)(network.Audit))
+		network.Audit({record = citizen, card = citizenCard.serial, node = session.node}, "login", citizen, "LOGIN")
+
+		Keys(terminal, bot, network.KEY_BACK)
+
+		local newest = log.events and log.events[1]
+
+		if (network.Page(session).state != log or !newest or newest.event.action != "login" or newest.event.card != citizenCard.serial) then
+			fail("back on the access log, what happened meanwhile is not on it: " .. util.TableToJSON(newest and newest.event or {}))
+		elseif (log.events[log.sel].event.id != opened.id) then
+			fail("back on the access log, the event opened is no longer the one chosen")
+		end
+		if (reads != 0) then fail("coming back to the access log logged it as read " .. reads .. " more times") end
 
 		Keys(terminal, bot, network.KEY_LEAVE)
 	end)

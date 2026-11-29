@@ -542,14 +542,19 @@ network.pages.search = {
 				screen:Text(2, TOP + 3, "NO RECORD FOUND.", DIM)
 			else
 				local items = {}
+				local bClearance = state.shows == "clearance"
+
+				-- the third column is what the app opening them cares about, named, since CITIZEN is both a
+				-- status and a clearance
+				screen:Text(4, TOP + 2, string.format("%-32s %s", "RECORD", bClearance and "CLEARANCE" or "STATUS"), DIM)
 
 				for _, record in ipairs(state.results) do
 					local bRead = network.CanRead(session.record, record)
 
 					items[#items + 1] = {
 						-- 58 columns in all: what a list row holds after its "> "
-						text = string.format("%-32s %-14s %s", network.Describe(record):sub(1, 32), record.status,
-							bRead and "" or "RESTRICTED"),
+						text = string.format("%-32s %-14s %s", network.Describe(record):sub(1, 32),
+							bClearance and network.clearanceNames[record.clearance] or record.status, bRead and "" or "RESTRICTED"),
 						style = !bRead and DIM or (record.wanted != "" and network.STYLE_ALERT or nil)
 					}
 				end
