@@ -1,0 +1,259 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "blood-on-the-suit",
+  "base": "paint-number-without-garbage",
+  "pullRequest": 77
+ },
+ "revision": {
+  "base": "4573afdd594cbfa808e6a86f41df712ee033ce66",
+  "head": "6c6721e7e8218db9d7d45c5bb0fb7707f3f2a852",
+  "recordedAt": "2026-11-29T06:03:15Z"
+ },
+ "summary": "Blood marks the blue suit where it happened: a wound bleeds on the side of the body it was struck, widest about the wound and running down the cloth to a ragged edge while it's open (soaked through, past the jacket's hem onto the trousers), the hit that kills bleeds on the body, a cut or shot close by spatters whoever faces it, and fresh blood dries into a brown stain. Water rinses fresh blood and the stain still wet beneath it, and leaves what had dried. Xen creatures bleed a yellow-green ichor instead. Saved data: new kinds under the character's existing marks data (two of them hidden: how much of a stain is still wet), nothing to migrate.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 247,
+   "newFailures": 0,
+   "knownFailures": 1
+  },
+  "playtest": {
+   "by": "agent",
+   "model": "claude-opus-5-5"
+  }
+ },
+ "claims": [
+  {
+   "id": "blood-where-struck",
+   "title": "A wound bleeds where it was struck",
+   "statement": "`/Tour blood-where-struck` stands four bots in front of you, just shot. Shot in the front of the chest, dark red blood spreads from the middle of the jacket's front, widest about the wound and running down from it, its edge ragged rather than a smooth slab with straight sides. Shot in the back (that bot turned away), the blood is high on its back. Shot in its left arm, the blood is on the bot's own left sleeve (on your right as it faces you). After three minutes of bleeding a chest wound soaks the jacket's front and runs past its hem onto the trousers.",
+   "result": "seen",
+   "playable": true,
+   "observed": "Four bots shot in the chest, back, left arm and chest-after-three-minutes show blood exactly there, the last soaked through onto the trousers.",
+   "evidence": [
+    {
+     "id": "blood-where-struck-shot",
+     "kind": "image",
+     "media": "sha256:5a13bad5531d0790083a446476282bcfc284943914e1a4f69a6da122c13babbb"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/marks/",
+    "ixhl2rp/plugins/body/sv_wounds.lua"
+   ]
+  },
+  {
+   "id": "killing-hit-bleeds",
+   "title": "The hit that kills bleeds on the body",
+   "statement": "`/Tour killing-hit-bleeds` stands a wounded bot in front of you and finishes it with one shot through the front of its chest. Its body falls back from where it stood, by a body's length at most, and lies with fresh dark red blood on the front of its jacket, where the shot struck, though the killing hit makes no wound of its own. When the tour ends the body goes with the bot, and no other body is left lying anywhere near.",
+   "result": "seen",
+   "playable": true,
+   "observed": "The bot finished by a chest shot lies on its back with fresh red blood high on its chest, and its body is gone once the tour ends.",
+   "evidence": [
+    {
+     "id": "killing-hit-bleeds-clip",
+     "kind": "clip",
+     "media": "sha256:b42c11c779ac078e46446685ded60b08c4c71ac5f27ec10174f06dc41582dfc8",
+     "recording": "sha256:95acad596f1f33fab41c37db8fbcdc657cff7eada52f29cdbc0a9bf301b9befd",
+     "startMs": 69077,
+     "endMs": 79886
+    },
+    {
+     "id": "killing-hit-bleeds-shot",
+     "kind": "image",
+     "media": "sha256:55c24868c522beabced0e12b9f4c28084b2ab2e6cf0f36dc6c0adfe32cb5f103"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/marks/"
+   ]
+  },
+  {
+   "id": "blood-dries-to-a-stain",
+   "title": "Fresh blood dries into a stain",
+   "statement": "`/Tour blood-dries-to-a-stain` stands two bots in front of you with the same patch on the chest: fresh, a wet dark red; dried, a duller brown-black stain covering at least as far as the wet blood reaches.",
+   "result": "seen",
+   "playable": true,
+   "observed": "The same chest patch is wet dark red on one bot and brown-black over about the same area on the other.",
+   "evidence": [
+    {
+     "id": "blood-dries-to-a-stain-shot",
+     "kind": "image",
+     "media": "sha256:ce8c7fe75638ca7b7ba984899d4b903e6ab1973d78d48e9b5a75daf7c9ea0fd9"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/marks/"
+   ]
+  },
+  {
+   "id": "blood-rinses-while-wet",
+   "title": "Water rinses fresh blood, not what had dried",
+   "statement": "`/Tour blood-rinses-while-wet` stands four bots in front of you, bloodied alike on the chest. Of the two whose blood is seconds old, the one rinsed is all but clean. Of the two left to dry five minutes, the one rinsed keeps a brown stain smaller than the other's patch: what had dried stays.",
+   "result": "seen",
+   "playable": true,
+   "observed": "Of four equally bloodied bots, the fresh one rinsed is clean and the dried one rinsed keeps only a small brown smear.",
+   "evidence": [
+    {
+     "id": "blood-rinses-while-wet-shot",
+     "kind": "image",
+     "media": "sha256:5f561e4dec497f4ced82d12797269e9a06141d3b3b661ce029157de08bfe08d8"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/marks/sv_plugin.lua"
+   ]
+  },
+  {
+   "id": "xen-ichor",
+   "title": "Xen ichor is yellow-green",
+   "statement": "`/Tour xen-ichor` stands three bots in front of you: Xen ichor spattered over one's front and soaking another's chest is a sickly yellow-green, not red; the third's dried patch is a dull khaki brown, plainly not the fresh ichor's colour, and yellower than dried blood.",
+   "result": "seen",
+   "playable": true,
+   "observed": "Fresh Xen ichor shows as yellow-olive specks and a soaked patch, and the dried patch beside it is a clearly darker khaki-olive.",
+   "evidence": [
+    {
+     "id": "xen-ichor-shot",
+     "kind": "image",
+     "media": "sha256:b183ab85148315bcbe5a6051c6218765a4b2fe5bd0dc5aca5a1d3c437a02b308"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/marks/"
+   ]
+  },
+  {
+   "id": "cut-spatters-the-cutter",
+   "title": "A cut close by spatters whoever faces it, and the hand that cut",
+   "statement": "`/Tour cut-spatters-the-cutter` stands three bots in front of you. The one that cut a headcrab three times at arm's length shows yellow-green specks over the front of its suit and ichor soaking its right cuff (its own right hand), none on its back. The one that cut the third bot the same way shows dark red specks and cuff instead, and the bot it cut bleeds on the front of its jacket, where the blade struck.",
+   "result": "seen",
+   "playable": true,
+   "observed": "The bot that cut a headcrab wears yellow specks and a soaked right cuff with a clean back, while the bot that cut another bot wears red specks and cuff and its victim bleeds on the chest.",
+   "evidence": [
+    {
+     "id": "cut-spatters-the-cutter-shot",
+     "kind": "image",
+     "media": "sha256:27c0e35970cfd646d0f2644d22d49893517aeac53fd66060210b9cac7c0997e5"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/marks/"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [
+  {
+   "text": "Bullet in back bleeds: One bullet from my player into a bot's upper back added a `chestBack` mark and a dark patch high on its back.",
+   "evidence": [
+    {
+     "id": "bullet-in-back-bleeds-clip",
+     "kind": "clip",
+     "media": "sha256:e444595a8aa2408f60da1f3891fb1079f65cb77cbce0577c58c859a71155c60e",
+     "recording": "sha256:95acad596f1f33fab41c37db8fbcdc657cff7eada52f29cdbc0a9bf301b9befd",
+     "startMs": 163351,
+     "endMs": 195727
+    },
+    {
+     "id": "bullet-in-back-bleeds-shot",
+     "kind": "image",
+     "media": "sha256:42e0d934ecf6c39857bb3cffa8655f5dc0b14bed7ef9d9ee8296214ded019200"
+    }
+   ]
+  },
+  {
+   "text": "The \"sickly yellow-green\" ichor looks mustard/olive yellow on the blue suit, with little green in it.",
+   "evidence": []
+  },
+  {
+   "text": "The single chest wound's patch has fairly smooth sides (a neat teardrop), less ragged than the claim suggests; only the three-minute soak looks properly ragged.",
+   "evidence": []
+  },
+  {
+   "text": "I could not rinse blood off my own character in real water: the two underwater points I found on gm_construct turned out to be grass (water level 0), so only the tour's built-in wash was seen.",
+   "evidence": []
+  },
+  {
+   "text": "The killing-shot blood sits high, near the collar, rather than mid-chest.",
+   "evidence": []
+  }
+ ],
+ "media": [
+  {
+   "id": "sha256:5a13bad5531d0790083a446476282bcfc284943914e1a4f69a6da122c13babbb",
+   "file": "media/5a13bad5531d0790083a446476282bcfc284943914e1a4f69a6da122c13babbb.jpg",
+   "type": "image/jpeg",
+   "bytes": 297971,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:27c0e35970cfd646d0f2644d22d49893517aeac53fd66060210b9cac7c0997e5",
+   "file": "media/27c0e35970cfd646d0f2644d22d49893517aeac53fd66060210b9cac7c0997e5.jpg",
+   "type": "image/jpeg",
+   "bytes": 329954,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:b183ab85148315bcbe5a6051c6218765a4b2fe5bd0dc5aca5a1d3c437a02b308",
+   "file": "media/b183ab85148315bcbe5a6051c6218765a4b2fe5bd0dc5aca5a1d3c437a02b308.jpg",
+   "type": "image/jpeg",
+   "bytes": 294252,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:5f561e4dec497f4ced82d12797269e9a06141d3b3b661ce029157de08bfe08d8",
+   "file": "media/5f561e4dec497f4ced82d12797269e9a06141d3b3b661ce029157de08bfe08d8.jpg",
+   "type": "image/jpeg",
+   "bytes": 400076,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:ce8c7fe75638ca7b7ba984899d4b903e6ab1973d78d48e9b5a75daf7c9ea0fd9",
+   "file": "media/ce8c7fe75638ca7b7ba984899d4b903e6ab1973d78d48e9b5a75daf7c9ea0fd9.jpg",
+   "type": "image/jpeg",
+   "bytes": 391485,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:b42c11c779ac078e46446685ded60b08c4c71ac5f27ec10174f06dc41582dfc8",
+   "file": "media/b42c11c779ac078e46446685ded60b08c4c71ac5f27ec10174f06dc41582dfc8.mp4",
+   "type": "video/mp4",
+   "bytes": 1249521,
+   "durationMs": 10833,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:55c24868c522beabced0e12b9f4c28084b2ab2e6cf0f36dc6c0adfe32cb5f103",
+   "file": "media/55c24868c522beabced0e12b9f4c28084b2ab2e6cf0f36dc6c0adfe32cb5f103.jpg",
+   "type": "image/jpeg",
+   "bytes": 379745,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:e444595a8aa2408f60da1f3891fb1079f65cb77cbce0577c58c859a71155c60e",
+   "file": "media/e444595a8aa2408f60da1f3891fb1079f65cb77cbce0577c58c859a71155c60e.mp4",
+   "type": "video/mp4",
+   "bytes": 1863369,
+   "durationMs": 32400,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:42e0d934ecf6c39857bb3cffa8655f5dc0b14bed7ef9d9ee8296214ded019200",
+   "file": "media/42e0d934ecf6c39857bb3cffa8655f5dc0b14bed7ef9d9ee8296214ded019200.jpg",
+   "type": "image/jpeg",
+   "bytes": 303781,
+   "width": 1280,
+   "height": 720
+  }
+ ]
+}
