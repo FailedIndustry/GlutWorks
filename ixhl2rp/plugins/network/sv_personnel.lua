@@ -83,14 +83,22 @@ local function CardLine(card)
 	}
 end
 
+-- The cards that can still be worked on come first, newest first, so opening a record chooses its newest live
+-- card; the revoked ones, its history, follow.
 local function CardLines(record)
-	local lines = {}
+	local live, revoked = {}, {}
 
 	for _, card in ipairs(network.GetCards(record)) do
+		local lines = card.state == "revoked" and revoked or live
+
 		lines[#lines + 1] = CardLine(card)
 	end
 
-	return lines
+	for _, line in ipairs(revoked) do
+		live[#live + 1] = line
+	end
+
+	return live
 end
 
 -- Whether the operator may still do what they asked to the record, saying why not if they may not.
@@ -193,6 +201,14 @@ network.pages.personnel = {
 				if (network.RevokeCard(card)) then
 					network.AddEntry(record, "system", 0, "CARD " .. card.serial .. " REVOKED.", by)
 					network.Audit(by, "card revoked", record, "CARD " .. card.serial .. " (" .. network.Describe(record) .. ") REVOKED")
+				end
+
+				-- it moves down among the revoked: it stays the card chosen, so the next key isn't on another
+				for i, line in ipairs(CardLines(record)) do
+					if (line.card == card) then
+						state.sel = i
+						break
+					end
 				end
 
 				network.Say(session, "CARD " .. card.serial .. " REVOKED.")

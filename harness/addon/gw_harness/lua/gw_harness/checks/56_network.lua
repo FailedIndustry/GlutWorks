@@ -803,7 +803,8 @@ GWH.Check("network: personnel issues, resets and revokes cards and sets clearanc
 		network.SetPIN(citizenCard, "9999")
 		citizenCard.state = "held"
 
-		-- choose it in the list, which is in the store's order
+		-- choose it in the list: live cards first, each newest first, and neither is revoked yet, so that's the
+		-- store's order
 		network.Page(session).state.sel = 1
 
 		for _ = 2, table.KeyFromValue(network.GetCards(citizen), citizenCard) do Keys(terminal, bot, network.KEY_DOWN) end
@@ -826,6 +827,28 @@ GWH.Check("network: personnel issues, resets and revokes cards and sets clearanc
 		Keys(terminal, bot, "r", network.KEY_ENTER)
 		if (citizenCard.state != "revoked") then fail("revoking left the card " .. citizenCard.state) end
 		if (issued.state != "active") then fail("revoking one card touched the other") end
+
+		-- revoked, it moves below the live card and stays the one chosen, so the next key isn't on the live one
+		local screen = Screen(terminal)
+		local liveAt, revokedAt = screen:find(issued.serial, 1, true), screen:find(citizenCard.serial, 1, true)
+
+		if (!liveAt or !revokedAt or revokedAt < liveAt) then fail("a revoked card is listed above a live one:\n" .. screen) end
+
+		Keys(terminal, bot, "p")
+		if (!Screen(terminal):find("THAT CARD IS REVOKED", 1, true) or Screen(terminal):find("CLEAR THE PIN", 1, true)) then
+			fail("after revoking, [P] did not stay on the revoked card:\n" .. Screen(terminal))
+		end
+
+		-- opened afresh, the record chooses its live card, even when a revoked one is newer
+		citizenCard.issued = issued.issued + 1
+
+		Keys(terminal, bot, network.KEY_BACK, network.KEY_ENTER)
+		if (network.Page(session).page != "personnel") then return fail("the search did not reopen the citizen:\n" .. Screen(terminal)) end
+
+		Keys(terminal, bot, "p")
+		if (!Screen(terminal):find("CARD " .. issued.serial .. " HAS NO PIN TO CLEAR", 1, true)) then
+			fail("reopened, the record did not choose its live card first:\n" .. Screen(terminal))
+		end
 
 		-- clearance: any level below the commander's, never theirs
 		Keys(terminal, bot, "c")
@@ -855,8 +878,15 @@ GWH.Check("network: personnel issues, resets and revokes cards and sets clearanc
 		network.Audit({record = above, card = "", node = session.node}, "login", above, "LOGIN")
 		network.Audit({record = unit, card = "", node = session.node}, "status set", citizen, "STATUS CHECKED")
 
-		-- the access log, filtered to the citizen: what was done to them, and nothing from above
-		Keys(terminal, bot, network.KEY_BACK, network.KEY_DELETE, network.KEY_BACK)
+		-- the access log, filtered to the citizen: what was done to them, and nothing from above. Back on the way
+		-- passes the kept search, whose results go once Delete empties its field
+		Keys(terminal, bot, network.KEY_BACK, network.KEY_DELETE)
+		if (network.Page(session).page != "search" or network.Page(session).state.results
+			or Screen(terminal):find(citizen.number, 1, true)) then
+			fail("Delete emptied the search but left its results listed:\n" .. Screen(terminal))
+		end
+
+		Keys(terminal, bot, network.KEY_BACK)
 		if (network.Page(session).page != "main") then return fail("Back, clear, Back did not reach the menu: " .. network.Page(session).page) end
 
 		Choose(terminal, bot, "ACCESS LOG")

@@ -593,6 +593,11 @@ network.pages.search = {
 
 		local result = network.InputKey(state, key, char, 40)
 
+		-- an emptied field has nothing found under it: the last search's results go with its text
+		if (state.input == "") then
+			state.results = nil
+		end
+
 		if (result == "back") then
 			return network.Pop(session)
 		elseif (result != "submit") then

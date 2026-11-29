@@ -17,8 +17,8 @@ return {
 		end)
 	end,
 	steps = {
-		"You carry your own card and Tomas Kerr's. Tap E on the terminal ahead, Enter, and when it asks which card choose your own; choose a PIN twice. Open PERSONNEL, find kerr and open him: his card is HELD, a PIN set, three wrong tries. The keys for the cards are written above them, and the hint line says to use up and down to choose one.",
+		"You carry your own card and Tomas Kerr's. Tap E on the terminal ahead, Enter, and when it asks which card choose your own; choose a PIN twice. Open PERSONNEL, find kerr and open him: his card is HELD, a PIN set, three wrong tries. The line above the cards says what works on them: up and down choose one, [P] clears its PIN, [R] revokes it. Live cards are listed first, so his held card is the one chosen; any revoked ones come after.",
 		"With his card chosen, press [P] and confirm: its PIN is cleared and the list shows it active again at once. Then press [R] and confirm: the list shows it REVOKED. Each is also a line on his record, which CITIZEN RECORDS shows.",
-		"Choose LOG OFF from the main menu, press Enter and choose Tomas Kerr's card: it's refused as revoked, and the attempt is reported to every Combine visor. Present your own card and log back in with your PIN: near the top of ACCESS LOG, under your login, is that revoked card presented, in red, as reported rows are. Escape, then /Tour next to finish."
+		"Choose LOG OFF from the main menu, press Enter and choose Tomas Kerr's card: it's refused as revoked, and the attempt is reported to every Combine visor. Present your own card and log back in with your PIN: near the top of ACCESS LOG, under your login, is that revoked card presented, in red, as reported rows are. It names Kerr: the network knows the card, not the hand that held it. Escape, then /Tour next to finish."
 	}
 }
