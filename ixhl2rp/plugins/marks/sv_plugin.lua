@@ -36,9 +36,13 @@ PLUGIN.seated = {
 -- bleeds `open` a second there at severity 100 (in proportion below it: a bad wound left open soaks its place
 -- in three minutes, a light one half of it in ten); lying on the ground, `pool` of that soaks the side
 -- underneath as well. Fresh blood dries in `dry` seconds from full, from its edges in (it loses a share of
--- its reach a second): what it covered stays as a stain, the kind it `dries` into.
+-- its reach a second): what it covered stays as a stain, the kind it `dries` into. Under the fresh blood
+-- the stain is still `wet` (kept with the marks, never shown): water takes that with the fresh blood, so
+-- blood rinsed at once leaves next to nothing and blood half dried leaves its dried half, while a stain
+-- already set under new blood stays for soap.
 PLUGIN.bleeding = {spurt = {0.1, 0.25}, open = 1 / 180, pool = 0.5, dry = 900}
 PLUGIN.dries = {blood = "oldblood", xen = "oldxen"}
+PLUGIN.wet = {blood = "wetblood", xen = "wetxen"}
 
 -- A hit that draws blood spatters a player within `reach` units of it whom it is in front of, by up to
 -- `amount` times its severity / 100, less with distance; a cut dealt at arm's length (`melee`) bloodies
@@ -70,6 +74,10 @@ local function Change(marks, kind, zone, delta)
 
 	zones[zone] = amount > 0 and amount or nil
 	marks[kind] = next(zones) and zones or nil
+end
+
+local function Amount(marks, kind, zone)
+	return marks[kind] and marks[kind][zone] or 0
 end
 
 -- `marks` with `gathered` added on top, as a new table.
@@ -105,7 +113,8 @@ function PLUGIN:Sent(marks, seed)
 	local sent
 
 	for kind, zones in pairs(marks) do
-		for zone, amount in pairs(zones) do
+		-- (only what shows: not the wet beneath fresh blood)
+		for zone, amount in pairs(self.zones[kind] and zones or {}) do
 			local step = math.floor(amount * self.STEPS + 0.5)
 
 			if (step > 0) then
@@ -189,7 +198,7 @@ function ix.marks.Wash(client, kind, zone, amount)
 	for name, zones in pairs(PLUGIN.zones) do
 		if (!kind or name == kind) then
 			for _, z in ipairs(zone and {zone} or zones) do
-				Change(marks, name, z, -amount)
+				PLUGIN:Take(marks, name, z, amount)
 			end
 		end
 	end
@@ -197,15 +206,45 @@ function ix.marks.Wash(client, kind, zone, amount)
 	Store(client, character, marks)
 end
 
+-- Takes `amount` of `kind` off `zone` of `marks`; with fresh blood, as much of the stain beneath as is still
+-- wet goes too.
+function PLUGIN:Take(marks, kind, zone, amount)
+	local wet = self.wet[kind]
+
+	if (wet) then
+		local old = self.dries[kind]
+		local under = math.min(amount, Amount(marks, kind, zone), Amount(marks, wet, zone), Amount(marks, old, zone))
+
+		Change(marks, old, zone, -under)
+		Change(marks, wet, zone, -under)
+	end
+
+	Change(marks, kind, zone, -amount)
+
+	for fresh, old in pairs(self.dries) do
+		if (kind == fresh or kind == old) then self:Settle(marks, fresh, zone) end
+	end
+end
+
+-- Keeps what's wet of `fresh`'s stain in `zone` to what fresh blood still covers and the stain still holds
+-- (soap taking the stain takes its wet with it).
+function PLUGIN:Settle(marks, fresh, zone)
+	local wet = self.wet[fresh]
+	local left = math.min(Amount(marks, fresh, zone), Amount(marks, self.dries[fresh], zone))
+
+	Change(marks, wet, zone, math.min(0, left - Amount(marks, wet, zone)))
+end
+
+-- Water `depth` deep (Player:WaterLevel()) washes `marks` for `delta` seconds.
 function PLUGIN:Wash(marks, depth, delta)
 	for kind, zones in pairs(self.washing[math.min(depth, 3)] or {}) do
 		if (isnumber(zones)) then
 			for _, zone in ipairs(self.zones[kind]) do
-				Change(marks, kind, zone, -zones * delta)
+				self:Take(marks, kind, zone, zones * delta)
 			end
 		else
 			for zone, rate in pairs(zones) do
-				Change(marks, kind, zone, -rate * delta)
+				self:Take(marks, kind, zone, rate * delta)
 			end
 		end
 	end
@@ -279,15 +318,26 @@ function PLUGIN:Bleed(client, marks, delta, down)
 end
 
 -- Fresh blood in `marks` dries over `delta` seconds: it gives up its reach from the edges in, and what it
--- covered stays as a stain.
+-- covered stays as a stain, wet where the fresh blood still lies on it.
 function PLUGIN:Dry(marks, delta)
 	for fresh, old in pairs(self.dries) do
-		for zone, amount in pairs(marks[fresh] or {}) do
-			local stain = marks[old] and marks[old][zone] or 0
+		local wet, zones = self.wet[fresh], {}
 
-			if (amount > stain) then Change(marks, old, zone, amount - stain) end
+		for zone in pairs(marks[fresh] or {}) do zones[zone] = true end
+		for zone in pairs(marks[wet] or {}) do zones[zone] = true end
+
+		for zone in pairs(zones) do
+			local amount, stain = Amount(marks, fresh, zone), Amount(marks, old, zone)
+
+			if (amount > stain) then
+				Change(marks, old, zone, amount - stain)
+				Change(marks, wet, zone, amount - stain)
+			end
 
 			Change(marks, fresh, zone, -delta / self.bleeding.dry)
+
+			-- dried from its edges in: only what fresh blood still covers is wet
+			self:Settle(marks, fresh, zone)
 		end
 	end
 end
