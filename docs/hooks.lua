@@ -640,7 +640,8 @@ end
 -- 	ix.log.AddRaw(client:Name() .. " took a " .. wound.kind .. " on " .. wound.region)
 -- end
 --
--- The return value is ignored; return nothing. No implementation in this repository.
+-- The return value is ignored; return nothing. Implemented by `marks` (`sv_plugin.lua`): the wound bleeds on
+-- the suit where the hit kept that tick struck.
 function OnCharacterWounded(client, wound)
 end
 
@@ -669,6 +670,7 @@ end
 -- 	ix.log.AddRaw(client:Name() .. "'s " .. kind .. " on " .. region .. " healed")
 -- end
 --
--- The return value is ignored; return nothing. No implementation in this repository.
+-- The return value is ignored; return nothing. Implemented by `marks` (`sv_plugin.lua`): it forgets where the
+-- region's wound was struck.
 function OnWoundHealed(client, region, kind)
 end
