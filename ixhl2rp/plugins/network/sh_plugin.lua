@@ -92,6 +92,12 @@ ix.network.KEY_CHAR = 7
 ix.network.KEY_LEAVE = 8
 ix.network.KEY_DELETE = 9
 
+-- The server takes `keyRate` key messages a second from a player and drops the rest; the client sends at
+-- most `keySend`, and letters typed in between go together in one message of up to `keyLetters`.
+ix.network.keyRate = 30
+ix.network.keySend = 20
+ix.network.keyLetters = 32
+
 -- How near a player must be to read a screen, and to work one.
 ix.network.readRange = 360
 ix.network.workRange = 96

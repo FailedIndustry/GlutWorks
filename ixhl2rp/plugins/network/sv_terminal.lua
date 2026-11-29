@@ -326,7 +326,7 @@ end
 net.Receive("ixNetworkKey", function(_, client)
 	local terminal = net.ReadEntity()
 	local key = net.ReadUInt(4)
-	local char = key == network.KEY_CHAR and net.ReadString():sub(1, 1) or nil
+	local letters = key == network.KEY_CHAR and net.ReadString():sub(1, network.keyLetters) or nil
 	local session = IsValid(terminal) and network.sessions[terminal]
 
 	if (!session or session.operator != client) then
@@ -345,7 +345,7 @@ net.Receive("ixNetworkKey", function(_, client)
 
 	window.count = window.count + 1
 
-	if (window.count > 30) then
+	if (window.count > network.keyRate) then
 		return
 	end
 
@@ -359,10 +359,10 @@ net.Receive("ixNetworkKey", function(_, client)
 		return
 	end
 
-	if (char) then
-		local byte = string.byte(char)
+	if (letters) then
+		letters = letters:gsub("[^\32-\126]", "")
 
-		if (!byte or byte < 32 or byte > 126) then
+		if (letters == "") then
 			return
 		end
 	end
@@ -381,10 +381,14 @@ net.Receive("ixNetworkKey", function(_, client)
 		return
 	end
 
-	local current = network.Page(session)
-	local page = network.pages[current.page] or network.pages.idle
+	-- letters typed together are taken one by one, each by whatever page the one before left
+	for i = 1, letters and #letters or 1 do
+		local current = network.Page(session)
+		local page = network.pages[current.page] or network.pages.idle
 
-	page.Key(session, current.state, key, char)
+		page.Key(session, current.state, key, letters and letters:sub(i, i))
+	end
+
 	network.Render(session)
 end)
 

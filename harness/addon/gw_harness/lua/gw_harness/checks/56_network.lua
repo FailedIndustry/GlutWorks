@@ -38,15 +38,16 @@ local function Screen(terminal)
 	return (text:gsub("[\1-\6]", ""))
 end
 
--- Sends keys as the operator's client would: a key constant, or a string typed a letter at a time.
+-- Sends keys as the operator's client would: a key constant, or a string, its letters together in runs of
+-- up to keyLetters a message.
 local function Keys(terminal, client, ...)
 	local network = N()
 
 	for _, key in ipairs({...}) do
 		if (isstring(key)) then
-			for char in key:gmatch(".") do
+			for i = 1, #key, network.keyLetters do
 				client.ixNetworkKeyWindow = nil
-				S.Net("ixNetworkKey", client, {terminal, network.KEY_CHAR, char})
+				S.Net("ixNetworkKey", client, {terminal, network.KEY_CHAR, key:sub(i, i + network.keyLetters - 1)})
 			end
 		else
 			client.ixNetworkKeyWindow = nil
@@ -369,7 +370,17 @@ GWH.Check("network: a unit logs in at a terminal and files on a citizen; the cit
 
 		local standing = citizen.standing
 
-		Keys(terminal, bot, "a", "1", "5", network.KEY_ENTER, "Loitering at the plaza.", network.KEY_ENTER)
+		Keys(terminal, bot, "a", "1", "5", network.KEY_ENTER)
+
+		-- letters typed together come in one message, are all taken, and draw the screen once
+		local render, draws = network.Render, 0
+
+		Replace(defer, network, "Render", function(...) draws = draws + 1 return render(...) end)
+		Keys(terminal, bot, "Loitering at the plaza.")
+
+		if (draws != 1) then fail("a run of letters drew the screen " .. draws .. " times") end
+
+		Keys(terminal, bot, network.KEY_ENTER)
 		if (!Screen(terminal):find("FILE THIS ENTRY", 1, true)) then return fail("the entry was not put up to confirm:\n" .. Screen(terminal)) end
 
 		Keys(terminal, bot, network.KEY_ENTER)
@@ -386,8 +397,8 @@ GWH.Check("network: a unit logs in at a terminal and files on a citizen; the cit
 			fail("the filed entry is " .. util.TableToJSON(last or {}))
 		end
 
-		-- marked wanted, on the record and on the screen
-		Keys(terminal, bot, "w", "Assault", network.KEY_ENTER)
+		-- marked wanted, on the record and on the screen; "w" opens the page the rest of the run is typed into
+		Keys(terminal, bot, "wAssault", network.KEY_ENTER)
 		if (citizen.wanted != "ASSAULT") then fail("marking wanted left the record's wanted as '" .. citizen.wanted .. "'") end
 		if (!Screen(terminal):find("WANTED: ASSAULT", 1, true)) then fail("the record does not show it's wanted:\n" .. Screen(terminal)) end
 

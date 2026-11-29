@@ -13,8 +13,11 @@ local TOP, BOTTOM = 3, ROWS - 2
 
 -- ------------------------------------------------------------------ pieces pages are made of
 
+-- The keys a page takes, on the bottom row; stepping away is always on the right. `text` fits in 44
+-- columns, so it never runs into it.
 function network.Hints(screen, text)
 	screen:Text(2, ROWS, text, DIM)
+	screen:Right(ROWS, "[ESC] STEP AWAY", DIM, 2)
 end
 
 function network.Title(screen, text)
@@ -150,15 +153,23 @@ local function DrawRecord(session, state, screen, bAuthors)
 	screen:Text(2, TOP + 1, "CLEARANCE " .. network.clearanceNames[record.clearance])
 	screen:Text(26, TOP + 1, string.format("STANDING %+d", record.standing))
 
+	-- a wanted record says why across a bar of its own, under the head
+	local head = TOP + 2
+
 	if (record.wanted != "") then
-		screen:Right(TOP + 1, " WANTED: " .. record.wanted:sub(1, 24) .. " ", ALERT_INVERSE)
+		screen:Right(TOP + 1, "WANTED", ALERT)
+		screen:Bar(head, ALERT_INVERSE)
+		screen:Text(2, head, "WANTED: " .. string.upper(record.wanted), ALERT_INVERSE)
+		head = head + 1
 	else
 		screen:Right(TOP + 1, "NOT WANTED", DIM)
 	end
 
-	screen:Text(1, TOP + 2, string.rep("-", COLS), DIM)
+	screen:Text(1, head, string.rep("-", COLS), DIM)
 
-	local first, rows = TOP + 3, BOTTOM - TOP - 2
+	local first, rows = head + 1, BOTTOM - head
+
+	state.rows = rows
 
 	if (!state.entries) then
 		screen:Text(2, first, "RETRIEVING...", DIM)
@@ -205,19 +216,18 @@ local function DrawRecord(session, state, screen, bAuthors)
 		end
 	end
 
-	if (state.scroll > 1) then
-		screen:Text(COLS - 1, first, "^", DIM)
-	end
-
-	if (state.scroll + rows - 1 < #lines) then
-		screen:Text(COLS - 1, first + rows - 1, "v", DIM)
+	-- where you are in a long record, on the rule above it (the right edge below holds the authors)
+	if (#lines > rows) then
+		screen:Right(head, string.format(" %s LINES %d-%d OF %d ", state.scroll > 1 and "^" or " ",
+			state.scroll, math.min(#lines, state.scroll + rows - 1), #lines)
+			.. (state.scroll + rows - 1 < #lines and "v " or "  "), DIM, 2)
 	end
 
 	state.lineCount = #lines
 end
 
 local function ScrollKey(state, key)
-	local rows = BOTTOM - TOP - 2
+	local rows = state.rows or BOTTOM - TOP - 2
 
 	if (key == KEY_UP) then
 		state.scroll = math.max(1, (state.scroll or 1) - 1)
@@ -300,7 +310,7 @@ network.pages.idle = {
 
 		screen:Center(TOP + 6, "CIVIL AUTHORITY RECORDS NETWORK", DIM)
 		screen:Center(TOP + 9, "PRESENT CARD", BRIGHT)
-		network.Hints(screen, "[ENTER] PRESENT CARD                              [ESC] STEP AWAY")
+		network.Hints(screen, "[ENTER] PRESENT CARD")
 	end,
 	Key = function(session, state, key, char)
 		if (key != KEY_ENTER or !IsValid(session.operator)) then
@@ -332,7 +342,7 @@ network.pages.cards = {
 		end
 
 		network.DrawList(screen, state, items, TOP + 2, BOTTOM - TOP - 1)
-		network.Hints(screen, "[UP/DOWN] CHOOSE   [ENTER] PRESENT   [BKSP] BACK   [ESC] STEP AWAY")
+		network.Hints(screen, "[UP/DN] CHOOSE  [ENTER] PRESENT  [BKSP] BACK")
 	end,
 	Key = function(session, state, key, char)
 		if (key == KEY_BACK) then
@@ -388,7 +398,7 @@ network.pages.pin = {
 			end
 		end
 
-		network.Hints(screen, "[0-9] PIN   [BKSP] BACK                           [ESC] STEP AWAY")
+		network.Hints(screen, "[0-9] PIN   [BKSP] BACK")
 	end,
 	Key = function(session, state, key, char)
 		if (key == KEY_BACK) then
@@ -480,7 +490,7 @@ network.pages.main = {
 	Draw = function(session, state, screen)
 		network.Title(screen, "MAIN MENU")
 		network.DrawList(screen, state, AppsFor(session.record), TOP + 2, BOTTOM - TOP - 1)
-		network.Hints(screen, "[1-9] OPEN   [ENTER] OPEN                         [ESC] STEP AWAY")
+		network.Hints(screen, "[1-9/ENTER] OPEN")
 	end,
 	Key = function(session, state, key, char)
 		local chosen = network.ListKey(state, AppsFor(session.record), key, char, BOTTOM - TOP - 1, true)
@@ -501,7 +511,7 @@ network.pages.main = {
 network.pages.myrecord = {
 	Draw = function(session, state, screen)
 		DrawRecord(session, state, screen, session.record.clearance >= network.UNIT)
-		network.Hints(screen, "[UP/DOWN] SCROLL   [BKSP] BACK                    [ESC] STEP AWAY")
+		network.Hints(screen, "[UP/DN] SCROLL   [BKSP] BACK")
 	end,
 	Key = function(session, state, key)
 		if (key == KEY_BACK) then
@@ -549,7 +559,7 @@ network.pages.search = {
 			end
 		end
 
-		network.Hints(screen, "[TYPE] SEARCH   [ENTER] FIND/OPEN   [BKSP] BACK   [ESC] STEP AWAY")
+		network.Hints(screen, "[TYPE] NAME  [ENTER] FIND/OPEN  [BKSP] BACK")
 	end,
 	Key = function(session, state, key, char)
 		if (state.results and #state.results > 0 and (key == KEY_UP or key == KEY_DOWN or key == KEY_PAGEUP
@@ -595,9 +605,9 @@ network.pages.record = {
 		DrawRecord(session, state, screen, true)
 
 		if (network.CanWrite(session.record, state.record)) then
-			network.Hints(screen, "[A] ADD ENTRY  [S] STATUS  [W] WANTED  [BKSP] BACK  [ESC] STEP AWAY")
+			network.Hints(screen, "[A] ENTRY [S] STATUS [W] WANTED [BKSP] BACK")
 		else
-			network.Hints(screen, "[UP/DOWN] SCROLL   [BKSP] BACK                    [ESC] STEP AWAY")
+			network.Hints(screen, "[UP/DN] SCROLL   [BKSP] BACK")
 		end
 	end,
 	Key = function(session, state, key, char)
@@ -647,7 +657,7 @@ network.pages.addentry = {
 			end
 
 			network.DrawList(screen, state, items, TOP + 2, #items)
-			network.Hints(screen, "[1-4] CHOOSE   [ENTER] CHOOSE   [BKSP] CANCEL     [ESC] STEP AWAY")
+			network.Hints(screen, "[1-4/ENTER] CHOOSE   [BKSP] CANCEL")
 
 			return
 		end
@@ -662,7 +672,7 @@ network.pages.addentry = {
 				screen:Text(10, TOP + 2, state.kind.sign < 0 and "-" or "+", BRIGHT)
 				network.DrawInput(screen, state, 11, TOP + 2, 2)
 				screen:Text(16, TOP + 2, "(1 TO " .. network.maxPoints .. ")", DIM)
-				network.Hints(screen, "[0-9] POINTS   [ENTER] NEXT   [BKSP] BACK       [ESC] STEP AWAY")
+				network.Hints(screen, "[0-9] POINTS   [ENTER] NEXT   [BKSP] BACK")
 
 				return
 			end
@@ -675,7 +685,7 @@ network.pages.addentry = {
 		if (state.step == "text") then
 			network.DrawInput(screen, state, 10, TOP + 4, COLS - 12)
 			screen:Right(TOP + 8, #(state.input or "") .. "/" .. network.maxEntryLength, DIM)
-			network.Hints(screen, "[TYPE] ENTRY   [ENTER] NEXT   [BKSP] BACK       [ESC] STEP AWAY")
+			network.Hints(screen, "[TYPE] ENTRY   [ENTER] NEXT   [BKSP] BACK")
 
 			return
 		end
@@ -685,7 +695,7 @@ network.pages.addentry = {
 		end
 
 		screen:Text(2, TOP + 9, "FILE THIS ENTRY, SIGNED AS " .. network.Describe(session.record) .. "?", BRIGHT)
-		network.Hints(screen, "[ENTER] FILE   [BKSP] BACK                        [ESC] STEP AWAY")
+		network.Hints(screen, "[ENTER] FILE   [BKSP] BACK")
 	end,
 	Key = function(session, state, key, char)
 		if (state.step == "kind") then
@@ -751,7 +761,7 @@ network.pages.status = {
 		end
 
 		network.DrawList(screen, state, items, TOP + 2, #items)
-		network.Hints(screen, "[1-4] SET   [ENTER] SET   [BKSP] BACK             [ESC] STEP AWAY")
+		network.Hints(screen, "[1-4/ENTER] SET   [BKSP] BACK")
 	end,
 	Key = function(session, state, key, char)
 		if (key == KEY_BACK) then
@@ -792,11 +802,11 @@ network.pages.wanted = {
 			screen:Text(2, TOP + 2, "WANTED FOR:", DIM)
 			screen:Text(14, TOP + 2, record.wanted, ALERT)
 			screen:Text(2, TOP + 4, "LIFT IT?", BRIGHT)
-			network.Hints(screen, "[ENTER] LIFT   [BKSP] BACK                        [ESC] STEP AWAY")
+			network.Hints(screen, "[ENTER] LIFT   [BKSP] BACK")
 		else
 			screen:Text(2, TOP + 2, "WANTED FOR:", DIM)
 			network.DrawInput(screen, state, 14, TOP + 2, 48)
-			network.Hints(screen, "[TYPE] REASON   [ENTER] MARK WANTED   [BKSP] BACK  [ESC] STEP AWAY")
+			network.Hints(screen, "[TYPE] REASON  [ENTER] MARK  [BKSP] BACK")
 		end
 	end,
 	Key = function(session, state, key, char)

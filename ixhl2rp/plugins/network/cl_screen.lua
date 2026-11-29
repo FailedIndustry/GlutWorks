@@ -24,36 +24,37 @@ local BACKS = {
 	[network.STYLE_ALERT_INVERSE] = Color(255, 96, 72),
 }
 
--- The font's size is the largest whose advance fits a cell, so a run of text lands on the grid.
-local cellW, cellH, offsetX, offsetY = RT_W / COLS, RT_H / ROWS, 0, 0
+-- The font is the largest whose line fits a cell's height, and its letters are stretched across to fill
+-- a cell's width, so a run of text lands on the grid. How wide a font draws for its size differs by
+-- platform (PT Mono at size 32 is 11 pixels across on Linux), so both are measured, not assumed.
+local cellW, cellH = RT_W / COLS, RT_H / ROWS
+local stretch, offsetY = 1, 0
 
 local function CreateFonts()
 	local best
 
-	for size = 22, 32 do
+	for size = 20, 48, 2 do
+		-- a font made again under the same name can keep its old measures: one name per size
 		surface.CreateFont("ixNetworkProbe" .. size, {font = "PT Mono", size = size, weight = 500, antialias = true})
 		surface.SetFont("ixNetworkProbe" .. size)
 
-		local advance = surface.GetTextSize(string.rep("M", 10)) / 10
+		local width, height = surface.GetTextSize(string.rep("M", 10))
 
-		if (advance <= RT_W / COLS) then
-			best = {size = size, advance = advance}
+		if (height > cellH - 2) then
+			break
 		end
+
+		best = {size = size, advance = width / 10, height = height}
 	end
 
-	best = best or {size = 26, advance = 15}
+	best = best or {size = 26, advance = 11, height = 22}
 
 	surface.CreateFont("ixNetworkScreen", {font = "PT Mono", size = best.size, weight = 500, antialias = true})
 	surface.CreateFont("ixNetworkScreenGlow", {font = "PT Mono", size = best.size, weight = 500, antialias = true,
 		blursize = 6, additive = true})
 
-	surface.SetFont("ixNetworkScreen")
-
-	local _, height = surface.GetTextSize("M")
-
-	cellW = best.advance
-	offsetX = math.floor((RT_W - cellW * COLS) / 2)
-	offsetY = math.floor((cellH - height) / 2)
+	stretch = cellW / best.advance
+	offsetY = math.floor((cellH - best.height) / 2)
 end
 
 CreateFonts()
@@ -146,10 +147,16 @@ local function Paint(terminal, screen)
 
 				if (back) then
 					surface.SetDrawColor(back)
-					surface.DrawRect(offsetX + (span.column - 1) * cellW, (y - 1) * cellH + 2, #span.text * cellW, cellH - 4)
+					surface.DrawRect((span.column - 1) * cellW, (y - 1) * cellH + 2, #span.text * cellW, cellH - 4)
 				end
 			end
 		end
+
+		-- the letters drawn stretched across, so each advance is one cell
+		local matrix = Matrix()
+
+		matrix:Scale(Vector(stretch, 1, 1))
+		cam.PushModelMatrix(matrix)
 
 		for _, font in ipairs({"ixNetworkScreenGlow", "ixNetworkScreen"}) do
 			surface.SetFont(font)
@@ -158,16 +165,18 @@ local function Paint(terminal, screen)
 				for _, span in ipairs(spans) do
 					if ((font == "ixNetworkScreen" or !BACKS[span.style]) and span.text:find("[^ ]")) then
 						surface.SetTextColor(PALETTE[span.style] or PALETTE[network.STYLE_NORMAL])
-						surface.SetTextPos(offsetX + (span.column - 1) * cellW, (y - 1) * cellH + offsetY)
+						surface.SetTextPos((span.column - 1) * cellW / stretch, (y - 1) * cellH + offsetY)
 						surface.DrawText(span.text)
 					end
 				end
 			end
 		end
 
+		cam.PopModelMatrix()
+
 		if (bCursor) then
 			surface.SetDrawColor(PALETTE[network.STYLE_BRIGHT])
-			surface.DrawRect(offsetX + (screen.cursorX - 1) * cellW + 1, screen.cursorY * cellH - 7, cellW - 2, 4)
+			surface.DrawRect((screen.cursorX - 1) * cellW + 1, screen.cursorY * cellH - 7, cellW - 2, 4)
 		end
 
 		-- scanlines, and the glass darker at its top and bottom
@@ -362,7 +371,13 @@ function PLUGIN:ShouldDrawLocalPlayer(client)
 	end
 end
 
-local function SendKey(key, char)
+-- Keys wait in a queue and go out in order, no faster than the server takes them; letters typed while
+-- they wait ride together in one message, so fast typing and pastes arrive whole.
+network.keys = network.keys or {}
+
+local nextSend = 0
+
+local function SendKey(key, letters)
 	local terminal = network.Operating()
 
 	if (!terminal) then
@@ -374,9 +389,30 @@ local function SendKey(key, char)
 		net.WriteUInt(key, 4)
 
 		if (key == network.KEY_CHAR) then
-			net.WriteString(char)
+			net.WriteString(letters)
 		end
 	net.SendToServer()
+end
+
+local function QueueKey(key, letter)
+	local keys, last = network.keys, network.keys[#network.keys]
+
+	if (key == network.KEY_CHAR and last and last.key == key and #last.letters < network.keyLetters) then
+		last.letters = last.letters .. letter
+	elseif (#keys < 64) then
+		keys[#keys + 1] = {key = key, letters = letter}
+	end
+end
+
+local function SendQueued()
+	if (#network.keys == 0 or RealTime() < nextSend) then
+		return
+	end
+
+	local key = table.remove(network.keys, 1)
+
+	SendKey(key.key, key.letters)
+	nextSend = RealTime() + 1 / network.keySend
 end
 
 local SPECIAL = {
@@ -391,6 +427,7 @@ local function StopTyping()
 	end
 
 	network.keyboard = nil
+	network.keys = {}
 end
 
 -- The keyboard goes to the terminal: an unseen text field takes every key while you're at it.
@@ -413,7 +450,7 @@ local function StartTyping()
 		local key = SPECIAL[code]
 
 		if (key) then
-			SendKey(key)
+			QueueKey(key)
 			return true
 		end
 	end
@@ -427,11 +464,11 @@ local function StartTyping()
 
 		this:SetText("")
 
-		for i = 1, math.min(#text, 16) do
+		for i = 1, math.min(#text, network.keyLetters) do
 			local byte = text:byte(i)
 
 			if (byte >= 32 and byte <= 126) then
-				SendKey(network.KEY_CHAR, text:sub(i, i))
+				QueueKey(network.KEY_CHAR, text:sub(i, i))
 			end
 		end
 	end
@@ -439,26 +476,47 @@ local function StartTyping()
 	entry.Think = function(this)
 		if (!network.Operating()) then
 			StopTyping()
+			return
 		elseif (!this:HasFocus()) then
 			this:RequestFocus()
 		end
+
+		SendQueued()
 	end
 
 	network.keyboard = entry
 end
 
--- Escape steps away instead of opening the pause menu.
+local function StepAway(terminal)
+	SendKey(network.KEY_LEAVE)
+	network.leaving = terminal
+	StopTyping()
+end
+
+-- Escape steps away instead of opening the pause menu. The engine counts a press this hook turned away as
+-- the menu shown, so the next press would open it without asking: telling it the menu is hidden, a frame
+-- later, puts that right.
 function PLUGIN:OnPauseMenuShow()
 	local terminal = network.Operating()
 
 	if (terminal) then
-		SendKey(network.KEY_LEAVE)
-		network.leaving = terminal
-		StopTyping()
+		StepAway(terminal)
+		timer.Simple(0, gui.HideGameUI)
 
 		return false
 	end
 end
+
+-- Should the menu open anyway (the engine has other ways to get there unasked), it shuts and you step away:
+-- nobody stands at a terminal with the menu over it, their keys going nowhere.
+hook.Add("Think", "ixNetworkMenu", function()
+	local terminal = network.Operating()
+
+	if (terminal and gui.IsGameUIVisible()) then
+		gui.HideGameUI()
+		StepAway(terminal)
+	end
+end)
 
 -- Who's at which terminal follows the server's word; the view and keyboard follow that.
 timer.Create("ixNetworkOperator", 0.1, 0, function()
