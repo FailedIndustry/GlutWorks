@@ -381,12 +381,13 @@ function PLUGIN:ShouldDrawLocalPlayer(client)
 end
 
 -- Keys wait in a queue and go out in order, no faster than the server takes them; letters typed while
--- they wait ride together in one message, so fast typing and pastes arrive whole.
+-- they wait ride together in one message, and so does one key struck again (held, or struck fast), so fast
+-- typing, pastes and a held key arrive whole and on time.
 network.keys = network.keys or {}
 
 local nextSend = 0
 
-local function SendKey(key, letters)
+local function SendKey(key, letters, presses)
 	local terminal = network.Operating()
 
 	if (!terminal) then
@@ -399,6 +400,8 @@ local function SendKey(key, letters)
 
 		if (key == network.KEY_CHAR) then
 			net.WriteString(letters)
+		else
+			net.WriteUInt(presses or 1, 5)
 		end
 	net.SendToServer()
 end
@@ -406,10 +409,18 @@ end
 local function QueueKey(key, letter)
 	local keys, last = network.keys, network.keys[#network.keys]
 
-	if (key == network.KEY_CHAR and last and last.key == key and #last.letters < network.keyLetters) then
-		last.letters = last.letters .. letter
-	elseif (#keys < 64) then
-		keys[#keys + 1] = {key = key, letters = letter}
+	if (last and last.key == key) then
+		if (key == network.KEY_CHAR and #last.letters < network.keyLetters) then
+			last.letters = last.letters .. letter
+			return
+		elseif (key != network.KEY_CHAR and last.presses < network.keyRun) then
+			last.presses = last.presses + 1
+			return
+		end
+	end
+
+	if (#keys < 64) then
+		keys[#keys + 1] = {key = key, letters = letter, presses = 1}
 	end
 end
 
@@ -420,7 +431,7 @@ local function SendQueued()
 
 	local key = table.remove(network.keys, 1)
 
-	SendKey(key.key, key.letters)
+	SendKey(key.key, key.letters, key.presses)
 	nextSend = RealTime() + 1 / network.keySend
 end
 
@@ -480,6 +491,12 @@ local function StartTyping()
 		local key = SPECIAL[code]
 
 		if (key) then
+			-- Backspace again while it's still held is its key repeating: that erases, and stops at the field
+			if (key == network.KEY_BACK) then
+				key = this.bBackHeld and network.KEY_ERASE or key
+				this.bBackHeld = true
+			end
+
 			TakeText(this)
 			QueueKey(key)
 			return true
@@ -494,6 +511,10 @@ local function StartTyping()
 			return
 		elseif (!this:HasFocus()) then
 			this:RequestFocus()
+		end
+
+		if (this.bBackHeld and !input.IsKeyDown(KEY_BACKSPACE)) then
+			this.bBackHeld = nil
 		end
 
 		SendQueued()

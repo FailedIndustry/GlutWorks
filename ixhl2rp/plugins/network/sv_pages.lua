@@ -8,6 +8,7 @@ local INVERSE, ALERT, ALERT_INVERSE = network.STYLE_INVERSE, network.STYLE_ALERT
 local KEY_UP, KEY_DOWN, KEY_ENTER, KEY_BACK = network.KEY_UP, network.KEY_DOWN, network.KEY_ENTER, network.KEY_BACK
 local KEY_PAGEUP, KEY_PAGEDOWN, KEY_CHAR, KEY_DELETE = network.KEY_PAGEUP, network.KEY_PAGEDOWN, network.KEY_CHAR,
 	network.KEY_DELETE
+local KEY_ERASE = network.KEY_ERASE
 
 local TOP, BOTTOM = 3, ROWS - 2
 
@@ -91,9 +92,9 @@ function network.InputKey(state, key, char, length, pattern)
 			state.input = state.input .. char
 			state.bDirty = true
 		end
-	elseif (key == KEY_BACK) then
+	elseif (key == KEY_BACK or key == KEY_ERASE) then
 		if (state.input == "") then
-			return "back"
+			return key == KEY_BACK and "back" or nil
 		end
 
 		state.input = state.input:sub(1, -2)
@@ -106,17 +107,14 @@ function network.InputKey(state, key, char, length, pattern)
 	end
 end
 
---- Draws a typed field from (x, y), wrapped at `width` over as many rows as it needs, with the cursor.
-function network.DrawInput(screen, state, x, y, width, bMask)
+--- Draws a typed field of up to `length` letters from (x, y), wrapped at `width` over as many rows as it
+--- needs, with the cursor where the next letter goes: on a new row when the last is full and more can
+--- come, just after the last letter once the field is full.
+function network.DrawInput(screen, state, x, y, width, length)
 	local text = state.input or ""
-
-	if (bMask) then
-		text = string.rep("*", #text)
-	end
-
 	local lines = network.Wrap(text, width)
 
-	if (#text > 0 and #lines[#lines] >= width) then
+	if (#text > 0 and #text < length and #lines[#lines] >= width) then
 		lines[#lines + 1] = ""
 	end
 
@@ -401,9 +399,9 @@ network.pages.pin = {
 		network.Hints(screen, "[0-9] PIN   [BKSP] BACK")
 	end,
 	Key = function(session, state, key, char)
-		if (key == KEY_BACK) then
+		if (key == KEY_BACK or key == KEY_ERASE) then
 			if (state.input == "") then
-				return network.Pop(session)
+				return key == KEY_BACK and network.Pop(session) or nil
 			end
 
 			state.input = state.input:sub(1, -2)
@@ -537,7 +535,7 @@ network.pages.search = {
 		network.Title(screen, state.title or "FIND A RECORD")
 		screen:Text(2, TOP + 1, "NUMBER OR NAME:", DIM)
 		screen:Text(18, TOP + 1, ">", BRIGHT)
-		network.DrawInput(screen, state, 20, TOP + 1, 40)
+		network.DrawInput(screen, state, 20, TOP + 1, 40, 40)
 
 		if (state.results) then
 			if (#state.results == 0) then
@@ -671,7 +669,7 @@ network.pages.addentry = {
 
 			if (state.step == "points") then
 				screen:Text(10, TOP + 2, state.kind.sign < 0 and "-" or "+", BRIGHT)
-				network.DrawInput(screen, state, 11, TOP + 2, 2)
+				network.DrawInput(screen, state, 11, TOP + 2, 2, 2)
 				screen:Text(16, TOP + 2, "(1 TO " .. network.maxPoints .. ")", DIM)
 				network.Hints(screen, "[0-9] POINTS   [ENTER] NEXT   [BKSP] BACK")
 
@@ -684,7 +682,7 @@ network.pages.addentry = {
 		screen:Text(2, TOP + 4, "ENTRY", DIM)
 
 		if (state.step == "text") then
-			network.DrawInput(screen, state, 10, TOP + 4, COLS - 12)
+			network.DrawInput(screen, state, 10, TOP + 4, COLS - 12, network.maxEntryLength)
 			screen:Right(TOP + 8, #(state.input or "") .. "/" .. network.maxEntryLength, DIM)
 			network.Hints(screen, "[TYPE] ENTRY   [ENTER] NEXT   [BKSP] BACK")
 
@@ -808,7 +806,7 @@ network.pages.wanted = {
 			network.Hints(screen, "[ENTER] LIFT   [BKSP] BACK")
 		else
 			screen:Text(2, TOP + 2, "WANTED FOR:", DIM)
-			network.DrawInput(screen, state, 14, TOP + 2, 48)
+			network.DrawInput(screen, state, 14, TOP + 2, 48, 48)
 			network.Hints(screen, "[TYPE] REASON  [ENTER] MARK  [BKSP] BACK")
 		end
 	end,
@@ -833,7 +831,7 @@ network.pages.wanted = {
 				return
 			end
 
-			reason = string.upper(string.Trim(state.input))
+			reason = string.Trim(state.input)
 		end
 
 		if (!network.CanWrite(session.record, record)) then

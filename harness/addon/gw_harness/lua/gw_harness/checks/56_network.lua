@@ -38,13 +38,16 @@ local function Screen(terminal)
 	return (text:gsub("[\1-\6]", ""))
 end
 
--- Sends keys as the operator's client would: a key constant, or a string, its letters together in runs of
--- up to keyLetters a message.
+-- Sends keys as the operator's client would: a key constant, a string (its letters together in runs of up
+-- to keyLetters a message), or {key, presses} for one key struck again before the client sent it.
 local function Keys(terminal, client, ...)
 	local network = N()
 
 	for _, key in ipairs({...}) do
-		if (isstring(key)) then
+		if (istable(key)) then
+			client.ixNetworkKeyWindow = nil
+			S.Net("ixNetworkKey", client, {terminal, key[1], key[2]})
+		elseif (isstring(key)) then
 			for i = 1, #key, network.keyLetters do
 				client.ixNetworkKeyWindow = nil
 				S.Net("ixNetworkKey", client, {terminal, network.KEY_CHAR, key:sub(i, i + network.keyLetters - 1)})
@@ -52,6 +55,15 @@ local function Keys(terminal, client, ...)
 		else
 			client.ixNetworkKeyWindow = nil
 			S.Net("ixNetworkKey", client, {terminal, key})
+		end
+	end
+end
+
+-- The row of the screen (from 1) that has `text` on it, or nil.
+local function RowOf(terminal, text)
+	for i, row in ipairs(string.Explode("\n", Screen(terminal))) do
+		if (row:find(text, 1, true)) then
+			return i
 		end
 	end
 end
@@ -415,6 +427,22 @@ GWH.Check("network: a unit logs in at a terminal and files on a citizen; the cit
 		if (!session.bAuthed or session.record != unit) then return fail("choosing a PIN did not log in:\n" .. Screen(terminal)) end
 		if (!Screen(terminal):find("CITIZEN RECORDS", 1, true)) then fail("a unit's menu has no CITIZEN RECORDS:\n" .. Screen(terminal)) end
 
+		-- a record changed under a screen is drawn again once the change is done (RenderStale is the next
+		-- tick): a clearance lowered says so and leaves only what it reaches, and one raised offers it again
+		network.SetClearance(unit, network.CITIZEN)
+		if (!session.bStale) then fail("a clearance changed did not leave the screen logged in on it to be drawn again") end
+
+		network.RenderStale()
+		if (Screen(terminal):find("CITIZEN RECORDS", 1, true) or !Screen(terminal):find("CLEARANCE NOW CITIZEN", 1, true)) then
+			fail("a clearance lowered under the menu was not drawn again:\n" .. Screen(terminal))
+		end
+
+		network.SetClearance(unit, network.UNIT)
+		network.RenderStale()
+		if (!Screen(terminal):find("CITIZEN RECORDS", 1, true)) then
+			fail("a clearance raised under the menu was not drawn again:\n" .. Screen(terminal))
+		end
+
 		-- the screen goes to who is near enough to read it, not further
 		local sentTo
 
@@ -470,17 +498,48 @@ GWH.Check("network: a unit logs in at a terminal and files on a citizen; the cit
 			return fail("Enter on the result did not open the citizen's record:\n" .. Screen(terminal))
 		end
 
+		-- the record open, raised to the viewer's clearance: it closes, back to the search it came from
+		network.SetClearance(citizen, network.UNIT)
+		network.RenderStale()
+		if (network.Page(session).page != "search" or !Screen(terminal):find("RECORD RESTRICTED", 1, true)) then
+			fail("a record raised out of reach stayed open (" .. network.Page(session).page .. "):\n" .. Screen(terminal))
+		end
+
+		network.SetClearance(citizen, network.CITIZEN)
+		Keys(terminal, bot, network.KEY_ENTER)
+		if (network.Page(session).state.record != citizen) then return fail("the citizen's record did not open again:\n" .. Screen(terminal)) end
+
 		local standing = citizen.standing
 
-		Keys(terminal, bot, "a", "1", "5", network.KEY_ENTER)
+		-- a full field keeps its cursor on its row; Backspace held (its key repeating) clears it and stays
+		Keys(terminal, bot, "a", "1", "15")
+		if (terminal.ixScreen.cursorY != RowOf(terminal, "POINTS")) then
+			fail("a full points field put its cursor on row " .. terminal.ixScreen.cursorY .. ", not its own "
+				.. tostring(RowOf(terminal, "POINTS")) .. ":\n" .. Screen(terminal))
+		end
 
-		-- letters typed together come in one message, are all taken, and draw the screen once
+		Keys(terminal, bot, {network.KEY_ERASE, network.keyRun})
+		if (network.Page(session).state.step != "points" or (network.Page(session).state.input or "") != "") then
+			fail("Backspace held on the points left the step " .. tostring(network.Page(session).state.step) .. " holding '"
+				.. tostring(network.Page(session).state.input) .. "'")
+		end
+
+		Keys(terminal, bot, "5", network.KEY_ENTER)
+
+		-- letters typed together come in one message, are all taken, and draw the screen once; Backspace struck
+		-- twice before the client sent it is pressed twice, drawn once
 		local render, draws = network.Render, 0
 
 		Replace(defer, network, "Render", function(...) draws = draws + 1 return render(...) end)
-		Keys(terminal, bot, "Loitering at the plaza.")
+		Keys(terminal, bot, "Loitering at the plaza.xx")
 
 		if (draws != 1) then fail("a run of letters drew the screen " .. draws .. " times") end
+
+		Keys(terminal, bot, {network.KEY_BACK, 2})
+		if (network.Page(session).state.input != "Loitering at the plaza.") then
+			fail("Backspace twice in one message left '" .. tostring(network.Page(session).state.input) .. "'")
+		end
+		if (draws != 2) then fail("Backspace twice in one message drew the screen " .. (draws - 1) .. " times") end
 
 		Keys(terminal, bot, network.KEY_ENTER)
 		if (!Screen(terminal):find("FILE THIS ENTRY", 1, true)) then return fail("the entry was not put up to confirm:\n" .. Screen(terminal)) end
@@ -501,7 +560,7 @@ GWH.Check("network: a unit logs in at a terminal and files on a citizen; the cit
 
 		-- marked wanted, on the record and on the screen; "w" opens the page the rest of the run is typed into
 		Keys(terminal, bot, "wAssault", network.KEY_ENTER)
-		if (citizen.wanted != "ASSAULT") then fail("marking wanted left the record's wanted as '" .. citizen.wanted .. "'") end
+		if (citizen.wanted != "Assault") then fail("marking wanted left the record's wanted as '" .. citizen.wanted .. "', not as typed") end
 		if (!Screen(terminal):find("WANTED: ASSAULT", 1, true)) then fail("the record does not show it's wanted:\n" .. Screen(terminal)) end
 
 		-- logging off, then the citizen's own card: they read their own record, and the records app isn't theirs

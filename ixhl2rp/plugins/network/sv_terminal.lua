@@ -165,6 +165,7 @@ end
 --- Logs a session in as a card's record, at the main menu.
 function network.LogIn(session, card, record)
 	session.card, session.record, session.bAuthed = card, record, true
+	session.clearance = record.clearance
 	session.stack = {{page = "main", state = {}}}
 
 	network.Audit(network.By(session), "login", record, "LOGIN")
@@ -221,9 +222,26 @@ local function Compose(session)
 	return screen
 end
 
+--- A point a hand's width in front of a terminal's glass, where whoever can read it sees from: always in
+--- the open air, where its origin can sit inside the wall or floor it was set against (and so see nothing).
+function network.ScreenFront(terminal)
+	local corners = network.screenModels[terminal:GetModel()]
+
+	if (!corners) then
+		return terminal:WorldSpaceCenter()
+	end
+
+	local tl, tr, bl = corners[1], corners[2], corners[4]
+	local centre = (corners[1] + corners[2] + corners[3] + corners[4]) / 4
+
+	return terminal:LocalToWorld(centre + (bl - tl):Cross(tr - tl):GetNormalized() * 8)
+end
+
 --- Redraws a terminal's screen and sends it to everyone near enough to read it.
 function network.Render(session)
 	local terminal = session.terminal
+
+	session.bStale = nil
 
 	if (!IsValid(terminal)) then
 		return
@@ -238,7 +256,7 @@ function network.Render(session)
 
 	local filter = RecipientFilter()
 
-	filter:AddPVS(terminal:GetPos())
+	filter:AddPVS(network.ScreenFront(terminal))
 
 	for _, client in ipairs(filter:GetPlayers()) do
 		if (client:GetPos():DistToSqr(terminal:GetPos()) > network.readRange ^ 2) then
@@ -326,7 +344,14 @@ end
 net.Receive("ixNetworkKey", function(_, client)
 	local terminal = net.ReadEntity()
 	local key = net.ReadUInt(4)
-	local letters = key == network.KEY_CHAR and net.ReadString():sub(1, network.keyLetters) or nil
+	local letters, presses
+
+	if (key == network.KEY_CHAR) then
+		letters = net.ReadString():sub(1, network.keyLetters)
+	else
+		presses = math.Clamp(net.ReadUInt(5) or 1, 1, network.keyRun)
+	end
+
 	local session = IsValid(terminal) and network.sessions[terminal]
 
 	if (!session or session.operator != client) then
@@ -381,8 +406,9 @@ net.Receive("ixNetworkKey", function(_, client)
 		return
 	end
 
-	-- letters typed together are taken one by one, each by whatever page the one before left
-	for i = 1, letters and #letters or 1 do
+	-- letters typed together are taken one by one, and a key struck again in between is pressed as often,
+	-- each by whatever page the one before left
+	for i = 1, letters and #letters or presses do
 		local current = network.Page(session)
 		local page = network.pages[current.page] or network.pages.idle
 
@@ -391,6 +417,69 @@ net.Receive("ixNetworkKey", function(_, client)
 
 	network.Render(session)
 end)
+
+-- ------------------------------------------------------------------ records changing under a screen
+
+-- What a session may no longer show once a record changed: the pages above the main menu when its own
+-- clearance fell (what they opened was opened at the old one), and any open record it can't read now.
+local function Recheck(session)
+	if (!session.bAuthed or !session.record) then
+		return
+	end
+
+	local lowered = session.record.clearance < (session.clearance or session.record.clearance)
+
+	session.clearance = session.record.clearance
+
+	if (lowered) then
+		session.stack = {{page = "main", state = {}}}
+		network.Say(session, "CLEARANCE NOW " .. network.clearanceNames[session.clearance] .. ".", network.STYLE_ALERT)
+
+		return
+	end
+
+	-- the main menu, at the bottom, opens nothing itself
+	for i = 2, #session.stack do
+		local entry = session.stack[i]
+
+		if (entry.state.record and !network.CanRead(session.record, entry.state.record)) then
+			for j = #session.stack, i, -1 do
+				session.stack[j] = nil
+			end
+
+			network.Say(session, "RECORD RESTRICTED.", network.STYLE_ALERT)
+
+			return
+		end
+	end
+end
+
+--- Draws again the screens a change left behind, once whatever changed them is done.
+function network.RenderStale()
+	for _, session in pairs(network.sessions) do
+		if (session.bStale) then
+			Recheck(session)
+			network.Render(session)
+		end
+	end
+end
+
+--- A record changed (saved): every screen logged in is drawn again at the end of the tick, so one showing
+--- it (its menu, its head, the record open on it) never shows it as it was. A key's own change is drawn
+--- with the key, and a screen is drawn once however many records changed.
+function network.RecordChanged(record)
+	local bAny = false
+
+	for _, session in pairs(network.sessions) do
+		if (session.bAuthed) then
+			session.bStale, bAny = true, true
+		end
+	end
+
+	if (bAny) then
+		timer.Create("ixNetworkStale", 0, 1, network.RenderStale)
+	end
+end
 
 -- Operators who walked off, sessions left logged in, terminals removed, clocks a minute on.
 timer.Create("ixNetworkSessions", 1, 0, function()

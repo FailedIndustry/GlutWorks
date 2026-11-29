@@ -31,7 +31,9 @@ risk is the trail it leaves.
 - **Terminals** (`ix_network_terminal`, persisted with Helix's Persistence): the screen is drawn on the
   terminal in the world. The server composes it as 64 by 16 characters and sends it to everyone close
   enough to read it, so whoever stands behind you reads it too (and sees which keys light on the PIN
-  pad). Tap Use to step up to it; Escape steps away, leaving the session logged in for 60 seconds.
+  pad). Tap Use to step up to it; Escape steps away, leaving the session logged in for 60 seconds. A
+  record that changes is drawn again on every screen logged in; a clearance lowered sends its screen
+  back to the main menu, and a record raised out of its viewer's reach closes.
 - **Taken over** (`sv_migrate.lua`): the third-party `datafile` plugin's rows (`ix_datafile`) and the
   schema's `/ViewData` notes (character data `combineData`) are moved into the record once, on the
   first start with this plugin.
@@ -92,12 +94,17 @@ ix.network.KEY_PAGEDOWN = 6
 ix.network.KEY_CHAR = 7
 ix.network.KEY_LEAVE = 8
 ix.network.KEY_DELETE = 9
+-- Backspace held down: erases letters but never backs out of a page, so clearing a field by holding it
+-- stops at the field.
+ix.network.KEY_ERASE = 10
 
 -- The server takes `keyRate` key messages a second from a player and drops the rest; the client sends at
--- most `keySend`, and letters typed in between go together in one message of up to `keyLetters`.
+-- most `keySend`, and letters typed in between go together in one message of up to `keyLetters`; one
+-- key struck again in between (held, or struck fast) goes as one message pressing it up to `keyRun` times.
 ix.network.keyRate = 30
 ix.network.keySend = 20
 ix.network.keyLetters = 32
+ix.network.keyRun = 31
 
 -- How near a player must be to read a screen, and to work one.
 ix.network.readRange = 360

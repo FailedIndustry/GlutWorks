@@ -190,6 +190,8 @@ local function SaveRecord(record, bNew)
 	set(query, "wanted", record.wanted)
 	set(query, "standing", record.standing)
 	query:Execute()
+
+	network.RecordChanged(record)
 end
 
 network.SaveRecord = SaveRecord
