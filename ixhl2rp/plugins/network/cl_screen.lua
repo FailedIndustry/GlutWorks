@@ -24,10 +24,15 @@ local BACKS = {
 	[network.STYLE_ALERT_INVERSE] = Color(255, 96, 72),
 }
 
+-- The text keeps off the tube's edge, as a terminal's does: the grid sits inside a margin of dark glass
+-- (6% of the width at each side, 8% of the height at top and bottom), and the scanlines and shading
+-- still cover the whole of it.
+local MARGIN_X, MARGIN_Y = 64, 40
+
 -- The font is the largest whose line fits a cell's height, and its letters are stretched across to fill
 -- a cell's width, so a run of text lands on the grid. How wide a font draws for its size differs by
 -- platform (PT Mono at size 32 is 11 pixels across on Linux), so both are measured, not assumed.
-local cellW, cellH = RT_W / COLS, RT_H / ROWS
+local cellW, cellH = (RT_W - MARGIN_X * 2) / COLS, (RT_H - MARGIN_Y * 2) / ROWS
 local stretch, offsetY = 1, 0
 
 local function CreateFonts()
@@ -147,7 +152,8 @@ local function Paint(terminal, screen)
 
 				if (back) then
 					surface.SetDrawColor(back)
-					surface.DrawRect((span.column - 1) * cellW, (y - 1) * cellH + 2, #span.text * cellW, cellH - 4)
+					surface.DrawRect(MARGIN_X + (span.column - 1) * cellW, MARGIN_Y + (y - 1) * cellH + 2,
+						#span.text * cellW, cellH - 4)
 				end
 			end
 		end
@@ -165,7 +171,8 @@ local function Paint(terminal, screen)
 				for _, span in ipairs(spans) do
 					if ((font == "ixNetworkScreen" or !BACKS[span.style]) and span.text:find("[^ ]")) then
 						surface.SetTextColor(PALETTE[span.style] or PALETTE[network.STYLE_NORMAL])
-						surface.SetTextPos((span.column - 1) * cellW / stretch, (y - 1) * cellH + offsetY)
+						surface.SetTextPos((MARGIN_X + (span.column - 1) * cellW) / stretch,
+							MARGIN_Y + (y - 1) * cellH + offsetY)
 						surface.DrawText(span.text)
 					end
 				end
@@ -176,7 +183,8 @@ local function Paint(terminal, screen)
 
 		if (bCursor) then
 			surface.SetDrawColor(PALETTE[network.STYLE_BRIGHT])
-			surface.DrawRect((screen.cursorX - 1) * cellW + 1, screen.cursorY * cellH - 7, cellW - 2, 4)
+			surface.DrawRect(MARGIN_X + (screen.cursorX - 1) * cellW + 1, MARGIN_Y + screen.cursorY * cellH - 7,
+				cellW - 2, 4)
 		end
 
 		-- scanlines, and the glass darker at its top and bottom
@@ -318,7 +326,8 @@ function network.Operating()
 	end
 end
 
--- The view on the glass: square to it, back just far enough that it fills most of the view.
+-- The view on the glass: square to it, back just far enough that it fills most of the view (its margin
+-- keeps the text off the edge, so the glass itself can come nearly to the view's).
 local VIEW_FOV = 60
 
 local function ScreenView(terminal)
@@ -327,7 +336,7 @@ local function ScreenView(terminal)
 	-- Source's fov is the horizontal one at 4:3
 	local tanV = math.tan(math.rad(VIEW_FOV / 2)) * 0.75
 	local tanH = tanV * ScrW() / ScrH()
-	local distance = math.max(tl:Distance(tr) / 0.9 / (2 * tanH), tl:Distance(bl) / 0.8 / (2 * tanV))
+	local distance = math.max(tl:Distance(tr) / 0.95 / (2 * tanH), tl:Distance(bl) / 0.9 / (2 * tanV))
 
 	return center + out * distance, (-out):Angle(), VIEW_FOV
 end
