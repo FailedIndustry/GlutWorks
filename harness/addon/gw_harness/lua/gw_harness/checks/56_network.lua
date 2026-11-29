@@ -68,6 +68,18 @@ local function RowOf(terminal, text)
 	end
 end
 
+-- Chooses a numbered line on the screen by what it says, as a player reads the menu, so a new app
+-- doesn't move every check's keys. Returns whether it was there.
+local function Choose(terminal, client, text)
+	local figure = Screen(terminal):match("(%d)  " .. text:gsub("%p", "%%%0"))
+
+	if (figure) then
+		Keys(terminal, client, figure)
+	end
+
+	return figure != nil
+end
+
 -- A terminal in front of the bot, and its session, removed afterwards.
 local function Terminal(defer, bot)
 	local terminal = ents.Create("ix_network_terminal")
@@ -487,8 +499,9 @@ GWH.Check("network: a unit logs in at a terminal and files on a citizen; the cit
 		target:SetPos(targetPos)
 
 		-- find the citizen, open them, file an infraction
-		Keys(terminal, bot, "2")
-		if (!Screen(terminal):find("FIND A RECORD", 1, true)) then return fail("2 did not open CITIZEN RECORDS:\n" .. Screen(terminal)) end
+		if (!Choose(terminal, bot, "CITIZEN RECORDS") or !Screen(terminal):find("FIND A RECORD", 1, true)) then
+			return fail("CITIZEN RECORDS did not open:\n" .. Screen(terminal))
+		end
 
 		Keys(terminal, bot, "Gwh Filed", network.KEY_ENTER)
 		if (!Screen(terminal):find("GWH FILED", 1, true)) then return fail("the search did not find the citizen:\n" .. Screen(terminal)) end
@@ -568,7 +581,7 @@ GWH.Check("network: a unit logs in at a terminal and files on a citizen; the cit
 		Keys(terminal, bot, network.KEY_BACK, network.KEY_DELETE, network.KEY_BACK)
 		if (network.Page(session).page != "main") then fail("Back, clear, Back did not reach the menu: " .. network.Page(session).page) end
 
-		Keys(terminal, bot, "3")
+		Choose(terminal, bot, "LOG OFF")
 		if (session.bAuthed) then fail("LOG OFF left the session logged in") end
 
 		-- someone else's card, presented by the bot: it's the card that logs in, not the person
@@ -589,7 +602,7 @@ GWH.Check("network: a unit logs in at a terminal and files on a citizen; the cit
 		if (session.record != citizen) then return fail("a citizen's card, with its PIN, did not log in as the citizen:\n" .. Screen(terminal)) end
 		if (Screen(terminal):find("CITIZEN RECORDS", 1, true)) then fail("a citizen's card offers CITIZEN RECORDS") end
 
-		Keys(terminal, bot, "1")
+		Choose(terminal, bot, "MY RECORD")
 		if (!Screen(terminal):find("LOITERING AT THE PLAZA", 1, true) and !Screen(terminal):find("Loitering at the plaza", 1, true)) then
 			fail("MY RECORD does not show the infraction filed:\n" .. Screen(terminal))
 		end
@@ -662,6 +675,190 @@ GWH.Check("network: wrong PINs at a terminal hold the card and tell the visors w
 		for _ = 1, 60 do S.Net("ixNetworkKey", bot, {terminal, network.KEY_DOWN}) end
 
 		if (taken != 30) then fail("sixty keys in a moment took " .. taken .. ", the limit is 30 a second") end
+	end)
+end)
+
+GWH.Check("network: personnel issues, resets and revokes cards and sets clearance below the operator's; command reads the access log", function(fail)
+	local network = N()
+	if (!network or !network.bLoaded) then return {skipped = "network not loaded"} end
+
+	local bot, target = GWH.Bot(), S.Target()
+	if (!bot or !target) then return fail("no bots") end
+
+	local state, targetState = S.Snapshot(bot), S.Snapshot(target)
+
+	Scoped(function(defer)
+		defer(function()
+			S.Restore(bot, state)
+			S.Restore(target, targetState)
+			N().SyncCharacter(bot:GetCharacter())
+			N().SyncCharacter(target:GetCharacter())
+		end)
+		Kept(defer)
+		Lib.ResetBot(bot)
+
+		local commander = Post(bot, FACTION_MPF, "MPF-RCT.14142")
+		local cid = target:GetCharacter():GetData("cid")
+
+		defer(function() if (IsValid(target) and target:GetCharacter()) then target:GetCharacter():SetData("cid", cid) end end)
+		target:GetCharacter():SetData("cid", "71828")
+
+		local citizen = Post(target, FACTION_CITIZEN, "Gwh Staffed")
+
+		network.SetClearance(commander, network.COMMAND)
+
+		local card, item = Card(bot)
+		local citizenCard, citizenItem = Card(target)
+
+		defer(function() item:Remove() citizenItem:Remove() end)
+		network.SetPIN(card, "1414")
+
+		-- cards printed at the terminal, caught as they come out
+		local printed = {}
+
+		Replace(defer, ix.item, "Spawn", (function(spawn)
+			return function(uniqueID, position, callback, angles, data)
+				return spawn(uniqueID, position, function(spawnedItem, entity)
+					printed[#printed + 1] = {uniqueID = uniqueID, data = data, entity = entity, item = spawnedItem}
+
+					if (callback) then callback(spawnedItem, entity) end
+				end, angles, data)
+			end
+		end)(ix.item.Spawn))
+		defer(function()
+			for _, one in ipairs(printed) do
+				if (IsValid(one.entity)) then one.entity:Remove() end
+			end
+		end)
+
+		local terminal = Terminal(defer, bot)
+
+		terminal:Use(bot, bot)
+
+		local session = network.sessions[terminal]
+
+		Keys(terminal, bot, network.KEY_ENTER, "1414")
+		if (session.record != commander) then return fail("the commander's card did not log in:\n" .. Screen(terminal)) end
+		if (!Screen(terminal):find("PERSONNEL", 1, true) or !Screen(terminal):find("ACCESS LOG", 1, true)) then
+			fail("a commander's menu lacks PERSONNEL or ACCESS LOG:\n" .. Screen(terminal))
+		end
+
+		if (!Choose(terminal, bot, "PERSONNEL") or !Screen(terminal):find("PERSONNEL: FIND A RECORD", 1, true)) then
+			return fail("PERSONNEL did not open:\n" .. Screen(terminal))
+		end
+
+		Keys(terminal, bot, "Gwh Staffed", network.KEY_ENTER, network.KEY_ENTER)
+		if (network.Page(session).page != "personnel" or network.Page(session).state.record != citizen) then
+			return fail("the search did not open the citizen in PERSONNEL:\n" .. Screen(terminal))
+		end
+		if (!Screen(terminal):find(citizenCard.serial, 1, true)) then fail("PERSONNEL does not list the citizen's card:\n" .. Screen(terminal)) end
+
+		-- a new card, printed at the terminal on the citizen's record, signed by whoever issued it
+		Keys(terminal, bot, "i")
+		if (!Screen(terminal):find("ISSUE A NEW CARD", 1, true)) then return fail("[I] did not ask to issue a card:\n" .. Screen(terminal)) end
+
+		Keys(terminal, bot, network.KEY_ENTER)
+
+		local cards = network.GetCards(citizen)
+		local issued = cards[1] == citizenCard and cards[2] or cards[1]
+
+		if (#cards != 2 or !issued or issued.issuer != commander.id or issued.state != "active" or issued.pin != "") then
+			return fail("issuing made the cards " .. util.TableToJSON(cards))
+		end
+		if (#printed != 1 or printed[1].uniqueID != "cid" or printed[1].data.serial != issued.serial
+			or printed[1].data.id != citizen.number) then
+			fail("the printed card is " .. util.TableToJSON(printed[1] and printed[1].data or {}))
+		elseif (!IsValid(printed[1].entity) or printed[1].entity:GetPos():Distance(terminal:GetPos()) > 80) then
+			fail("the new card was not printed at the terminal")
+		end
+
+		-- the citizen's own card: held after wrong PINs, cleared and released, then revoked
+		network.SetPIN(citizenCard, "9999")
+		citizenCard.state = "held"
+
+		-- choose it in the list, which is in the store's order
+		network.Page(session).state.sel = 1
+
+		for _ = 2, table.KeyFromValue(network.GetCards(citizen), citizenCard) do Keys(terminal, bot, network.KEY_DOWN) end
+
+		Keys(terminal, bot, "p")
+		if (!Screen(terminal):find("CLEAR THE PIN ON CARD " .. citizenCard.serial, 1, true)) then
+			return fail("[P] on the second card did not ask to clear its PIN:\n" .. Screen(terminal))
+		end
+
+		Keys(terminal, bot, network.KEY_ENTER)
+		if (citizenCard.pin != "" or citizenCard.state != "active") then fail("clearing the PIN left the card " .. util.TableToJSON(citizenCard)) end
+
+		Keys(terminal, bot, "r", network.KEY_ENTER)
+		if (citizenCard.state != "revoked") then fail("revoking left the card " .. citizenCard.state) end
+		if (issued.state != "active") then fail("revoking one card touched the other") end
+
+		-- clearance: any level below the commander's, never theirs
+		Keys(terminal, bot, "c")
+		if (!Screen(terminal):find("3  UNIT", 1, true)) then fail("a commander was not offered UNIT to give:\n" .. Screen(terminal)) end
+		if (Screen(terminal):find("4  COMMAND", 1, true)) then fail("a commander was offered their own clearance to give") end
+
+		Keys(terminal, bot, "3")
+		if (citizen.clearance != network.UNIT) then fail("choosing UNIT set clearance " .. citizen.clearance) end
+
+		-- as a unit the same list stops at citizen, and choosing past it does nothing
+		commander.clearance = network.UNIT
+		citizen.clearance = network.CITIZEN
+		Keys(terminal, bot, "c", "3")
+		if (citizen.clearance != network.CITIZEN) then fail("a unit gave a citizen clearance " .. citizen.clearance) end
+
+		Keys(terminal, bot, network.KEY_BACK)
+		commander.clearance = network.COMMAND
+
+		-- something done by a record above the commander's, which the log keeps from them
+		local above = {id = 990917, number = "", name = "Gwh Above", clearance = network.ADMINISTRATION}
+
+		network.records[above.id] = above
+		network.Audit({record = above, card = "", node = session.node}, "login", above, "LOGIN")
+
+		-- the access log, filtered to the citizen: what was done to them, and nothing from above
+		Keys(terminal, bot, network.KEY_BACK, network.KEY_DELETE, network.KEY_BACK)
+		if (network.Page(session).page != "main") then return fail("Back, clear, Back did not reach the menu: " .. network.Page(session).page) end
+
+		Choose(terminal, bot, "ACCESS LOG")
+		if (network.Page(session).page != "audit" or !network.Page(session).state.events) then
+			return fail("the ACCESS LOG did not open:\n" .. Screen(terminal))
+		end
+
+		local function Actions()
+			local actions = {}
+
+			for _, line in ipairs(network.Page(session).state.events or {}) do actions[#actions + 1] = line.event.action end
+
+			return actions
+		end
+
+		for _, line in ipairs(network.Page(session).state.events) do
+			if (line.event.record == above.id) then
+				fail("the access log shows a commander what an administrator did")
+				break
+			end
+		end
+
+		Keys(terminal, bot, citizen.number, network.KEY_ENTER)
+
+		local actions = Actions()
+
+		for _, action in ipairs({"card issued", "pin reset", "card revoked", "clearance set"}) do
+			if (!table.HasValue(actions, action)) then fail("the citizen's access log has no '" .. action .. "': " .. table.concat(actions, ",")) end
+		end
+
+		for _, line in ipairs(network.Page(session).state.events) do
+			if (line.event.record != citizen.id and line.event.subject != citizen.id) then
+				fail("filtering by the citizen's number kept " .. util.TableToJSON(line.event))
+				break
+			end
+		end
+
+		Keys(terminal, bot, network.KEY_ENTER)
+		if (!Screen(terminal):find("ACCESS LOG: EVENT", 1, true)) then fail("Enter on an event did not open it:\n" .. Screen(terminal)) end
+
+		Keys(terminal, bot, network.KEY_LEAVE)
 	end)
 end)
 

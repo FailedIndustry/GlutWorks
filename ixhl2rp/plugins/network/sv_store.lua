@@ -544,7 +544,14 @@ function network.GetCards(record)
 		end
 	end
 
-	table.sort(cards, function(a, b) return a.issued > b.issued end)
+	-- by serial when issued in the same second, so a list of them keeps its order
+	table.sort(cards, function(a, b)
+		if (a.issued != b.issued) then
+			return a.issued > b.issued
+		end
+
+		return a.serial > b.serial
+	end)
 
 	return cards
 end
@@ -765,41 +772,67 @@ function network.Audit(by, action, subject, detail, bFlagged)
 	return event
 end
 
---- Calls back with audit events, newest first: at most `limit`, those matching `filter` (a card serial,
--- a node ID, or a record's number) if given.
+local function ReadEvent(row)
+	return {
+		id = tonumber(row.id) or 0, time = tonumber(row.time) or 0, stamp = row.stamp or "", node = row.node or "",
+		place = row.place or "", card = row.card or "", record = tonumber(row.record) or 0, action = row.action or "",
+		subject = tonumber(row.subject) or 0, detail = row.detail or "", flagged = tonumber(row.flagged) == 1,
+	}
+end
+
+--- Calls back with audit events, newest first: at most `limit`, and if `filter` is given only those it
+-- names: a record's number (what it did, and what was done to it), a card serial, or a node ID.
 function network.QueryAudit(filter, limit, callback)
-	local query = mysql:Select("ix_net_audit")
-		filter = string.Trim(tostring(filter or ""))
+	filter = string.Trim(tostring(filter or ""))
+	limit = limit or 100
 
-		if (filter != "") then
-			local record = network.GetRecordByNumber(filter)
+	local record = filter != "" and network.GetRecordByNumber(filter)
+	local wheres
 
-			if (record) then
-				query:Where("record", record.id)
-			elseif (filter:find("-", 1, true) and filter:match("^%d")) then
-				query:Where("card", filter)
-			else
-				query:Where("node", string.upper(filter))
-			end
-		end
+	if (filter == "") then
+		wheres = {{}}
+	elseif (record) then
+		-- the query builder ANDs its conditions, so the two sides are asked for apart and merged
+		wheres = {{"record", record.id}, {"subject", record.id}}
+	elseif (filter:find("-", 1, true) and filter:match("^%d")) then
+		wheres = {{"card", filter}}
+	else
+		wheres = {{"node", string.upper(filter)}}
+	end
 
-		query:OrderByDesc("id")
-		query:Limit(limit or 100)
-		query:Callback(function(result)
-			local events = {}
+	local found, waiting = {}, #wheres
 
-			for _, row in ipairs(istable(result) and result or {}) do
-				events[#events + 1] = {
-					time = tonumber(row.time) or 0, stamp = row.stamp or "", node = row.node or "",
-					place = row.place or "", card = row.card or "", record = tonumber(row.record) or 0,
-					action = row.action or "", subject = tonumber(row.subject) or 0, detail = row.detail or "",
-					flagged = tonumber(row.flagged) == 1,
-				}
+	for _, where in ipairs(wheres) do
+		local query = mysql:Select("ix_net_audit")
+			if (where[1]) then
+				query:Where(where[1], where[2])
 			end
 
-			callback(events)
-		end)
-	query:Execute()
+			query:OrderByDesc("id")
+			query:Limit(limit)
+			query:Callback(function(result)
+				for _, row in ipairs(istable(result) and result or {}) do
+					local event = ReadEvent(row)
+
+					found[event.id] = event
+				end
+
+				waiting = waiting - 1
+
+				if (waiting == 0) then
+					local events = table.ClearKeys(found)
+
+					table.sort(events, function(a, b) return a.id > b.id end)
+
+					while (#events > limit) do
+						events[#events] = nil
+					end
+
+					callback(events)
+				end
+			end)
+		query:Execute()
+	end
 end
 
 -- ------------------------------------------------------------------ keeping records up to date

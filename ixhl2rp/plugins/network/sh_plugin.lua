@@ -16,17 +16,23 @@ risk is the trail it leaves.
 - **Cards** (`ix_net_cards`): the `cid` item is the card. Its data `serial` names a card row tied to a
   record; the clearance is the record's, never the card's, so a promotion changes the record and a
   stolen card is dead everywhere once it's revoked. A card needs a four-figure PIN at a terminal, set
-  the first time it's used; three wrong tries hold it until its PIN is reset (by staff, with
-  /NetworkResetPIN, until terminals can). Papers from
+  the first time it's used; three wrong tries hold it until someone with clearance over its holder
+  resets it at a terminal (staff can, with /NetworkResetPIN). Papers from
   before the network (no `serial`) are registered the first time they're read, if their number is on
   a record. A posting from unit clearance up comes with a card, once, for a record that has never had
   one (units, soldiers and the administrator are given no papers).
 - **Clearance**: none, citizen, unit, command, administration. Posting (faction, and a Civil
-  Protection rank in the name) sets it when the posting changes, and staff can set it
+  Protection rank in the name) sets it when the posting changes; from unit clearance anyone may change
+  it at a terminal for a record below their own (Personnel, below), and staff can set it
   (/NetworkSetClearance). You can read and write records below your own clearance,
   and read your own.
+- **Personnel** (`sv_personnel.lua`): from unit clearance, on any record below your own: set its
+  clearance (any level below yours), print it a new card at the terminal, clear a card's PIN (freeing a
+  held one) or revoke a card. So whoever issues cards can be talked into issuing one on someone else's
+  record; the audit log and the record keep that it happened, and who did it.
 - **The audit log** (`ix_net_audit`): every login, failed PIN, record opened, entry filed, card issued,
-  with the node and its place. A revoked or held card presented
+  with the node and its place, read on a terminal's ACCESS LOG from command clearance (only what
+  records below yours did). A revoked or held card presented
   anywhere, or a third wrong PIN on a unit's card, tells every Combine visor.
 - **Terminals** (`ix_network_terminal`, persisted with Helix's Persistence): the screen is drawn on the
   terminal in the world. The server composes it as 64 by 16 characters and sends it to everyone close
@@ -158,5 +164,6 @@ ix.util.Include("sv_store.lua")
 ix.util.Include("sv_migrate.lua")
 ix.util.Include("sv_terminal.lua")
 ix.util.Include("sv_pages.lua")
+ix.util.Include("sv_personnel.lua")
 ix.util.Include("cl_screen.lua")
 ix.util.Include("sh_commands.lua")
