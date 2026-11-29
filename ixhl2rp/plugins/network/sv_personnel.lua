@@ -333,7 +333,7 @@ network.pages.audit = {
 			network.DrawList(screen, state, state.events, TOP + 3, BOTTOM - TOP - 2)
 		end
 
-		network.Hints(screen, "[TYPE] FILTER [ENTER] FIND/OPEN [BKSP] BACK")
+		network.InputHints(screen, state, "[TYPE] FILTER", "[ENTER] FIND/OPEN")
 	end,
 	Key = function(session, state, key, char)
 		if (state.events and #state.events > 0 and (key == KEY_UP or key == KEY_DOWN or key == KEY_PAGEUP

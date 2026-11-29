@@ -737,8 +737,9 @@ GWH.Check("network: personnel issues, resets and revokes cards and sets clearanc
 
 		local session = network.sessions[terminal]
 
-		Keys(terminal, bot, network.KEY_ENTER, "1414")
-		if (session.record != commander) then return fail("the commander's card did not log in:\n" .. Screen(terminal)) end
+		-- two wrong digits, cleared with Delete, then the PIN
+		Keys(terminal, bot, network.KEY_ENTER, "99", network.KEY_DELETE, "1414")
+		if (session.record != commander) then return fail("Delete did not clear the PIN typed, or the card did not log in:\n" .. Screen(terminal)) end
 		if (!Screen(terminal):find("PERSONNEL", 1, true) or !Screen(terminal):find("ACCESS LOG", 1, true)) then
 			fail("a commander's menu lacks PERSONNEL or ACCESS LOG:\n" .. Screen(terminal))
 		end
@@ -748,7 +749,12 @@ GWH.Check("network: personnel issues, resets and revokes cards and sets clearanc
 		end
 
 		-- its search names the column it shows: clearance, not the civil status (both can say CITIZEN)
+		if (!Screen(terminal):find("[BKSP] BACK", 1, true)) then fail("an empty search does not say Backspace goes back:\n" .. Screen(terminal)) end
+
 		Keys(terminal, bot, "Gwh Staffed", network.KEY_ENTER)
+		if (!Screen(terminal):find("[BKSP] ERASE  [DEL] CLEAR", 1, true) or Screen(terminal):find("[BKSP] BACK", 1, true)) then
+			fail("a search holding text does not say Backspace erases and Delete clears:\n" .. Screen(terminal))
+		end
 		if (!Screen(terminal):find("RECORD%s+CLEARANCE") or Screen(terminal):find("RECORD%s+STATUS")) then
 			fail("PERSONNEL's search does not head its column CLEARANCE:\n" .. Screen(terminal))
 		end
@@ -904,6 +910,10 @@ GWH.Check("network: personnel issues, resets and revokes cards and sets clearanc
 			fail("back on the access log, the event opened is no longer the one chosen")
 		end
 		if (reads != 0) then fail("coming back to the access log logged it as read " .. reads .. " more times") end
+
+		-- the filter kept: Delete clears it in one press, and then Backspace goes back
+		Keys(terminal, bot, network.KEY_DELETE, network.KEY_BACK)
+		if (network.Page(session).page != "main") then fail("Delete then Backspace on a filtered log reached " .. network.Page(session).page .. ", not the menu") end
 
 		Keys(terminal, bot, network.KEY_LEAVE)
 	end)

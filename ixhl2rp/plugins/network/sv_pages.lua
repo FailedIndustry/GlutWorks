@@ -21,6 +21,21 @@ function network.Hints(screen, text)
 	screen:Right(ROWS, "[ESC] STEP AWAY", DIM, 2)
 end
 
+--- The keys of a page with a text field (`state.input`): what typing does and what Enter does, then what
+-- Backspace does now. While the field holds anything it erases (and Delete clears it at once, which saves
+-- erasing a kept search letter by letter); only once it's empty does it go back.
+function network.InputHints(screen, state, typing, enter)
+	local text
+
+	if ((state.input or "") == "") then
+		text = typing .. "  " .. (enter and (enter .. "  ") or "") .. "[BKSP] BACK"
+	else
+		text = (enter and (enter .. "  ") or "") .. "[BKSP] ERASE  [DEL] CLEAR"
+	end
+
+	network.Hints(screen, #text > 44 and text:gsub("  ", " ") or text)
+end
+
 function network.Title(screen, text)
 	screen:Text(2, TOP, text, BRIGHT)
 end
@@ -396,7 +411,7 @@ network.pages.pin = {
 			end
 		end
 
-		network.Hints(screen, "[0-9] PIN   [BKSP] BACK")
+		network.InputHints(screen, state, "[0-9] PIN")
 	end,
 	Key = function(session, state, key, char)
 		if (key == KEY_BACK or key == KEY_ERASE) then
@@ -405,6 +420,10 @@ network.pages.pin = {
 			end
 
 			state.input = state.input:sub(1, -2)
+
+			return
+		elseif (key == KEY_DELETE) then
+			state.input = ""
 
 			return
 		end
@@ -563,7 +582,7 @@ network.pages.search = {
 			end
 		end
 
-		network.Hints(screen, "[TYPE] NAME  [ENTER] FIND/OPEN  [BKSP] BACK")
+		network.InputHints(screen, state, "[TYPE] NAME", "[ENTER] FIND/OPEN")
 	end,
 	Key = function(session, state, key, char)
 		if (state.results and #state.results > 0 and (key == KEY_UP or key == KEY_DOWN or key == KEY_PAGEUP
@@ -676,7 +695,7 @@ network.pages.addentry = {
 				screen:Text(10, TOP + 2, state.kind.sign < 0 and "-" or "+", BRIGHT)
 				network.DrawInput(screen, state, 11, TOP + 2, 2, 2)
 				screen:Text(16, TOP + 2, "(1 TO " .. network.maxPoints .. ")", DIM)
-				network.Hints(screen, "[0-9] POINTS   [ENTER] NEXT   [BKSP] BACK")
+				network.InputHints(screen, state, "[0-9] POINTS", "[ENTER] NEXT")
 
 				return
 			end
@@ -689,7 +708,7 @@ network.pages.addentry = {
 		if (state.step == "text") then
 			network.DrawInput(screen, state, 10, TOP + 4, COLS - 12, network.maxEntryLength)
 			screen:Right(TOP + 8, #(state.input or "") .. "/" .. network.maxEntryLength, DIM)
-			network.Hints(screen, "[TYPE] ENTRY   [ENTER] NEXT   [BKSP] BACK")
+			network.InputHints(screen, state, "[TYPE] ENTRY", "[ENTER] NEXT")
 
 			return
 		end
@@ -812,7 +831,7 @@ network.pages.wanted = {
 		else
 			screen:Text(2, TOP + 2, "WANTED FOR:", DIM)
 			network.DrawInput(screen, state, 14, TOP + 2, 48, 48)
-			network.Hints(screen, "[TYPE] REASON  [ENTER] MARK  [BKSP] BACK")
+			network.InputHints(screen, state, "[TYPE] REASON", "[ENTER] MARK")
 		end
 	end,
 	Key = function(session, state, key, char)
