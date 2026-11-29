@@ -12,6 +12,6 @@ return {
 	end,
 	steps = {
 		"A forcefield stands about 3 m ahead, letting only unit cards through. With only your citizen card, walk straight into it and keep pushing: you stop at the shield itself, where it's drawn, not before it or a step through it, and you hold still against it, with no jitter.",
-		"Pick up the unit's card (MPF-RCT.66261's) lying on the floor to the left of where you started (press E on it and keep looking at it for half a second), and walk across the field: it carries you straight over, with no stutter, snapping back or sideways push. Cross back and forth a few times, then /Tour next to finish."
+		"Pick up the unit's card (MPF-RCT.66261's) lying on the floor to the left of where you started (tap E on it (don't hold E) and keep looking at it for half a second), and walk across the field: it carries you straight over, with no stutter, snapping back or sideways push. Cross back and forth a few times, then /Tour next to finish."
 	}
 }
