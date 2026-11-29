@@ -256,6 +256,27 @@ local function Gained(texture, size, gain, x, y)
 	material:SetVector("$color", ONE)
 end
 
+--[[ A repaint is spread over frames, BUDGET of fill a frame, counted in COVER² quads (one is 0.06 ms on the
+harness's integrated GPU). Drawn in one frame there, suit and marks, a bloodied suit's repaint took 12 ms and
+every zone of every kind 27; spread, no frame takes over 1.3 ms (the suit's own copy and digits the largest,
+a step 0.3 to 0.9), over 16 and 33 frames. The paint runs as a coroutine that yields between steps once the
+frame's budget is spent (never inside a target, so nothing is left pushed), and the painter goes on with it
+each frame until it is done, showing the suit's old paint till then. A step that reads or builds something
+the first time (the meshes, a zone's map, the noise, a character's surface) takes a frame of its own. ]]
+local BUDGET = 8
+local spent = 0
+
+-- Spends `cost` of this frame's budget, waiting for the next frame first if it is spent (inside a paint's
+-- coroutine; outside one, it only counts).
+local function Spend(cost)
+	if (spent > 0 and spent + cost > BUDGET and coroutine.running()) then
+		coroutine.yield()
+		spent = 0
+	end
+
+	spent = spent + cost
+end
+
 --[[ The grain: fbm value noise (a random grid read at its two finest scales, a texel or two of the
 cover), contrast-stretched to spread it over 0..1 about evenly, NOISE² texels. It is built through the
 COVER² scratch a quarter at a time. ]]
@@ -282,19 +303,23 @@ local function PaintNoise()
 		return state / 2147483648
 	end
 
-	render.PushRenderTarget(grid)
+	-- a clear for each texel, so a quarter of the rows a frame (about 1.3 ms of the harness's CPU each)
+	for band = 0, 3 do
+		Spend(BUDGET)
+		render.PushRenderTarget(grid)
 
-	for y = 0, GRID - 1 do
-		for x = 0, GRID - 1 do
-			local value = srgb(Random())
+		for y = band * GRID / 4, (band + 1) * GRID / 4 - 1 do
+			for x = 0, GRID - 1 do
+				local value = srgb(Random())
 
-			render.SetScissorRect(x, y, x + 1, y + 1, true)
-			render.Clear(value, value, value, 255)
+				render.SetScissorRect(x, y, x + 1, y + 1, true)
+				render.Clear(value, value, value, 255)
+			end
 		end
-	end
 
-	render.SetScissorRect(0, 0, 0, 0, false)
-	render.PopRenderTarget()
+		render.SetScissorRect(0, 0, 0, 0, false)
+		render.PopRenderTarget()
+	end
 
 	local octaves = {{64, 0.5}, {128, 0.5}}
 	local stretch = PLUGIN.look.stretch
@@ -309,6 +334,7 @@ local function PaintNoise()
 	for tile = 0, 3 do
 		local tx, ty = tile % 2, math.floor(tile / 2)
 
+		Spend(5)
 		Into(part)
 			render.Clear(0, 0, 0, 255)
 			Blend("add")
@@ -547,6 +573,200 @@ local function Build(count, size, Corner)
 	return meshes
 end
 
+--[[ Culling. A zone is drawn only over the cells of a CELLS² grid on the sheet that it reaches: past its
+reach its value stays under 1 / K (every kind's front + edge / 2 is at most 1, and no coat's `past` is
+below 0), which no coat ever shows, so leaving it out changes no texel. A zone's cells are those its
+reached triangles' UV boxes touch, MARGIN wider for the map's spread and filtering, kept as rows of bits
+and drawn as one static mesh in COVER² space, the sheet's UV its texture coordinates; a kind's coats are
+drawn over the union of its zones' cells, one mesh for each set of zones met, kept. Fill is the cost on
+the GPU (a 512² quad 0.06 ms on the harness's integrated GPU, a switch of target or a clear 0.002 ms),
+and drawn over the whole sheet a bloodied suit's fourteen zones and four coats filled it seventy times:
+culled, its marks take 5.5 ms there where they took 8, and every zone of every kind 15 where they took 28. ]]
+local CELLS, MARGIN = 32, 4 / MAP -- CELLS at most 32: a row is one number's bits
+local RECT = {{1, 2}, {3, 2}, {3, 4}, {1, 2}, {3, 4}, {1, 4}} -- a rectangle's two triangles, as {x, y} indices
+
+-- The cells that triangles of `reached` corners touch: CELLS rows of bits.
+local function Touched(reached)
+	local rows = {}
+
+	for y = 1, CELLS do rows[y] = 0 end
+
+	for first = 1, #reached - 2, 3 do
+		local u0, v0, u1, v1 = math.huge, math.huge, -math.huge, -math.huge
+
+		for j = first, first + 2 do
+			local u, v = reached[j].u, reached[j].v % 1
+
+			u0, v0, u1, v1 = math.min(u0, u), math.min(v0, v), math.max(u1, u), math.max(v1, v)
+		end
+
+		local x0, x1 = math.max(0, math.floor((u0 - MARGIN) * CELLS)), math.min(CELLS - 1, math.floor((u1 + MARGIN) * CELLS))
+
+		for y = math.max(0, math.floor((v0 - MARGIN) * CELLS)), math.min(CELLS - 1, math.floor((v1 + MARGIN) * CELLS)) do
+			for x = x0, x1 do rows[y + 1] = bit.bor(rows[y + 1], bit.lshift(1, x)) end
+		end
+	end
+
+	return rows
+end
+
+-- The share of the sheet `rows`' cells cover.
+local function Share(rows)
+	local count = 0
+
+	for _, row in ipairs(rows) do
+		for x = 0, CELLS - 1 do
+			if (bit.band(row, bit.lshift(1, x)) != 0) then count = count + 1 end
+		end
+	end
+
+	return count / CELLS ^ 2
+end
+
+-- `rows`' cells as a static mesh of rectangles (each row's runs, carried down while the rows below repeat
+-- them), in COVER² space with the sheet's UV as texture coordinates; nil when there are none.
+local function CellMesh(rows)
+	local rects, open = {}, {}
+
+	for y = 0, CELLS - 1 do
+		local row, x, still = rows[y + 1], 0, {}
+
+		while (x < CELLS) do
+			if (bit.band(row, bit.lshift(1, x)) != 0) then
+				local x0 = x
+
+				while (x < CELLS and bit.band(row, bit.lshift(1, x)) != 0) do x = x + 1 end
+
+				local key = x0 * 64 + x
+				local rect = open[key]
+
+				if (rect) then
+					rect[4] = y + 1
+				else
+					rect = {x0, y, x, y + 1}
+					rects[#rects + 1] = rect
+				end
+
+				still[key] = rect
+			else
+				x = x + 1
+			end
+		end
+
+		open = still
+	end
+
+	if (#rects == 0) then return end
+
+	local built, point = Mesh(), Vector()
+
+	mesh.Begin(built, MATERIAL_TRIANGLES, #rects * 2)
+
+	for _, rect in ipairs(rects) do
+		for _, corner in ipairs(RECT) do
+			local u, v = rect[corner[1]] / CELLS, rect[corner[2]] / CELLS
+
+			point:SetUnpacked(u * COVER, v * COVER, 0)
+			mesh.Position(point)
+			mesh.TexCoord(0, u, v)
+			mesh.Color(255, 255, 255, 255)
+			mesh.AdvanceVertex()
+		end
+	end
+
+	mesh.End()
+
+	return built
+end
+
+local whole
+
+-- The whole sheet as cells.
+local function Whole()
+	if (!whole) then
+		local rows = {}
+
+		for y = 1, CELLS do rows[y] = bit.tobit(2 ^ CELLS - 1) end
+
+		whole = CellMesh(rows)
+	end
+
+	return whole
+end
+
+local UNIONS = 64
+
+-- The union of the cells of the zones in `set` (a sum of the sheet's zone bits), as {mesh, share} like a
+-- zone's cells, kept for the next paint of the same set (at most UNIONS a sheet, all given up when full).
+local function Union(sheet, set)
+	local union = sheet.unions[set]
+
+	if (union == nil) then
+		if (sheet.unionCount >= UNIONS) then
+			for _, kept in pairs(sheet.unions) do
+				if (kept) then kept.mesh:Destroy() end
+			end
+
+			sheet.unions, sheet.unionCount = {}, 0
+		end
+
+		local rows = {}
+
+		for y = 1, CELLS do rows[y] = 0 end
+
+		for zone, cells in pairs(sheet.cells) do
+			if (bit.band(set, sheet.bits[zone]) != 0) then
+				for y = 1, CELLS do rows[y] = bit.bor(rows[y], cells.rows[y]) end
+			end
+		end
+
+		local built = CellMesh(rows)
+
+		union = built and {mesh = built, share = Share(rows)} or false
+		sheet.unions[set], sheet.unionCount = union, sheet.unionCount + 1
+	end
+
+	return union or nil
+end
+
+local tint, transform, IDENTITY = Vector(), Matrix(), Matrix()
+
+-- A linear value as $color takes it: at or under 1 as gamma, as vertex colours are (so the byte one would
+-- have), and above 1 as it is, a gain.
+local function Tint(l) return l > 1 and l or math.Round(enc(l)) / 255 end
+
+-- Draws `cells` with `material` times r, g, b (linear), its texture read through `uv` (a parallelogram's
+-- corners, as Quad's: the sheet's (0, 0) at uv[1], (1, 0) at uv[2], (0, 1) at uv[4]) when given.
+local function Cells(cells, material, r, g, b, uv)
+	tint:SetUnpacked(Tint(r), Tint(g or r), Tint(b or r))
+	material:SetVector("$color", tint)
+
+	if (uv) then
+		local u, v = uv[1][1], uv[1][2]
+
+		transform:SetUnpacked(uv[2][1] - u, uv[4][1] - u, 0, u, uv[2][2] - v, uv[4][2] - v, 0, v, 0, 0, 1, 0, 0, 0, 0, 1)
+		material:SetMatrix("$basetexturetransform", transform)
+	end
+
+	render.SetMaterial(material)
+	cells:Draw()
+	material:SetVector("$color", ONE)
+
+	if (uv) then material:SetMatrix("$basetexturetransform", IDENTITY) end
+end
+
+local scaled = {}
+
+-- Draws COVER² cells into a `size`² target, until cam.PopModelMatrix().
+local function Scaled(size)
+	if (!scaled[size]) then
+		scaled[size] = Matrix()
+		scaled[size]:Scale(Vector(size / COVER, size / COVER, 1))
+	end
+
+	cam.PushModelMatrix(scaled[size])
+end
+
 -- Reads `sheet`'s meshes into the welded surface, then one triangle list per zone, each corner's colour
 -- 1 - distance / reach (triangles the zone never reaches left out).
 local function ReadSheet(sheet)
@@ -696,7 +916,11 @@ local function ReadSheet(sheet)
 		end
 	end
 
-	local meshes, starts = {}, {}
+	local meshes, starts, cells, bits, zones = {}, {}, {}, {}, table.GetKeys(PLUGIN.sources)
+
+	table.sort(zones)
+
+	for i, zone in ipairs(zones) do bits[zone] = 2 ^ (i - 1) end
 
 	for zone, source in pairs(PLUGIN.sources) do
 		local reach = isfunction(source.reach) and source.reach(edges) or source.reach
@@ -739,6 +963,11 @@ local function ReadSheet(sheet)
 
 			return corner.u, corner.v % 1, 1 - (distance[corner.id] or reach) / reach
 		end)
+
+		local rows = Touched(reached)
+		local built = CellMesh(rows)
+
+		if (built) then cells[zone] = {rows = rows, mesh = built, share = Share(rows)} end
 	end
 
 	-- kept for each character's surface noise: every point's place, every triangle corner's point and UV
@@ -751,7 +980,7 @@ local function ReadSheet(sheet)
 	end
 
 	return {meshes = meshes, maps = {}, painted = false, edges = edges, points = #points, starts = starts,
-		surface = surface}
+		surface = surface, cells = cells, bits = bits, unions = {}, unionCount = 0}
 end
 
 -- `sheet`'s welded surface as read: its point count, edges, and each zone's starting points (for checks).
@@ -764,12 +993,18 @@ end
 local SPREAD = {{1.5, 0}, {-1.5, 0}, {0, 1.5}, {0, -1.5}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}, {0, 0}}
 
 local function Sheet(name)
-	if (sheets[name] == nil) then sheets[name] = ReadSheet(name) or false end
+	if (sheets[name] == nil) then
+		Spend(BUDGET)
+		sheets[name] = ReadSheet(name) or false
+	end
 
 	local sheet = sheets[name]
 
 	if (sheet and !sheet.painted) then
 		for zone, chunks in pairs(sheet.meshes) do
+			-- each zone's first draw (making its target, its meshes' first upload) takes a frame
+			Spend(BUDGET)
+
 			sheet.maps[zone] = sheet.maps[zone] or RenderTarget("ixMarksMap" .. util.CRC(name) .. zone, MAP)
 
 			Into(sheet.maps[zone])
@@ -842,8 +1077,15 @@ local function Value(at, x, y, z)
 		Lerp(fy, Lerp(fx, at(x0, y0, z1), at(x1, y0, z1)), Lerp(fx, at(x0, y1, z1), at(x1, y1, z1))))
 end
 
+-- The surface's meshes while it is being painted, freed if its paint is given up between frames.
+local building
+
 local function PaintSurface(sheet, seed, texture)
 	local surface, at, values, order = sheet.surface, Lattice(seed), {}, {}
+
+	-- the noise and its sort (about 1.1 ms on the harness's CPU), building the meshes (1.4 ms) and drawing
+	-- them (0.7 ms) each take a frame
+	Spend(BUDGET)
 
 	for id, pos in ipairs(surface.positions) do
 		local sum = 0
@@ -860,8 +1102,13 @@ local function PaintSurface(sheet, seed, texture)
 
 	for rank, id in ipairs(order) do values[id] = (rank - 0.5) / #order end
 
+	Spend(BUDGET)
+
 	local ids, us, vs = surface.ids, surface.us, surface.vs
 	local chunks = Build(#ids, SURFACE, function(i) return us[i], vs[i], values[ids[i]] end)
+
+	building = chunks
+	Spend(BUDGET)
 
 	local middle = srgb(0.5)
 
@@ -883,6 +1130,8 @@ local function PaintSurface(sheet, seed, texture)
 	Out()
 
 	for _, chunk in ipairs(chunks) do chunk:Destroy() end
+
+	building = nil
 end
 
 -- `seed`'s surface noise on `sheet` (named `name`), from the pool or painted into it.
@@ -917,103 +1166,119 @@ end
 -- The scale marks are worked at in the 8-bit scratch targets: their sums / K stay under 1.
 local K = 2
 
--- Adds `weight` times the noise: `share` of it (by default the look's) the surface noise, the rest the
--- grain in `window`.
-local function Noise(surface, window, weight, share)
+-- Adds `weight` times the noise over `cells`: `share` of it (by default the look's) the surface noise, the
+-- rest the grain in `window`.
+local function Noise(cells, surface, window, weight, share)
 	share = share or PLUGIN.look.surface
 
-	Quad(Mat(surface), COVER, enc(weight * share))
-	Quad(Mat(noise), COVER, enc(weight * (1 - share)), nil, nil, window)
+	Cells(cells, Mat(surface), weight * share)
+	Cells(cells, Mat(noise), weight * (1 - share), nil, nil, window)
 end
 
 -- Into scratch "Base", for one kind's zones ({zone = step}): the furthest any of them reaches, as
 -- (1 - distance / reach) + amount * (front - edge / 2 + edge * noise), all / K. Covered past 1: so
 -- the front sits at amount * (front + edge * (noise - 1/2)) of the reach, nothing shows at no amount,
--- and nothing past the reach ever does.
+-- and nothing past the reach ever does. Each zone is drawn over its own cells; returns the union of
+-- those drawn, for the coats (nil when none were).
 local function Base(sheet, zones, surface, window, kind)
-	local base, zone = Scratch("Base"), Scratch("Zone")
+	local base, zone, set = Scratch("Base"), Scratch("Zone"), 0
 
 	Into(base)
 		render.Clear(0, 0, 0, 255)
 	Out()
 
 	for name, step in pairs(zones) do
-		local map = sheet.maps[name]
+		local map, cells = sheet.maps[name], sheet.cells[name]
 
-		if (map and isnumber(step)) then
-			local look, amount = PLUGIN.look, step / PLUGIN.STEPS
+		if (map and cells and isnumber(step)) then
+			Spend(4 * cells.share)
+
+			local look, amount, area = PLUGIN.look, step / PLUGIN.STEPS, cells.mesh
 			local front, edge = kind.front or look.front, kind.edge or look.edge
 			local floor = srgb(amount * (front - edge / 2) / K)
 
+			set = set + sheet.bits[name]
+
 			Into(zone)
-				local grain = PLUGIN.sources[name] and PLUGIN.sources[name].grain
+				local grain = PLUGIN.sources[name].grain
 
 				if (grain) then
 					-- droplets: (1 - distance / reach) + grain - (1 - amount * grain), so inside the zone a
 					-- texel is covered where the grain passes 1 - amount * grain
 					render.Clear(0, 0, 0, 255)
 					Blend("add")
-					Quad(Mat(map), COVER, enc(1 / K))
-					Quad(Mat(noise), COVER, enc(1 / K), nil, nil, Fine(window, DROPLET))
+					Cells(area, Mat(map), 1 / K)
+					Cells(area, Mat(noise), 1 / K, nil, nil, Fine(window, DROPLET))
 					Blend("sub")
-					Quad(white, COVER, enc((1 - amount * grain) / K))
+					Cells(area, white, (1 - amount * grain) / K)
 				else
 					render.Clear(floor, floor, floor, 255)
 					Blend("add")
-					Quad(Mat(map), COVER, enc(1 / K))
-					Noise(surface, window, amount * edge / K, kind.surface)
+					Cells(area, Mat(map), 1 / K)
+					Noise(area, surface, window, amount * edge / K, kind.surface)
 				end
 			Out()
 
 			Into(base)
 				Blend("max")
-				Quad(Mat(zone), COVER, 255)
+				Cells(area, Mat(zone), 1)
 			Out()
 		end
 	end
+
+	return set > 0 and Union(sheet, set) or nil
 end
 
 -- Into scratch "Mottle": a mark's strength, (1 - mottle) + mottle * noise.
 local function Mottle(surface, window)
 	local mottle = PLUGIN.look.mottle
 
+	Spend(2)
+
 	local floor = srgb(1 - mottle)
 
 	Into(Scratch("Mottle"))
 		render.Clear(floor, floor, floor, 255)
 		Blend("add")
-		Noise(surface, window, mottle)
+		Noise(Whole(), surface, window, mottle)
 	Out()
 end
 
--- Paints one coat over `slot`: where Base passes 1 + `past` (`past` of the reach behind the front),
--- coverage rising `sharp` times as fast, mottled, and the cloth there times `mul` plus `add`.
-local function Coat(slot, past, sharp, mul, add)
-	local cover, final = Scratch("Cover"), Scratch("Final")
+-- Paints one coat over `slot`, drawn over `cells` (a union): where Base passes 1 + `past` (`past` of the reach
+-- behind the front), coverage rising `sharp` times as fast, mottled, and the cloth there times `mul` plus
+-- `add`.
+local function Coat(slot, cells, past, sharp, mul, add)
+	local cover, final, area = Scratch("Cover"), Scratch("Final"), cells.mesh
+
+	-- the copy, three passes over the cells, and one or two into the slot
+	Spend(0.35 + 3 * cells.share + (add and 2 or 1) * (slot.size / COVER) ^ 2 * cells.share)
 
 	render.CopyTexture(Scratch("Base"), cover)
 
 	Into(cover)
 		Blend("sub")
-		Quad(white, COVER, enc((1 + past) / K))
+		Cells(area, white, (1 + past) / K)
 		Blend("mul")
-		Quad(Mat(Scratch("Mottle")), COVER, 255)
+		Cells(area, Mat(Scratch("Mottle")), 1)
 	Out()
 
 	Into(final)
 		render.Clear(0, 0, 0, 255)
 		-- K for the scale Base works at, and the mottle's mean kept
-		Gained(cover, COVER, K * sharp / (1 - PLUGIN.look.mottle / 2))
+		Cells(area, Mat(cover), K * sharp / (1 - PLUGIN.look.mottle / 2))
 	Out()
 
 	Into(slot.texture)
+		Scaled(slot.size)
 		Blend("darken")
-		Quad(Mat(final), slot.size, enc(1 - mul[1]), enc(1 - mul[2]), enc(1 - mul[3]))
+		Cells(area, Mat(final), 1 - mul[1], 1 - mul[2], 1 - mul[3])
 
 		if (add) then
 			Blend("add")
-			Quad(Mat(final), slot.size, enc(add[1]), enc(add[2]), enc(add[3]))
+			Cells(area, Mat(final), add[1], add[2], add[3])
 		end
+
+		cam.PopModelMatrix()
 	Out()
 end
 
@@ -1043,10 +1308,12 @@ function PLUGIN.layer:Key(entity)
 	return entity.ixMarksKey or nil, marks
 end
 
-function PLUGIN.layer:Paint(slot, marks)
+-- The paint of `marks` into `slot`, run as the job's coroutine.
+local function Run(slot, marks)
 	local sheet = Sheet(slot.sheet)
 
 	if (!sheet) then return end
+
 	if (!noisePainted) then PaintNoise() end
 
 	local look, seed = PLUGIN.look, marks.seed or 0
@@ -1057,13 +1324,48 @@ function PLUGIN.layer:Paint(slot, marks)
 	for _, entry in ipairs(PLUGIN.order) do
 		local zones, kind = marks[entry[1]], look[entry[1]]
 
-		if (istable(zones)) then
-			Base(sheet, zones, surface, Window(seed, entry[2]), kind)
-			Coat(slot, 0, kind.sharp, kind.mul, kind.add)
+		local cells = istable(zones) and Base(sheet, zones, surface, Window(seed, entry[2]), kind)
 
-			if (kind.cake) then Coat(slot, kind.cake.past, kind.sharp, kind.cake.mul, kind.cake.add) end
+		if (cells) then
+			Coat(slot, cells, 0, kind.sharp, kind.mul, kind.add)
+
+			if (kind.cake) then Coat(slot, cells, kind.cake.past, kind.sharp, kind.cake.mul, kind.cake.add) end
 		end
 	end
+end
+
+local job
+
+function PLUGIN.layer:Paint(slot, marks, resume)
+	if (!resume or !job) then
+		-- a paint given up partway (its suit no longer wanted) leaves nothing behind
+		if (building) then
+			for _, chunk in ipairs(building) do chunk:Destroy() end
+
+			building = nil
+		end
+
+		job = coroutine.create(Run)
+	end
+
+	spent = 0
+
+	local ok, err = coroutine.resume(job, slot, marks)
+
+	if (!ok) then
+		ErrorNoHalt(debug.traceback(job, err) .. "\n")
+		job = nil
+
+		return
+	end
+
+	if (coroutine.status(job) == "dead") then
+		job = nil
+
+		return
+	end
+
+	return true
 end
 
 function PLUGIN:InitializedPlugins()
