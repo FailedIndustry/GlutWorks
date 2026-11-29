@@ -5,6 +5,7 @@ local datanet = ix.datanet
 -- phosphor on dark glass, a soft glow, scanlines, a bar rolling down it, a light on whoever stands at it. Stepping
 -- up eases the view onto the glass and the keyboard goes to the device. Adapted from Oebelysk's terminal (#73).
 local COLS, ROWS = datanet.COLS, datanet.ROWS
+local SCREEN_FONT = "DejaVu Sans Mono"
 local RT_W, RT_H = 1024, 512
 
 datanet.screens = datanet.screens or {}
@@ -46,7 +47,8 @@ local MARGIN_X, MARGIN_Y = 64, 40
 
 -- The font is the largest whose line fits a cell's height, and its letters are stretched across to fill
 -- a cell's width, so a run of text lands on the grid. How wide a font draws for its size differs by
--- platform (PT Mono at size 32 is 11 pixels across on Linux), so both are measured, not assumed.
+-- platform, so both are measured, not assumed. It is the monospace face the project's other terminals use (the
+-- datapad, the ration terminal).
 local cellW, cellH = (RT_W - MARGIN_X * 2) / COLS, (RT_H - MARGIN_Y * 2) / ROWS
 local stretch, offsetY = 1, 0
 
@@ -55,7 +57,7 @@ local function CreateFonts()
 
 	for size = 20, 48, 2 do
 		-- a font made again under the same name can keep its old measures: one name per size
-		surface.CreateFont("ixDatanetProbe" .. size, {font = "PT Mono", size = size, weight = 500, antialias = true})
+		surface.CreateFont("ixDatanetProbe" .. size, {font = SCREEN_FONT, size = size, weight = 500, antialias = true})
 		surface.SetFont("ixDatanetProbe" .. size)
 
 		local width, height = surface.GetTextSize(string.rep("M", 10))
@@ -69,8 +71,8 @@ local function CreateFonts()
 
 	best = best or {size = 26, advance = 11, height = 22}
 
-	surface.CreateFont("ixDatanetScreen", {font = "PT Mono", size = best.size, weight = 500, antialias = true})
-	surface.CreateFont("ixDatanetScreenGlow", {font = "PT Mono", size = best.size, weight = 500, antialias = true,
+	surface.CreateFont("ixDatanetScreen", {font = SCREEN_FONT, size = best.size, weight = 500, antialias = true})
+	surface.CreateFont("ixDatanetScreenGlow", {font = SCREEN_FONT, size = best.size, weight = 500, antialias = true,
 		blursize = 6, additive = true})
 
 	stretch = cellW / best.advance
@@ -124,7 +126,8 @@ local function Paint(terminal, screen)
 
 	render.PushRenderTarget(screen.texture)
 	cam.Start2D()
-		render.Clear(PALETTE.background.r, PALETTE.background.g, PALETTE.background.b, 255, true, true)
+		-- colour only: the target shares the frame's depth buffer, which the rest of the frame still needs
+		render.Clear(PALETTE.background.r, PALETTE.background.g, PALETTE.background.b, 255)
 
 		-- the backs of inverted runs, then the glow, then the letters
 		for y, spans in ipairs(rows) do
@@ -321,6 +324,25 @@ local function ScreenView(terminal)
 	local distance = math.max(tl:Distance(tr) / 0.95 / (2 * tanH), tl:Distance(bl) / 0.9 / (2 * tanV))
 
 	return center + out * distance, (-out):Angle(), VIEW_FOV
+end
+
+-- Third person (Helix's thirdperson plugin) takes the view and the movement whenever CanOverrideView says it may:
+-- while the view is on a terminal's glass, it may not.
+do
+	local playerMeta = FindMetaTable("Player")
+	local canOverride = playerMeta.CanOverrideView
+
+	if (canOverride and !playerMeta.ixDatanetCanOverride) then
+		playerMeta.ixDatanetCanOverride = canOverride
+
+		function playerMeta:CanOverrideView(...)
+			if ((datanet.blend or 0) > 0 and self == LocalPlayer()) then
+				return false
+			end
+
+			return playerMeta.ixDatanetCanOverride(self, ...)
+		end
+	end
 end
 
 function PLUGIN:CalcView(client, origin, angles, fov)

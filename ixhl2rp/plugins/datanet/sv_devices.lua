@@ -248,6 +248,9 @@ function datanet.MatchWaiting()
 
 	datanet.bMatched = true
 
+	-- cables to the devices just matched were left out when the save was loaded: clients hear them now
+	datanet.SendCables()
+
 	-- whatever is still unadopted is a new device
 	for class, spec in pairs(datanet.kinds) do
 		if (spec.spawnedElsewhere) then
