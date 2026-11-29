@@ -569,15 +569,9 @@ function PLUGIN:InitializedPlugins()
 	self:StartWoundTimer()
 end
 
-function PLUGIN:PostEntityTakeDamage(target, dmg, bTook)
-	if (!ix.config.Get("bodyWoundsEnabled", true) or !bTook) then
-		return
-	end
-
-	if (!IsValid(target) or !target:IsPlayer() or !target:Alive() or !target:GetCharacter()) then
-		return
-	end
-
+--- The wound `dmg` makes, `"cut"` or `"gunshot"`, and its severity, or nil when it makes none: a blow under 5
+-- damage, or one that neither cuts nor shoots. The rule for what draws blood: `marks` spatters by it too.
+function ix.body.DamageWound(dmg)
 	local damage = dmg:GetDamage()
 
 	if (damage < 5) then
@@ -591,9 +585,25 @@ function PLUGIN:PostEntityTakeDamage(target, dmg, bTook)
 		return
 	end
 
+	return bSlash and "cut" or "gunshot", math.Clamp(math.Round(damage * 2.2), 15, 100)
+end
+
+function PLUGIN:PostEntityTakeDamage(target, dmg, bTook)
+	if (!ix.config.Get("bodyWoundsEnabled", true) or !bTook) then
+		return
+	end
+
+	if (!IsValid(target) or !target:IsPlayer() or !target:Alive() or !target:GetCharacter()) then
+		return
+	end
+
+	local kind, severity = ix.body.DamageWound(dmg)
+
+	if (!kind) then
+		return
+	end
+
 	local region = ix.body.HitGroupToRegion(target:LastHitGroup(), dmg:GetDamageType())
-	local kind = bSlash and "cut" or "gunshot"
-	local severity = math.Clamp(math.Round(damage * 2.2), 15, 100)
 	local wound = ix.body.AddWound(target, region, kind, severity)
 
 	if (wound) then
