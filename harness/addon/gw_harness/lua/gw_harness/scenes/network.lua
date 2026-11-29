@@ -107,6 +107,40 @@ function scene.Terminal(ctx, forward, right)
 	return scene.Place(ctx, "ix_network_terminal", forward or 60, right or 0, 0, 180)
 end
 
+--- A Combine lock at chest height, ahead and to the left, held still (its light: green open, blue
+-- locked, red refused).
+function scene.Lock(ctx)
+	local lock = scene.Place(ctx, "ix_combinelock", 40, -40, 50, 90)
+	local physics = lock:GetPhysicsObject()
+
+	if (IsValid(physics)) then
+		physics:EnableMotion(false)
+	end
+
+	return lock
+end
+
+--- A forcefield about 3 m ahead across the way, its post to the right, in `mode` (1 off, 2 any live card,
+-- 3 unit cards only).
+function scene.Field(ctx, mode)
+	local field = scene.Place(ctx, "ix_forcefield", 160, 120, 40, 0)
+	field:SetMode(mode)
+
+	return field
+end
+
+--- `card` lying on the floor `forward` units ahead and `right` to the right, for whoever picks it up.
+function scene.FloorCard(ctx, card, forward, right)
+	local ahead = Ahead(ctx.client)
+	local position = ctx.client:GetPos() + ahead * forward + ahead:Angle():Right() * right + Vector(0, 0, 8)
+
+	ix.item.Spawn("cid", position, function(_, entity)
+		if (IsValid(entity)) then
+			ctx.placed[#ctx.placed + 1] = entity
+		end
+	end, angle_zero, network.CardData(card))
+end
+
 --- A record of the tours' own, made the first time one asks for it (running `made(record)` then), and
 -- after that set back to the clearance and status it started with.
 function scene.Record(fields, made)
