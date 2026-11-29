@@ -2491,29 +2491,74 @@ def share_packet(packet):
         return f"packet NOT shared: pushing {ref} failed ({done.stderr.strip()[:300]})"
     size = (PACKET / "packet.json").stat().st_size + sum(item["bytes"] for item in packet["media"])
     say(f"packet shared at {ref} ({commit[:10]}: {len(packet['media'])} media, {size / 1e6:.1f} MB)")
-    prune_packets(packet, commit)
+    prune_packets(packet)
     return None
 
 
-PACKET_QUERY = """query($owner: String!, $name: String!, $endCursor: String) {
-  repository(owner: $owner, name: $name) {
-    refs(refPrefix: "refs/packets/", first: 100, after: $endCursor) {
-      pageInfo { hasNextPage endCursor }
-      nodes { name target { oid ... on Commit { committedDate message } } } } } }"""
-
-
 def remote_packets(repo):
-    """The packet refs on GitHub, as [{name, date, repository, branch}] from their commits'
-    dates and trailers: one GraphQL query per hundred refs, with no packet downloaded."""
+    """Origin's packet refs, as [{name, date, repository, branch}] from their commits' dates and
+    trailers, and the refs whose commit could not be read. `git ls-remote` names them, since GitHub's
+    GraphQL lists only branches and tags (refs(refPrefix: "refs/packets/") is always empty).
+    Each commit is read in this clone when it has it, else from GitHub by its id; no packet is
+    downloaded. A ref whose commit neither has is left out, so it is never pruned."""
+    done = subprocess.run(["git", "-C", str(REPO), "ls-remote", "origin", PACKET_REFS + "*"],
+                          capture_output=True, text=True, timeout=120)
+    if done.returncode:
+        raise RuntimeError(f"git ls-remote origin failed ({done.stderr.strip()[:300]})")
+    refs = {}  # commit -> the packet refs at it (one, unless two heads' packets are byte for byte the same)
+    for line in done.stdout.splitlines():
+        oid, _, ref = line.partition("\t")
+        if FULL_SHA.match(oid) and ref.startswith(PACKET_REFS):
+            refs.setdefault(oid, []).append(ref.removeprefix(PACKET_REFS))
+    commits = local_commits(list(refs))
+    commits.update(github_commits(repo, [oid for oid in refs if oid not in commits]))
+    listing = [packet_entry(name, *commits[oid]) for oid, names in refs.items() if oid in commits for name in names]
+    return listing, [name for oid, names in refs.items() if oid not in commits for name in names]
+
+
+def local_packets():
+    """This clone's packet refs, as remote_packets lists origin's."""
+    fields = git("for-each-ref", "--format=%(refname:lstrip=2)%00%(committerdate:iso-strict)%00%(contents)%00",
+                 PACKET_REFS).split("\0")
+    return [packet_entry(name.strip(), date, message) for name, date, message in zip(fields[0::3], fields[1::3], fields[2::3])]
+
+
+def local_commits(oids):
+    """{commit: (committer date, message)} for the commits among `oids` this clone has."""
+    check = git("cat-file", "--batch-check=%(objectname) %(objecttype)", input="".join(f"{o}\n" for o in oids))
+    have = [line.split()[0] for line in check.splitlines() if line.endswith(" commit")]
+    if not have:
+        return {}
+    fields = git("log", "--no-walk=unsorted", "--stdin", "--format=%H%x00%cI%x00%B%x00",
+                 input="".join(f"{o}\n" for o in have)).split("\0")
+    return {oid.strip(): (date, message) for oid, date, message in zip(fields[0::3], fields[1::3], fields[2::3])}
+
+
+def github_commits(repo, oids):
+    """{commit: (committer date, message)} for the commits among `oids` GitHub has, looked up by
+    id through GraphQL, a hundred to a query."""
     owner, name = repo.split("/", 1)
-    done = subprocess.run(["gh", "api", "graphql", "--paginate", "-f", f"owner={owner}", "-f", f"name={name}",
-                           "-f", f"query={PACKET_QUERY}", "--jq", ".data.repository.refs.nodes[] | @json"],
-                          cwd=REPO, capture_output=True, text=True, timeout=120)
+    found = {}
+    for start in range(0, len(oids), 100):
+        chunk = oids[start:start + 100]
+        lookups = " ".join(f'c{i}: object(oid: "{oid}") {{ ... on Commit {{ committedDate message }} }}'
+                           for i, oid in enumerate(chunk))
+        data = gh_graphql(f"query($owner: String!, $name: String!) {{ repository(owner: $owner, name: $name) {{ {lookups} }} }}",
+                          owner=owner, name=name)
+        for i, oid in enumerate(chunk):
+            node = (data.get("repository") or {}).get(f"c{i}") or {}
+            if node.get("committedDate"):
+                found[oid] = (node["committedDate"], node.get("message") or "")
+    return found
+
+
+def gh_graphql(query, **variables):
+    """The data GitHub's GraphQL API answers `query` with."""
+    done = subprocess.run(["gh", "api", "graphql", *(f for key, value in variables.items() for f in ("-f", f"{key}={value}")),
+                           "-f", f"query={query}"], cwd=REPO, capture_output=True, text=True, timeout=120)
     if done.returncode:
         raise RuntimeError(done.stderr.strip()[:300] or "gh api graphql failed")
-    nodes = [json.loads(line) for line in done.stdout.splitlines()]
-    return [packet_entry(node["name"], (node.get("target") or {}).get("committedDate"),
-                         (node.get("target") or {}).get("message")) for node in nodes]
+    return json.loads(done.stdout).get("data") or {}
 
 
 def packet_entry(name, date, message):
@@ -2526,29 +2571,34 @@ def packet_entry(name, date, message):
     return {"name": name, "date": when, "repository": trailers.get("Repository", ""), "branch": trailers.get("Branch", "")}
 
 
+def of_change(entry, change):
+    """Whether a listed packet is of `change`: the same repository and branch, as T3 keys a change."""
+    return entry["repository"].lower() == change["repository"].lower() and entry["branch"] == change["branch"]
+
+
 def packets_to_prune(listing, change, keep):
     """The change's packet refs beyond its `keep` newest. Refs of other changes, and refs
     without the trailers, are never named."""
-    mine = [p for p in listing if p["repository"].lower() == change["repository"].lower() and p["branch"] == change["branch"]]
-    mine.sort(key=lambda p: (p["date"], p["name"]), reverse=True)
+    mine = sorted((p for p in listing if of_change(p, change)), key=lambda p: (p["date"], p["name"]), reverse=True)
     return [p["name"] for p in mine[keep:]]
 
 
-def prune_packets(packet, commit):
-    """Deletes the change's packets beyond its newest PACKET_KEEP, on origin and here. A failure is a warning."""
+def prune_packets(packet):
+    """Deletes the change's packets beyond its newest PACKET_KEEP, on origin and here, and the
+    change's refs here that origin no longer has (pruned from another clone). A failure is a warning."""
     change, head = packet["change"], packet["revision"]["head"]
     try:
-        listing = remote_packets(change["repository"])
+        listing, unread = remote_packets(change["repository"])
     except (OSError, RuntimeError, ValueError, KeyError, subprocess.TimeoutExpired) as error:
         say(f"warning: older packets not pruned: {error}")
         return
-    if not any(p["name"] == head for p in listing):  # GitHub may not list a ref pushed a moment ago
-        listing.append(packet_entry(head, packet["revision"]["recordedAt"], packet_message(packet)))
-    # The listing is GitHub's API; git's own answer says whether it saw every packet origin has.
-    pushed = git("ls-remote", "origin", PACKET_REFS + "*", check=False).splitlines()
-    unlisted = {line.rsplit("/", 1)[-1] for line in pushed} - {p["name"] for p in listing}
-    if unlisted:
-        say(f"warning: GitHub's listing lacks {len(unlisted)} of origin's {len(pushed)} packet refs, so those are never pruned")
+    if unread:
+        say(f"warning: {len(unread)} packet ref(s) on origin point at a commit neither this clone nor GitHub's API "
+            "could read, so they are not pruned")
+    on_origin = {p["name"] for p in listing} | set(unread)
+    for entry in local_packets():
+        if of_change(entry, change) and entry["name"] not in on_origin and entry["name"] != head:
+            git("update-ref", "-d", PACKET_REFS + entry["name"], check=False)
     stale = [name for name in packets_to_prune(listing, change, PACKET_KEEP) if name != head]
     if not stale:
         return

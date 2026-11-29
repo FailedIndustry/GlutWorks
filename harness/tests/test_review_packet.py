@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import re
 from pathlib import Path
 import runpy
 import subprocess
@@ -80,7 +81,7 @@ class ReviewPacketTests(unittest.TestCase):
 class SharedPacketTests(unittest.TestCase):
     """The packet's trip through git: publish pushes it to refs/packets/<head> on origin, and
     `packet pull` in another clone fetches it, checks it, and writes the same bytes. A bare
-    repository stands in for GitHub; its for-each-ref stands in for the GraphQL listing."""
+    repository stands in for GitHub, and answers the GraphQL lookups of packet commits by id."""
 
     def setUp(self):
         harness = Path(__file__).resolve().parents[1]
@@ -93,7 +94,8 @@ class SharedPacketTests(unittest.TestCase):
         self.author, self.reader = self.clone("author"), self.clone("reader")
         self.head = self.run_git(self.author, "rev-parse", "HEAD")
         self.pr = {"repository": "Owner/Repo", "headRefName": "feature", "headRefOid": self.head}
-        patcher = patch.dict(self.gw, remote_packets=self.listing, pull_request=lambda number: self.pr,
+        self.looked_up, self.unknown_to_github = [], set()
+        patcher = patch.dict(self.gw, gh_graphql=self.graphql, pull_request=lambda number: self.pr,
                              t3_cli=lambda: None, RESULT=io.StringIO(), JSON_MODE=True)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -116,17 +118,23 @@ class SharedPacketTests(unittest.TestCase):
         """Point the harness at one clone, its output in <clone>/.gw as by default."""
         self.gw.update(REPO=repo, OUT=repo / ".gw", PACKET=repo / ".gw/packet")
 
-    def listing(self, _repo):
-        out = self.run_git(self.remote, "for-each-ref", "--format=%(refname:lstrip=2)%00%(committerdate:iso-strict)%00%(contents)%00",
-                           "refs/packets/")
-        fields = out.split("\0")
-        return [self.gw["packet_entry"](name.strip(), date, message) for name, date, message
-                in zip(fields[0::3], fields[1::3], fields[2::3]) if name.strip()]
+    def graphql(self, query, **variables):
+        """GitHub's GraphQL, as the bare repository would answer each `cN: object(oid: ...)` lookup."""
+        self.assertEqual(variables, {"owner": "Owner", "name": "Repo"})
+        answer = {}
+        for alias, oid in re.findall(r'(c\d+): object\(oid: "([0-9a-f]{40})"\)', query):
+            self.looked_up.append(oid)
+            done = subprocess.run(["git", "-C", str(self.remote), "log", "-1", "--format=%cI%x00%B", oid],
+                                  capture_output=True, text=True)
+            date, _, message = done.stdout.partition("\0")
+            answer[alias] = None if done.returncode or oid in self.unknown_to_github else {"committedDate": date, "message": message}
+        return {"repository": answer}
 
-    def write_packet(self, head=None, recorded="2026-11-28T19:59:12Z", branch="feature"):
-        """An author's .gw/packet: two media files, evidence on a claim and on a note."""
-        self.use(self.author)
-        packet_dir = self.author / ".gw/packet"
+    def write_packet(self, head=None, recorded="2026-11-28T19:59:12Z", branch="feature", clone=None):
+        """A clone's .gw/packet (the author's unless named): two media files, evidence on a claim and on a note."""
+        clone = clone or self.author
+        self.use(clone)
+        packet_dir = clone / ".gw/packet"
         rmtree = self.gw["rmtree"]
         rmtree(packet_dir)
         (packet_dir / "media").mkdir(parents=True)
@@ -253,24 +261,37 @@ class SharedPacketTests(unittest.TestCase):
         self.assertIn("not Owner/Repo#63 on other", err)
 
     def test_publish_keeps_each_change_s_newest_packets(self):
-        heads = [f"{index:040x}" for index in range(1, 6)]
+        heads = [f"{index:040x}" for index in range(1, 8)]
+
+        def refs(where):
+            return {line.rsplit("/", 1)[1] for line in self.run_git(where, "for-each-ref", "--format=%(refname)",
+                                                                    "refs/packets/").splitlines()}
+
+        def publish(index, clone=None):
+            return self.gw["share_packet"](self.write_packet(head=heads[index], recorded=f"2026-11-28T1{index}:00:00Z", clone=clone))
+
+        # The author publishes three packets of one change and one of another; a second machine
+        # publishes two more of the first change; then the author publishes one more.
         with patch.dict(self.gw, PACKET_KEEP=3), self.quiet():
             self.gw["share_packet"](self.write_packet(head="f" * 40, branch="elsewhere"))
-            for index, head in enumerate(heads):
-                self.assertIsNone(self.gw["share_packet"](self.write_packet(head=head, recorded=f"2026-11-28T1{index}:00:00Z")))
-        kept = {line.rsplit("/", 1)[1] for line in self.run_git(self.remote, "for-each-ref", "--format=%(refname)",
-                                                                "refs/packets/").splitlines()}
-        self.assertEqual(kept, set(heads[-3:]) | {"f" * 40})
-        local = {line.rsplit("/", 1)[1] for line in self.run_git(self.author, "for-each-ref", "--format=%(refname)",
-                                                                 "refs/packets/").splitlines()}
-        self.assertEqual(local, kept)
+            for index in range(3):
+                self.assertIsNone(publish(index))
+            for index in (3, 4):
+                self.assertIsNone(publish(index, clone=self.reader))
+            self.looked_up.clear()
+            self.assertIsNone(publish(5))
+        self.assertEqual(refs(self.remote), set(heads[3:6]) | {"f" * 40}, "the newest three, and the other change's")
+        self.assertEqual(refs(self.author), {heads[5], "f" * 40}, "pruned here too; the other machine's were never here")
+        from_github = {self.run_git(self.remote, "rev-parse", "refs/packets/" + heads[index]) for index in (3, 4)}
+        self.assertEqual(set(self.looked_up), from_github, "only commits this clone lacks are looked up on GitHub")
 
-        # Should GitHub's listing ever miss packet refs that git sees on origin, publish says so.
-        with patch.dict(self.gw, remote_packets=lambda repo: []), contextlib.redirect_stdout(io.StringIO()), \
+        # A packet whose commit GitHub cannot find is kept, and publish says so.
+        self.unknown_to_github = {self.run_git(self.remote, "rev-parse", "refs/packets/" + heads[3])}
+        with patch.dict(self.gw, PACKET_KEEP=3), contextlib.redirect_stdout(io.StringIO()), \
                 contextlib.redirect_stderr(io.StringIO()) as err:
-            self.gw["share_packet"](self.write_packet(head=heads[-1], recorded="2026-11-28T14:00:00Z"))
-        self.assertIn("lacks 3 of origin's 4 packet refs", err.getvalue())
-
+            self.assertIsNone(publish(6))
+        self.assertIn("1 packet ref(s) on origin point at a commit neither", err.getvalue())
+        self.assertEqual(refs(self.remote), set(heads[3:7]) | {"f" * 40})
 
 if __name__ == "__main__":
     unittest.main()

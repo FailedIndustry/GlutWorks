@@ -467,13 +467,17 @@ is none. A head with no packet yet is an error: the machine that ran it posts on
 
 Each publish keeps the change's 20 newest packets (a change is a repository and branch, as
 T3 keeps a change's 20 newest revisions) and deletes the older ones on `origin` and in the
-clone. It reads the refs, their dates and trailers in one GraphQL query per hundred refs,
-without downloading a packet, and warns when that listing lacks a ref `git ls-remote`
-sees. A packet weighs what its media does (#68's: 8 KB of JSON, 1.6 MB of media), and
-GitHub can keep a deleted ref's objects for a while.
+clone, and drops the change's refs in the clone that `origin` no longer has (pruned from
+another machine). `git ls-remote` names the refs: GitHub's GraphQL lists only branches and
+tags, so `refs(refPrefix: "refs/packets/")` is always empty. Each ref's commit gives its date
+and trailers, read in the clone when it has it, else from GitHub's GraphQL by commit id, a
+hundred to a query (about 0.3 s), with no packet downloaded. A ref whose commit can be read
+neither way is kept, with a warning. A packet weighs what its media does (#68's: 8 KB of
+JSON, 1.6 MB of media), and GitHub can keep a deleted ref's objects for a while.
 
 `harness/tests/` checks the round trip, the refusals and the pruning without a game or
-GitHub, a bare repository standing in for `origin`: `python3 -m unittest discover -s harness/tests`.
+GitHub, a bare repository standing in for `origin` and answering the GraphQL lookups:
+`python3 -m unittest discover -s harness/tests`.
 
 ## Adding a check
 
