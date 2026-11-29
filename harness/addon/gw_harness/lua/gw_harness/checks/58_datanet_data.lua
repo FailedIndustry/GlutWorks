@@ -400,7 +400,10 @@ GWH.Check("datanet data: [S] on THIS NODE cycles where a terminal reads, and Vie
 		if (ReadsFrom(terminal) != "HUB, ELSE LOCAL") then fail("THIS NODE does not say READS FROM HUB, ELSE LOCAL at first:\n" .. screen) end
 		if (!RowWith(terminal, "HUB " .. idH .. " ANSWERS")) then fail("THIS NODE does not say HUB " .. idH .. " ANSWERS:\n" .. screen) end
 		if (!RowWith(terminal, "MODULE " .. module.id, "1 ROWS", "HUB SYNC NOW")) then fail("THIS NODE does not show the module, its row and its sync:\n" .. screen) end
-		if (!RowWith(terminal, "[S] CHANGE WHERE IT READS")) then fail("THIS NODE does not offer [S]:\n" .. screen) end
+		-- layer 2 says "[S] CHANGE WHERE IT READS"; from layer 3 the row also offers fallback and record: "[S] READS"
+		if (!RowWith(terminal, "[S] CHANGE WHERE IT READS") and !RowWith(terminal, "[S] READS")) then
+			fail("THIS NODE does not offer [S]:\n" .. screen)
+		end
 
 		Reads("HUB, ELSE LOCAL with the hub cabled", "hub")
 

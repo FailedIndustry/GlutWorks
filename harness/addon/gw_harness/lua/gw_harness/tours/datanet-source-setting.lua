@@ -17,7 +17,7 @@ return {
 	end,
 	steps = {
 		"Ahead of you a terminal is cabled to a hub (a squat grey cabinet on the right); both lamps hold a steady blue. A data module is screwed in behind the terminal's panel.",
-		"Walk up to the terminal, tap E (a short press) and press 4 THIS NODE: it says READS FROM HUB, ELSE LOCAL, at the right HUB H- ANSWERS, below that MODULE D- with 2 ROWS and HUB SYNC NOW, and the bottom row offers [S] CHANGE WHERE IT READS.",
+		"Walk up to the terminal, tap E (a short press) and press 4 THIS NODE: it says READS FROM HUB, ELSE LOCAL, at the right HUB H- ANSWERS, below that MODULE D- with 2 ROWS and HUB SYNC NOW, and the bottom row offers [S] (CHANGE WHERE IT READS, or READS).",
 		"Press S: the message line says the terminal's ID and NOW READS FROM HUB., and the line above reads READS FROM HUB. Press S again: READS FROM LOCAL. Press Backspace, then 1 NOTICES: both notices, with the top right reading LOCAL, SYNCED (not HUB): the terminal reads its module though the hub is cabled. Press Escape.",
 		"Hold E on the terminal and choose Pull cable to H- (the hub's ID): its lamp blinks slow red. Tap E: NOTICES still lists both, LOCAL. Press Backspace, then 4, and press S twice: through HUB, ELSE LOCAL to READS FROM HUB. Press Backspace, then 1: the top right reads NO SOURCE and the board says NOTHING ANSWERS FOR THE BOARD HERE.",
 		"Press Backspace, then 4, and press S twice more: through LOCAL back to READS FROM HUB, ELSE LOCAL. Press Backspace, then 1: both notices are back, read LOCAL from the module. Press Escape to step away, then /Tour next to finish."
