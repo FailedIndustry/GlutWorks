@@ -105,8 +105,6 @@ if [ -n "${GW_STREAM:-}" ]; then
 		[ -z "$DIRECT" ] && python3 /gw/portproxy.py udp-sandbox /gw/ipc "$GW_STREAM_PORT" >> "$OUT/stream.log" 2>&1 &
 	fi
 	start_stream
-	# Direct, `gw` waits for the port itself once the session runs.
-	[ -n "$DIRECT" ] || wait_for 30 "$STREAM_SOCK" || { phase "failed: the stream server did not start; see stream.log"; exit 1; }
 fi
 
 if [ -n "${GW_SERVER:-}" ]; then
@@ -154,18 +152,25 @@ CLIENT=$!
 	done
 ) &
 
-phase running
+# Let the game load while the stream starts. Keep the readiness barrier before gw exposes the relay.
+startup_error=
+if [ -n "$STREAM" ] && [ -z "$DIRECT" ] && ! wait_for 30 "$STREAM_SOCK"; then
+	startup_error="the stream server did not start; see stream.log"
+	phase "failed: $startup_error"
+else
+	phase running
+fi
 mkdir -p "$OUT/shots"
 # Heartbeat: lets sandboxed callers tell the session is up without signalling it. It beats on
 # its own because the loop below is busy for as long as an xdotool command holds a key.
 (
-	while [ ! -e "$OUT/stop" ] && kill -0 "$CLIENT" 2>/dev/null; do
+	while [ -z "$startup_error" ] && [ ! -e "$OUT/stop" ] && kill -0 "$CLIENT" 2>/dev/null; do
 		touch "$OUT/alive"
 		sleep 1
 	done
 ) &
 
-while [ ! -e "$OUT/stop" ] && kill -0 "$CLIENT" 2>/dev/null; do
+while [ -z "$startup_error" ] && [ ! -e "$OUT/stop" ] && kill -0 "$CLIENT" 2>/dev/null; do
 	# Screenshot requests from `gw play shot` and `gw mark --shot`: shots/<name>.req asks
 	# for shots/<name>.jpg, which appears whole.
 	for req in "$OUT"/shots/*.req; do
@@ -195,7 +200,7 @@ while [ ! -e "$OUT/stop" ] && kill -0 "$CLIENT" 2>/dev/null; do
 done
 kill -0 "$CLIENT" 2>/dev/null || echo "[session] client exited on its own"
 
-phase stopping
+[ -n "$startup_error" ] || phase stopping
 if [ -n "$RECORDER" ]; then
 	kill -INT "$RECORDER" 2>/dev/null
 	for _ in $(seq 100); do kill -0 "$RECORDER" 2>/dev/null || break; sleep 0.1; done
@@ -203,4 +208,5 @@ fi
 kill "$CLIENT" 2>/dev/null
 kill $(jobs -p) 2>/dev/null
 kill "$SWAY" 2>/dev/null
+[ -z "$startup_error" ] || exit 1
 phase stopped
