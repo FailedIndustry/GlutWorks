@@ -816,6 +816,13 @@ GWH.Check("network: personnel issues, resets and revokes cards and sets clearanc
 		Keys(terminal, bot, network.KEY_ENTER)
 		if (citizenCard.pin != "" or citizenCard.state != "active") then fail("clearing the PIN left the card " .. util.TableToJSON(citizenCard)) end
 
+		-- cleared, it has no PIN to clear again
+		Keys(terminal, bot, "p")
+		if (!Screen(terminal):find("CARD " .. citizenCard.serial .. " HAS NO PIN TO CLEAR", 1, true)
+			or Screen(terminal):find("CLEAR THE PIN", 1, true)) then
+			fail("[P] on a card with no PIN asked to clear it:\n" .. Screen(terminal))
+		end
+
 		Keys(terminal, bot, "r", network.KEY_ENTER)
 		if (citizenCard.state != "revoked") then fail("revoking left the card " .. citizenCard.state) end
 		if (issued.state != "active") then fail("revoking one card touched the other") end
@@ -876,7 +883,7 @@ GWH.Check("network: personnel issues, resets and revokes cards and sets clearanc
 
 		local actions = Actions()
 
-		for _, action in ipairs({"card issued", "pin reset", "card revoked", "clearance set"}) do
+		for _, action in ipairs({"card issued", "pin cleared", "card revoked", "clearance set"}) do
 			if (!table.HasValue(actions, action)) then fail("the citizen's access log has no '" .. action .. "': " .. table.concat(actions, ",")) end
 		end
 
@@ -913,7 +920,7 @@ GWH.Check("network: personnel issues, resets and revokes cards and sets clearanc
 		Keys(terminal, bot, network.KEY_DELETE, citizenCard.serial, network.KEY_ENTER)
 		actions = Actions()
 
-		for _, action in ipairs({"pin reset", "card revoked"}) do
+		for _, action in ipairs({"pin cleared", "card revoked"}) do
 			if (!table.HasValue(actions, action)) then fail("the old card's access log has no '" .. action .. "': " .. table.concat(actions, ",")) end
 		end
 

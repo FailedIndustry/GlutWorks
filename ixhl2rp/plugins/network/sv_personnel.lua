@@ -164,9 +164,11 @@ network.pages.personnel = {
 			end)
 		elseif ((char == "p" or char == "r") and (!card or card.state == "revoked")) then
 			network.Say(session, card and "THAT CARD IS REVOKED." or "NO CARD CHOSEN.", ALERT)
+		elseif (char == "p" and card.pin == "" and card.state != "held") then
+			network.Say(session, "CARD " .. card.serial .. " HAS NO PIN TO CLEAR.")
 		elseif (char == "p") then
-			Confirm(session, "RESET A PIN", "CLEAR THE PIN ON CARD " .. card.serial .. "?\nWHOEVER HOLDS IT CHOOSES A NEW "
-				.. "ONE AT THE NEXT TERMINAL" .. (card.state == "held" and ", AND THE CARD IS RELEASED." or "."), "RESET",
+			Confirm(session, "CLEAR A PIN", "CLEAR THE PIN ON CARD " .. card.serial .. "?\nWHOEVER HOLDS IT CHOOSES A NEW "
+				.. "ONE AT THE NEXT TERMINAL" .. (card.state == "held" and ", AND THE CARD IS RELEASED." or "."), "CLEAR",
 				function()
 					if (!MayWrite(session, record) or card.state == "revoked") then
 						return
@@ -176,7 +178,7 @@ network.pages.personnel = {
 
 					network.ResetPIN(card)
 					network.AddEntry(record, "system", 0, "PIN CLEARED ON CARD " .. card.serial .. ".", by)
-					network.Audit(by, "pin reset", record, "PIN CLEARED ON CARD " .. card.serial .. " (" .. network.Describe(record) .. ")")
+					network.Audit(by, "pin cleared", record, "PIN CLEARED ON CARD " .. card.serial .. " (" .. network.Describe(record) .. ")")
 					network.Say(session, "PIN CLEARED ON CARD " .. card.serial .. ".")
 				end)
 		elseif (char == "r") then

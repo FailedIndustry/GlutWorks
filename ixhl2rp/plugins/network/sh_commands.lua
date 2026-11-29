@@ -49,8 +49,8 @@ ix.command.Add("NetworkResetPIN", {
 			end
 		end
 
-		network.Audit({node = STAFF}, "pin reset", record,
-			"PINS RESET ON " .. network.Describe(record) .. " BY STAFF (" .. client:SteamID() .. ")")
+		network.Audit({node = STAFF}, "pin cleared", record,
+			"PINS CLEARED ON " .. network.Describe(record) .. " BY STAFF (" .. client:SteamID() .. ")")
 
 		return string.format("Reset %d card(s) of %s.", count, target:GetName())
 	end
