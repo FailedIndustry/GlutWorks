@@ -1,0 +1,342 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "network-personnel",
+  "base": "network-record",
+  "pullRequest": 74
+ },
+ "revision": {
+  "base": "a5d7fc53528727a987d6a3172cf7946e46b8d6de",
+  "head": "28846f6b62c3ae8c2bb662a11649ced5a8f67a98",
+  "recordedAt": "2026-11-29T05:46:44Z"
+ },
+ "summary": "Personnel and the access log on the regime's network terminals (stacked on the network's first slice). From unit clearance, PERSONNEL works on any record below the operator's: set its clearance, print it a new card at the terminal, clear a card's PIN, revoke a card. From command clearance, ACCESS LOG reads the audit log. Each claim's tour sets its scene: it registers you (Elena Varga, #48213) if you haven't been, puts you on the platform at the clearance the claim needs with a live card of your own whose PIN you choose at your next login, adds Tomas Kerr (#31907, a citizen whose card has PIN 5555) and whatever else the claim reads, and places a terminal a step ahead. Tap E (a short press, about 0.1 s; a long hold opens the interaction options instead) to step up to it. The terminal takes real keyboard input (`play xdo key` / `play xdo type`, with a little delay between keys); `play key` doesn't reach it. xdotool's `type` types every argument after it, so give it a call of its own (a `sleep` chained after it is typed too).",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 240,
+   "newFailures": 0,
+   "knownFailures": 1
+  },
+  "playtest": {
+   "by": "agent",
+   "model": "claude-opus-5-5"
+  }
+ },
+ "claims": [
+  {
+   "id": "network-personnel-clearance",
+   "title": "Personnel shows a record's cards and sets its clearance",
+   "statement": "A unit's or commander's main menu has PERSONNEL. It finds a record by number or name (the list's column headed CLEARANCE) and shows its clearance, what its posting gives it, and its cards: serial, state (active, held, revoked), whether a PIN is set, wrong tries, and who issued it. [C] offers every clearance below the operator's own and none at it or above (a commander can make someone a unit, a unit only a citizen or none), and choosing one sets it. A record at the operator's clearance or above won't open, and their own opens without the keys.",
+   "result": "seen",
+   "playable": true,
+   "observed": "[C] on a citizen offered only NONE, CITIZEN and UNIT to a commander, and choosing UNIT set his clearance at once.",
+   "evidence": [
+    {
+     "id": "network-personnel-clearance-clip",
+     "kind": "clip",
+     "media": "sha256:f09cdca23fab340ab1d68814d729e0ad1a5ac17c4b84ac449936d86e10805f71",
+     "recording": "sha256:29bcc688b86544d5e0373d04be920968c072321d2a7e5c3684f9dd48a5f5d9ba",
+     "startMs": 90681,
+     "endMs": 98681
+    },
+    {
+     "id": "network-personnel-clearance-shot",
+     "kind": "image",
+     "media": "sha256:3e121c9edf058d1f0fa37dd472bfe977d0c674f5301fa55d52f0bcbb522919d0"
+    },
+    {
+     "id": "network-personnel-clearance-clip-2",
+     "kind": "clip",
+     "media": "sha256:045df6dfadbb4b7a8c67ef16803817d437427b187d5df7dc65a4c4691df33bdc",
+     "recording": "sha256:29bcc688b86544d5e0373d04be920968c072321d2a7e5c3684f9dd48a5f5d9ba",
+     "startMs": 436220,
+     "endMs": 451578
+    },
+    {
+     "id": "network-personnel-clearance-shot-2",
+     "kind": "image",
+     "media": "sha256:968525c3184d146c2149fd27d33b97efbfb1702e91bb61f7f727197ca9b0d61f"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/network/sv_personnel.lua"
+   ]
+  },
+  {
+   "id": "network-card-printed",
+   "title": "A card printed at the terminal logs in as its record",
+   "statement": "[I] asks once more, then prints a new card on the record: it drops out in front of the terminal as a Citizen ID with that record's number and name, and the record gains a line saying so. Whoever picks it up can present it (with two cards on you, the terminal asks which), choose its PIN the first time, and is logged in as that record, whoever they are.",
+   "result": "seen",
+   "playable": true,
+   "observed": "As a commander I pressed [I] on Tomas Kerr, picked up the Citizen ID that dropped in front of the terminal, chose it from \"PRESENT WHICH CARD?\", set its PIN, and was logged in as #31907 Tomas Kerr, citizen.",
+   "evidence": [
+    {
+     "id": "network-card-printed-clip",
+     "kind": "clip",
+     "media": "sha256:ccb6cbb268cd38e96dd061b7665d04e730778b5b426888ae12048b67509d8afb",
+     "recording": "sha256:29bcc688b86544d5e0373d04be920968c072321d2a7e5c3684f9dd48a5f5d9ba",
+     "startMs": 200126,
+     "endMs": 212133
+    },
+    {
+     "id": "network-card-printed-shot",
+     "kind": "image",
+     "media": "sha256:6f79cf5b7a51187aea6711af99137d8d82e6a32ef79c25c59156af088d584f78"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/network/sv_personnel.lua"
+   ]
+  },
+  {
+   "id": "network-pin-cleared-card-revoked",
+   "title": "PINs are cleared and cards revoked",
+   "statement": "Opening a record lists its live cards first, each newest first, then the revoked ones, so its newest live card is the one chosen. With a card chosen (up and down; the keys are written above the cards, and Backspace on the hint line), [P] asks once more and clears its PIN: its holder chooses a new one at the next terminal, and a card held after three wrong PINs is released. [R] revokes it for good: it moves down among the revoked, still chosen, and presented anywhere afterwards it's refused and the attempt is reported to every Combine visor (a red DEAD CARD row in the access log, naming the card's record, since the network knows the card, not who held it). Each shows at once in the list, and as a line on the record, which CITIZEN RECORDS shows.",
+   "result": "seen",
+   "playable": true,
+   "observed": "On Kerr's held card (3 wrong tries) [P] made it ACTIVE with no PIN, and [R] moved it below his live card as REVOKED, still chosen.",
+   "evidence": [
+    {
+     "id": "network-pin-cleared-card-revoked-clip",
+     "kind": "clip",
+     "media": "sha256:f928788e83e3e053a4e8a8fa2836cac2bce2579bf3c9b085e7fff15dfad59efd",
+     "recording": "sha256:29bcc688b86544d5e0373d04be920968c072321d2a7e5c3684f9dd48a5f5d9ba",
+     "startMs": 251921,
+     "endMs": 268479
+    },
+    {
+     "id": "network-pin-cleared-card-revoked-shot",
+     "kind": "image",
+     "media": "sha256:23e6fee3d578e06f7e50cb436e3a92ac18ca4f415597bb0eb0103a23ee2c15ad"
+    },
+    {
+     "id": "network-pin-cleared-card-revoked-clip-2",
+     "kind": "clip",
+     "media": "sha256:3d8f897b0b0d88e155e3142793211df5a56cdf5fe8acfe50560d36027d403e50",
+     "recording": "sha256:29bcc688b86544d5e0373d04be920968c072321d2a7e5c3684f9dd48a5f5d9ba",
+     "startMs": 297584,
+     "endMs": 311607
+    },
+    {
+     "id": "network-pin-cleared-card-revoked-shot-2",
+     "kind": "image",
+     "media": "sha256:0c991728b2bf79b922d5aa36f419903ce22150200cfb6e74c7fcb9813245da58"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/network/sv_personnel.lua",
+    "ixhl2rp/plugins/network/sv_store.lua"
+   ]
+  },
+  {
+   "id": "network-access-log",
+   "title": "Command reads the access log",
+   "statement": "A commander's menu has ACCESS LOG (a unit's doesn't): the network's events newest first under the columns WHEN, NODE, BY, ACTION and ON, so a row says who did what to whom (\"CARD REVOKED\" by one record on another's number and surname; a unit by the end of its designation, like RCT.14142): logins, wrong PINs (the third, which holds the card, as CARD HELD), records opened, entries filed, cards issued, PINs cleared, cards revoked, clearance set, reported ones in red. Typing a record's number (or a card serial, or a node like T-0A11) and Enter shows only those: for a number, what that record did and what was done to it; for a card, what was done with it and to it (its PIN cleared, its revoking). Enter on an event opens it whole, and Backspace back to the list shows whatever happened meanwhile, with the same event still chosen. Reading the log is itself logged, once per reading.",
+   "result": "seen",
+   "playable": true,
+   "observed": "Filtering the log by 31907 showed only Kerr's events, and opening CARD HELD then pressing Backspace returned to the list with the same row chosen.",
+   "evidence": [
+    {
+     "id": "network-access-log-clip",
+     "kind": "clip",
+     "media": "sha256:81a7b4d849a94cf090a00c4e6fa214ded78fdbd22725ff2ef6923a5d88df7722",
+     "recording": "sha256:29bcc688b86544d5e0373d04be920968c072321d2a7e5c3684f9dd48a5f5d9ba",
+     "startMs": 372041,
+     "endMs": 383859
+    },
+    {
+     "id": "network-access-log-shot",
+     "kind": "image",
+     "media": "sha256:a2dc3270517230b5ff0a8064ebb1c96152a1dd855c0a7122f545a5f385776cb5"
+    },
+    {
+     "id": "network-access-log-shot-2",
+     "kind": "image",
+     "media": "sha256:19eb249cf6ac006baa3ff31a48a053ab00387a406988eecea21e97d1763fe6a0"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/network/sv_pages.lua",
+    "ixhl2rp/plugins/network/sv_personnel.lua",
+    "ixhl2rp/plugins/network/sv_store.lua"
+   ]
+  },
+  {
+   "id": "network-field-bottom-line",
+   "title": "A field's bottom line says what Backspace does",
+   "statement": "On a page with a text field (the search, the access log's filter, the PIN pad, an entry's points and words, a wanted reason), the bottom line ends [BKSP] BACK while the field is empty; once it holds text it says [BKSP] ERASE  [DEL] CLEAR instead, and Delete empties the field in one press. An emptied search lists nothing under it: the last search's results go with its text. So from a search or a filter kept after opening one of its results, Delete then Backspace goes back a page, and two wrong PIN digits cleared with Delete leave the PIN to type afresh.",
+   "result": "seen",
+   "playable": true,
+   "observed": "In a kept \"kerr\" search, Delete emptied the field and its results in one press, and Backspace then went back to the main menu.",
+   "evidence": [
+    {
+     "id": "network-field-bottom-line-clip",
+     "kind": "clip",
+     "media": "sha256:3cc4b830b2322c24c4809d931b63fadb80a739f25ad7b217692332f66dd0e76f",
+     "recording": "sha256:29bcc688b86544d5e0373d04be920968c072321d2a7e5c3684f9dd48a5f5d9ba",
+     "startMs": 458659,
+     "endMs": 469256
+    },
+    {
+     "id": "network-field-bottom-line-shot",
+     "kind": "image",
+     "media": "sha256:ab6749ffe0af9a97b2c963ff72160ef5d8c5d5ed45523c8cdb30f27c73093c2a"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/network/sv_pages.lua",
+    "ixhl2rp/plugins/network/sv_personnel.lua"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [
+  {
+   "text": "Each new filter typed into ACCESS LOG adds its own LOG READ row (four rows from one visit to T-76F1), which the code does on purpose (\"FOR <filter>\"); if \"once per reading\" was meant as once per opening, the log fills quickly.",
+   "evidence": []
+  },
+  {
+   "text": "Once the PIN pad has digits in it, the bottom line drops \"[0-9] PIN\" and shows only [BKSP] ERASE [DEL] CLEAR.",
+   "evidence": []
+  },
+  {
+   "text": "The TRIES column is blank rather than \"0\" for cards with no wrong tries, while a held card shows \"3 WRONG\".",
+   "evidence": []
+  },
+  {
+   "text": "The tours share one database, so Kerr keeps cards and record lines from earlier tours; the revoke tour reused the card I had printed in the card-printed tour, rather than giving me a fresh one.",
+   "evidence": []
+  }
+ ],
+ "media": [
+  {
+   "id": "sha256:ccb6cbb268cd38e96dd061b7665d04e730778b5b426888ae12048b67509d8afb",
+   "file": "media/ccb6cbb268cd38e96dd061b7665d04e730778b5b426888ae12048b67509d8afb.mp4",
+   "type": "video/mp4",
+   "bytes": 319636,
+   "durationMs": 12033,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:6f79cf5b7a51187aea6711af99137d8d82e6a32ef79c25c59156af088d584f78",
+   "file": "media/6f79cf5b7a51187aea6711af99137d8d82e6a32ef79c25c59156af088d584f78.jpg",
+   "type": "image/jpeg",
+   "bytes": 119625,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:f928788e83e3e053a4e8a8fa2836cac2bce2579bf3c9b085e7fff15dfad59efd",
+   "file": "media/f928788e83e3e053a4e8a8fa2836cac2bce2579bf3c9b085e7fff15dfad59efd.mp4",
+   "type": "video/mp4",
+   "bytes": 508980,
+   "durationMs": 16567,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:23e6fee3d578e06f7e50cb436e3a92ac18ca4f415597bb0eb0103a23ee2c15ad",
+   "file": "media/23e6fee3d578e06f7e50cb436e3a92ac18ca4f415597bb0eb0103a23ee2c15ad.jpg",
+   "type": "image/jpeg",
+   "bytes": 139332,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:3d8f897b0b0d88e155e3142793211df5a56cdf5fe8acfe50560d36027d403e50",
+   "file": "media/3d8f897b0b0d88e155e3142793211df5a56cdf5fe8acfe50560d36027d403e50.mp4",
+   "type": "video/mp4",
+   "bytes": 454618,
+   "durationMs": 14033,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:0c991728b2bf79b922d5aa36f419903ce22150200cfb6e74c7fcb9813245da58",
+   "file": "media/0c991728b2bf79b922d5aa36f419903ce22150200cfb6e74c7fcb9813245da58.jpg",
+   "type": "image/jpeg",
+   "bytes": 178143,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:f09cdca23fab340ab1d68814d729e0ad1a5ac17c4b84ac449936d86e10805f71",
+   "file": "media/f09cdca23fab340ab1d68814d729e0ad1a5ac17c4b84ac449936d86e10805f71.mp4",
+   "type": "video/mp4",
+   "bytes": 215378,
+   "durationMs": 8000,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:3e121c9edf058d1f0fa37dd472bfe977d0c674f5301fa55d52f0bcbb522919d0",
+   "file": "media/3e121c9edf058d1f0fa37dd472bfe977d0c674f5301fa55d52f0bcbb522919d0.jpg",
+   "type": "image/jpeg",
+   "bytes": 134182,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:81a7b4d849a94cf090a00c4e6fa214ded78fdbd22725ff2ef6923a5d88df7722",
+   "file": "media/81a7b4d849a94cf090a00c4e6fa214ded78fdbd22725ff2ef6923a5d88df7722.mp4",
+   "type": "video/mp4",
+   "bytes": 575553,
+   "durationMs": 11833,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:a2dc3270517230b5ff0a8064ebb1c96152a1dd855c0a7122f545a5f385776cb5",
+   "file": "media/a2dc3270517230b5ff0a8064ebb1c96152a1dd855c0a7122f545a5f385776cb5.jpg",
+   "type": "image/jpeg",
+   "bytes": 176814,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:19eb249cf6ac006baa3ff31a48a053ab00387a406988eecea21e97d1763fe6a0",
+   "file": "media/19eb249cf6ac006baa3ff31a48a053ab00387a406988eecea21e97d1763fe6a0.jpg",
+   "type": "image/jpeg",
+   "bytes": 164053,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:3cc4b830b2322c24c4809d931b63fadb80a739f25ad7b217692332f66dd0e76f",
+   "file": "media/3cc4b830b2322c24c4809d931b63fadb80a739f25ad7b217692332f66dd0e76f.mp4",
+   "type": "video/mp4",
+   "bytes": 246558,
+   "durationMs": 10600,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:ab6749ffe0af9a97b2c963ff72160ef5d8c5d5ed45523c8cdb30f27c73093c2a",
+   "file": "media/ab6749ffe0af9a97b2c963ff72160ef5d8c5d5ed45523c8cdb30f27c73093c2a.jpg",
+   "type": "image/jpeg",
+   "bytes": 110795,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:045df6dfadbb4b7a8c67ef16803817d437427b187d5df7dc65a4c4691df33bdc",
+   "file": "media/045df6dfadbb4b7a8c67ef16803817d437427b187d5df7dc65a4c4691df33bdc.mp4",
+   "type": "video/mp4",
+   "bytes": 375603,
+   "durationMs": 15367,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:968525c3184d146c2149fd27d33b97efbfb1702e91bb61f7f727197ca9b0d61f",
+   "file": "media/968525c3184d146c2149fd27d33b97efbfb1702e91bb61f7f727197ca9b0d61f.jpg",
+   "type": "image/jpeg",
+   "bytes": 112051,
+   "width": 1280,
+   "height": 720
+  }
+ ]
+}
