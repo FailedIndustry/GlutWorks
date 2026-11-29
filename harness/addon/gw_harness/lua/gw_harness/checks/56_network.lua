@@ -1227,6 +1227,81 @@ GWH.Check("network: Combine locks and forcefields read the cards carried, not th
 		if (!lock:Reads(bot)) then fail("a lock does not read a unit's live card as one it opens to") end
 		if (#Logged("dead card") != dead) then fail("a lock asked quietly whether it reads logged the dead card") end
 		if (lock:GetLocked()) then fail("asking a lock whether it reads worked it") end
+
+		-- Source hands a press to the usable thing nearest the crosshair, which by a door's handle is its lock:
+		-- a press the lock gets is its own only when aimed at it, and its door's otherwise
+		local door = ents.Create("prop_door_rotating")
+		door:SetModel("models/props_c17/door01_left.mdl")
+		door:SetKeyValue("hardware", "1")
+		door:SetKeyValue("distance", "90")
+		door:SetKeyValue("speed", "100")
+		door:SetKeyValue("spawnflags", "8192")
+		door:SetPos(bot:GetPos() + Vector(0, 0, 1000))
+		door:Spawn()
+		door:Activate()
+		defer(function() SafeRemoveEntity(door) end)
+
+		local fitted = ents.Create("ix_combinelock")
+		fitted:SetPos(door:GetPos())
+		fitted:Spawn()
+		fitted:Activate()
+		fitted:SetDoor(door, fitted:GetLockPosition(door, door:GetForward():Angle()))
+
+		-- from the handle's side, past the door's edge, as a press there found the lock; later checks look around
+		-- the bot, so it goes back to the ground after
+		local home, facing = bot:GetPos(), bot:EyeAngles()
+
+		defer(function()
+			bot:SetPos(home)
+			bot:SetEyeAngles(facing)
+		end)
+
+		bot:SetPos(door:LocalToWorld(Vector(28, 90, -54)))
+
+		-- a door moves only on a later tick, so what shows the press reached it is the door's Use being called
+		local doorUsed = false
+		local use = FindMetaTable("Entity").Use
+
+		Replace(defer, FindMetaTable("Entity"), "Use", function(entity, ...)
+			if (entity == door) then doorUsed = true end
+
+			return use(entity, ...)
+		end)
+
+		local function Press(target)
+			bot:SetEyeAngles((target - bot:EyePos()):Angle())
+			fitted.nextUseTime = 0
+			doorUsed = false
+			fitted:Use(bot, bot)
+		end
+
+		Press(door:LocalToWorld(Vector(0, 10, 30)))
+		if (fitted:GetLocked()) then fail("a press aimed at a door worked the lock on it") end
+		if (!doorUsed) then fail("a press aimed at a door with a lock on it did not reach the door") end
+
+		Press(fitted:GetPos())
+		if (!fitted:GetLocked()) then fail("a press aimed at a lock on a door did not work it") end
+
+		Press(door:LocalToWorld(Vector(0, 10, 30)))
+		if (!fitted:GetLocked()) then fail("a press aimed at a locked door opened its lock") end
+
+		-- sprinting, a press at the door works its lock instead: Gears' KeyPress runs the door's PlayerUse, then
+		-- the engine hands the same press to the lock, which must leave the door alone
+		local keyDown = FindMetaTable("Player").KeyDown
+
+		Replace(defer, FindMetaTable("Player"), "KeyDown", function(client, key)
+			if (client == bot and key == IN_SPEED) then return true end
+
+			return keyDown(client, key)
+		end)
+
+		bot:SetEyeAngles((door:LocalToWorld(Vector(0, 10, 30)) - bot:EyePos()):Angle())
+		fitted.nextUseTime = 0
+		doorUsed = false
+		hook.Run("PlayerUse", bot, door)
+		fitted:Use(bot, bot)
+		if (fitted:GetLocked()) then fail("a sprinting press at a locked door did not open its lock") end
+		if (doorUsed) then fail("a sprinting press at a door worked its lock and the door as well") end
 	end)
 end)
 

@@ -188,7 +188,22 @@ if (SERVER) then
 			self:GetLocked() and "door locked" or "door unlocked", held.record)
 	end
 
+	-- Source hands a press of Use to the usable thing nearest the crosshair, and a lock sits by its door's
+	-- handle, so a press aimed at the door would work the lock: a unit opening an open door would shut it, and
+	-- anyone the reader won't take would be refused at a door that isn't locked. A press is the lock's only
+	-- when aimed at it; the door takes any other as the engine would have given it, its PlayerUse rules first
+	-- (sprinting at the door works the lock there, and refuses the door). The trace is the lock's own: the eye
+	-- trace is kept for the whole tick, from before any turn in it.
 	function ENT:Use(client)
+		if (IsValid(self.door) and IsValid(client) and client:IsPlayer()
+			and util.TraceLine(util.GetPlayerTrace(client)).Entity != self) then
+			if (hook.Run("PlayerUse", client, self.door) != false) then
+				self.door:Use(client, client, USE_ON, 1)
+			end
+
+			return
+		end
+
 		self:Toggle(client)
 	end
 else
