@@ -19,7 +19,8 @@ risk is the trail it leaves.
   the first time it's used; three wrong tries hold it until its PIN is reset (by staff, with
   /NetworkResetPIN, until terminals can). Papers from
   before the network (no `serial`) are registered the first time they're read, if their number is on
-  a record.
+  a record. A posting from unit clearance up comes with a card, once, for a record that has never had
+  one (units, soldiers and the administrator are given no papers).
 - **Clearance**: none, citizen, unit, command, administration. Posting (faction, and a Civil
   Protection rank in the name) sets it when the posting changes, and staff can set it
   (/NetworkSetClearance). You can read and write records below your own clearance,

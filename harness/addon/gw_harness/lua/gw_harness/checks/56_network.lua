@@ -170,6 +170,89 @@ GWH.Check("network: a record follows its character, and posting sets clearance",
 	end)
 end)
 
+GWH.Check("network: a posting from unit clearance up comes with a card once, printed with its serial when the record has no number", function(fail)
+	local network = N()
+	if (!network or !network.bLoaded) then return {skipped = "network not loaded"} end
+
+	local bot = GWH.Bot()
+	if (!bot) then return fail("no bot") end
+
+	local state = S.Snapshot(bot)
+	local character = bot:GetCharacter()
+	local number = character:GetData("cid")
+
+	Scoped(function(defer)
+		defer(function()
+			character:SetData("cid", number)
+			S.Restore(bot, state)
+			N().SyncCharacter(character)
+		end)
+		Kept(defer)
+
+		local before = {}
+
+		for _, item in pairs(Inventory(bot):GetItemsByUniqueID("cid") or {}) do before[item.id] = true end
+
+		local function Given()
+			local given = {}
+
+			for _, item in pairs(Inventory(bot):GetItemsByUniqueID("cid") or {}) do
+				if (!before[item.id]) then given[#given + 1] = item end
+			end
+
+			return given
+		end
+
+		defer(function() for _, item in ipairs(Given()) do item:Remove() end end)
+
+		-- a record with no number and no card: a unit's, as one made with the posting is
+		local record = Post(bot, FACTION_CITIZEN, "Gwh Posted")
+
+		if (network.byNumber[record.number] == record.id) then network.byNumber[record.number] = nil end
+		record.number = ""
+		character:SetData("cid", "")
+
+		for serial, card in pairs(network.cards) do
+			if (card.record == record.id) then network.cards[serial] = nil end
+		end
+
+		if (network.IssuePostingCard(character)) then fail("a citizen's posting came with a card") end
+
+		Post(bot, FACTION_MPF, "MPF-RCT.57721")
+
+		local card = network.IssuePostingCard(character)
+		local given = Given()
+
+		if (!card) then return fail("a unit whose record has never had a card was given none") end
+		if (#given != 1) then return fail(#given .. " cards were put in the unit's pockets, not 1") end
+		if (given[1]:GetData("serial") != card.serial) then fail("the card in the pockets is not the one issued") end
+		if (given[1]:GetData("id") != card.serial) then
+			fail("a card for a record with no number reads ID #" .. tostring(given[1]:GetData("id")) .. ", not its serial")
+		end
+		if (given[1]:GetData("name") != "MPF-RCT.57721") then fail("the card is printed to " .. tostring(given[1]:GetData("name"))) end
+
+		local carried = network.CardsCarried(character)[1]
+
+		if (!carried or carried.card != card or carried.record != record) then fail("the posting's card does not read as the unit's record") end
+
+		if (network.IssuePostingCard(character) or #Given() != 1) then fail("a second load gave the unit another card") end
+
+		network.RevokeCard(card)
+		if (network.IssuePostingCard(character)) then fail("a unit whose only card was revoked was given another by the posting") end
+
+		local texts = {}
+
+		network.entries[record.id] = nil
+		network.GetEntries(record, function(result)
+			for _, entry in ipairs(result or {}) do texts[#texts + 1] = entry.text end
+		end)
+
+		if (!table.concat(texts, " | "):find("CARD " .. card.serial .. " ISSUED WITH THE POSTING.", 1, true)) then
+			fail("the record has no entry for the posting's card: " .. table.concat(texts, " | "))
+		end
+	end)
+end)
+
 GWH.Check("network: cards hold their PIN, hold after three wrong tries, and lend their record's clearance", function(fail)
 	local network = N()
 	if (!network or !network.bLoaded) then return {skipped = "network not loaded"} end

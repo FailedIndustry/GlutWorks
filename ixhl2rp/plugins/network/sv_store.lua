@@ -1,6 +1,9 @@
 local PLUGIN = PLUGIN
 local network = ix.network
 
+-- A card issued with a posting is filed in the audit log under the node POST.
+local POSTING = {id = "POST", place = ""}
+
 -- Records and cards are few (one per character, a card or two each) and read on every door and login, so
 -- they're all kept in memory and written through. Entries are many and read a record at a time, so a
 -- record's are loaded when it's first opened and kept. The audit log is only written, and read back by
@@ -160,6 +163,7 @@ function PLUGIN:NetworkLoaded()
 
 		if (character) then
 			network.SyncCharacter(character)
+			network.IssuePostingCard(character)
 		end
 	end
 end
@@ -519,11 +523,13 @@ function network.IssueCard(record, issuer)
 	return card
 end
 
---- The item data a card is printed with.
+--- The item data a card is printed with: the record's number, or for a record with none (a unit's
+-- designation is in its name) the card's serial.
 function network.CardData(card)
 	local record = network.GetRecord(card.record)
+	local number = record and record.number or ""
 
-	return {id = record and record.number or "", name = record and record.name or "", serial = card.serial}
+	return {id = number != "" and number or card.serial, name = record and record.name or "", serial = card.serial}
 end
 
 --- The cards on a record, newest first.
@@ -604,6 +610,40 @@ function network.CardsCarried(character)
 	end)
 
 	return carried
+end
+
+--- A posting from unit clearance up comes with a card, once: a unit, a soldier or the administrator whose
+-- record has never had one is given one, in their pockets or at their feet. Lost or taken, it's not
+-- replaced by the posting: a new one is issued at a terminal like anyone's. Returns the card when one was
+-- issued.
+function network.IssuePostingCard(character)
+	local record = network.GetCharacterRecord(character)
+	local client = character:GetPlayer()
+	local inventory = character:GetInventory()
+
+	if (!record or record.post < network.UNIT or !inventory or !IsValid(client)) then
+		return
+	end
+
+	-- papers carried from before the network are registered first, and count
+	network.CardsCarried(character)
+
+	if (#network.GetCards(record) > 0) then
+		return
+	end
+
+	local card = network.IssueCard(record)
+	local data = network.CardData(card)
+
+	if (!inventory:Add("cid", 1, data)) then
+		ix.item.Spawn("cid", client:GetPos() + Vector(0, 0, 16), nil, angle_zero, data)
+	end
+
+	network.AddEntry(record, "system", 0, "CARD " .. card.serial .. " ISSUED WITH THE POSTING.")
+	network.Audit({node = POSTING}, "card issued", record, "CARD " .. card.serial .. " ISSUED WITH THE POSTING TO "
+		.. network.Describe(record))
+
+	return card
 end
 
 local function HashPIN(card, pin)
@@ -764,6 +804,7 @@ end
 
 function PLUGIN:PlayerLoadedCharacter(client, character)
 	network.SyncCharacter(character)
+	network.IssuePostingCard(character)
 end
 
 function PLUGIN:CharacterVarChanged(character, key)
@@ -772,6 +813,10 @@ function PLUGIN:CharacterVarChanged(character, key)
 		timer.Simple(0, function()
 			if (character and ix.char.loaded[character:GetID()]) then
 				network.SyncCharacter(character)
+
+				if (key == "faction") then
+					network.IssuePostingCard(character)
+				end
 			end
 		end)
 	end
