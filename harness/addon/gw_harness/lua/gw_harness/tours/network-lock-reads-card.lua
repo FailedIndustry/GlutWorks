@@ -9,7 +9,7 @@ return {
 		end)
 	end,
 	steps = {
-		"A Combine lock is fixed at chest height ahead and to your left; its light is green for open, blue for locked, red for refused. You're a citizen carrying only your own card: press E on the lock. It flashes red with a refusal sound and stays open.",
-		"A unit's card (MPF-RCT.66261's) lies on the floor ahead of you: pick it up (press E on it and keep looking at it for half a second). Still in citizen clothes, press E on the lock: it locks, blue, with a lock sound. Wait two seconds (a reader rests between reads) and press E again: it opens, green. /Tour next to finish."
+		"A door stands ahead and to your left with a Combine lock fitted by its handle; the lock's light is green for open, blue for locked, red for refused. You're a citizen carrying only your own card: press E on the lock. It flashes red with a refusal sound and stays open. Now press E on the door itself, away from the lock: it opens, as any door does while its lock is open.",
+		"A unit's card (MPF-RCT.66261's) lies on the floor ahead of you: pick it up (press E on it and keep looking at it for half a second). Still in citizen clothes, walk up to the lock and press E on it: it locks, blue, with a lock sound, and its door swings shut and locks. Press E on the door away from the lock: it stays shut and the lock stays blue. Wait two seconds (a reader rests between reads) and press E on the lock again: it opens, green, with an unlock sound, and E on the door opens it. /Tour next to finish."
 	}
 }

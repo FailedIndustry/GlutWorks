@@ -88,14 +88,20 @@ function scene.Start(client, clearance, build)
 end
 
 --- Places a `class` `forward` units ahead of the player, `right` to their right and `up` off the floor,
--- turned `yaw` from facing the way they do, for the cleanup to remove.
-function scene.Place(ctx, class, forward, right, up, yaw)
+-- turned `yaw` from facing the way they do, for the cleanup to remove. `prepare(entity)`, if given, sets
+-- it up before it spawns.
+function scene.Place(ctx, class, forward, right, up, yaw, prepare)
 	local ahead = Ahead(ctx.client)
 	local angle = ahead:Angle()
 	local entity = ents.Create(class)
 
 	entity:SetPos(ctx.client:GetPos() + ahead * forward + angle:Right() * right + Vector(0, 0, up))
 	entity:SetAngles(Angle(0, angle.y + yaw, 0))
+
+	if (prepare) then
+		prepare(entity)
+	end
+
 	entity:Spawn()
 	ctx.placed[#ctx.placed + 1] = entity
 
@@ -107,17 +113,34 @@ function scene.Terminal(ctx, forward, right)
 	return scene.Place(ctx, "ix_network_terminal", forward or 60, right or 0, 0, 180)
 end
 
---- A Combine lock at chest height, ahead and to the left, held still (its light: green open, blue
--- locked, red refused).
+--- A door standing ahead and to the left, facing the player, its handle nearest them, with a Combine lock
+-- fitted by the handle as a unit fits one (its light: green open, blue locked, red refused). A lock is only
+-- ever on a door: locking it shuts and locks the door, and its sounds play only then. Returns the lock and
+-- its door.
 function scene.Lock(ctx)
-	local lock = scene.Place(ctx, "ix_combinelock", 40, -40, 50, 90)
-	local physics = lock:GetPhysicsObject()
+	-- the door's origin is its hinge, halfway up; it reaches 47 units along its left, the handle at 43,
+	-- so facing the player its hinge stands 90 to their left and its handle about 47
+	local door = scene.Place(ctx, "prop_door_rotating", 70, -90, 55, 180, function(entity)
+		entity:SetModel("models/props_c17/door01_left.mdl")
+		entity:SetKeyValue("hardware", "1")
+		entity:SetKeyValue("distance", "90")
+		entity:SetKeyValue("speed", "100")
+		entity:SetKeyValue("returndelay", "-1")
+		entity:SetKeyValue("spawnflags", "8192") -- a press shuts it as well as opens it
+	end)
+	door:Activate()
 
-	if (IsValid(physics)) then
-		physics:EnableMotion(false)
-	end
+	local lock = ents.Create("ix_combinelock")
+	lock:SetPos(door:GetPos())
+	lock:Spawn()
+	lock:Activate()
+	ctx.placed[#ctx.placed + 1] = lock
 
-	return lock
+	-- where a unit aiming at the door's face would fit it
+	local position, angles = lock:GetLockPosition(door, door:GetForward():Angle())
+	lock:SetDoor(door, position, angles)
+
+	return lock, door
 end
 
 --- A forcefield about 3 m ahead across the way, its post to the right, in `mode` (1 off, 2 any live card,
