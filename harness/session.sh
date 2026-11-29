@@ -87,7 +87,9 @@ start_stream() { # The stream server on this compositor: on a Unix socket `gw` r
 		local web=(--subfolder="${GW_STREAM_PATH:-/}")
 		[ -n "${GW_STREAM_TLS:-}" ] && web+=(--enable-https=true --https-cert=/gw/ipc/tls.pem --https-key=/gw/ipc/tls.key)
 		# The picture keeps the session's size whatever the browser's; the browser scales it.
-		(set -a; . /gw/ipc/selkies.env; set +a; [ -n "$DIRECT" ] && export GW_STREAM_HOST="$GW_STREAM_OFFER"
+		# Only WebRTC gathers host candidates, and only it is given $GW_STREAM_OFFER.
+		(set -a; . /gw/ipc/selkies.env; set +a
+			[ -n "$DIRECT" ] && [ "$GW_STREAM" = webrtc ] && export GW_STREAM_HOST="$GW_STREAM_OFFER"
 			cd /tmp && exec "$GW_SELKIES/bin/python3" -I -c "$SELKIES_MAIN" \
 			--mode="$GW_STREAM" --wayland=true --wayland-host-display="$WAYLAND_DISPLAY" "${where[@]}" \
 			--enable-resize=false --manual-width="${GW_RES%x*}" --manual-height="${GW_RES#*x}" \
