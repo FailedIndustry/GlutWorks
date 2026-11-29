@@ -301,8 +301,12 @@ function datanet.Pack(entity, client)
 
 	hook.Run("DatanetDevicePacking", entity, state, client)
 
+	-- it leaves the network now, not at the end of the tick: its item may be placed again at once
 	entity.ixDnetPacked = true
+	datanet.devices[state.id] = nil
+	hook.Run("DatanetDeviceRemoved", entity, state, true)
 	datanet.DropLinks(state.id)
+	datanet.MarkTopology()
 
 	local character = client:GetCharacter()
 	local inventory = character and character:GetInventory()
@@ -421,6 +425,20 @@ function datanet.PlaceFromItem(client, item)
 		entity:SetPos(trace.HitPos + trace.HitNormal * -mins.x)
 	else
 		entity:SetPos(trace.HitPos + Vector(0, 0, -mins.z))
+	end
+
+	-- nothing may stand where it would: a player, another device, anything solid but the world
+	local low, high = entity:WorldSpaceAABB()
+	local shrink = Vector(1, 1, 1)
+
+	for _, other in ipairs(ents.FindInBox(low + shrink, high - shrink)) do
+		if (other != entity and (other:IsPlayer() or datanet.IsDevice(other) or other:GetClass() == "prop_physics")) then
+			-- it goes back to being the item, which stays where it was
+			entity.ixDnetPacked = true
+			entity:Remove()
+
+			return nil, "Something is in the way."
+		end
 	end
 
 	entity.ixDnetPlace = datanet.PlaceOf(entity:GetPos())

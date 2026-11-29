@@ -77,6 +77,26 @@ function datanet.CableMeters(a, b)
 	return math.ceil((a:Distance(b) / datanet.UNITS_PER_METER * datanet.cableSag + datanet.cableTie) * 10) / 10
 end
 
+--- How far a cable's middle hangs below the straight line between its ends.
+function datanet.CableSag(from, to)
+	return from:Distance(to) * 0.05
+end
+
+--- The points a cable hangs through, from one end to the other: a parabola sagging by CableSag. The client draws
+--- these and the server cuts along them, so a shot at the cable you see is a shot at the cable.
+function datanet.CablePoints(from, to, segments)
+	local points = {}
+	local sag = datanet.CableSag(from, to)
+
+	for i = 0, segments do
+		local t = i / segments
+
+		points[#points + 1] = from + (to - from) * t - Vector(0, 0, sag * 4 * t * (1 - t))
+	end
+
+	return points
+end
+
 --- The key of a link between two node IDs, the same whichever way round they're given.
 function datanet.LinkKey(a, b)
 	if (a > b) then

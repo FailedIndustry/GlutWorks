@@ -153,6 +153,21 @@ function ents.FindInSphere(position, radius)
 	return list
 end
 
+function ents.FindInBox(mins, maxs)
+	local list = {}
+
+	for _, entity in ipairs(world.entities) do
+		local a, b = entity:WorldSpaceAABB()
+
+		if (entity.valid and a.x <= maxs.x and b.x >= mins.x and a.y <= maxs.y and b.y >= mins.y and a.z <= maxs.z
+			and b.z >= mins.z) then
+			list[#list + 1] = entity
+		end
+	end
+
+	return list
+end
+
 function ents.GetAll()
 	return world.entities
 end
@@ -192,6 +207,7 @@ function ENTITY:Health() return self.health or 100 end
 function ENTITY:EmitSound() world.sounds = world.sounds + 1 end
 function ENTITY:OBBMins() return self.mins end
 function ENTITY:OBBMaxs() return self.maxs end
+function ENTITY:WorldSpaceAABB() return self.pos + self.mins, self.pos + self.maxs end
 function ENTITY:WorldSpaceCenter() return self.pos + Vector(0, 0, (self.mins.z + self.maxs.z) / 2) end
 function ENTITY:NearestPoint() return self:WorldSpaceCenter() end
 function ENTITY:Activate() end

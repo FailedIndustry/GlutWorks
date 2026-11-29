@@ -382,3 +382,50 @@ Test("the save holds devices and cables, and a load puts them back", function()
 	ExpectTrue("junction back", datanet.GetDevice(idJ))
 	ExpectTrue("cabled again", datanet.SameSegment(datanet.GetDevice(idT), datanet.GetDevice(idJ)))
 end)
+
+Test("a device won't be placed inside someone, and an unbolted device can go straight back up", function()
+	Fresh()
+
+	client:GetCharacter():GetInventory().items = {}
+
+	local terminal = world.Spawn("ix_dnet_terminal", Vector(40, 0, 0))
+	local id = datanet.NodeID(terminal)
+
+	datanet.Pack(terminal, client)
+
+	-- the same tick: its node is free to come back
+	local item = client:GetCharacter():GetInventory():GetItemsByUniqueID("dnet_terminal")[1]
+
+	world.traceHit = function() return {HitPos = Vector(60, 0, 0), HitNormal = Vector(0, 0, 1)} end
+
+	local placed = datanet.PlaceFromItem(client, item)
+
+	Expect("same node at once", datanet.NodeID(placed), id)
+	placed:Remove()
+	world.Tick()
+
+	-- at the player's own feet
+	world.traceHit = function() return {HitPos = Vector(0, 0, 0), HitNormal = Vector(0, 0, 1)} end
+
+	local inside, why = datanet.PlaceFromItem(client, item)
+
+	world.traceHit = nil
+	Expect("refused", inside, nil)
+	ExpectTrue("says why", why and why:find("in the way"))
+	Expect("nothing left standing", #ents.FindByClass("ix_dnet_terminal"), 0)
+end)
+
+Test("a shot along the drawn curve of a long cable cuts it", function()
+	Fresh()
+
+	local a = world.Spawn("ix_dnet_junction", Vector(0, 0, 0))
+	local b = world.Spawn("ix_dnet_junction", Vector(0, 12 * M, 0))
+
+	datanet.Connect(a, b, 14)
+
+	-- a quarter of the way along, where the curve and a two-piece line differ most
+	local points = datanet.CablePoints(datanet.PortPos(a), datanet.PortPos(b), 4)
+	local quarter = points[2]
+
+	Expect("cut", datanet.ShootCables(quarter + Vector(-100, 0, 0), quarter + Vector(100, 0, 0)), 1)
+end)

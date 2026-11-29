@@ -11,18 +11,8 @@ datanet.cableShapes = datanet.cableShapes or {}
 
 local SEGMENTS = 14
 
--- The points a cable hangs through: a parabola between its ends, sagging by about a twentieth of its length.
 local function Hang(from, to)
-	local points = {}
-	local sag = from:Distance(to) * 0.05
-
-	for i = 0, SEGMENTS do
-		local t = i / SEGMENTS
-
-		points[#points + 1] = LerpVector(t, from, to) - Vector(0, 0, sag * 4 * t * (1 - t))
-	end
-
-	return points
+	return datanet.CablePoints(from, to, SEGMENTS)
 end
 
 net.Receive("ixDatanetCables", function()
@@ -34,7 +24,7 @@ net.Receive("ixDatanetCables", function()
 		local meters = net.ReadFloat()
 
 		shapes[key] = {from = from, to = to, meters = meters, points = Hang(from, to),
-			mins = Vector(math.min(from.x, to.x), math.min(from.y, to.y), math.min(from.z, to.z) - from:Distance(to) * 0.05),
+			mins = Vector(math.min(from.x, to.x), math.min(from.y, to.y), math.min(from.z, to.z) - datanet.CableSag(from, to)),
 			maxs = Vector(math.max(from.x, to.x), math.max(from.y, to.y), math.max(from.z, to.z))}
 	end
 

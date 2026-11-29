@@ -166,8 +166,8 @@ function PLUGIN:PlayerInitialSpawn(client)
 	end)
 end
 
--- A cable sags: its middle hangs below the line between its ports by about a twentieth of its length. A bullet
--- that passes near either half of it cuts it.
+-- A cable hangs through the same points the clients draw it through (CablePoints); a bullet that passes near any
+-- piece of it cuts it.
 local function CablePieces(cable)
 	local a, b = datanet.GetDevice(cable.a), datanet.GetDevice(cable.b)
 
@@ -175,10 +175,14 @@ local function CablePieces(cable)
 		return
 	end
 
-	local from, to = datanet.PortPos(a), datanet.PortPos(b)
-	local middle = (from + to) / 2 - Vector(0, 0, from:Distance(to) * 0.05)
+	local points = datanet.CablePoints(datanet.PortPos(a), datanet.PortPos(b), 14)
+	local pieces = {}
 
-	return {{from, middle}, {middle, to}}
+	for i = 1, #points - 1 do
+		pieces[i] = {points[i], points[i + 1]}
+	end
+
+	return pieces
 end
 
 -- The nearest two line segments come to each other (p1-q1 and p2-q2).
@@ -224,7 +228,7 @@ function datanet.ShootCables(start, hit)
 
 	for _, cable in pairs(table.Copy(datanet.cables)) do
 		for _, piece in ipairs(CablePieces(cable) or {}) do
-			if (SegmentDistance(start, hit, piece[1], piece[2]) < 3) then
+			if (SegmentDistance(start, hit, piece[1], piece[2]) < 4) then
 				datanet.Disconnect(cable.a, cable.b)
 
 				sound.Play("ambient/energy/spark" .. math.random(1, 6) .. ".wav", (piece[1] + piece[2]) / 2, 70)
@@ -239,6 +243,9 @@ function datanet.ShootCables(start, hit)
 	return cut
 end
 
+-- A shot is followed along its aim, not its spread: a shotgun's pellets count as one line through the middle of
+-- them. Reading each bullet's real trace would mean changing the bullet's callback, and returning that from this
+-- hook would stop every other implementation of it (TFA's among them).
 function PLUGIN:EntityFireBullets(entity, data)
 	if (table.IsEmpty(datanet.cables)) then
 		return
@@ -414,7 +421,7 @@ function actions.run(client, entity)
 		return
 	end
 
-	if (Spools(client) < 1) then
+	if (Spools(client) < datanet.CableMeters(datanet.PortPos(entity), datanet.PortPos(entity))) then
 		client:Notify("You have no cable.")
 		return
 	end
