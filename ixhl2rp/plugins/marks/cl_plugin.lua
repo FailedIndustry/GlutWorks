@@ -35,15 +35,16 @@ PLUGIN.look = {
 	-- on the shirt, near black where it's wet through. Dried, it's a brown-black stain, its crust darker.
 	-- Its front is mostly the grain's (`surface` 0.35): blood wicks along the weave to a crisp, ragged edge,
 	-- and the surface noise's coarse tongues alone give a smooth one that reads as painted on.
-	-- Xen ichor is a sickly yellow-green, drying to a dull olive. (The navy is about 0.017, 0.032, 0.052.)
+	-- Xen ichor is a sickly yellow-green, drying to a dull khaki brown: darker alone, it read as the fresh
+	-- ichor at a distance, and a plain brown as dried blood. (The navy is about 0.017, 0.032, 0.052.)
 	blood = {sharp = 16, front = 0.7, edge = 0.6, surface = 0.35, mul = {0.8, 0.08, 0.08},
 		add = {0.015, 0.0005, 0.0005}, cake = {past = 0.2, mul = {0.5, 0.5, 0.5}}},
 	oldblood = {sharp = 16, front = 0.7, edge = 0.6, surface = 0.35, mul = {0.7, 0.3, 0.15},
 		add = {0.009, 0.0025, 0.001}, cake = {past = 0.2, mul = {0.6, 0.55, 0.5}}},
 	xen = {sharp = 16, front = 0.7, edge = 0.6, surface = 0.35, mul = {0.9, 0.8, 0.15},
 		add = {0.03, 0.03, 0.002}, cake = {past = 0.2, mul = {0.6, 0.6, 0.6}}},
-	oldxen = {sharp = 16, front = 0.7, edge = 0.6, surface = 0.35, mul = {0.6, 0.55, 0.2},
-		add = {0.01, 0.009, 0.001}},
+	oldxen = {sharp = 16, front = 0.7, edge = 0.6, surface = 0.35, mul = {0.65, 0.45, 0.12},
+		add = {0.014, 0.008, 0.0005}},
 	front = 0.8, -- where a mark's front sits at its fullest, as a share of its reach, on average
 	edge = 0.3, -- how ragged the front is, as a share of how far it has crept (front + edge / 2 stays under 1)
 	mottle = 0.6, -- how much a mark's strength varies, even where it covers fully

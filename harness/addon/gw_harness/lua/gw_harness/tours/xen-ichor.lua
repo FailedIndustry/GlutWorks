@@ -8,6 +8,6 @@ return {
 		end)
 	end,
 	steps = {
-		"Three bots stand in front of you, marked with Xen ichor. On your left, specks over its front; in the middle, a soaked patch on its chest: both a sickly yellow-green, not red. On your right the same patch dried: a dull olive. Then /Tour next to finish; the bots leave."
+		"Three bots stand in front of you, marked with Xen ichor. On your left, specks over its front; in the middle, a soaked patch on its chest: both a sickly yellow-green, not red. On your right the same patch dried: a dull khaki brown, darker and browner than the fresh, and yellower than dried blood. Then /Tour next to finish; the bots leave."
 	}
 }
