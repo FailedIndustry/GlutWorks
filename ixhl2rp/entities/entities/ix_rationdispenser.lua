@@ -23,6 +23,12 @@ ENT.Displays = {
 function ENT:SetupDataTables()
 	self:NetworkVar("Int", 0, "Display")
 	self:NetworkVar("Bool", 1, "Enabled")
+	-- The stock inventory's ID, the way ix_container carries its (cityeconomy owns the stock).
+	self:NetworkVar("Int", 1, "ID")
+end
+
+function ENT:GetInventory()
+	return ix.item.inventories[self:GetID()]
 end
 
 if (SERVER) then
@@ -75,9 +81,27 @@ if (SERVER) then
 
 		self.canUse = true
 		self.nextUseTime = CurTime()
+
+		-- A dispenser restored by LoadRationDispensers gets its old stock inventory back
+		-- there; a new one is set up stocked-empty by cityeconomy, which owns the stock,
+		-- the ration config and the operator terminal. Without that plugin the dispenser
+		-- keeps its old behaviour: free rations, Combine Use as the enable toggle.
+		local economy = ix.plugin.list.cityeconomy
+
+		if (economy and !self.ixRestoring) then
+			economy:SetupRationDispenser(self)
+		end
 	end
 
-	function ENT:SpawnRation(callback, releaseDelay)
+	function ENT:SetInventory(inventory)
+		if (inventory) then
+			self:SetID(inventory:GetID())
+		end
+	end
+
+	-- `data` is what cityeconomy took out of the stock for this ration ({contents, tokens});
+	-- the spawned ration item carries it, and opening the ration grants exactly that.
+	function ENT:SpawnRation(callback, releaseDelay, data)
 		releaseDelay = releaseDelay or 1.2
 
 		local itemTable = ix.item.Get("ration")
@@ -92,7 +116,7 @@ if (SERVER) then
 		timer.Simple(releaseDelay, function()
 			ix.item.Spawn("ration", self.dummy:GetPos(), function(item, entity)
 				self.dummy:SetNoDraw(true)
-			end, self.dummy:GetAngles())
+			end, self.dummy:GetAngles(), data)
 
 			-- display cooldown notice
 			timer.Simple(releaseDelay, function()
@@ -107,12 +131,12 @@ if (SERVER) then
 		end)
 	end
 
-	function ENT:StartDispense()
+	function ENT:StartDispense(data)
 		self:SetDisplay(3)
 		self:SpawnRation(function()
 			self.dispenser:Fire("SetAnimation", "dispense_package")
 			self:EmitSound("ambient/machines/combine_terminal_idle4.wav")
-		end)
+		end, nil, data)
 	end
 
 	function ENT:DisplayError(id, length)
@@ -140,6 +164,16 @@ if (SERVER) then
 				return
 			end
 
+			-- An unstocked station sits OFFLINE (its display stays there until a draw
+			-- succeeds) and turns the citizen away without touching their card.
+			local economy = ix.plugin.list.cityeconomy
+
+			if (economy and !economy:CanDispenseRation(self)) then
+				self:SetDisplay(6)
+				self:EmitSound("buttons/combine_button_locked.wav")
+				return
+			end
+
 			local cid = client:GetCharacter():GetInventory():HasItem("cid")
 
 			if (!cid) then
@@ -157,28 +191,55 @@ if (SERVER) then
 				if (!IsValid(self)) then return end
 
 				if (cid:GetData("nextRationTime", 0) < os.time()) then
-					-- Claimed here rather than when the ration drops, so a second dispenser
-					-- cannot serve the same card during the ten second animation.
-					cid:SetData("nextRationTime", os.time() + ix.config.Get("rationInterval", 1))
+					-- A stocked station (cityeconomy) takes the ration out of its stock
+					-- here, claimed now rather than when the ration drops so a second
+					-- dispenser cannot serve the same card during the ten second
+					-- animation. When the stock cannot cover it the station sits
+					-- OFFLINE and the card is not put on cooldown: an empty station is
+					-- a normal thing to find, not a citizen's lost ration.
+					local data
+
+					if (economy) then
+						data = economy:CommitRationDraw(self, cid)
+
+						if (!data) then
+							self:SetDisplay(6)
+							self:EmitSound("buttons/combine_button_locked.wav")
+							self.canUse = true
+							return
+						end
+					else
+						cid:SetData("nextRationTime", os.time() + ix.config.Get("rationInterval", 1))
+					end
 
 					self:SetDisplay(8)
 					self:EmitSound("ambient/machines/combine_terminal_idle3.wav")
 
 					timer.Simple(10.2, function()
 						if (IsValid(self)) then
-							self:StartDispense()
+							self:StartDispense(data)
 						end
 					end)
 				else
 					self:DisplayError(4)
 				end
 			end)
-		elseif (client:IsCombine()) then
-			self:SetEnabled(!self:GetEnabled())
-			self:EmitSound(self:GetEnabled() and "buttons/combine_button1.wav" or "buttons/combine_button2.wav")
+		else
+			-- An operator's Use opens the station's terminal (cityeconomy), where the old
+			-- enable toggle now lives; citizens above keep the draw flow.
+			local economy = ix.plugin.list.cityeconomy
 
-			Schema:SaveRationDispensers()
-			self.nextUseTime = CurTime() + 2
+			if (economy and economy:IsOperator(client)) then
+				economy:OpenRationTerminal(client, self)
+				self:EmitSound("buttons/combine_button1.wav")
+				self.nextUseTime = CurTime() + 2
+			elseif (!economy and client:IsCombine()) then
+				self:SetEnabled(!self:GetEnabled())
+				self:EmitSound(self:GetEnabled() and "buttons/combine_button1.wav" or "buttons/combine_button2.wav")
+
+				Schema:SaveRationDispensers()
+				self.nextUseTime = CurTime() + 2
+			end
 		end
 	end
 

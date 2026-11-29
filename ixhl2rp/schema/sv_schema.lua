@@ -25,11 +25,19 @@ end
 -- data saving
 function Schema:SaveRationDispensers()
 	local data = {}
+	local economy = ix.plugin.list.cityeconomy
 
 	for _, v in ipairs(ents.FindByClass("ix_rationdispenser")) do
 		-- removal takes effect at the end of the frame, until then the entity can still be found
 		if (!v:IsMarkedForDeletion()) then
-			data[#data + 1] = {v:GetPos(), v:GetAngles(), v:GetEnabled()}
+			-- The last two entries are the stocked station's (cityeconomy): its stock
+			-- inventory's ID and its ration config. Saves from before stocked stations
+			-- have neither, and load back as a fresh station (see below).
+			local inventory = v:GetInventory()
+
+			data[#data + 1] = {v:GetPos(), v:GetAngles(), v:GetEnabled(),
+				inventory and inventory:GetID() or nil,
+				economy and table.Copy(economy:GetRationConfig(v)) or v.ixRationConfig}
 		end
 	end
 
@@ -81,13 +89,42 @@ end
 
 -- data loading
 function Schema:LoadRationDispensers()
+	local economy = ix.plugin.list.cityeconomy
+
 	for _, v in ipairs(ix.data.Get("rationDispensers") or {}) do
 		local dispenser = ents.Create("ix_rationdispenser")
+		local invID = tonumber(v[4])
+
+		-- A saved config that no longer validates (an item was removed from the game)
+		-- falls back to the defaults rather than stranding the station; an old save with
+		-- no stock at all is set up fresh by the dispenser's Initialize.
+		if (economy and istable(v[5])) then
+			dispenser.ixRationConfig = economy:ValidateRationConfig(v[5])
+		end
+
+		if (invID and invID > 0) then
+			dispenser.ixRestoring = true
+		end
 
 		dispenser:SetPos(v[1])
 		dispenser:SetAngles(v[2])
 		dispenser:Spawn()
 		dispenser:SetEnabled(v[3])
+
+		if (dispenser.ixRestoring) then
+			local width = economy and economy.rationWidth or 8
+			local height = economy and economy.rationHeight or 6
+
+			ix.inventory.Restore(invID, width, height, function(inventory)
+				inventory.vars.isBag = true
+				inventory.vars.isContainer = true
+				inventory.vars.isRationStation = true
+
+				if (IsValid(dispenser)) then
+					dispenser:SetInventory(inventory)
+				end
+			end)
+		end
 	end
 end
 

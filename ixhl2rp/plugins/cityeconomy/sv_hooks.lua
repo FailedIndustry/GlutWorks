@@ -169,11 +169,13 @@ end
 --- Saving. Safes are saved by this plugin like mining's ore nodes; the entity sets bNoPersist so
 -- Helix persistence does not save a second copy. The inventory itself is a normal Helix inventory,
 -- restored by ID like a container's (helix/plugins/containers/sh_plugin.lua).
-function PLUGIN:SaveSafes()
-	local data = table.Copy(self.unloaded or {})
+--- The plugin's one saved table: the safes, the shipping crates and the depot pads. The first
+-- version saved a plain list of safes, which LoadData still reads.
+function PLUGIN:SaveAll()
+	local safes = table.Copy(self.unloaded or {})
 
 	for _, safe in ipairs(self:GetSafes()) do
-		data[#data + 1] = {
+		safes[#safes + 1] = {
 			pos = safe.entity:GetPos(),
 			ang = safe.entity:GetAngles(),
 			invID = safe.inventory:GetID(),
@@ -182,26 +184,88 @@ function PLUGIN:SaveSafes()
 		}
 	end
 
-	self:SetData(data)
+	local crates = table.Copy(self.unloadedCrates or {})
+
+	for _, crate in ipairs(ents.FindByClass("ix_shipping_crate")) do
+		local inventory = crate:GetInventory()
+
+		if (!crate:IsMarkedForDeletion() and inventory) then
+			crates[#crates + 1] = {
+				pos = crate:GetPos(),
+				ang = crate:GetAngles(),
+				invID = inventory:GetID(),
+				model = crate:GetModel(),
+				money = crate:GetMoney(),
+				sealed = crate:GetSealed(),
+				inbound = crate:GetInbound(),
+				sealer = crate.ixSealer,
+				pending = crate.ixPendingContents and table.Copy(crate.ixPendingContents) or nil
+			}
+		end
+	end
+
+	local pads = table.Copy(self.unloadedPads or {})
+
+	for _, pad in ipairs(ents.FindByClass("ix_depot_pad")) do
+		if (!pad:IsMarkedForDeletion()) then
+			pads[#pads + 1] = {
+				pos = pad:GetPos(),
+				ang = pad:GetAngles(),
+				nextDeparture = pad.ixNextDeparture,
+				queue = pad.ixImportQueue and table.Copy(pad.ixImportQueue) or {}
+			}
+		end
+	end
+
+	local caches = table.Copy(self.unloadedCaches or {})
+
+	for _, cache in ipairs(ents.FindByClass("ix_trade_cache")) do
+		local inventory = cache:GetInventory()
+
+		if (!cache:IsMarkedForDeletion() and inventory) then
+			caches[#caches + 1] = {
+				pos = cache:GetPos(),
+				ang = cache:GetAngles(),
+				invID = inventory:GetID(),
+				model = cache:GetModel(),
+				money = cache:GetMoney()
+			}
+		end
+	end
+
+	self:SetData({safes = safes, crates = crates, pads = pads, caches = caches})
+end
+
+function PLUGIN:SaveSafes()
+	self:SaveAll()
 end
 
 function PLUGIN:QueueSave()
 	if (!ix.shuttingDown) then
 		timer.Create("ixCitySafeSave", 1, 1, function()
-			self:SaveSafes()
+			self:SaveAll()
 		end)
 	end
 end
 
 function PLUGIN:SaveData()
-	self:SaveSafes()
+	self:SaveAll()
 end
 
 function PLUGIN:LoadData()
 	-- Records whose inventory cannot be restored are kept and saved again, rather than dropped.
 	self.unloaded = {}
+	self.unloadedCrates = {}
+	self.unloadedPads = {}
+	self.unloadedCaches = {}
 
-	for _, v in ipairs(self:GetData()) do
+	local saved = self:GetData()
+	local safes = istable(saved.safes) and saved.safes or (istable(saved[1]) and saved or {})
+	local crates = istable(saved.crates) and saved.crates or {}
+	local pads = istable(saved.pads) and saved.pads or {}
+	local caches = istable(saved.caches) and saved.caches or {}
+
+	for _, v in ipairs(safes) do
 		local invID = istable(v) and tonumber(v.invID)
 
 		if (!istable(v) or !isvector(v.pos) or !invID or invID < 1) then
@@ -230,6 +294,121 @@ function PLUGIN:LoadData()
 			inventory.vars.isBag = true
 			inventory.vars.isContainer = true
 			inventory.vars.isCitySafe = true
+
+			if (IsValid(entity)) then
+				entity:SetInventory(inventory)
+			end
+		end)
+	end
+
+	for _, v in ipairs(crates) do
+		local invID = istable(v) and tonumber(v.invID)
+
+		if (!istable(v) or !isvector(v.pos) or !invID or invID < 1) then
+			continue
+		end
+
+		local entity = ents.Create("ix_shipping_crate")
+
+		if (!IsValid(entity)) then
+			self.unloadedCrates[#self.unloadedCrates + 1] = v
+			continue
+		end
+
+		entity.ixRestoring = true
+		entity.ixSealer = tonumber(v.sealer)
+		entity.ixPendingContents = istable(v.pending) and table.Copy(v.pending) or nil
+		entity:SetPos(v.pos)
+		entity:SetAngles(isangle(v.ang) and v.ang or angle_zero)
+
+		if (isstring(v.model) and v.model != "") then
+			entity:SetModel(v.model)
+		end
+
+		entity:Spawn()
+		entity:SetMoney(tonumber(v.money) or 0)
+		entity:SetSealed(v.sealed == true)
+		entity:SetInbound(v.inbound == true)
+
+		local definition = ix.container and ix.container.stored[(entity:GetModel() or ""):lower()]
+		local width = definition and definition.width or self.crateWidth
+		local height = definition and definition.height or self.crateHeight
+
+		ix.inventory.Restore(invID, width, height, function(inventory)
+			inventory.vars.isBag = true
+			inventory.vars.isContainer = true
+			inventory.vars.isShippingCrate = true
+
+			if (IsValid(entity)) then
+				entity:SetInventory(inventory)
+			end
+		end)
+	end
+
+	for _, v in ipairs(pads) do
+		if (!istable(v) or !isvector(v.pos)) then
+			continue
+		end
+
+		local entity = ents.Create("ix_depot_pad")
+
+		if (!IsValid(entity)) then
+			self.unloadedPads[#self.unloadedPads + 1] = v
+			continue
+		end
+
+		entity.ixRestoring = true
+		entity.ixNextDeparture = tonumber(v.nextDeparture) or nil
+		entity.ixImportQueue = {}
+
+		for _, order in ipairs(istable(v.queue) and v.queue or {}) do
+			if (istable(order) and isstring(order.uniqueID)) then
+				entity.ixImportQueue[#entity.ixImportQueue + 1] = {
+					uniqueID = order.uniqueID,
+					amount = math.max(math.floor(tonumber(order.amount) or 1), 1)
+				}
+			end
+		end
+
+		entity:SetPos(v.pos)
+		entity:SetAngles(isangle(v.ang) and v.ang or angle_zero)
+		entity:Spawn()
+	end
+
+	for _, v in ipairs(caches) do
+		local invID = istable(v) and tonumber(v.invID)
+
+		if (!istable(v) or !isvector(v.pos) or !invID or invID < 1) then
+			continue
+		end
+
+		local entity = ents.Create("ix_trade_cache")
+
+		if (!IsValid(entity)) then
+			self.unloadedCaches[#self.unloadedCaches + 1] = v
+			continue
+		end
+
+		entity.ixRestoring = true
+		entity.ixNeedsSeed = false
+		entity:SetPos(v.pos)
+		entity:SetAngles(isangle(v.ang) and v.ang or angle_zero)
+
+		if (isstring(v.model) and v.model != "") then
+			entity:SetModel(v.model)
+		end
+
+		entity:Spawn()
+		entity:SetMoney(tonumber(v.money) or 0)
+
+		local definition = ix.container and ix.container.stored[(entity:GetModel() or ""):lower()]
+		local width = definition and definition.width or self.cacheWidth
+		local height = definition and definition.height or self.cacheHeight
+
+		ix.inventory.Restore(invID, width, height, function(inventory)
+			inventory.vars.isBag = true
+			inventory.vars.isContainer = true
+			inventory.vars.isTradeCache = true
 
 			if (IsValid(entity)) then
 				entity:SetInventory(inventory)
