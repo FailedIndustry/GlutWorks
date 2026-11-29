@@ -79,8 +79,15 @@ function datanet.ReaderCheck(entity, client, required, bConfigure)
 	if (dead) then
 		local cert = dead.held.card.cert
 
-		datanet.Audit(entity, {name = cert.sub and cert.sub.name or "", card = cert.serial}, "dead card",
-			string.upper(dead.reason) .. " CARD " .. datanet.DescribeCard(dead.held.card) .. " SHOWN", true)
+		-- a field asks twice a second while someone leans on it: the same dead card is reported once a minute
+		entity.ixDnetDeadSeen = entity.ixDnetDeadSeen or {}
+
+		if ((entity.ixDnetDeadSeen[cert.serial] or 0) < CurTime()) then
+			entity.ixDnetDeadSeen[cert.serial] = CurTime() + 60
+
+			datanet.Audit(entity, {name = cert.sub and cert.sub.name or "", card = cert.serial}, "dead card",
+				string.upper(dead.reason) .. " CARD " .. datanet.DescribeCard(dead.held.card) .. " SHOWN", true)
+		end
 
 		return false, "dead", dead.held
 	end
