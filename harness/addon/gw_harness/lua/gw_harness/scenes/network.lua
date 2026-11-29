@@ -71,6 +71,17 @@ function scene.Start(client, clearance, build)
 		bOver = true
 
 		for _, entity in ipairs(placed) do
+			if (IsValid(entity) and entity:GetClass() == "ix_network_terminal") then
+				-- a card the terminal printed and nobody took lies at its foot
+				for _, near in ipairs(ents.FindInSphere(entity:GetPos(), 120)) do
+					local item = near:GetClass() == "ix_item" and near:GetItemTable()
+
+					if (item and item.uniqueID == "cid") then
+						near:Remove()
+					end
+				end
+			end
+
 			SafeRemoveEntity(entity)
 		end
 	end
@@ -130,6 +141,32 @@ function scene.Record(fields, made)
 	return record
 end
 
+--- A live card on `record` (its newest unrevoked one, else a new one), with `pin` set, or none.
+function scene.Card(record, pin)
+	local card
+
+	for _, candidate in ipairs(network.GetCards(record)) do
+		if (candidate.state != "revoked") then
+			card = candidate
+			break
+		end
+	end
+
+	card = card or network.IssueCard(record)
+	network.ResetPIN(card)
+
+	if (pin) then
+		network.SetPIN(card, pin)
+	end
+
+	return card
+end
+
+--- Puts `card` in the player's pockets, as if they'd taken it from its owner.
+function scene.Give(ctx, card)
+	ctx.client:GetCharacter():GetInventory():Add("cid", 1, network.CardData(card))
+end
+
 --- Tomas Kerr, #31907: a citizen on file as malcompliant, with an infraction a unit filed.
 function scene.Kerr()
 	return scene.Record({id = 990001, number = "31907", name = "Tomas Kerr", clearance = network.CITIZEN,
@@ -144,6 +181,11 @@ end
 --- MPF-RCT.66261, a unit: a designation and no citizen number, as every unit has.
 function scene.Unit()
 	return scene.Record({id = 990766, name = "MPF-RCT.66261", clearance = network.UNIT})
+end
+
+--- MPF-CmD.20410, a commander.
+function scene.Commander()
+	return scene.Record({id = 990767, name = "MPF-CmD.20410", clearance = network.COMMAND})
 end
 
 return scene
