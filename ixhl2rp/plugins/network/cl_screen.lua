@@ -529,14 +529,18 @@ local function StepAway(terminal)
 	StopTyping()
 end
 
--- Escape steps away instead of opening the pause menu. The engine counts a press this hook turned away as
--- the menu shown, so the next press would open it without asking: telling it the menu is hidden, a frame
--- later, puts that right.
+-- Escape steps away instead of opening the pause menu, and does nothing more while the view is still easing
+-- back: someone leaving with a double tap meant one step away, not the menu. The engine counts a press this
+-- hook turned away as the menu shown, so the next press would open it without asking: telling it the menu
+-- is hidden, a frame later, puts that right.
 function PLUGIN:OnPauseMenuShow()
 	local terminal = network.Operating()
 
-	if (terminal) then
-		StepAway(terminal)
+	if (terminal or network.blend > 0) then
+		if (terminal) then
+			StepAway(terminal)
+		end
+
 		timer.Simple(0, gui.HideGameUI)
 
 		return false
