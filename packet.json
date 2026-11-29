@@ -1,0 +1,48 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "direct-websockets-stream",
+  "base": "main",
+  "pullRequest": 78
+ },
+ "revision": {
+  "base": "246227e9bf77d2db19b0de90048794330fae33f3",
+  "head": "a13cc48b931cb7c7749e80e82082a1817542f6ca",
+  "recordedAt": "2026-11-29T15:04:04Z"
+ },
+ "summary": "A direct play session streamed over websockets (`--net direct --stream websockets`, what Workbench's Play asks for) died before Selkies started: session.sh exported GW_STREAM_HOST from GW_STREAM_OFFER, which gw sets only for webrtc, under `set -u`. The export now happens only for a WebRTC stream, the only transport that gathers host candidates.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 238,
+   "newFailures": 0,
+   "knownFailures": 1
+  }
+ },
+ "claims": [
+  {
+   "id": "a-direct-websockets-session-streams",
+   "title": "A direct websockets session streams",
+   "statement": "`harness/gw session start --net direct --stream websockets` starts Selkies on its port and serves the page; before, stream.log repeated \"GW_STREAM_OFFER: unbound variable\" and gw failed with \"the stream server did not listen\".",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/session.sh"
+   ]
+  },
+  {
+   "id": "a-direct-webrtc-session-still-offers-its-host",
+   "title": "A direct webrtc session still offers its host",
+   "statement": "`--net direct --stream webrtc` still exports GW_STREAM_HOST as the offered address, so Selkies binds its UDP mux and gathers host candidates there as before.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/session.sh"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [],
+ "media": []
+}
