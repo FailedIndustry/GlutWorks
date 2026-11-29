@@ -470,8 +470,9 @@ network.pages.pin = {
 
 			state.input = ""
 
+			-- the wrong PIN that holds the card is logged as its holding, so the log shows when it happened
 			if (card.state == "held") then
-				network.Audit(by, "pin failure", record, "CARD " .. card.serial .. " (" .. network.Describe(record) .. ") HELD AFTER "
+				network.Audit(by, "card held", record, "CARD " .. card.serial .. " (" .. network.Describe(record) .. ") HELD AFTER "
 					.. network.pinTries .. " WRONG PINS", record.clearance >= network.UNIT)
 				network.Say(session, "CARD HELD AFTER " .. network.pinTries .. " WRONG PINS. REPORT TO CIVIL PROTECTION.", ALERT)
 				session.stack = {{page = "idle", state = {}}}

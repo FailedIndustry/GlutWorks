@@ -648,10 +648,17 @@ GWH.Check("network: wrong PINs at a terminal hold the card and tell the visors w
 
 		local card, item = Card(bot)
 		local alerts = {}
+		local logged = {}
 
 		defer(function() item:Remove() end)
 		network.SetPIN(card, "1618")
 		Replace(defer, Schema, "AddCombineDisplayMessage", function(_, text) alerts[#alerts + 1] = text end)
+		Replace(defer, network, "Audit", (function(audited)
+			return function(by, action, ...)
+				logged[#logged + 1] = action
+				return audited(by, action, ...)
+			end
+		end)(network.Audit))
 
 		local terminal = Terminal(defer, bot)
 
@@ -662,6 +669,11 @@ GWH.Check("network: wrong PINs at a terminal hold the card and tell the visors w
 		Keys(terminal, bot, "0000", "0000")
 		if (card.state != "held") then fail("three wrong PINs at a terminal left the card " .. card.state) end
 		if (#alerts == 0) then fail("a unit's card held after wrong PINs told no visor") end
+
+		-- the log shows when the card was held: two wrong PINs, then its holding
+		if (table.concat(logged, ",") != "pin failure,pin failure,card held") then
+			fail("three wrong PINs were logged as " .. table.concat(logged, ","))
+		end
 
 		Keys(terminal, bot, network.KEY_ENTER)
 		if (!Screen(terminal):find("CARD HELD", 1, true)) then fail("a held card presented was not told so:\n" .. Screen(terminal)) end
