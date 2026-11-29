@@ -398,7 +398,7 @@ GWH.Check("marks: a wound bleeds where it was struck, on that side, and goes on 
 	end)
 end)
 
-GWH.Check("marks: fresh blood dries from its edges into a stain, which water doesn't take", function(fail)
+GWH.Check("marks: fresh blood dries from its edges into a stain; water takes it and what's wet beneath, not what dried", function(fail)
 	local P = ix.plugin.list.marks
 	if (!P) then return {skipped = "marks not loaded"} end
 
@@ -422,6 +422,56 @@ GWH.Check("marks: fresh blood dries from its edges into a stain, which water doe
 	P:Wash(soaked, 3, 10)
 	if (soaked.blood) then fail("ten seconds under water left fresh blood: " .. util.TableToJSON(soaked.blood)) end
 	if (Zone(soaked, "oldblood", "chest") != 1) then fail("water took dried blood") end
+
+	-- rinsed as it dries: blood a tick old leaves next to nothing, a third dried leaves its dried third, and a
+	-- stain set before new blood came stays whole
+	local function Rinsed(rinsed, after)
+		P:Dry(rinsed, after)
+		P:Wash(rinsed, 3, 10)
+
+		return rinsed
+	end
+
+	local fresh = Rinsed({blood = {chest = 0.6}}, P.tickTime)
+	if (fresh.blood or Zone(fresh, "oldblood", "chest") > 0.01) then
+		fail("blood rinsed a tick after it bled left " .. util.TableToJSON(fresh))
+	end
+
+	local third = Rinsed({blood = {chest = 0.6}}, dry / 3)
+	if (!Near(Zone(third, "oldblood", "chest"), 1 / 3)) then fail("blood a third dried, rinsed, left " .. util.TableToJSON(third)) end
+
+	local over = Rinsed({blood = {chest = 0.6}, oldblood = {chest = 0.5}}, P.tickTime)
+	if (!Near(Zone(over, "oldblood", "chest"), 0.5)) then fail("rinsing new blood took the stain beneath: " .. util.TableToJSON(over)) end
+
+	local under = Rinsed({blood = {chest = 0.2}, oldblood = {chest = 0.8}}, P.tickTime)
+	if (!Near(Zone(under, "oldblood", "chest"), 0.8)) then fail("rinsing a little new blood wore the stain: " .. util.TableToJSON(under)) end
+
+	-- soap takes every kind, in whichever order: none of the stain's wet is left behind it
+	for _, order in ipairs({{"oldblood", "blood"}, {"blood", "oldblood"}}) do
+		local soaped = {blood = {chest = 0.6}}
+
+		P:Dry(soaped, P.tickTime)
+		for _, kind in ipairs(order) do P:Take(soaped, kind, "chest", 1) end
+		if (next(soaped)) then fail("soap taking " .. table.concat(order, " then ") .. " left " .. util.TableToJSON(soaped)) end
+	end
+
+	local scrubbed = {blood = {chest = 0.6}}
+
+	P:Dry(scrubbed, P.tickTime)
+	P:Take(scrubbed, "oldblood", "chest", 0.4)
+	if (Zone(scrubbed, "wetblood", "chest") > Zone(scrubbed, "oldblood", "chest") + 1e-6) then
+		fail("scrubbing some of the stain left more of it wet than there is: " .. util.TableToJSON(scrubbed))
+	end
+
+	local drying = {blood = {chest = 0.6}}
+
+	P:Dry(drying, P.tickTime)
+
+	local sent = P:Sent(drying, 1)
+
+	if (!drying.wetblood or !sent or !sent.oldblood or sent.wetblood) then
+		fail("drying blood kept " .. util.TableToJSON(drying) .. " and sent " .. util.TableToJSON(sent or {}))
+	end
 
 	local wading = {blood = {legL = 1, chest = 1}}
 
