@@ -34,15 +34,24 @@ local function Required(mode)
 	end
 end
 
+-- The fence's posts, which the wall's line passes by: the client traces it once the posts stand and the
+-- server before, so seeing them would end the client's wall short of the server's.
+local POSTS = {
+	["models/props_combine/combine_fence01a.mdl"] = true,
+	["models/props_combine/combine_fence01b.mdl"] = true
+}
+
 -- The field's collision: a thin wall from its post to the far one, the same on the server and the client,
 -- so a client predicts what the server decides.
-local function Wall(entity)
+function ENT:Wall()
 	local trace = util.TraceLine({
-		start = entity:GetPos() + entity:GetRight() * -16,
-		endpos = entity:GetPos() + entity:GetRight() * -480,
-		filter = entity
+		start = self:GetPos() + self:GetRight() * -16,
+		endpos = self:GetPos() + self:GetRight() * -480,
+		filter = function(entity)
+			return !POSTS[entity:GetModel() or ""]
+		end
 	})
-	local far = entity:WorldToLocal(trace.HitPos)
+	local far = self:WorldToLocal(trace.HitPos)
 
 	return {
 		{pos = Vector(0, 0, -25)},
@@ -77,7 +86,7 @@ if (SERVER) then
 		self:SetUseType(SIMPLE_USE)
 		self:PhysicsInit(SOLID_VPHYSICS)
 
-		local verts, farPos = Wall(self)
+		local verts, farPos = self:Wall()
 
 		self.dummy = ents.Create("prop_physics")
 		self.dummy:SetModel("models/props_combine/combine_fence01a.mdl")
@@ -88,6 +97,15 @@ if (SERVER) then
 		self:DeleteOnRemove(self.dummy)
 
 		self:PhysicsFromMesh(verts)
+
+		-- the wall takes the place of the post's own shape; the post, with the reader on it, stands apart
+		-- (ix_forcefield_post)
+		self.post = ents.Create("ix_forcefield_post")
+		self.post:SetPos(self:GetPos())
+		self.post:SetAngles(self:GetAngles())
+		self.post.field = self
+		self.post:Spawn()
+		self:DeleteOnRemove(self.post)
 
 		local physObj = self:GetPhysicsObject()
 
@@ -218,7 +236,7 @@ else
 	local SHIELD_MATERIAL = ix.util.GetMaterial("effects/combineshield/comshieldwall3")
 
 	function ENT:Initialize()
-		self:PhysicsFromMesh((Wall(self)))
+		self:PhysicsFromMesh((self:Wall()))
 		self:SetCustomCollisionCheck(true)
 		self:EnableCustomCollisions(true)
 

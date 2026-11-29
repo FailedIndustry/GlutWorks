@@ -42,7 +42,8 @@ risk is the trail it leaves.
   back to the main menu, and a record raised out of its viewer's reach closes.
 - **Readers** (`sv_readers.lua`): Combine locks and forcefields read the cards you carry, with no PIN,
   never your uniform. A lock opens and shuts to a live card from unit clearance up (its own reader, or
-  its door with sprint held); a forcefield's mode is set the same way, and it lets through a live card
+  its door with sprint held); a forcefield's mode is set the same way, at its post (`ix_forcefield_post`,
+  solid for everyone, while the shield lets through whoever it passes), and it lets through a live card
   on any record, or only one from unit clearance up. So a stolen unit's card opens their doors until
   it's revoked. Each opening, shutting and setting goes in the audit log (nodes `L-` and `F-`), and a
   dead card that would have opened one raises the alarm.

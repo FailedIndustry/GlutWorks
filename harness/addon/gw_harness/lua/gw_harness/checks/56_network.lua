@@ -1128,6 +1128,44 @@ GWH.Check("network: Combine locks and forcefields read the cards carried, not th
 		field:Use(bot, bot)
 		if (field:GetMode() != 2) then fail("a unit's card did not set a forcefield's mode (" .. field:GetMode() .. ")") end
 
+		-- the reader is on the post, which stays solid for someone the field lets through (the unit's card
+		-- passes mode 2): pressed from in front, wherever the post has a surface (it's a frame, so the aim
+		-- sweeps its face for one), the press lands on it, and works the field; and the post standing there
+		-- doesn't end the wall a client traces once it stands
+		local _, far = field:Wall()
+
+		if (far:Distance(field.dummy:GetPos()) > 0.1) then
+			fail("with its posts standing, a field's wall ends " .. math.Round(far:Distance(field.dummy:GetPos()), 1)
+				.. " units from its far post")
+		end
+
+		local mins, maxs = field:GetModelBounds()
+		local aim
+
+		for y = mins.y, maxs.y, 4 do
+			for z = mins.z, maxs.z, 8 do
+				local hit = util.TraceLine({start = field:LocalToWorld(Vector(maxs.x + 60, y, z)),
+					endpos = field:LocalToWorld(Vector(mins.x - 1, y, z)), filter = bot})
+
+				if (IsValid(hit.Entity) and hit.Entity == field.post) then
+					aim = hit
+					break
+				end
+			end
+
+			if (aim) then break end
+		end
+
+		if (!aim) then
+			fail("no press aimed at a field's post, by someone it lets through, lands on it")
+		else
+			field.nextUse = 0
+			if (hook.Run("PlayerUse", bot, aim.Entity) == false) then fail("Helix refuses a press on a field's post") end
+			aim.Entity:Use(bot, bot)
+			if (field:GetMode() != 3) then fail("pressing a field's post did not work the field (" .. field:GetMode() .. ")") end
+			field:SetMode(2)
+		end
+
 		local set = Logged("field set")[1]
 
 		if (!set or set.card != unitCard.serial or !set.node:find("^F%-")) then fail("setting a forcefield was not logged with the card") end
