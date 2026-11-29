@@ -1054,6 +1054,32 @@ def stream_settings(args, ipc, kind, direct=False):
             "pointerLock": "Control+Shift+click on the picture, or gaming mode (Control+Shift+X)"}
 
 
+FPS_MAX = 30
+
+
+def frame_cap(args, by, record):
+    """The game client's frame cap (`fps_max`; 0 is none) for a session by `by`.
+
+    `--fps-max` when given. Otherwise a person's session has none, since they play it, and an
+    agent's takes GMOD_FPS_MAX, else FPS_MAX. A recorded session keeps at least the
+    recording's rate. The cap goes on the launch line because Garry's Mod blocks fps_max from
+    Lua, so it holds for the whole session.
+    """
+    cap = getattr(args, "fps_max", None)
+    if cap is None and by == "person":
+        cap = 0
+    if cap is None:
+        given = os.environ.get("GMOD_FPS_MAX", "")
+        if given and not given.isdigit():
+            die(f"GMOD_FPS_MAX is a whole number of frames a second, 0 for no cap, not {given!r}", 2)
+        cap = int(given) if given else FPS_MAX
+    if cap < 0:
+        die("--fps-max is a whole number of frames a second, 0 for no cap", 2)
+    if cap and record:
+        cap = max(cap, getattr(args, "fps", 30))
+    return cap
+
+
 def start_session(args):
     """Starts this checkout's play session and returns what session.json records about it,
     with the attach details.
@@ -1091,6 +1117,7 @@ def start_session(args):
         die("a play session for this checkout is already running; `harness/gw session stop` first")
 
     client = find_client()
+    fps_max = frame_cap(args, by, record)
     sid = f"{RUN_ID}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
     if args.client_cmd:
         client_cmd, client = args.client_cmd, None
@@ -1098,7 +1125,7 @@ def start_session(args):
         width, height = args.res.split("x")
         client_cmd = (f"cd /gw/client && SteamAppId=4000 SteamGameId=4000 LD_LIBRARY_PATH=/gw/compat exec ./hl2.sh "
                       f"-steam -game garrysmod -windowed -noborder -w {width} -h {height} -novid -console -condebug "
-                      f"-nojoy -noworkshop +sv_lan 1 +maxplayers 8 +gamemode {GAMEMODE} +map {args.map}")
+                      f"-nojoy -noworkshop +fps_max {fps_max} +sv_lan 1 +maxplayers 8 +gamemode {GAMEMODE} +map {args.map}")
         if direct:
             # On the machine's own network the listen server takes this checkout's ports, on
             # loopback, so sessions of other checkouts do not collide, and announces nothing.
@@ -1150,11 +1177,13 @@ def start_session(args):
     info = {"id": sid, "by": by, "checkout": str(REPO), "head": git("rev-parse", "HEAD", check=False),
             "startedAt": now_iso(), "slot": SLOT_NUMBER, "client": "game" if client else "command",
             "net": net, "outbound": direct, "streamed": streamed, "stream": kind, "recorded": record,
+            "fpsMax": fps_max if client else None,
             "recording": str(PLAY_OUT / "session.mkv") if record else None, "marks": str(MARKS)}
     if claim:
         info["claim"] = claim
     SESSION.write_text(json.dumps(info, indent=1) + "\n")
-    say(f"play session starting (pid {proc.pid}, port {PORT}, {args.res}); logs in {PLAY_OUT}")
+    cap = (f", at most {fps_max} frames a second" if fps_max else ", no frame cap") if client else ""
+    say(f"play session starting (pid {proc.pid}, port {PORT}, {args.res}{cap}); logs in {PLAY_OUT}")
 
     def failed(message):
         stop_session()
@@ -2761,6 +2790,9 @@ def main():
         p.add_argument("--map", default="gm_construct")
         p.add_argument("--res", default="1280x720")
         p.add_argument("--fps", type=int, default=30, help="recording frame rate")
+        p.add_argument("--fps-max", type=int, metavar="N",
+                       help=f"the game's frame cap, 0 for none (default: none for a person's session, else "
+                            f"GMOD_FPS_MAX or {FPS_MAX}; never below --fps while recording)")
         p.add_argument("--timeout", type=int, default=240)
         p.add_argument("--no-server", action="store_true")
         p.add_argument("--client-cmd", help="run this instead of the game client (for testing the session itself)")
