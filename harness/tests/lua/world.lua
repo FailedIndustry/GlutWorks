@@ -803,13 +803,14 @@ local QUERY = {}
 QUERY.__index = QUERY
 
 local function Query(kind, name)
-	return setmetatable({kind = kind, name = name, values = {}, wheres = {}}, QUERY)
+	return setmetatable({kind = kind, name = name, values = {}, updates = {}, wheres = {}}, QUERY)
 end
 
+-- like Helix's builder, what an insert and an update set are kept apart, and an update with nothing to set fails
 function QUERY:Create() return self end
 function QUERY:PrimaryKey() return self end
 function QUERY:Insert(key, value) self.values[key] = value return self end
-QUERY.Update = QUERY.Insert
+function QUERY:Update(key, value) self.updates[key] = value return self end
 function QUERY:Where(key, value) self.wheres[key] = value return self end
 function QUERY:Select() return self end
 function QUERY:Limit() return self end
@@ -836,9 +837,13 @@ function QUERY:Execute()
 	elseif (self.kind == "insert") then
 		rows[#rows + 1] = table.Copy(self.values)
 	elseif (self.kind == "update") then
+		if (next(self.updates) == nil) then
+			error("UPDATE " .. self.name .. " with nothing to set", 2)
+		end
+
 		for _, row in ipairs(rows) do
 			if (Matches(row, self.wheres)) then
-				for k, v in pairs(self.values) do
+				for k, v in pairs(self.updates) do
 					row[k] = v
 				end
 			end

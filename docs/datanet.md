@@ -134,7 +134,8 @@ lamps show how stale it is.
 
 ### Where a device asks
 
-Each device has a **source** setting, chosen at the device by whoever may configure it:
+Each device has a **source** setting, set on THIS NODE at the device itself or from a console on its segment, by
+whoever may configure it (from layer 3, a card with `net.configure` of the device's realm):
 
 | Source | Answers from |
 |---|---|

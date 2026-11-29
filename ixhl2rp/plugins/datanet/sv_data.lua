@@ -30,10 +30,14 @@ end
 
 local lastStamp = 0
 
+-- Stamps count milliseconds from here rather than from 1970, so they stay small enough for every figure to survive
+-- being written as JSON.
+datanet.STAMP_EPOCH = 1764000000
+
 --- The next stamp: higher than any before it, on this server and across restarts (it follows the clock, in
 --- milliseconds, and never repeats within one).
 function datanet.NextStamp()
-	lastStamp = math.max(lastStamp + 1, os.time() * 1000)
+	lastStamp = math.max(lastStamp + 1, (os.time() - datanet.STAMP_EPOCH) * 1000)
 
 	return lastStamp
 end
@@ -89,21 +93,25 @@ function datanet.SaveReplicas()
 		local replica = datanet.replicas[id]
 
 		if (replica) then
-			local data = util.TableToJSON({sets = replica.sets})
+			local data = util.TableToJSON({sets = replica.sets, metHub = replica.metHub})
 			local query
 
+			-- Helix's builder keeps what an insert and an update set apart: each has its own call
 			if (replica.bStored) then
 				query = mysql:Update("ix_dnet_replicas")
 				query:Where("id", id)
+				query:Update("realm", replica.realm or "")
+				query:Update("data", data)
+				query:Update("updated", os.time())
 			else
 				query = mysql:Insert("ix_dnet_replicas")
 				query:Insert("id", id)
+				query:Insert("realm", replica.realm or "")
+				query:Insert("data", data)
+				query:Insert("updated", os.time())
 				replica.bStored = true
 			end
 
-			query:Insert("realm", replica.realm or "")
-			query:Insert("data", data)
-			query:Insert("updated", os.time())
 			query:Execute()
 		end
 	end
@@ -123,10 +131,12 @@ function PLUGIN:DatabaseConnected()
 	query = mysql:Select("ix_dnet_replicas")
 		query:Callback(function(result)
 			for _, row in ipairs(istable(result) and result or {}) do
-				local stored = util.JSONToTable(row.data or "") or {}
+				-- row keys are strings, some of them all figures (a notice is keyed by its stamp): kept as they are
+				local stored = util.JSONToTable(row.data or "", false, true) or {}
 				local replica = datanet.NewReplica(row.id, row.realm)
 
 				replica.sets = stored.sets or {}
+				replica.metHub = tonumber(stored.metHub)
 				replica.bStored = true
 
 				-- what was saved is newer than any stamp the clock would give if it went back
@@ -303,6 +313,7 @@ function datanet.Write(entity, dataset, key, data)
 
 		if (where == "hub") then
 			datanet.ReplicaSet(target, dataset).syncedAt = os.time()
+			target.metHub = os.time()
 		end
 
 		datanet.MarkReplica(target)
@@ -351,6 +362,10 @@ function datanet.SyncSegment(members)
 		local changed = datanet.MergeAll(group.replicas)
 
 		for _, replica in ipairs(group.replicas) do
+			if (group.bHub) then
+				replica.metHub = now
+			end
+
 			for name, set in pairs(replica.sets) do
 				local spec = datanet.datasets[name]
 
@@ -409,9 +424,18 @@ function datanet.FormatAge(seconds)
 	return math.floor(seconds / 86400) .. " DAYS AGO"
 end
 
---- The oldest sync among the datasets a replica holds (what a module's lamp and screen go by), in seconds.
+--- The oldest sync among the datasets a replica holds (what a module's lamp and screen go by), in seconds. One that
+--- holds nothing yet goes by when it last met a hub at all.
 function datanet.OldestSync(replica)
 	local oldest
+
+	if (table.IsEmpty(replica.sets)) then
+		if (!replica.metHub) then
+			return nil, true
+		end
+
+		return os.time() - replica.metHub
+	end
 
 	for name in pairs(replica.sets) do
 		local age = datanet.SyncAge(replica, name)
@@ -435,3 +459,19 @@ datanet.RegisterDataset("notices", {
 	columns = {"author", "text", "node", "time"},
 	limit = 200,
 })
+
+-- A hub staff removed for good takes its store with it: nothing will ever hold it again.
+hook.Add("DatanetDeviceRemoved", "ixDatanetData", function(entity, state, bPacked)
+	local replica = !bPacked and datanet.GetReplica(state.replica)
+
+	if (!replica) then
+		return
+	end
+
+	datanet.replicas[replica.id] = nil
+	datanet.dirtyReplicas[replica.id] = nil
+
+	local query = mysql:Delete("ix_dnet_replicas")
+		query:Where("id", replica.id)
+	query:Execute()
+end)

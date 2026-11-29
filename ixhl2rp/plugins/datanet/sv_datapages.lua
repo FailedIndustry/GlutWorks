@@ -207,7 +207,7 @@ local function NoticeItems(session)
 	for _, row in ipairs(replica and datanet.ReplicaRows(replica, "notices") or {}) do
 		items[#items + 1] = {
 			text = datanet.Columns({os.date("%d.%m %H:%M", tonumber(row.data.time) or 0), 11},
-				{string.upper(row.data.author or "?"), 16}, {row.data.text or "", 30}),
+				{string.upper(row.data.author or "?"), 16}, {row.data.text or "", 29}),
 			key = row.key,
 		}
 	end
@@ -320,7 +320,7 @@ local function StickItems(session)
 
 			items[#items + 1] = {
 				text = datanet.Columns({spec.title, 16}, {tostring(onStick), 6}, {view and tostring(datanet.ReplicaCount(view, name))
-					or "-", 8}, {view and (behind .. " NEW HERE, " .. ahead .. " NEW ON STICK") or "NO SOURCE", 26}),
+					or "-", 8}, {view and (behind .. " TO COPY, " .. ahead .. " TO SEND") or "NO SOURCE", 25}),
 				dataset = name,
 			}
 		end
@@ -385,6 +385,12 @@ local function StickAction(session, state, action)
 
 		for _, target in ipairs(targets) do
 			count = math.max(count, #datanet.MergeInto(target, stick, {[name] = true}))
+
+			-- what the stick brings is as fresh as when it was copied
+			local brought = stick.sets[name] and stick.sets[name].syncedAt or 0
+			local set = datanet.ReplicaSet(target, name)
+
+			set.syncedAt = math.max(set.syncedAt or 0, brought)
 			datanet.MarkReplica(target)
 		end
 
@@ -411,7 +417,7 @@ datanet.RegisterPage("stick", {
 		local items = StickItems(session)
 
 		datanet.Title(screen, "DATA STICK " .. stick.id)
-		screen:Text(4, TOP + 1, datanet.Columns({"SET", 16}, {"STICK", 6}, {"HERE", 8}, {"", 26}), DIM)
+		screen:Text(4, TOP + 1, datanet.Columns({"SET", 16}, {"STICK", 6}, {"HERE", 8}, {"", 25}), DIM)
 		datanet.DrawList(screen, state, items, TOP + 2, BOTTOM - TOP - 1)
 
 		if (#items == 0) then

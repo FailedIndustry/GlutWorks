@@ -19,7 +19,7 @@ return {
 	steps = {
 		"On your left a terminal stands cabled to a hub (a squat grey cabinet behind it); both lamps hold a steady blue. On your right a terminal stands on its own, its lamp blinking slow red; a data module is screwed in behind its panel. Press Tab: your datapad lists a Data Stick. Press Tab to lower it.",
 		"Walk to the right terminal, tap E (a short press) and press 1 NOTICES: its top right reads LOCAL, SYNCED NEVER and it says NOTHING POSTED: its module has never met a hub. Press Escape.",
-		"Walk to the left terminal, hold E on it and choose Insert data stick. Tap E: the main menu now has 3 DATA STICK. Press 3: the page is headed DATA STICK D- and five letters, and its NOTICES row says 0 on the stick, 2 here, 2 NEW HERE, 0 NEW ON STICK. Press C: the message line says 2 ROWS COPIED TO THE STICK. Press Escape.",
+		"Walk to the left terminal, hold E on it and choose Insert data stick. Tap E: the main menu now has 3 DATA STICK. Press 3: the page is headed DATA STICK D- and five letters, and its NOTICES row says 0 on the stick, 2 here, 2 TO COPY, 0 TO SEND. Press C: the message line says 2 ROWS COPIED TO THE STICK. Press Escape.",
 		"Hold E on the left terminal and choose Take out data stick: it is back in your datapad. Walk to the right terminal, hold E on it and choose Insert data stick. Tap E, press Backspace until the screen says MAIN MENU, then 3 DATA STICK, and press S: the message line says 2 ROWS SENT FROM THE STICK.",
 		"Press Backspace, then 1 NOTICES: the right terminal's board now lists both Block Warden notices, read LOCAL, though no cable reaches it. Press Escape to step away, then /Tour next to finish."
 	}
