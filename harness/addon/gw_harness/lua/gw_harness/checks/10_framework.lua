@@ -23,7 +23,7 @@ GWH.Check("plugins on disk are loaded", function(fail)
 	local loaded = ix.plugin.list
 	local missing = {}
 
-	for _, root in ipairs({"gears", engine.ActiveGamemode()}) do
+	for _, root in ipairs(GWH.cfg.roots or {"gears", engine.ActiveGamemode()}) do
 		local files, folders = file.Find("gamemodes/" .. root .. "/plugins/*", "GAME")
 
 		for _, v in ipairs(folders or {}) do

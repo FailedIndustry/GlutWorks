@@ -44,10 +44,18 @@ JSON_MODE = False  # set by the verbs whose standard output is one JSON document
 RESULT = sys.stdout  # where that document goes; in JSON_MODE everything else written to fd 1 goes to stderr
 
 GAMEMODE = "ixhl2rp"
-# Gamemode folders taken from the checkout. base/sandbox/terrortown in the repo are a 2022
-# copy of the stock gamemodes; the server's own current copies are used unless GW_MOUNT=all.
-MOUNT = ["gears", "ixhl2rp"]
+# Copies of the stock gamemodes a tree may hold: the server's own current ones are used unless
+# GW_MOUNT=all.
 STOCK = ["base", "sandbox", "terrortown"]
+
+
+def gamemode_folders(src):
+    """The gamemode folders a source tree holds, as Garry's Mod finds them (<name>/<name>.txt),
+    less the stock copies unless GW_MOUNT=all. Each tree has its own: a base booted for
+    --compare may be from before a folder was renamed (the engine's helix/ became gears/)."""
+    skip = set() if os.environ.get("GW_MOUNT") == "all" else set(STOCK)
+    return sorted(d.name for d in Path(src).iterdir()
+                  if d.is_dir() and d.name not in skip and (d / f"{d.name}.txt").is_file())
 
 # glualint (FPtje/GLuaFixer) parses Garry's Mod Lua (`!=`, `&&`, `continue`, `//`), which
 # plain luajit cannot. Pinned so every machine reports the same findings.
@@ -157,10 +165,9 @@ def sandbox(src, layer, data, play=None, net=False):
     if not play:
         argv.append("--die-with-parent")  # a play session outlives the command that started it
 
-    folders = MOUNT + (STOCK if os.environ.get("GW_MOUNT") == "all" else [])
+    folders = gamemode_folders(src)
     for name in folders:
-        if (src / name).is_dir():
-            argv += ["--ro-bind", str(src / name), f"/gw/ds/garrysmod/gamemodes/{name}"]
+        argv += ["--ro-bind", str(src / name), f"/gw/ds/garrysmod/gamemodes/{name}"]
 
     argv += ["--ro-bind", str(REPO / "harness/addon/gw_harness"), "/gw/ds/garrysmod/addons/gw_harness"]
     argv += ["--bind", str(data), "/gw/ds/garrysmod/data/gw_harness"]
@@ -186,8 +193,7 @@ def sandbox(src, layer, data, play=None, net=False):
                 path.mkdir(parents=True, exist_ok=True)
             argv += ["--overlay-src", str(client), "--overlay", str(cupper), str(cwork), "/gw/client"]
             for name in folders:
-                if (src / name).is_dir():
-                    argv += ["--ro-bind", str(src / name), f"/gw/client/garrysmod/gamemodes/{name}"]
+                argv += ["--ro-bind", str(src / name), f"/gw/client/garrysmod/gamemodes/{name}"]
             argv += ["--ro-bind", str(REPO / "harness/addon/gw_harness"), "/gw/client/garrysmod/addons/gw_harness",
                      "--bind", str(data), "/gw/client/garrysmod/data/gw_harness"]
             for workshop_id, path in mounted:
@@ -251,7 +257,7 @@ def run_headless(src, name, map_name, timeout, only=None, mode="smoke"):
     data = layer / "data"
     data.mkdir(parents=True)
     (data / "config.json").write_text(json.dumps({
-        "mode": mode, "quit": True, "gamemode": GAMEMODE, "roots": MOUNT, "only": only,
+        "mode": mode, "quit": True, "gamemode": GAMEMODE, "roots": gamemode_folders(src), "only": only,
     }))
 
     stdout = layer / "stdout.log"
@@ -341,7 +347,10 @@ def cmd_headless(args):
         ref = subprocess.run(["git", "-C", str(REPO), "merge-base", "HEAD", args.compare],
                              capture_output=True, text=True).stdout.strip() or args.compare
         say(f"headless boot of base {ref[:10]} for comparison")
-        archive = subprocess.Popen(["git", "-C", str(REPO), "archive", ref] + MOUNT, stdout=subprocess.PIPE)
+        folders = [name for name in git("ls-tree", "-d", "--name-only", ref).splitlines()
+                   if subprocess.run(["git", "-C", str(REPO), "cat-file", "-e", f"{ref}:{name}/{name}.txt"],
+                                     capture_output=True).returncode == 0]
+        archive = subprocess.Popen(["git", "-C", str(REPO), "archive", ref] + folders, stdout=subprocess.PIPE)
         subprocess.run(["tar", "-x", "-C", str(base_src)], stdin=archive.stdout, check=True)
         base_result = run_headless(base_src, "headless-base", args.map, args.timeout, args.only)
         base = failures_of(base_result)
@@ -721,7 +730,7 @@ def lint_gate(base):
 # --------------------------------------------------------------------------- dump
 
 REGISTRY = OUT / "registry.json"
-WATCHED = ["gears", GAMEMODE, "harness/addon"]  # a change under these makes a cached registry stale
+WATCHED = gamemode_folders(REPO) + ["harness/addon"]  # a change under these makes a cached registry stale
 
 
 def newest_source():
@@ -760,7 +769,7 @@ def source_index():
     items/base/sh_x.lua is base_x; ixcraft loads recipes/sh_x.lua and stations/sh_x.lua.
     """
     index = {"items": {}, "recipes": {}, "stations": {}, "entities": {}}
-    for top in MOUNT:
+    for top in gamemode_folders(REPO):
         for path in sorted((REPO / top).rglob("sh_*.lua")):
             relative, uid = str(path.relative_to(REPO)), path.stem[3:]
             parent, grand = path.parent.name, path.parent.parent.name
@@ -1115,7 +1124,7 @@ def start_session(args):
     rmtree(PLAY_OUT)
     for path in (PLAY, PLAY_OUT, RPC["sv"]):
         path.mkdir(parents=True)
-    (RPC["sv"] / "config.json").write_text(json.dumps({"mode": "play", "gamemode": GAMEMODE, "roots": MOUNT, "tour": claim}))
+    (RPC["sv"] / "config.json").write_text(json.dumps({"mode": "play", "gamemode": GAMEMODE, "roots": gamemode_folders(REPO), "tour": claim}))
 
     env = dict(os.environ, GW_RES=args.res, GW_FPS=str(args.fps), GW_CLIENT=client_cmd, GW_NET=net,
                GW_RECORD="1" if record else "")
