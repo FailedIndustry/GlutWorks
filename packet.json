@@ -1,0 +1,49 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "play-console-session-only",
+  "base": "main",
+  "pullRequest": 19
+ },
+ "revision": {
+  "base": "56137dd47c3c49faf0c915892fbce624c4e15cc2",
+  "head": "ded076f3182ab834750bcd879cd89c1dc6f95a51",
+  "recordedAt": "2026-11-29T05:42:06Z"
+ },
+ "summary": "A run reads back only what it logged itself, and nothing it publishes names an IP address.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 238,
+   "newFailures": 0,
+   "knownFailures": 1
+  }
+ },
+ "claims": [
+  {
+   "id": "a-run-reads-only-its-own-console-log",
+   "title": "A run reads only its own console log",
+   "statement": "Each sandbox binds an empty file of the run's over the install's garrysmod/console.log, for the server and the client, so the headless verdict and the play report see only this run's console, for the agent's play sessions and a person's streamed ones alike.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/gw"
+   ]
+  },
+  {
+   "id": "the-report-and-the-packet-name-no-ip-address",
+   "title": "The report and the packet name no IP address",
+   "statement": "Every IP address in report.md and in every string of packet.json becomes [IP] before either is written, so neither the pull request body, the packet ref nor T3 carries one.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/gw",
+    "harness/tests/test_review_packet.py"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [],
+ "media": []
+}
