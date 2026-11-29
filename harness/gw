@@ -205,6 +205,10 @@ def sandbox(src, layer, data, play=None, net=False):
             # port is relayed in through /gw/ipc; see portproxy.py.
             home = str(Path.home())
             argv += ["--dir", home, "--bind", "/dev/shm", "/dev/shm"]
+            # Keep compiled shaders across launches without exposing a writable Steam library.
+            shader_cache = HOME / "mesa-shader-cache"
+            shader_cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+            argv += ["--bind", str(shader_cache), "/gw/mesa-cache"]
             if compat_dir(play["client"]).is_dir():
                 argv += ["--ro-bind", str(compat_dir(play["client"])), "/gw/compat"]
             for path in (Path.home() / ".steam", Path.home() / ".local/share/Steam"):
@@ -1136,7 +1140,8 @@ def start_session(args):
         client_cmd, client = args.client_cmd, None
     elif client:
         width, height = args.res.split("x")
-        client_cmd = (f"cd /gw/client && SteamAppId=4000 SteamGameId=4000 LD_LIBRARY_PATH=/gw/compat exec ./hl2.sh "
+        client_cmd = ("cd /gw/client && SteamAppId=4000 SteamGameId=4000 "
+                      "MESA_SHADER_CACHE_DIR=/gw/mesa-cache LD_LIBRARY_PATH=/gw/compat exec ./hl2.sh "
                       f"-steam -game garrysmod -windowed -noborder -w {width} -h {height} -novid -console -condebug "
                       f"-nojoy -noworkshop +fps_max {fps_max} +sv_lan 1 +maxplayers 8 +gamemode {GAMEMODE} +map {args.map}")
         if direct:
