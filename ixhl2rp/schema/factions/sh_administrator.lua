@@ -5,7 +5,6 @@ FACTION.color = Color(255, 200, 100, 255)
 FACTION.pay = 50
 FACTION.isDefault = false
 FACTION.isGloballyRecognized = true
-FACTION.bAllowDatafile = true
 -- a good suit, for the exposure plugin: warmth in °C, rain protection 0..1
 FACTION.warmth = 10
 FACTION.waterproof = 0.2

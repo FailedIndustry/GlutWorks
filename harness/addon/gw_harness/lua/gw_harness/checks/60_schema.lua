@@ -1,9 +1,9 @@
 -- Schema (ixhl2rp/schema): the business menu (who may buy what, prices, flags, items that must not be sold),
--- /SetFreq, faction loadouts, the Combine data and objectives receivers, uniforms, and the saved dispensers,
+-- /SetFreq, faction loadouts, the objectives receiver, uniforms, and the saved dispensers,
 -- vending machines and forcefields across a map cleanup. Receivers are called the way a net message would
 -- call them, with a bot as the sender.
--- Runs after the plugin files: the uniforms check kicks S.Target's bot (also used by 56_datafile.lua to
--- 58_cto.lua), and the last check, a real map cleanup, kicks S.ReviewTarget's bot (also used by 56_datafile.lua
+-- Runs after the plugin files: the uniforms check kicks S.Target's bot (also used by 56_network.lua to
+-- 58_cto.lua), and the last check, a real map cleanup, kicks S.ReviewTarget's bot (also used by 56_network.lua
 -- to 59_protectionteams.lua) and clears every other check's entities.
 
 local Lib = GWH.Lib
@@ -321,41 +321,19 @@ GWH.Check("schema: every faction's starting loadout is given", function(fail)
 	return given
 end)
 
-GWH.Check("schema: data and objective receivers validate their input", function(fail)
-	local bot, target = GWH.Bot(), S.Target()
-	if (!bot or !target) then return fail("no bots") end
+GWH.Check("schema: the objectives receiver validates its input", function(fail)
+	local bot = GWH.Bot()
+	if (!bot) then return fail("no bot") end
 
-	local state, targetState = S.Snapshot(bot), S.Snapshot(target)
-	local targetCharacter = target:GetCharacter()
+	local state = S.Snapshot(bot)
 	local objectives = Schema.CombineObjectives
 
-	S.Become(target, FACTION_CITIZEN)
-	targetCharacter:SetData("combineData", nil)
-
 	-- malformed payloads must not throw
-	for _, payload in ipairs({{target, 5}, {"x", "text"}, {Entity(0), "text"}, {nil, nil}}) do
-		for _, err in ipairs(S.Errors(function() S.Stream("ViewDataUpdate", bot, payload[1], payload[2]) end)) do
-			fail("ViewDataUpdate with a bad payload: " .. err)
-		end
-	end
-
 	for _, err in ipairs(S.Errors(function() S.Stream("ViewObjectivesUpdate", bot, {}) end)) do
 		fail("ViewObjectivesUpdate with a table: " .. err)
 	end
 
-	S.Become(bot, FACTION_CITIZEN)
-	S.Stream("ViewDataUpdate", bot, target, "citizen edit")
-
-	if (targetCharacter:GetData("combineData")) then
-		fail("a citizen edited another character's Combine data")
-	end
-
 	S.Become(bot, FACTION_MPF, "MPF-RCT.11111")
-	S.Stream("ViewDataUpdate", bot, target, "cp edit")
-
-	if (!istable(targetCharacter:GetData("combineData")) or targetCharacter:GetData("combineData").text != "cp edit") then
-		fail("Civil Protection could not edit a citizen's Combine data")
-	end
 
 	-- objectives need a command rank, and are rate limited
 	Schema.CombineObjectives = {text = "before"}
@@ -389,9 +367,7 @@ GWH.Check("schema: data and objective receivers validate their input", function(
 	Schema.CombineObjectives = objectives
 	ix.data.Set("combineObjectives", objectives, false, true)
 	bot.ixNextObjectivesEdit = nil
-	targetCharacter:SetData("combineData", nil)
 	S.Restore(bot, state)
-	S.Restore(target, targetState)
 end)
 
 GWH.Check("schema review: Overwatch may edit the objectives", function(fail)
@@ -413,43 +389,6 @@ GWH.Check("schema review: Overwatch may edit the objectives", function(fail)
 	ix.data.Set("combineObjectives", objectives, false, true)
 	bot.ixNextObjectivesEdit = nil
 	S.RestoreWithFlags(bot, state)
-end)
-
-GWH.Check("schema review: Combine data edits are rate limited", function(fail)
-	local bot, target = GWH.Bot(), S.ReviewTarget()
-	if (!bot or !target) then return fail("no bots") end
-
-	local state, targetState = S.SnapshotWithFlags(bot), S.SnapshotWithFlags(target)
-	local targetCharacter = target:GetCharacter()
-
-	S.Become(bot, FACTION_MPF, "MPF-04.51003")
-	S.Become(target, FACTION_CITIZEN)
-	targetCharacter:SetData("combineData", nil)
-	bot.ixNextDataEdit = nil
-
-	S.Stream("ViewDataUpdate", bot, target, "first")
-
-	local notices = S.Notices(bot, function()
-		for i = 1, 20 do S.Stream("ViewDataUpdate", bot, target, "flood " .. i) end
-	end)
-
-	local data = targetCharacter:GetData("combineData")
-
-	if (!istable(data) or data.text != "first") then
-		fail("21 edits in one tick left the text at " .. tostring(istable(data) and data.text))
-	end
-
-	if (!HasNotice(notices, "wait")) then fail("a refused Combine data edit sent no notice") end
-
-	bot.ixNextDataEdit = nil
-	S.Stream("ViewDataUpdate", bot, target, "later")
-
-	if (targetCharacter:GetData("combineData", {}).text != "later") then fail("an edit after the cooldown was refused") end
-
-	targetCharacter:SetData("combineData", nil)
-	bot.ixNextDataEdit = nil
-	S.RestoreWithFlags(bot, state)
-	S.RestoreWithFlags(target, targetState)
 end)
 
 GWH.Check("schema: uniforms change citizen models", function(fail)
@@ -502,7 +441,7 @@ GWH.Check("schema: uniforms change citizen models", function(fail)
 
 	S.Restore(bot, state)
 
-	-- S.Target's bot is not needed after this: 56_datafile.lua to 58_cto.lua run earlier
+	-- S.Target's bot is not needed after this: 56_network.lua to 58_cto.lua run earlier
 	local target = S.Target()
 
 	if (IsValid(target)) then target:Kick("gw_harness") end
@@ -635,7 +574,7 @@ GWH.Check("schema review: a map cleanup keeps the saved dispensers, vending mach
 	Schema.bCleaningUp = false
 	Schema:SaveData()
 
-	-- S.ReviewTarget's bot is not needed after this: 56_datafile.lua to 59_protectionteams.lua run earlier
+	-- S.ReviewTarget's bot is not needed after this: 56_network.lua to 59_protectionteams.lua run earlier
 	for _, v in ipairs(player.GetBots()) do
 		if (v.gwhReviewTarget) then v:Kick("gw_harness") end
 	end

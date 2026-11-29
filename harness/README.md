@@ -494,7 +494,7 @@ GitHub, a bare repository standing in for `origin` and answering the GraphQL loo
 ## Adding a check
 
 Checks live in `addon/gw_harness/lua/gw_harness/checks/`, one file per plugin or tight
-feature group, named after it (`40_stacking.lua`, `56_datafile.lua`, `60_schema.lua`), so
+feature group, named after it (`40_stacking.lua`, `56_network.lua`, `60_schema.lua`), so
 `ls` there shows where the existing checks for something are. A new check goes in the file for
 the plugin or feature it exercises, or in a new file named for it; the header of each file
 says what it covers. Helpers used by more than one file (`Scoped`, `ResetBot`, the `S` bots and

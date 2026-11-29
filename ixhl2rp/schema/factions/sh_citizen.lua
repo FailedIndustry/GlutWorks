@@ -3,7 +3,6 @@ FACTION.name = "Citizen"
 FACTION.description = "A regular human citizen enslaved by the Universal Union."
 FACTION.color = Color(150, 125, 100, 255)
 FACTION.isDefault = true
-FACTION.bAllowDatafile = true
 -- the issued jumpsuit, for the exposure plugin: warmth in °C, rain protection 0..1
 FACTION.warmth = 8
 FACTION.waterproof = 0.1
