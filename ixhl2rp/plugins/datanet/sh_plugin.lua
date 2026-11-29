@@ -24,6 +24,16 @@ The city's computers as things in the world (`docs/datanet.md` has the whole des
   16 character screen on its glass, composed on the server and sent to everyone close enough to read it
   (adapted from Oebelysk's terminal, #73). Tap Use to step up, Escape to step away. Pages and apps are
   registered (`ix.datanet.RegisterPage`, `RegisterApp`). Apps here: NETWORK and THIS NODE.
+- **Data** (`libs/sh_replica.lua`, `sv_data.lua`): datasets (`ix.datanet.RegisterDataset`) live in replicas of one
+  realm, rows stamped by one server-wide counter, the newest stamp winning a merge, deletions kept as tombstones.
+  Replicas are held by hubs (`ix_dnet_hub`, answering for their whole segment; two of one realm on one segment are
+  one store), by data modules fitted to a device (answering for it alone, without any network) and by data sticks.
+  Every replica online on a segment gets every write made through it, and replicas merge when a link joins their
+  segments; each copy keeps when it last met a hub. A device reads through its `source` setting (HUB, LOCAL, or HUB
+  ELSE LOCAL: `ix.datanet.View`). Stored in table `ix_dnet_replicas`.
+- **Slots** (`sv_slots.lua`): a module is screwed in (seconds, hold Use); a stick slides in. A stick into a device
+  without a screen merges with its module at once. Apps: DATA (every dataset, browsed as a table), NOTICES (a board
+  anyone posts on: the plainest way to see data live in one place), DATA STICK (copy to and from a stick).
 ]]
 
 ix.util.Include("sh_kinds.lua")
@@ -31,5 +41,9 @@ ix.util.Include("sv_devices.lua")
 ix.util.Include("sv_links.lua")
 ix.util.Include("sv_console.lua")
 ix.util.Include("sv_pages.lua")
+ix.util.Include("sv_data.lua")
+ix.util.Include("sv_slots.lua")
+ix.util.Include("sv_datapages.lua")
 ix.util.Include("cl_devices.lua")
 ix.util.Include("cl_console.lua")
+ix.util.Include("cl_data.lua")

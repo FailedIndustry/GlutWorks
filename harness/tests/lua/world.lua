@@ -741,4 +741,136 @@ function world.Tick()
 	end
 end
 
+-- ------------------------------------------------------------------ JSON, sorting, the database
+
+-- JSON round trips go through a deep copy: what the tests care about is that what was saved comes back, not the
+-- encoding
+function util.TableToJSON(t) return {json = table.Copy(t)} end
+function util.JSONToTable(s) return type(s) == "table" and table.Copy(s.json) or nil end
+
+function SortedPairsByMemberValue(t, member, bDescending)
+	local keys = {}
+
+	for k in pairs(t) do
+		keys[#keys + 1] = k
+	end
+
+	table.sort(keys, function(a, b)
+		local x, y = t[a][member], t[b][member]
+
+		if (bDescending) then
+			return x > y
+		end
+
+		return x < y
+	end)
+
+	local i = 0
+
+	return function()
+		i = i + 1
+
+		if (keys[i] ~= nil) then
+			return keys[i], t[keys[i]]
+		end
+	end
+end
+
+function SortedPairs(t)
+	local keys = {}
+
+	for k in pairs(t) do
+		keys[#keys + 1] = k
+	end
+
+	table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+
+	local i = 0
+
+	return function()
+		i = i + 1
+
+		if (keys[i] ~= nil) then
+			return keys[i], t[keys[i]]
+		end
+	end
+end
+
+-- a database of tables of rows, as Helix's query builder sees it (callbacks run at once, as sqlite's do)
+world.db = {}
+
+local QUERY = {}
+QUERY.__index = QUERY
+
+local function Query(kind, name)
+	return setmetatable({kind = kind, name = name, values = {}, wheres = {}}, QUERY)
+end
+
+function QUERY:Create() return self end
+function QUERY:PrimaryKey() return self end
+function QUERY:Insert(key, value) self.values[key] = value return self end
+QUERY.Update = QUERY.Insert
+function QUERY:Where(key, value) self.wheres[key] = value return self end
+function QUERY:Select() return self end
+function QUERY:Limit() return self end
+function QUERY:OrderByDesc() return self end
+function QUERY:Callback(fn) self.callback = fn return self end
+
+local function Matches(row, wheres)
+	for key, value in pairs(wheres) do
+		if (tostring(row[key]) ~= tostring(value)) then
+			return false
+		end
+	end
+
+	return true
+end
+
+function QUERY:Execute()
+	local rows = world.db[self.name]
+
+	if (self.kind == "create") then
+		world.db[self.name] = rows or {}
+	elseif (self.kind == "drop") then
+		world.db[self.name] = nil
+	elseif (self.kind == "insert") then
+		rows[#rows + 1] = table.Copy(self.values)
+	elseif (self.kind == "update") then
+		for _, row in ipairs(rows) do
+			if (Matches(row, self.wheres)) then
+				for k, v in pairs(self.values) do
+					row[k] = v
+				end
+			end
+		end
+	elseif (self.kind == "delete") then
+		for i = #rows, 1, -1 do
+			if (Matches(rows[i], self.wheres)) then
+				table.remove(rows, i)
+			end
+		end
+	elseif (self.kind == "select") then
+		local found = {}
+
+		for _, row in ipairs(rows or {}) do
+			if (Matches(row, self.wheres)) then
+				found[#found + 1] = table.Copy(row)
+			end
+		end
+
+		if (self.callback) then
+			self.callback(found)
+		end
+	end
+end
+
+mysql = {}
+
+function mysql:Create(name) return Query("create", name) end
+function mysql:Drop(name) return Query("drop", name) end
+function mysql:Insert(name) return Query("insert", name) end
+function mysql:Update(name) return Query("update", name) end
+function mysql:Delete(name) return Query("delete", name) end
+function mysql:Select(name) return Query("select", name) end
+
 return world
