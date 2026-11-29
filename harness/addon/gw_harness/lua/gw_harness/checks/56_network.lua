@@ -337,7 +337,8 @@ GWH.Check("network: a unit logs in at a terminal and files on a citizen; the cit
 
 		Replace(defer, network, "SendScreen", (function(send)
 			return function(entity, receivers)
-				sentTo = istable(receivers) or type(receivers) == "CRecipientFilter" and receivers:GetPlayers() or {receivers}
+				sentTo = istable(receivers) and receivers
+					or (type(receivers) == "CRecipientFilter" and receivers:GetPlayers() or {receivers})
 				return send(entity, receivers)
 			end
 		end)(network.SendScreen))
@@ -345,9 +346,27 @@ GWH.Check("network: a unit logs in at a terminal and files on a citizen; the cit
 		local targetPos = target:GetPos()
 
 		defer(function() if (IsValid(target)) then target:SetPos(targetPos) end end)
-		target:SetPos(terminal:GetPos() + terminal:GetForward() * 120)
+		-- at the operator's shoulder: the one place sure to be in the world wherever the bot spawned (a step
+		-- further back is inside the wall when the bot spawned with its back to one, and out of the PVS)
+		target:SetPos(bot:GetPos())
 		network.Render(session)
-		if (!sentTo or !table.HasValue(sentTo, target)) then fail("someone a few steps behind was not sent the screen") end
+		if (!sentTo or !table.HasValue(sentTo, target)) then
+			local pvs = RecipientFilter()
+			local function Names(list)
+				local names = {}
+
+				for _, client in ipairs(list or {}) do names[#names + 1] = tostring(client) end
+
+				return table.concat(names, ", ")
+			end
+
+			pvs:AddPVS(terminal:GetPos())
+			fail(string.format("someone at the operator's shoulder was not sent the screen: sent to %s; PVS %s; terminal %s, "
+				.. "them %s (%.0f away), alive %s, ragdoll %s, in world %s",
+				Names(sentTo), Names(pvs:GetPlayers()),
+				tostring(terminal:GetPos()), tostring(target:GetPos()), target:GetPos():Distance(terminal:GetPos()),
+				tostring(target:Alive()), tostring(IsValid(target.ixRagdoll)), tostring(util.IsInWorld(target:GetPos()))))
+		end
 
 		target:SetPos(terminal:GetPos() + Vector(network.readRange * 3, 0, 0))
 		sentTo = nil
