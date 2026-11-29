@@ -1248,6 +1248,15 @@ GWH.Check("network: Combine locks and forcefields read the cards carried, not th
 		fitted:Activate()
 		fitted:SetDoor(door, fitted:GetLockPosition(door, door:GetForward():Angle()))
 
+		-- a spawned door has no map ID, and the lock rides on it: its node must stay one as the door swings
+		local closedNode, hinge = fitted:Node().id, door:GetAngles()
+		door:SetAngles(hinge + Angle(0, 80, 0))
+		local swungNode = fitted:Node().id
+		door:SetAngles(hinge)
+		if (swungNode != closedNode) then
+			fail("a lock on a spawned door is another node once its door swings (" .. closedNode .. ", " .. swungNode .. ")")
+		end
+
 		-- from the handle's side, past the door's edge, as a press there found the lock; later checks look around
 		-- the bot, so it goes back to the ground after
 		local home, facing = bot:GetPos(), bot:EyeAngles()

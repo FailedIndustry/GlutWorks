@@ -144,11 +144,16 @@ if (SERVER) then
 		end)
 	end
 
-	-- The lock's node on the network, named by its door: the lock moves when the door does.
+	-- The lock's node on the network, named by its door, since the lock moves when the door swings: a map's door
+	-- by its map ID, one spawned since by where it stands, its origin being its hinge.
 	function ENT:Node()
-		local id = IsValid(self.door) and self.door:MapCreationID() or -1
+		if (!IsValid(self.door)) then
+			return ix.network.Node(self, "L")
+		end
 
-		return ix.network.Node(self, "L", id != -1 and ("door " .. id) or nil)
+		local id = self.door:MapCreationID()
+
+		return ix.network.Node(self.door, "L", id != -1 and ("door " .. id) or nil)
 	end
 
 	--- Whether the reader would take a card the client carries, without telling anyone.
