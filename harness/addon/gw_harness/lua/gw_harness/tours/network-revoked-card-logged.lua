@@ -8,6 +8,7 @@ return {
 			local lost = scene.Card(scene.Unit())
 			ix.network.RevokeCard(lost)
 
+			scene.FaceOpen(ctx, 600)
 			scene.Lock(ctx)
 			scene.Field(ctx, 3)
 			scene.Terminal(ctx, 40, 110)

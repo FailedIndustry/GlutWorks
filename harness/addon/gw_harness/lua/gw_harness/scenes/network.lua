@@ -5,13 +5,9 @@
 local network = ix.network
 local scene = {}
 
--- The way the player faces, level.
+-- The way the player faces, level. (Their eye angles: their forward lags a tick behind a turn.)
 local function Ahead(client)
-	local forward = client:GetForward()
-	forward.z = 0
-	forward:Normalize()
-
-	return forward
+	return Angle(0, client:EyeAngles().y, 0):Forward()
 end
 
 -- The player's own record at `clearance`, their pockets emptied of every card but one live card of
@@ -83,6 +79,25 @@ function scene.Start(client, clearance, build)
 			end
 
 			SafeRemoveEntity(entity)
+		end
+	end
+end
+
+--- Turns the player, before anything is placed, to the nearest way with `room` units clear to walk, so a
+-- field set ahead can be walked through and past: the platform faces the intake desk a few steps off.
+function scene.FaceOpen(ctx, room)
+	local client = ctx.client
+	local origin = client:GetPos() + Vector(0, 0, 20)
+	local yaw = client:EyeAngles().y
+
+	for _, turn in ipairs({0, -90, 90, 180, -45, 45, -135, 135}) do
+		local trace = util.TraceHull({start = origin, endpos = origin + Angle(0, yaw + turn, 0):Forward() * room,
+			mins = Vector(-16, -16, 0), maxs = Vector(16, 16, 52), filter = client, mask = MASK_PLAYERSOLID})
+
+		if (!trace.Hit) then
+			client:SetEyeAngles(Angle(0, yaw + turn, 0))
+
+			return
 		end
 	end
 end

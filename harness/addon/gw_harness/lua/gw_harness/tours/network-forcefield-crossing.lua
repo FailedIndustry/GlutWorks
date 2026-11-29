@@ -5,6 +5,7 @@ return {
 		local scene = include("gw_harness/scenes/network.lua")
 
 		return scene.Start(client, ix.network.CITIZEN, function(ctx)
+			scene.FaceOpen(ctx, 600)
 			scene.Field(ctx, 3)
 			scene.FloorCard(ctx, scene.Card(scene.Unit()), 40, -70)
 		end)
