@@ -17,10 +17,11 @@ return {
 			Shoot(bots[3], "arms", 0, -10)
 			Shoot(bots[4], "chest", 8, 0)
 			ix.plugin.list.marks:Bleed(bots[4], ix.marks.Get(bots[4]:GetCharacter()), 180)
+			ix.marks.Add(bots[4], "blood", "chest", 0) -- stores and sends it now, not at the next tick
 		end)
 	end,
 	steps = {
-		"Four bots in the blue suit stand in front of you, each just shot (give them five seconds). The first, on your left, was shot in the front of the chest: dark red blood spreads from the middle of its jacket, widest about the wound and running down from it, its edge ragged. The second has its back to you, shot in the back: the blood is on its back, high, running down.",
+		"Four bots in the blue suit stand in front of you, each just shot. The first, on your left, was shot in the front of the chest: dark red blood spreads from the middle of its jacket, widest about the wound and running down from it, its edge ragged. The second has its back to you, shot in the back: the blood is on its back, high, running down.",
 		"The third was shot in its own left arm (on your right as it faces you): the blood is on that sleeve. The fourth was shot in the chest and has bled for three minutes: the jacket's front is soaked and the blood runs past its hem onto the trousers. Open wounds go on bleeding, so the stains slowly grow. Then /Tour next to finish; the bots leave."
 	}
 }

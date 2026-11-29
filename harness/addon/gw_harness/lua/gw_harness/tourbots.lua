@@ -4,7 +4,7 @@
 -- `client` sees them) once each has its character. A newcomer still on arriving's train is first put on the
 -- platform (as /ArrivingSkip does), out in the world where the bots can stand. A bot's eye angles follow its
 -- commands, so each is held facing `bot.gwTourYaw` (turn one by changing it). Returns the tour's cleanup,
--- which kicks them.
+-- which takes them out of the world and kicks them.
 local SUITS = {
 	{"models/player/zelpa/male_01_extended.mdl", "47112"},
 	{"models/player/zelpa/female_01_extended.mdl", "52908"},
@@ -68,7 +68,13 @@ return function(client, count, ready, row)
 		hook.Remove("StartCommand", name)
 
 		for _, bot in ipairs(player.GetBots()) do
-			if (not before[bot]) then bot:Kick("Tour over") end
+			-- out of the world first, and kept out till the kick lands a frame later (Gears respawns the dead once
+			-- their deathTime has passed): one that leaves alive leaves its body asleep where it stood (logoff)
+			if (not before[bot]) then
+				if (bot:Alive()) then bot:KillSilent() end
+				bot:SetNetVar("deathTime", nil)
+				bot:Kick("Tour over")
+			end
 		end
 	end
 end
