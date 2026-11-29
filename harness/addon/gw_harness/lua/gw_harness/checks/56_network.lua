@@ -825,11 +825,16 @@ GWH.Check("network: personnel issues, resets and revokes cards and sets clearanc
 		Keys(terminal, bot, network.KEY_BACK)
 		commander.clearance = network.COMMAND
 
-		-- something done by a record above the commander's, which the log keeps from them
+		-- something done by a record above the commander's, which the log keeps from them; and something done
+		-- to the citizen by a unit with no number, which a row names by the end of its designation
 		local above = {id = 990917, number = "", name = "Gwh Above", clearance = network.ADMINISTRATION}
+		local unit = {id = 990918, number = "", name = "MPF-RCT.31415", clearance = network.UNIT}
 
 		network.records[above.id] = above
+		network.records[unit.id] = unit
+		defer(function() network.records[above.id] = nil network.records[unit.id] = nil end)
 		network.Audit({record = above, card = "", node = session.node}, "login", above, "LOGIN")
+		network.Audit({record = unit, card = "", node = session.node}, "status set", citizen, "STATUS CHECKED")
 
 		-- the access log, filtered to the citizen: what was done to them, and nothing from above
 		Keys(terminal, bot, network.KEY_BACK, network.KEY_DELETE, network.KEY_BACK)
@@ -870,16 +875,25 @@ GWH.Check("network: personnel issues, resets and revokes cards and sets clearanc
 			end
 		end
 
-		-- a row says whose card it was as well as who revoked it (the unit by the end of its name, which tells
-		-- it apart), under the columns' names
+		-- a row says who did what to whom, under the columns' names: a record by its number (the commander's
+		-- has one when the arriving checks ran first, and keeps it), a unit with none by the end of its
+		-- designation, the part that tells units apart
 		if (!Screen(terminal):find("BY%s+ACTION%s+ON")) then fail("the access log has no column names:\n" .. Screen(terminal)) end
 
+		local revoker = commander.number != "" and ("#" .. commander.number .. " ") or " RCT.14142 "
+		local rows = {}
+
 		for _, line in ipairs(network.Page(session).state.events) do
-			if (line.event.action == "card revoked" and (!line.text:find("CARD REVOKED%s+#" .. citizen.number)
-				or !line.text:find(" RCT.14142 ", 1, true))) then
-				fail("a revoking's row doesn't say whose card it was, and who by: " .. line.text)
-				break
-			end
+			rows[line.event.action] = rows[line.event.action] or line.text
+		end
+
+		if (!rows["card revoked"] or !rows["card revoked"]:find("CARD REVOKED%s+#" .. citizen.number)
+			or !rows["card revoked"]:find(revoker, 1, true)) then
+			fail("a revoking's row doesn't say whose card it was, and who by: " .. tostring(rows["card revoked"]))
+		end
+
+		if (!rows["status set"] or !rows["status set"]:find(" RCT%.31415%s+STATUS SET")) then
+			fail("a row by a unit with no number doesn't end its designation whole: " .. tostring(rows["status set"]))
 		end
 
 		-- filtered to the citizen's old card: what was done to it as well (its PIN cleared, its revoking), which
