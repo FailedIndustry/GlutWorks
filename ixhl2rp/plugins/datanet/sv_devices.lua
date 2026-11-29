@@ -144,9 +144,11 @@ function PLUGIN:SaveDevices()
 
 	for id, entity in pairs(datanet.devices) do
 		if (IsValid(entity) and !entity.ixDnetPacked) then
+			local spec = datanet.KindOf(entity)
+
 			devices[#devices + 1] = {
 				id = id, class = entity:GetClass(), pos = entity:GetPos(), ang = entity:GetAngles(),
-				state = entity.dnet,
+				state = entity.dnet, match = spec.match and spec.match(entity) or nil,
 			}
 		end
 	end
@@ -237,7 +239,16 @@ function datanet.MatchWaiting()
 
 		if (spec and spec.spawnedElsewhere and record.pos) then
 			for _, entity in ipairs(ents.FindByClass(record.class)) do
-				if (!entity.dnet and entity:GetPos():DistToSqr(record.pos) < 16 * 16) then
+				-- by what the kind knows it by (a lock by its door), else by where it stood
+				local bSame
+
+				if (record.match and spec.match) then
+					bSame = spec.match(entity) == record.match
+				else
+					bSame = entity:GetPos():DistToSqr(record.pos) < 16 * 16
+				end
+
+				if (!entity.dnet and bSame) then
 					datanet.waiting[id] = nil
 					datanet.Adopt(entity, record.state)
 					break
@@ -248,19 +259,24 @@ function datanet.MatchWaiting()
 
 	datanet.bMatched = true
 
-	-- cables to the devices just matched were left out when the save was loaded: clients hear them now
-	datanet.SendCables()
-
-	-- whatever is still unadopted is a new device
+	-- whatever is still unadopted is a new device: one standing in the map from before the datanet (a Combine lock)
+	-- belongs to the realm its kind came from
 	for class, spec in pairs(datanet.kinds) do
 		if (spec.spawnedElsewhere) then
 			for _, entity in ipairs(ents.FindByClass(class)) do
 				if (!entity.dnet) then
 					datanet.Adopt(entity)
+
+					if (spec.legacyRealm == "regime" and datanet.regime and datanet.regime.root and datanet.Claim) then
+						datanet.Claim(entity, datanet.regime.root)
+					end
 				end
 			end
 		end
 	end
+
+	-- cables to the devices just matched were left out when the save was loaded: clients hear them now
+	datanet.SendCables()
 end
 
 -- Devices another plugin spawns after the first match (placed by a player or staff) are adopted as they appear.

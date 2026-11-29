@@ -34,6 +34,20 @@ The city's computers as things in the world (`docs/datanet.md` has the whole des
 - **Slots** (`sv_slots.lua`): a module is screwed in (seconds, hold Use); a stick slides in. A stick into a device
   without a screen merges with its module at once. Apps: DATA (every dataset, browsed as a table), NOTICES (a board
   anyone posts on: the plainest way to see data live in one place), DATA STICK (copy to and from a stick).
+- **Authority** (`libs/sh_crypto.lua`, `libs/sh_certs.lua`, `sv_authority.lua`): keys (table `ix_dnet_keys`; the
+  secret never leaves the server) are held by devices (sealed) and sticks. A root founds a realm; an issuing key is
+  signed by its parent and limited to its scopes. A card (`cid`, or a blank `dnet_card`) carries one certificate
+  (HMAC-SHA256 over canonical claims) and the chain up to its root; a device checks it with the roots it trusts and
+  what its source says of `revocations` (and `issued`, with LEDGER on). The regime's CIVIL AUTHORITY root and CIVIL
+  REGISTRY key are made on first start; papers from the intake desk and postings' cards are signed by the registry.
+  Every login, issue, revocation, door and field worked goes in the `audit` dataset, or a device's outbox until it
+  reaches a hub; alarms go to Combine visors (the regime) or to cards with `alerts` (other realms).
+- **Logging in** (`sv_login.lua`): a claimed device asks for a card, then its PIN (set at first use; three wrong
+  tries hold the card); apps need scopes. **Readers** (`sv_readers.lua`): Combine locks and forcefields read the
+  cards carried, with a per-node fallback (CLOSED, SIGNATURE, OPEN) for when nothing answers; an unclaimed one pairs
+  with the first good card. **Pages** (`sv_authpages.lua`): PERSONNEL, KEYS, TRUST, CLAIM NODES, FOUND AN
+  AUTHORITY; THIS NODE sets fallback, LEDGER and what a lock opens for. **Casing** (`sv_casing.lua`): a toolkit
+  opens one (a networked device reports it); open, its key store reads onto a stick and its trust can be changed.
 ]]
 
 ix.util.Include("sh_kinds.lua")
@@ -44,6 +58,36 @@ ix.util.Include("sv_pages.lua")
 ix.util.Include("sv_data.lua")
 ix.util.Include("sv_slots.lua")
 ix.util.Include("sv_datapages.lua")
+ix.util.Include("sv_authority.lua")
+ix.util.Include("sv_login.lua")
+ix.util.Include("sv_readers.lua")
+ix.util.Include("sv_authpages.lua")
+ix.util.Include("sv_casing.lua")
+ix.util.Include("sh_commands.lua")
 ix.util.Include("cl_devices.lua")
 ix.util.Include("cl_console.lua")
 ix.util.Include("cl_data.lua")
+
+-- The regime's papers say what's written on their chip.
+function PLUGIN:InitializedPlugins()
+	local cid = ix.item.list.cid
+
+	if (!cid or cid.ixDatanetDescription) then
+		return
+	end
+
+	local describe = cid.GetDescription
+
+	cid.ixDatanetDescription = true
+
+	function cid:GetDescription()
+		local text = describe(self)
+		local cert = self:GetData("cert")
+
+		if (istable(cert) and cert.serial) then
+			text = text .. " Its chip reads " .. cert.serial .. "."
+		end
+
+		return text
+	end
+end

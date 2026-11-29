@@ -75,6 +75,12 @@ if (SERVER) then
 		entity:Activate()
 		entity:SetDoor(door, position, angles)
 
+		-- staff placing a lock place the city's: it belongs to the regime from the start
+		if (ix.datanet and ix.datanet.Adopt and ix.datanet.regime.root) then
+			ix.datanet.Adopt(entity)
+			ix.datanet.Claim(entity, ix.datanet.regime.root)
+		end
+
 		Schema:SaveCombineLocks()
 		return entity
 	end
@@ -149,15 +155,23 @@ if (SERVER) then
 			return
 		end
 
-		if (!client:IsCombine() and client:Team() != FACTION_ADMIN) then
-			self:DisplayError()
-			self.nextUseTime = CurTime() + 2
+		-- the lock reads the cards carried, never the uniform (datanet/sv_readers.lua)
+		local datanet = ix.datanet
+		local ok, how
 
-			return
+		if (datanet and datanet.UseLock) then
+			ok, how = datanet.UseLock(self, client)
 		end
 
-		self:SetLocked(!self:GetLocked())
 		self.nextUseTime = CurTime() + 2
+
+		if (!ok) then
+			self:DisplayError()
+
+			if (how == "nosource") then
+				client:Notify("The lock's light stutters. It can't reach anything to ask.")
+			end
+		end
 	end
 
 	function ENT:Use(client)
