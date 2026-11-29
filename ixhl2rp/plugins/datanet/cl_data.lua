@@ -4,7 +4,9 @@ local datanet = ix.datanet
 -- The server checks again; this only decides what to offer.
 local SLOT_WORDS = {
 	module = {uniqueID = "dnet_module", fit = "Fit data module", remove = "Take out data module"},
-	stick = {uniqueID = "dnet_stick", fit = "Insert data stick", remove = "Take out data stick"},
+	stick = {uniqueID = "dnet_stick", fit = "Insert data stick", remove = "Take out data stick",
+		also = {dnet_tap = "Plug the tap into its port"}},
+	tap = {uniqueID = "dnet_tap", fit = "Clip a tap onto its cable port", remove = "Unclip the tap"},
 }
 
 local function Carries(client, uniqueID)
@@ -32,6 +34,14 @@ hook.Add("PopulateInteractionOptions", "ixDatanetSlots", function(entity, client
 			elseif (Carries(client, words.uniqueID)) then
 				options[words.fit] = function()
 					return {dnet = "fit", slot = slot}
+				end
+			else
+				for uniqueID, label in pairs(words.also or {}) do
+					if (Carries(client, uniqueID)) then
+						options[label] = function()
+							return {dnet = "fit", slot = slot}
+						end
+					end
 				end
 			end
 		end
@@ -86,5 +96,30 @@ hook.Add("DatanetDeviceInfo", "ixDatanetCasing", function(entity, tooltip)
 
 		row:SetText("Its casing hangs open, its boards bare.")
 		row:SizeToContents()
+	end
+end)
+
+hook.Add("DatanetDeviceInfo", "ixDatanetSabotage", function(entity, tooltip)
+	if (entity:GetNW2String("ixDnetSlot_tap", "") != "") then
+		local row = tooltip:AddRow("tap")
+
+		row:SetText("Something small is clipped onto its cable port.")
+		row:SizeToContents()
+	end
+
+	if (entity:GetNW2Bool("ixDnetBroken", false)) then
+		local row = tooltip:AddRow("broken")
+
+		row:SetText("It is smashed and dead.")
+		row:SizeToContents()
+	end
+end)
+
+-- a broken device can be mended with tools and parts
+hook.Add("PopulateInteractionOptions", "ixDatanetRepair", function(entity, client, options)
+	if (datanet.KindOf(entity) and entity:GetNW2Bool("ixDnetBroken", false) and Carries(client, "dnet_toolkit")) then
+		options["Repair it"] = function()
+			return {dnet = "repair"}
+		end
 	end
 end)

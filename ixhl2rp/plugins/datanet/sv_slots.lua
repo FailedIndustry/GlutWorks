@@ -151,11 +151,22 @@ end)
 
 -- ------------------------------------------------------------------ the options
 
-local function Carried(client, uniqueID)
+-- The first item a player carries that goes in a slot: its own item, or another it also takes (a tap in a stick's).
+local function Carried(client, info)
 	local character = client:GetCharacter()
 	local inventory = character and character:GetInventory()
 
-	return inventory and inventory:GetItemsByUniqueID(uniqueID)[1] or nil
+	if (!inventory) then
+		return
+	end
+
+	local item = inventory:GetItemsByUniqueID(info.uniqueID)[1]
+
+	for uniqueID in pairs(item and {} or info.also or {}) do
+		item = item or inventory:GetItemsByUniqueID(uniqueID)[1]
+	end
+
+	return item
 end
 
 -- Runs `done` once a player has stood at an entity for `seconds` (at once for none). Returns whether it began:
@@ -202,13 +213,13 @@ function datanet.actions.fit(client, entity, data)
 		return
 	end
 
-	if (!Carried(client, info.uniqueID)) then
+	if (!Carried(client, info)) then
 		client:Notify("You have nothing to fit.")
 		return
 	end
 
 	Timed(client, entity, info.seconds, info.fit, function()
-		local item = Carried(client, info.uniqueID)
+		local item = Carried(client, info)
 
 		if (item and !datanet.Fitted(entity, slot)) then
 			datanet.Fit(entity, slot, item)

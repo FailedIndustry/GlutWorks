@@ -424,12 +424,18 @@ datanet.RegisterPage("stick", {
 			screen:Text(4, TOP + 3, "THE STICK IS EMPTY, AND NOTHING ANSWERS HERE.", DIM)
 		end
 
-		datanet.Hints(screen, "[C] COPY TO STICK [S] SEND [E] ERASE")
+		datanet.Hints(screen, "[R] READ [C] COPY [S] SEND [E] ERASE")
 	end,
 	Key = function(session, state, key, char)
 		local letter = key == KEY_CHAR and char and char:lower()
 
-		if (letter == "c") then
+		if (letter == "r") then
+			local item = StickItems(session)[state.sel or 1]
+
+			if (item) then
+				datanet.Push(session, "stickrows", {dataset = item.dataset})
+			end
+		elseif (letter == "c") then
 			StickAction(session, state, "copy")
 		elseif (letter == "s") then
 			StickAction(session, state, "send")
@@ -542,3 +548,55 @@ function datanet.NodeKey(session, entity, key, char)
 
 	return true
 end
+
+-- What a stick (or a tap plugged in like one) holds of a dataset, read straight off it: the network has no say in
+-- what's on a stick, so nothing here asks for a card's scope beyond reading sticks at all.
+local function StickRowItems(session, dataset)
+	local stick = StickReplica(session)
+	local spec = datanet.datasets[dataset]
+	local items = {}
+
+	if (!stick or !spec) then
+		return items
+	end
+
+	local width = Widths(spec)
+
+	for _, row in ipairs(datanet.ReplicaRows(stick, dataset)) do
+		local columns = {}
+
+		for i, column in ipairs(spec.columns) do
+			columns[i] = {tostring(row.data[column] == nil and "" or row.data[column]), width}
+		end
+
+		items[#items + 1] = {text = datanet.Columns(unpack(columns)), key = row.key, data = row.data}
+	end
+
+	return items
+end
+
+datanet.RegisterPage("stickrows", {
+	Draw = function(session, state, screen)
+		local spec = datanet.datasets[state.dataset]
+
+		if (!spec or !StickReplica(session)) then
+			datanet.Pop(session)
+			return
+		end
+
+		local items = StickRowItems(session, state.dataset)
+		local heads = {}
+
+		for i, column in ipairs(spec.columns) do
+			heads[i] = {string.upper(column), Widths(spec)}
+		end
+
+		datanet.Title(screen, spec.title .. " ON THE STICK", #items .. " ROWS")
+		screen:Text(4, TOP + 1, datanet.Columns(unpack(heads)), DIM)
+		datanet.DrawList(screen, state, items, TOP + 2, BOTTOM - TOP - 1)
+		datanet.Hints(screen, "[BKSP] BACK")
+	end,
+	Key = function(session, state, key, char)
+		datanet.BrowseKey(session, state, key, char, StickRowItems(session, state.dataset), BOTTOM - TOP - 1)
+	end,
+})

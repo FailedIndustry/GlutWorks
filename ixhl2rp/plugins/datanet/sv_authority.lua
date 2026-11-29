@@ -663,7 +663,10 @@ end
 
 --- Signs the regime's certificate onto a citizen's papers with the registry, if they have none.
 function datanet.SignPapers(item, character, tier)
-	if (!datanet.regime.registry or item:GetData("cert")) then
+	local cert = item:GetData("cert")
+
+	-- papers signed under a root since rotated are signed again; current ones are left as they are
+	if (!datanet.regime.registry or (istable(cert) and cert.realm == datanet.regime.root)) then
 		return
 	end
 
@@ -705,7 +708,7 @@ hook.Add("PlayerLoadedCharacter", "ixDatanetPapers", function(client, character)
 		end
 
 		for _, held in ipairs(datanet.CardsCarried(client)) do
-			if (held.item.uniqueID == "cid" and !held.card
+			if (held.item.uniqueID == "cid" and (!held.card or held.card.cert.realm != datanet.regime.root)
 				and tostring(held.item:GetData("id", "")) == tostring(character:GetData("cid", ""))) then
 				datanet.SignPapers(held.item, character)
 			end
@@ -713,11 +716,12 @@ hook.Add("PlayerLoadedCharacter", "ixDatanetPapers", function(client, character)
 
 		local tier = datanet.PostingTier(client)
 
-		if (tier and !character:GetData("dnetPosted")) then
+		-- a posting's card comes once, and again after the regime's root is rotated
+		if (tier and character:GetData("dnetPosted") != datanet.regime.root) then
 			datanet.PrintCard(client, datanet.GetKey(datanet.regime.registry), {
 				char = character:GetID(), name = character:GetName(), number = "",
 			}, tier, "CIVIL REGISTRY")
-			character:SetData("dnetPosted", true)
+			character:SetData("dnetPosted", datanet.regime.root)
 		end
 	end)
 end)

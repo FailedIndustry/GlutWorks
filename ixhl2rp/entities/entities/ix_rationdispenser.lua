@@ -229,7 +229,7 @@ if (SERVER) then
 			-- enable toggle now lives; citizens above keep the draw flow.
 			local economy = ix.plugin.list.cityeconomy
 
-			if (economy and economy:IsOperator(client)) then
+			if (economy and economy:IsOperator(client, self)) then
 				economy:OpenRationTerminal(client, self)
 				self:EmitSound("buttons/combine_button1.wav")
 				self.nextUseTime = CurTime() + 2

@@ -44,6 +44,18 @@ end
 
 local ID_LETTERS = "0123456789ACEFHJKLMNPRTWXY"
 
+-- A realm by what it's called now (a rotated root names its successor, sv_rotation.lua): replicas of the two are
+-- one realm's.
+local function Same(a, b)
+	if (a == b) then
+		return true
+	end
+
+	return datanet.CurrentRealm != nil and datanet.CurrentRealm(a) == datanet.CurrentRealm(b)
+end
+
+datanet.SameRealm = Same
+
 local function NewReplicaID()
 	for _ = 1, 200 do
 		local letters = {}
@@ -249,7 +261,7 @@ function datanet.HubsFor(entity, realm)
 	end
 
 	for _, held in ipairs(datanet.OnlineReplicas(datanet.SegmentMembers(entity))) do
-		if (held.kind == "hub" and held.replica.realm == realm) then
+		if (held.kind == "hub" and Same(held.replica.realm, realm)) then
 			hubs[#hubs + 1] = held
 		end
 	end
@@ -274,7 +286,7 @@ function datanet.View(entity, dataset)
 		local module = datanet.ModuleReplica(entity)
 
 		-- a module of another realm (fitted by someone else's hand) answers nothing here
-		if (module and module.realm == datanet.DeviceRealm(entity)) then
+		if (module and Same(module.realm, datanet.DeviceRealm(entity))) then
 			return module, "local", entity
 		end
 	end
@@ -298,7 +310,7 @@ function datanet.Write(entity, dataset, key, data)
 		targets = {}
 
 		for _, held in ipairs(datanet.OnlineReplicas(datanet.SegmentMembers(entity))) do
-			if (held.replica.realm == replica.realm) then
+			if (Same(held.replica.realm, replica.realm)) then
 				targets[#targets + 1] = held.replica
 			end
 		end
@@ -345,6 +357,9 @@ function datanet.SyncSegment(members)
 
 	for _, held in ipairs(datanet.OnlineReplicas(members)) do
 		local realm = held.replica.realm or ""
+
+		realm = datanet.CurrentRealm and datanet.CurrentRealm(realm) or realm
+
 		local group = byRealm[realm] or {replicas = {}, seen = {}}
 
 		byRealm[realm] = group
