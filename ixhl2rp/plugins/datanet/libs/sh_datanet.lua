@@ -1,0 +1,145 @@
+-- The datanet's namespace and the constants every part of it shares. Libraries load before the plugin's own
+-- file, so the namespace is made here.
+ix.datanet = ix.datanet or {}
+
+local datanet = ix.datanet
+
+-- ------------------------------------------------------------------ the console's screen
+
+-- A screen is a grid of characters, and the style of each: sent as text with a style byte (1 + style)
+-- wherever the style changes.
+datanet.COLS = 64
+datanet.ROWS = 16
+
+datanet.STYLE_NORMAL = 0
+datanet.STYLE_BRIGHT = 1
+datanet.STYLE_DIM = 2
+datanet.STYLE_INVERSE = 3
+datanet.STYLE_ALERT = 4
+datanet.STYLE_ALERT_INVERSE = 5
+
+-- Keys an operator's client sends.
+datanet.KEY_UP = 1
+datanet.KEY_DOWN = 2
+datanet.KEY_ENTER = 3
+datanet.KEY_BACK = 4
+datanet.KEY_PAGEUP = 5
+datanet.KEY_PAGEDOWN = 6
+datanet.KEY_CHAR = 7
+datanet.KEY_LEAVE = 8
+datanet.KEY_DELETE = 9
+-- Backspace held down: erases letters but never backs out of a page, so clearing a field by holding it stops
+-- at the field.
+datanet.KEY_ERASE = 10
+
+-- The server takes `keyRate` key messages a second from a player and drops the rest; the client sends at most
+-- `keySend`. Letters typed in between go together in one message of up to `keyLetters`; one key struck again in
+-- between goes as one message pressing it up to `keyRun` times.
+datanet.keyRate = 30
+datanet.keySend = 20
+datanet.keyLetters = 32
+datanet.keyRun = 31
+
+-- How near a player must be to read a screen, and to work one.
+datanet.readRange = 360
+datanet.workRange = 96
+
+-- The four corners of each model's display, in model space: top left, top right, bottom right, bottom left as
+-- seen from the front (measured from the model's display mesh, material combine_interface_disp, by Oebelysk).
+datanet.screenModels = {
+	["models/props_combine/combine_interface001.mdl"] = {
+		Vector(-2.27, -9.77, 47.87), Vector(-2.27, 5.69, 47.87), Vector(3.40, 5.69, 42.79), Vector(3.40, -9.77, 42.79)
+	},
+}
+
+-- ------------------------------------------------------------------ links
+
+-- Hammer units in a meter, for cable: the cable spool is counted in meters.
+datanet.UNITS_PER_METER = 52.49
+-- The longest single cable, in meters, and what a run takes beyond the straight line: it sags, and it is tied
+-- off at both ends.
+datanet.cableMax = 30
+datanet.cableSag = 1.1
+datanet.cableTie = 0.5
+-- What pulling a cable out gives back of it (the ends are cut off).
+datanet.cableKept = 0.8
+-- How long a run started at one device waits for its other end, in seconds.
+datanet.runTimeout = 180
+
+-- What a device's lamp says.
+datanet.LAMP_OFF = 0     -- off or broken: dark
+datanet.LAMP_ALONE = 1   -- no link: slow red
+datanet.LAMP_LINKED = 2  -- linked, nothing answers for it: amber
+datanet.LAMP_SERVED = 3  -- a hub of its realm answers for it: steady blue
+
+--- Meters of cable a run between two points takes.
+function datanet.CableMeters(a, b)
+	return math.ceil((a:Distance(b) / datanet.UNITS_PER_METER * datanet.cableSag + datanet.cableTie) * 10) / 10
+end
+
+--- The key of a link between two node IDs, the same whichever way round they're given.
+function datanet.LinkKey(a, b)
+	if (a > b) then
+		a, b = b, a
+	end
+
+	return a .. "|" .. b
+end
+
+-- ------------------------------------------------------------------ text
+
+--- Text made fit for a screen: printable ASCII only (anything else becomes "?"), no longer than `length`.
+function datanet.Clean(text, length)
+	text = tostring(text or "")
+
+	local out = {}
+
+	for i = 1, #text do
+		local code = text:byte(i)
+
+		-- a multi-byte character becomes one "?": its continuation bytes are skipped
+		if (code >= 32 and code <= 126) then
+			out[#out + 1] = string.char(code)
+		elseif (code == 9 or code == 10) then
+			out[#out + 1] = " "
+		elseif (code < 128 or code >= 192) then
+			out[#out + 1] = "?"
+		end
+
+		if (length and #out >= length) then
+			break
+		end
+	end
+
+	return table.concat(out)
+end
+
+--- Wraps text to `width` columns, at spaces where it can. Returns the lines.
+function datanet.Wrap(text, width)
+	local lines = {}
+
+	text = tostring(text or "")
+
+	while (#text > width) do
+		local cut = width
+
+		for i = width + 1, math.floor(width * 0.6), -1 do
+			if (text:sub(i, i) == " ") then
+				cut = i - 1
+				break
+			end
+		end
+
+		lines[#lines + 1] = text:sub(1, cut)
+		text = text:sub(cut + 1):gsub("^%s+", "")
+	end
+
+	lines[#lines + 1] = text
+
+	return lines
+end
+
+--- A length in meters as a screen shows it: "12.4 M".
+function datanet.FormatMeters(meters)
+	return string.format("%.1f M", meters)
+end
