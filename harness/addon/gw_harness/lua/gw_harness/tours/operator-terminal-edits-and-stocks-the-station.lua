@@ -8,7 +8,7 @@ return {
 		return function() scene:Cleanup() end
 	end,
 	steps = {
-		"Tap Use to open the ration operator terminal. Change Enabled, edit the allowance and token count, set a 30-second interval and save.",
+		"Tap Use to open the ration operator terminal (drawn like the datapad). Toggle Enabled, edit the ration contents, set the token allowance, tap the interval number and type 30, then Save.",
 		"Open Stock, select the water in Carry and press T to move it into the station. Reopen the terminal and verify its saved settings and stock count.",
 	}
 }
