@@ -70,9 +70,24 @@ function datanet.SHA256Lua(message)
 		h0 % 2 ^ 32, h1 % 2 ^ 32, h2 % 2 ^ 32, h3 % 2 ^ 32, h4 % 2 ^ 32, h5 % 2 ^ 32, h6 % 2 ^ 32, h7 % 2 ^ 32)
 end
 
---- SHA-256 of a string as 64 lower-case hex digits: the game's own where it has one.
+-- The game's own SHA-256 is used only if it hashes every byte of a string, NUL bytes included (an HMAC hashes binary):
+-- checked once against the Lua one.
+local engineHash
+
+local function EngineHashes()
+	if (engineHash == nil) then
+		local probe = "datanet\0probe\255\0"
+
+		engineHash = util != nil and util.SHA256 != nil
+			and string.lower(util.SHA256(probe)) == datanet.SHA256Lua(probe) or false
+	end
+
+	return engineHash
+end
+
+--- SHA-256 of a string as 64 lower-case hex digits: the game's own where it hashes every byte, else the Lua one.
 function datanet.SHA256(message)
-	if (util and util.SHA256) then
+	if (EngineHashes()) then
 		return string.lower(util.SHA256(message))
 	end
 

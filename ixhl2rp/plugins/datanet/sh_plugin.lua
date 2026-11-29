@@ -68,8 +68,17 @@ ix.util.Include("cl_devices.lua")
 ix.util.Include("cl_console.lua")
 ix.util.Include("cl_data.lua")
 
--- The regime's papers say what's written on their chip.
+-- The regime's papers say what's written on their chip, and every device kind another plugin owns takes the options
+-- the datanet adds: Helix calls an entity's OnOptionSelected after PlayerInteractEntity whatever the option was.
 function PLUGIN:InitializedPlugins()
+	for class in pairs(ix.datanet.kinds) do
+		local stored = scripted_ents.GetStored(class)
+
+		if (stored and stored.t and !stored.t.OnOptionSelected) then
+			stored.t.OnOptionSelected = function() end
+		end
+	end
+
 	local cid = ix.item.list.cid
 
 	if (!cid or cid.ixDatanetDescription) then

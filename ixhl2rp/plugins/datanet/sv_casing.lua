@@ -48,19 +48,23 @@ function datanet.actions.opencasing(client, entity)
 
 	local noise = "ixDnetCasing" .. client:EntIndex()
 
-	Noise(entity, datanet.casingSeconds, noise)
-
-	-- someone working at the screws is what a networked device reports, as soon as they start
-	datanet.Audit(entity, {name = "", card = ""}, "tamper", "CASING BEING OPENED", true)
-
-	datanet.Timed(client, entity, datanet.casingSeconds, "Opening the casing...", function()
+	local bBegan = datanet.Timed(client, entity, datanet.casingSeconds, "Opening the casing...", function()
 		timer.Remove(noise)
 		entity.dnet.casing = true
 		Show(entity)
 		datanet.QueueSave()
 		entity:EmitSound("physics/metal/metal_box_break1.wav", 70)
 		datanet.RenderAll()
+	end, function()
+		timer.Remove(noise)
 	end)
+
+	if (bBegan) then
+		Noise(entity, datanet.casingSeconds, noise)
+
+		-- someone working at the screws is what a networked device reports, as soon as they start
+		datanet.Audit(entity, {name = "", card = ""}, "tamper", "CASING BEING OPENED", true)
+	end
 end
 
 function datanet.actions.closecasing(client, entity)
@@ -119,6 +123,10 @@ function datanet.actions.dumpkeys(client, entity)
 
 	local noise = "ixDnetDump" .. client:EntIndex()
 
+	if (client.ixDnetBusy) then
+		return
+	end
+
 	Noise(entity, datanet.dumpSeconds, noise)
 
 	datanet.Timed(client, entity, datanet.dumpSeconds, "Reading the key store...", function()
@@ -130,6 +138,8 @@ function datanet.actions.dumpkeys(client, entity)
 		entity:EmitSound("buttons/button17.wav", 55)
 		client:Notify(count > 0 and string.format("%d key%s copied onto the stick.", count, count == 1 and "" or "s")
 			or "The stick already had what it holds.")
+	end, function()
+		timer.Remove(noise)
 	end)
 end
 

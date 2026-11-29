@@ -88,6 +88,8 @@ function datanet.LogIn(session, held)
 	session.cert = cert
 	session.chain = held.card.chain
 	session.cardItem = held.item:GetID()
+	session.loginCharacter = IsValid(session.operator) and session.operator:GetCharacter() and
+		session.operator:GetCharacter():GetID() or nil
 	session.whoName = cert.sub and cert.sub.name or ""
 	session.whoLine = datanet.DescribeCard(held.card)
 	session.stack = {{page = "main", state = {}}}
@@ -105,6 +107,18 @@ function datanet.LogOut(session, why)
 	session.stack = {{page = datanet.RootPage(session), state = {}}}
 	Bar(session)
 end
+
+-- Someone else stepping up to a session left logged in gets it logged out first: a card's session is its holder's.
+-- The bar names the node's realm from the first moment someone stands at it.
+hook.Add("DatanetOperatorChanged", "ixDatanetLogin", function(session, client)
+	Bar(session)
+
+	local character = IsValid(client) and client:GetCharacter()
+
+	if (session.cert and character and character:GetID() != session.loginCharacter) then
+		datanet.LogOut(session, "ANOTHER STEPPED UP")
+	end
+end)
 
 hook.Add("DatanetSessionReset", "ixDatanetLogin", function(session)
 	if (session.cert) then
@@ -319,7 +333,7 @@ datanet.RegisterPage("pin", {
 		end
 
 		datanet.DrawInput(screen, state, 4, TOP + 4, 12, datanet.pinLength, true)
-		DrawPad(screen, state, 40, TOP + 2)
+		DrawPad(screen, state, 49, TOP + 2)
 		datanet.InputHints(screen, state, "[0-9] PIN", "[ENTER] OK")
 	end,
 	Key = function(session, state, key, char)

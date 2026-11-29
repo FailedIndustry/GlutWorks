@@ -151,6 +151,9 @@ datanet.RegisterKind("ix_forcefield", {
 	prefix = "F",
 	name = "Forcefield",
 	ports = 1,
+	-- the entity's box spans the whole shield; these are on its emitter post (its origin)
+	port = Vector(0, 0, -20),
+	lamp = Vector(4, 0, 60),
 	slots = {"module", "stick"},
 	spawnedElsewhere = true,
 	legacyRealm = "regime",

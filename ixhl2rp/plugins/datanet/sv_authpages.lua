@@ -80,8 +80,8 @@ local function KeyItems(session, bIssuing)
 	for _, key in ipairs(datanet.KeysAt(session.device)) do
 		if (!bIssuing or !key.retired) then
 			items[#items + 1] = {
-				text = datanet.Columns({key.id, 8}, {key.name, 24}, {datanet.RealmName(key.realm), 16},
-					{sealed[key.id] and "SEALED HERE" or "ON STICK", 12}),
+				text = datanet.Columns({key.id, 8}, {key.name, 22}, {datanet.RealmName(key.realm), 14},
+					{sealed[key.id] and "SEALED HERE" or "ON STICK", 11}),
 				key = key,
 			}
 		end
@@ -167,26 +167,16 @@ datanet.RegisterPage("issue", {
 				return
 			end
 
-			local item
+			local card
 
 			if (chosen.bPrint) then
-				local inventory = session.operator:GetCharacter():GetInventory()
-
-				if (!inventory:Add("dnet_card", 1, {})) then
-					datanet.Say(session, "YOUR HANDS ARE FULL. NOWHERE TO PUT A CARD.", ALERT)
-					return
-				end
-
-				local cards = inventory:GetItemsByUniqueID("dnet_card")
-
-				item = cards[#cards]
+				card = datanet.PrintCard(session.operator, signer, state.sub, state.preset.tier, datanet.By(session).name,
+					session.device)
 				session.device:EmitSound("buttons/button4.wav", 60, 90)
 			else
-				item = chosen.held.item
+				card = datanet.IssueCard(signer, chosen.held.item, state.sub, state.preset.tier, datanet.By(session).name,
+					session.device)
 			end
-
-			local card = datanet.IssueCard(signer, item, state.sub, state.preset.tier, datanet.By(session).name,
-				session.device)
 
 			datanet.Audit(session.device, datanet.By(session), "card issued", "CARD " .. datanet.DescribeCard(card)
 				.. " ISSUED WITH " .. signer.id)
@@ -377,7 +367,7 @@ datanet.RegisterPage("keys", {
 		local items = KeyItems(session)
 
 		datanet.Title(screen, "KEYS", StickData(session) and "STICK FITTED" or "NO STICK")
-		screen:Text(4, TOP + 1, datanet.Columns({"KEY", 8}, {"NAME", 24}, {"REALM", 16}, {"", 12}), DIM)
+		screen:Text(4, TOP + 1, datanet.Columns({"KEY", 8}, {"NAME", 22}, {"REALM", 14}, {"", 11}), DIM)
 
 		if (#items == 0) then
 			screen:Text(4, TOP + 3, "NO KEYS HERE OR ON A STICK.", DIM)
@@ -764,20 +754,12 @@ datanet.RegisterPage("found", {
 				return
 			end
 
-			local inventory = session.operator:GetCharacter():GetInventory()
-
-			if (!inventory:Add("dnet_card", 1, {})) then
-				datanet.Say(session, "YOUR HANDS ARE FULL. NOWHERE TO PUT YOUR CARD.", ALERT)
-				return
-			end
-
-			local cards = inventory:GetItemsByUniqueID("dnet_card")
 			local root = datanet.CreateKey(state.input)
 			local character = session.operator:GetCharacter()
 
 			datanet.SealKey(session.device, root.id)
 
-			local card = datanet.IssueCard(root, cards[#cards], {char = character:GetID(), name = character:GetName(),
+			local card = datanet.PrintCard(session.operator, root, {char = character:GetID(), name = character:GetName(),
 				number = ""}, 4, character:GetName(), session.device)
 
 			datanet.Audit(session.device, {name = character:GetName(), card = card.cert.serial}, "founded",

@@ -1449,10 +1449,28 @@ GWH.Check("datanet authority: a forcefield passes the cards its mode names, a un
 			return S.Notices(client, function() field:Use(client) end)
 		end
 
+		-- who passes is worked out on the fields' half-second tick; the collision check only reads it, and must never
+		-- read cards itself (it runs inside the physics)
 		local function Blocks(client)
-			client.ixDnetPass = nil
+			ix.datanet.FieldTick()
 
-			return collide(client, field) == true
+			local check, asked = ix.datanet.ReaderCheck, false
+
+			ix.datanet.ReaderCheck = function(...)
+				asked = true
+
+				return check(...)
+			end
+
+			local blocked = collide(client, field) == true
+
+			ix.datanet.ReaderCheck = check
+
+			if (asked) then
+				fail("the collision check read a card itself")
+			end
+
+			return blocked
 		end
 
 		if (field:GetMode() != 1) then return fail("a new field's mode is " .. tostring(field:GetMode())) end

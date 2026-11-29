@@ -32,12 +32,17 @@ function datanet.ReaderCheck(entity, client, required, bConfigure)
 	local cards = datanet.CardsCarried(client)
 	local trusted, dead, best
 
-	-- a reader nobody claimed takes the realm of the first good card it's shown
+	-- a reader nobody claimed takes the realm of the first card it's shown that checks out under its own root and
+	-- grants what the reader asks (so papers in the same pocket don't hand a fitted lock to the regime)
 	if (datanet.DeviceRealm(entity) == "") then
 		for _, held in ipairs(cards) do
 			local cert = held.card and held.card.cert
+			local bGood = cert and cert.realm and datanet.GetKey(cert.realm) and datanet.CheckCard(held.card, {
+				secretOf = function(kid) local key = datanet.GetKey(kid) return key and key.secret end,
+				trusted = {[cert.realm] = true}, now = os.time(), required = required,
+			})
 
-			if (cert and cert.realm and datanet.GetKey(cert.realm)) then
+			if (bGood) then
 				datanet.Claim(entity, cert.realm)
 				datanet.Audit(entity, {name = cert.sub and cert.sub.name or "", card = cert.serial}, "paired",
 					"PAIRED WITH " .. datanet.RealmName(cert.realm) .. " BY CARD " .. cert.serial)
@@ -150,8 +155,8 @@ datanet.fieldModes = {
 	{name = "Only allow unit cards.", need = "field.units"},
 }
 
---- Whether a player passes a forcefield now: read every half second, and told to their client (local var
---- `dnetPass`, the entity indices of the fields they pass) so it predicts the same collision.
+--- Whether a player passes a forcefield, as last worked out: read by the collision check, which must answer at once
+--- and the same way every time. Nothing is asked of the cards there; FieldTick works it out.
 function datanet.FieldPasses(field, client)
 	local mode = datanet.fieldModes[field:GetMode()] or datanet.fieldModes[1]
 
@@ -159,29 +164,43 @@ function datanet.FieldPasses(field, client)
 		return true
 	end
 
-	client.ixDnetPass = client.ixDnetPass or {}
-
-	local cached = client.ixDnetPass[field]
-
-	if (cached and cached.expires > CurTime()) then
-		return cached.pass
-	end
-
-	local ok = datanet.ReaderCheck(field, client, mode.need)
-
-	client.ixDnetPass[field] = {pass = ok, expires = CurTime() + 0.5}
-
-	local passes = client:GetLocalVar("dnetPass", {})
-
-	if ((passes[field:EntIndex()] == true) != ok) then
-		passes = table.Copy(passes)
-		passes[field:EntIndex()] = ok or nil
-		client:SetLocalVar("dnetPass", passes)
-		field:CollisionRulesChanged()
-	end
-
-	return ok
+	return field.ixDnetPass != nil and field.ixDnetPass[client] == true
 end
+
+-- How near a player must be for a field to read their cards: the whole of its shield (up to 480 units from the post).
+datanet.fieldReadRange = 640
+
+--- Works out who passes each forcefield from the cards they carry, twice a second, for the players near it. A
+--- change is told to that player's client (local var `dnetPass`, the entity indices of the fields they pass) and
+--- the engine is told the collision rules changed, here and never inside the collision check.
+function datanet.FieldTick()
+	for _, field in ipairs(ents.FindByClass("ix_forcefield")) do
+		local mode = field.dnet and datanet.fieldModes[field:GetMode()]
+
+		if (mode and mode.need) then
+			field.ixDnetPass = field.ixDnetPass or {}
+
+			for _, client in ipairs(player.GetAll()) do
+				local bNear = client:GetPos():DistToSqr(field:GetPos()) < datanet.fieldReadRange ^ 2
+				local ok = bNear and client:GetCharacter() != nil and datanet.ReaderCheck(field, client, mode.need) or false
+
+				if ((field.ixDnetPass[client] == true) != ok) then
+					field.ixDnetPass[client] = ok or nil
+
+					local passes = table.Copy(client:GetLocalVar("dnetPass", {}))
+
+					passes[field:EntIndex()] = ok or nil
+					client:SetLocalVar("dnetPass", passes)
+					field:CollisionRulesChanged()
+				end
+			end
+		end
+	end
+end
+
+timer.Create("ixDatanetFields", 0.5, 0, function()
+	datanet.FieldTick()
+end)
 
 --- A player works a forcefield's post: a card granting field.configure cycles its mode. Returns whether it did.
 function datanet.UseField(field, client)
@@ -198,27 +217,11 @@ function datanet.UseField(field, client)
 	end
 
 	field:SetMode(mode)
-
-	for _, other in ipairs(player.GetAll()) do
-		if (other.ixDnetPass) then
-			other.ixDnetPass[field] = nil
-		end
-	end
+	datanet.FieldTick()
 
 	datanet.Audit(field, datanet.CardBy(held), "field set", "SET TO " .. string.upper(datanet.fieldModes[mode].name))
 
 	return true, how, mode
 end
 
--- A reader's pass cache forgets a field when the network under it changes.
-hook.Add("DatanetTopologyChanged", "ixDatanetReaders", function()
-	for _, client in ipairs(player.GetAll()) do
-		client.ixDnetPass = nil
-	end
-end)
 
-hook.Add("DatanetSlotChanged", "ixDatanetReaders", function()
-	for _, client in ipairs(player.GetAll()) do
-		client.ixDnetPass = nil
-	end
-end)

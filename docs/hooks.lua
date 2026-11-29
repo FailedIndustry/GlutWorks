@@ -910,7 +910,7 @@ end
 -- out with a posting or by staff.
 -- Fired by `ix.datanet.IssueCard` in `datanet/sv_authority.lua`, after the card's data and the record of issue.
 -- @realm server
--- @item item The card (`cid` or `dnet_card`)
+-- @item[opt] item The card written over (`cid` or `dnet_card`); nil for a card newly printed, whose data holds it
 -- @tab cert Its certificate: `serial`, `sub` (`char`, `name`, `number`), `scopes`, `tier`, `tierName`, `iss`, `realm`
 -- @string by Who issued it, as it is recorded
 -- @entity[opt] device The device it was issued through; nil for the registry itself

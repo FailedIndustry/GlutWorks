@@ -9,6 +9,9 @@ ENT.AdminOnly = true
 ENT.RenderGroup = RENDERGROUP_BOTH
 ENT.PhysgunDisabled = true
 ENT.bNoPersist = true
+-- a tap of Use works its post (the mode); holding Use offers what the datanet adds (a cable, a module, its casing)
+ENT.bInteractive = true
+ENT.interactionTap = true
 
 function ENT:SetupDataTables()
 	self:NetworkVar("Int", 0, "Mode")

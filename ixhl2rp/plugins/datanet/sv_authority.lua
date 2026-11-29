@@ -385,10 +385,11 @@ function datanet.DescribeCard(card)
 		sub.number and sub.number != "" and (" #" .. sub.number) or "", cert.tierName or "")
 end
 
---- Signs a certificate onto a card item with a key: who it names, at which tier. Records the issue in the
---- `issued` dataset through `device` when there is one (a stolen key's cards are on no record of the realm's, unless
---- the device it is used at reaches that realm's hubs). Returns the card.
-function datanet.IssueCard(key, item, subject, tier, by, device)
+--- Makes a card's data: a certificate signed with a key, naming who it's for, at which tier, and the chain above it.
+--- Records the issue in the `issued` dataset through `device` when there is one (a stolen key's cards are on no
+--- record of the realm's, unless the device it is used at reaches that realm's hubs), else in every hub of the realm.
+--- Returns the data a card item holds ({cert, chain, tries}): pass it to inventory:Add for a new card.
+function datanet.CardFor(key, subject, tier, by, device)
 	local preset = datanet.TierPreset(key.realm, tier) or {tier = tier, name = "TIER " .. tier, scopes = {"login"}}
 	local scopes = {}
 
@@ -412,12 +413,6 @@ function datanet.IssueCard(key, item, subject, tier, by, device)
 		expires = 0,
 	})
 
-	item:SetData("cert", cert)
-	item:SetData("chain", datanet.KeyChain(key.id))
-	item:SetData("pin", nil)
-	item:SetData("tries", 0)
-	item:SetData("held", nil)
-
 	local row = {
 		name = subject.name or "", number = subject.number or "", tier = preset.name, key = key.id,
 		by = by or "", time = os.time(), char = subject.char or 0,
@@ -429,9 +424,39 @@ function datanet.IssueCard(key, item, subject, tier, by, device)
 		datanet.WriteRealm(key.realm, "issued", serial, row)
 	end
 
-	hook.Run("DatanetCardIssued", item, cert, by, device)
+	return {cert = cert, chain = datanet.KeyChain(key.id), tries = 0}
+end
+
+--- Signs a certificate onto a card item already in someone's hands (writing over whatever it held): its PIN and
+--- wrong tries go with it. Returns the card ({cert, chain}).
+function datanet.IssueCard(key, item, subject, tier, by, device)
+	local data = datanet.CardFor(key, subject, tier, by, device)
+
+	item:SetData("cert", data.cert)
+	item:SetData("chain", data.chain)
+	item:SetData("pin", nil)
+	item:SetData("tries", 0)
+	item:SetData("held", nil)
+
+	hook.Run("DatanetCardIssued", item, data.cert, by, device)
 
 	return datanet.CardOf(item)
+end
+
+--- Prints a new card for someone into a player's hands (at their feet when they have no room): the certificate
+--- goes in as the new item's data, so it never lands on another card. Returns the card's data ({cert, chain}).
+function datanet.PrintCard(client, key, subject, tier, by, device)
+	local data = datanet.CardFor(key, subject, tier, by, device)
+	local character = client:GetCharacter()
+	local inventory = character and character:GetInventory()
+
+	if (!inventory or !inventory:Add("dnet_card", 1, data)) then
+		ix.item.Spawn("dnet_card", client:GetPos() + Vector(0, 0, 16), nil, angle_zero, data)
+	end
+
+	hook.Run("DatanetCardIssued", nil, data.cert, by, device)
+
+	return data
 end
 
 --- Writes a row into every hub of a realm, wherever it stands: for what the city's records office does itself
@@ -657,18 +682,10 @@ hook.Add("PlayerLoadedCharacter", "ixDatanetPapers", function(client, character)
 		local tier = datanet.PostingTier(client)
 
 		if (tier and !character:GetData("dnetPosted")) then
-			local inventory = character:GetInventory()
-
+			datanet.PrintCard(client, datanet.GetKey(datanet.regime.registry), {
+				char = character:GetID(), name = character:GetName(), number = "",
+			}, tier, "CIVIL REGISTRY")
 			character:SetData("dnetPosted", true)
-
-			if (inventory:Add("dnet_card", 1, {})) then
-				local cards = inventory:GetItemsByUniqueID("dnet_card")
-				local item = cards[#cards]
-
-				datanet.IssueCard(datanet.GetKey(datanet.regime.registry), item, {
-					char = character:GetID(), name = character:GetName(), number = "",
-				}, tier, "CIVIL REGISTRY")
-			end
 		end
 	end)
 end)

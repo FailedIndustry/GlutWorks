@@ -91,14 +91,7 @@ ix.command.Add("DatanetCard", {
 
 		tier = math.Clamp(math.floor(tier), 1, 4)
 
-		local inventory = character:GetInventory()
-
-		if (!inventory:Add("dnet_card", 1, {})) then
-			return "Their hands are full."
-		end
-
-		local cards = inventory:GetItemsByUniqueID("dnet_card")
-		local card = datanet.IssueCard(registry, cards[#cards], {char = character:GetID(), name = character:GetName(),
+		local card = datanet.PrintCard(target, registry, {char = character:GetID(), name = character:GetName(),
 			number = tostring(character:GetData("cid", ""))}, tier, "STAFF")
 
 		return string.format("%s now carries %s.", character:GetName(), datanet.DescribeCard(card))
