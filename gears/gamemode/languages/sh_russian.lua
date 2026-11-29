@@ -17,6 +17,7 @@ LANGUAGE = {
 	creditUIDesigner = "Дизайнер интерфейса",
 	creditManager = "Менеджер проекта",
 	creditTester = "Ведущий тестировщик",
+	creditBuiltOn = "Основано на Helix: %s",
 
 	chatTyping = "Пишет...",
 	chatTalking = "Говорит...",

@@ -19,6 +19,7 @@ LANGUAGE = {
 	creditUIDesigner = "Arayüz Tasarımcısı",
 	creditManager = "Proje Yöneticisi",
 	creditTester = "Test Sorumlusu",
+	creditBuiltOn = "Helix üzerine kurulu: %s",
 
 	chatTyping = "Yazıyor...",
 	chatTalking = "Konuşuyor...",

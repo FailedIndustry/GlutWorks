@@ -18,6 +18,7 @@ LANGUAGE = {
 	creditUIDesigner = "UI Designer",
 	creditManager = "Project Manager",
 	creditTester = "Lead Tester",
+	creditBuiltOn = "Zbudowano na Helix: %s",
 
 	chatTyping = "Pisze...",
 	chatTalking = "Mówi...",
