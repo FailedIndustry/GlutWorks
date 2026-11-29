@@ -731,11 +731,12 @@ function network.PlaceOf(pos)
 end
 
 --- The node an entity is on the network as: a short ID that stays while it stays where it is (a terminal,
--- a lock, a forcefield), and where it is.
-function network.Node(entity, prefix)
+-- a forcefield), and where it is. What moves (a lock rides its door) gives a `key` that names it instead.
+function network.Node(entity, prefix, key)
 	local pos = entity:GetPos()
-	local crc = tonumber(util.CRC(string.format("%s %d %d %d", game.GetMap(), math.Round(pos.x),
-		math.Round(pos.y), math.Round(pos.z)))) or 0
+	key = key or string.format("%d %d %d", math.Round(pos.x), math.Round(pos.y), math.Round(pos.z))
+
+	local crc = tonumber(util.CRC(game.GetMap() .. " " .. key)) or 0
 
 	return {id = string.format("%s-%04X", prefix, crc % 65536), place = network.PlaceOf(pos), entity = entity}
 end

@@ -994,6 +994,190 @@ GWH.Check("network: personnel issues, resets and revokes cards and sets clearanc
 	end)
 end)
 
+GWH.Check("network: Combine locks and forcefields read the cards carried, not the uniform, and log who worked them", function(fail)
+	local network = N()
+	if (!network or !network.bLoaded) then return {skipped = "network not loaded"} end
+	if (!network.ReaderCheck) then return fail("the network has no card readers") end
+
+	local bot = GWH.Bot()
+	if (!bot) then return fail("no bot") end
+
+	local state = S.Snapshot(bot)
+	local character = bot:GetCharacter()
+	local number = character:GetData("cid")
+
+	Scoped(function(defer)
+		defer(function()
+			character:SetData("cid", number)
+			S.Restore(bot, state)
+			N().SyncCharacter(character)
+		end)
+		Kept(defer)
+		Lib.ResetBot(bot)
+
+		local events, alerts = {}, {}
+
+		hook.Add("NetworkAudited", "gwh_network_readers", function(event) events[#events + 1] = event end)
+		defer(function() hook.Remove("NetworkAudited", "gwh_network_readers") end)
+		Replace(defer, Schema, "AddCombineDisplayMessage", function(_, text) alerts[#alerts + 1] = text end)
+		Replace(defer, Schema, "SaveForceFields", function() end)
+		Replace(defer, Schema, "SaveCombineLocks", function() end)
+
+		local function Logged(action)
+			local found = {}
+
+			for _, event in ipairs(events) do
+				if (event.action == action) then found[#found + 1] = event end
+			end
+
+			return found
+		end
+
+		-- the bot's own record bare: no number, no card, whatever it carries
+		local own = Post(bot, FACTION_MPF, "MPF-RCT.66260")
+
+		if (network.byNumber[own.number] == own.id) then network.byNumber[own.number] = nil end
+		own.number = ""
+		character:SetData("cid", "")
+
+		for serial, card in pairs(network.cards) do
+			if (card.record == own.id) then network.cards[serial] = nil end
+		end
+
+		-- someone else's unit record, and its card
+		local unit = {id = 990766, number = "66261", name = "MPF-RCT.66261", clearance = network.UNIT, post = network.UNIT,
+			status = "CITIZEN", wanted = "", standing = 0, created = os.time()}
+
+		network.records[unit.id] = unit
+		network.byNumber[unit.number] = unit.id
+		network.SaveRecord(unit, true)
+
+		local function Carry(record)
+			local card = network.IssueCard(record)
+			local item = GiveItem(Inventory(bot), "cid")
+
+			for key, value in pairs(network.CardData(card)) do item:SetData(key, value) end
+			defer(function() if (item) then item:Remove() end end)
+
+			return card, item
+		end
+
+		local lock = ents.Create("ix_combinelock")
+		lock:SetPos(bot:GetPos() + Vector(0, 0, 300))
+		lock:Spawn()
+		defer(function() SafeRemoveEntity(lock) end)
+
+		local field = ents.Create("ix_forcefield")
+		field:SetPos(bot:GetPos() + Vector(0, 0, 400))
+		field:Spawn()
+		defer(function() SafeRemoveEntity(field) end)
+
+		local collide = hook.GetTable().ShouldCollide and hook.GetTable().ShouldCollide.ix_forcefields
+
+		if (!collide) then return fail("the forcefields' collision hook is gone") end
+
+		local function Blocks(mode)
+			field:SetMode(mode)
+			bot.ixNetworkCarried = nil
+
+			return collide(bot, field) == true
+		end
+
+		local function Toggle()
+			lock.nextUseTime = 0
+			lock:Toggle(bot)
+		end
+
+		-- a unit's uniform with no card opens nothing
+		Toggle()
+		if (lock:GetLocked()) then fail("a unit's uniform with no card shut a Combine lock") end
+		if (!lock:GetDisplayError()) then fail("a lock that refused showed no error") end
+		if (!Blocks(3)) then fail("a unit's uniform with no card passed a unit-only forcefield") end
+		if (!Blocks(2)) then fail("no card at all passed a forcefield that wants a live one") end
+		if (Blocks(1)) then fail("a forcefield that is off stopped someone") end
+
+		-- a citizen carrying a unit's card opens what the unit could
+		Post(bot, FACTION_CITIZEN, "Gwh Carrier")
+
+		local unitCard = Carry(unit)
+
+		Toggle()
+		if (!lock:GetLocked()) then fail("a citizen carrying a unit's live card could not shut a Combine lock") end
+		if (Blocks(3)) then fail("a unit's live card did not pass a unit-only forcefield") end
+
+		local shut = Logged("door locked")[1]
+
+		if (!shut) then
+			fail("shutting a lock was not logged")
+		else
+			if (shut.card != unitCard.serial or shut.record != unit.id) then
+				fail("the lock logged card " .. shut.card .. " on record " .. shut.record .. ", not the card that shut it")
+			end
+			if (!shut.node:find("^L%-")) then fail("a lock logged itself as node " .. shut.node) end
+		end
+
+		-- its node is named by its door's key, wherever the door has swung it
+		local before = network.Node(lock, "L", "door 7").id
+
+		lock:SetPos(lock:GetPos() + Vector(30, 0, 0))
+		if (network.Node(lock, "L", "door 7").id != before) then fail("a lock's node changed as it moved with its door") end
+
+		-- the field's mode is set by a unit's card, never by a citizen's
+		field:SetMode(1)
+		field.nextUse = 0
+		field:Use(bot, bot)
+		if (field:GetMode() != 2) then fail("a unit's card did not set a forcefield's mode (" .. field:GetMode() .. ")") end
+
+		local set = Logged("field set")[1]
+
+		if (!set or set.card != unitCard.serial or !set.node:find("^F%-")) then fail("setting a forcefield was not logged with the card") end
+
+		-- revoked, the same card opens nothing and raises the alarm
+		network.RevokeCard(unitCard)
+		alerts = {}
+
+		Toggle()
+		if (!lock:GetLocked()) then fail("a revoked card opened a Combine lock") end
+		if (#Logged("dead card") == 0) then fail("a revoked card at a lock was not logged") end
+		if (#alerts == 0) then fail("a revoked card at a lock told no visor") end
+		if (!Blocks(3)) then fail("a revoked card passed a unit-only forcefield") end
+
+		-- leaning on a field shows it the dead card, once a minute
+		local dead = #Logged("dead card")
+
+		field:SetMode(3)
+		field:StartTouch(bot)
+		field:StartTouch(bot)
+		if (#Logged("dead card") != dead + 1) then fail("leaning on a forcefield with a revoked card logged " .. (#Logged("dead card") - dead) .. " times, not once") end
+
+		-- a citizen's own live card passes a field that wants any live card, and no more
+		Carry(own)
+
+		own.clearance = network.CITIZEN
+		if (Blocks(2)) then fail("a citizen's live card did not pass a forcefield that wants any live card") end
+		if (!Blocks(3)) then fail("a citizen's card passed a unit-only forcefield") end
+
+		field.nextUse = 0
+		field:Use(bot, bot)
+		if (field:GetMode() != 3) then fail("a citizen's card set a forcefield's mode") end
+
+		Toggle()
+		if (!lock:GetLocked()) then fail("a citizen's card opened a Combine lock") end
+		if (#Logged("dead card") != dead + 3) then fail("tries with a revoked card still carried were logged " .. (#Logged("dead card") - dead) .. " times, not 3") end
+
+		-- from its door, sprinting: an open lock that won't read leaves the door to open as any door does
+		lock:SetLocked(false)
+		dead = #Logged("dead card")
+		if (lock:Reads(bot)) then fail("a lock reads a citizen's card as one it opens to") end
+
+		Carry(unit)
+
+		if (!lock:Reads(bot)) then fail("a lock does not read a unit's live card as one it opens to") end
+		if (#Logged("dead card") != dead) then fail("a lock asked quietly whether it reads logged the dead card") end
+		if (lock:GetLocked()) then fail("asking a lock whether it reads worked it") end
+	end)
+end)
+
 GWH.Check("network: the datafile's rows and /ViewData notes are taken into the record once", function(fail)
 	local network = N()
 	if (!network or !network.bLoaded) then return {skipped = "network not loaded"} end

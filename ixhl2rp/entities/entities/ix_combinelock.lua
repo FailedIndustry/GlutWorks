@@ -144,20 +144,48 @@ if (SERVER) then
 		end)
 	end
 
+	-- The lock's node on the network, named by its door: the lock moves when the door does.
+	function ENT:Node()
+		local id = IsValid(self.door) and self.door:MapCreationID() or -1
+
+		return ix.network.Node(self, "L", id != -1 and ("door " .. id) or nil)
+	end
+
+	--- Whether the reader would take a card the client carries, without telling anyone.
+	function ENT:Reads(client)
+		local network = ix.network
+
+		return network != nil and (network.ReaderCheck(client, network.barrierClearance, nil, true))
+	end
+
+	-- The reader on the lock takes the best live card carried, from unit clearance up, with no PIN: whoever
+	-- carries it, a stolen one opens it until it's revoked. A dead card that would have opened it is
+	-- reported, and every opening and shutting goes in the audit log.
 	function ENT:Toggle(client)
 		if (self.nextUseTime > CurTime()) then
 			return
 		end
 
-		if (!client:IsCombine() and client:Team() != FACTION_ADMIN) then
+		self.nextUseTime = CurTime() + 2
+
+		local network = ix.network
+		local node = network and self:Node()
+		local bRead, held = false
+
+		if (network) then
+			bRead, held = network.ReaderCheck(client, network.barrierClearance, node)
+		end
+
+		if (!bRead) then
 			self:DisplayError()
-			self.nextUseTime = CurTime() + 2
 
 			return
 		end
 
 		self:SetLocked(!self:GetLocked())
-		self.nextUseTime = CurTime() + 2
+
+		network.Audit({record = held.record, card = held.card.serial, node = node},
+			self:GetLocked() and "door locked" or "door unlocked", held.record)
 	end
 
 	function ENT:Use(client)

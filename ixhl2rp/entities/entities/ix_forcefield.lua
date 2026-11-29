@@ -95,6 +95,10 @@ if (SERVER) then
 	end
 
 	function ENT:StartTouch(entity)
+		if (entity:IsPlayer()) then
+			self:Present(entity)
+		end
+
 		if (!self.buzzer) then
 			self.buzzer = CreateSound(entity, "ambient/machines/combine_shield_touch_loop1.wav")
 			self.buzzer:Play()
@@ -126,33 +130,45 @@ if (SERVER) then
 		end
 	end
 
+	-- What each mode lets through, as the clearance a live card carried needs (none: nothing stops anyone);
+	-- what the field says when it's set, and what the audit log keeps.
 	local MODES = {
-		{
-			function(client)
-				return false
-			end,
-			"Off."
-		},
-		{
-			function(client)
-				local character = client:GetCharacter()
-
-				if (character and character:GetInventory() and !character:GetInventory():HasItem("cid")) then
-					return true
-				else
-					return false
-				end
-			end,
-			"Only allow with valid CID."
-		},
-		{
-			function(client)
-				return true
-			end,
-			"Never allow citizens."
-		}
+		{nil, "Off.", "FIELD OFF"},
+		{"CITIZEN", "Only allow a live card.", "FIELD PASSES ANY LIVE CARD"},
+		{"UNIT", "Only allow unit cards.", "FIELD PASSES UNIT CARDS"}
 	}
 
+	-- The clearance a mode needs, or nil when it lets anyone through. Without the network it lets no one.
+	local function Required(mode)
+		local level = MODES[mode] and MODES[mode][1]
+
+		if (level) then
+			return ix.network and ix.network[level] or math.huge
+		end
+	end
+
+	-- Leaning on the field shows it your cards: a revoked or held one that would have let you through is
+	-- reported, once a minute for each person at each field.
+	function ENT:Present(client)
+		local network = ix.network
+		local required = Required(self:GetMode())
+
+		if (!network or !required) then
+			return
+		end
+
+		self.presented = self.presented or {}
+
+		if ((self.presented[client] or 0) > CurTime()) then
+			return
+		end
+
+		self.presented[client] = CurTime() + 60
+
+		network.ReaderCheck(client, required, network.Node(self, "F"))
+	end
+
+	-- Its mode is set at its reader, by a card from unit clearance up, and the audit log keeps who set it.
 	function ENT:Use(activator)
 		if ((self.nextUse or 0) < CurTime()) then
 			self.nextUse = CurTime() + 1.5
@@ -160,7 +176,15 @@ if (SERVER) then
 			return
 		end
 
-		if (activator:IsCombine()) then
+		local network = ix.network
+		local node = network and network.Node(self, "F")
+		local bRead, held = false
+
+		if (network) then
+			bRead, held = network.ReaderCheck(activator, network.barrierClearance, node)
+		end
+
+		if (bRead) then
 			self:SetMode(self:GetMode() + 1)
 
 			if (self:GetMode() > #MODES) then
@@ -177,6 +201,8 @@ if (SERVER) then
 			self:EmitSound("buttons/combine_button5.wav", 140, 100 + (self:GetMode() - 1) * 15)
 			activator:ChatPrint("Changed barrier mode to: "..MODES[self:GetMode()][2])
 
+			network.Audit({record = held.record, card = held.card.serial, node = node}, "field set", nil,
+				MODES[self:GetMode()][3])
 			Schema:SaveForceFields()
 		else
 			self:EmitSound("buttons/combine_button3.wav")
@@ -197,13 +223,9 @@ if (SERVER) then
 
 		if (IsValid(entity) and entity:GetClass() == "ix_forcefield") then
 			if (IsValid(client)) then
-				if (client:IsCombine() or client:Team() == FACTION_ADMIN) then
-					return false
-				end
+				local required = Required(entity:GetMode() or 1)
 
-				local mode = entity:GetMode() or 1
-
-				return istable(MODES[mode]) and MODES[mode][1](client)
+				return required != nil and (!ix.network or ix.network.CarriedClearance(client) < required)
 			else
 				return entity:GetMode() != 4
 			end

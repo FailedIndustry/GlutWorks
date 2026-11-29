@@ -40,6 +40,12 @@ risk is the trail it leaves.
   pad). Tap Use to step up to it; Escape steps away, leaving the session logged in for 60 seconds. A
   record that changes is drawn again on every screen logged in; a clearance lowered sends its screen
   back to the main menu, and a record raised out of its viewer's reach closes.
+- **Readers** (`sv_readers.lua`): Combine locks and forcefields read the cards you carry, with no PIN,
+  never your uniform. A lock opens and shuts to a live card from unit clearance up (its own reader, or
+  its door with sprint held); a forcefield's mode is set the same way, and it lets through a live card
+  on any record, or only one from unit clearance up. So a stolen unit's card opens their doors until
+  it's revoked. Each opening, shutting and setting goes in the audit log (nodes `L-` and `F-`), and a
+  dead card that would have opened one raises the alarm.
 - **Taken over** (`sv_migrate.lua`): the third-party `datafile` plugin's rows (`ix_datafile`) and the
   schema's `/ViewData` notes (character data `combineData`) are moved into the record once, on the
   first start with this plugin.
@@ -165,5 +171,6 @@ ix.util.Include("sv_migrate.lua")
 ix.util.Include("sv_terminal.lua")
 ix.util.Include("sv_pages.lua")
 ix.util.Include("sv_personnel.lua")
+ix.util.Include("sv_readers.lua")
 ix.util.Include("cl_screen.lua")
 ix.util.Include("sh_commands.lua")

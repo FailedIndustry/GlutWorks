@@ -32,7 +32,10 @@ function Schema:PlayerUse(client, entity)
 		return false
 	end
 
-	if ((client:IsCombine() or client:Team() == FACTION_ADMIN) and entity:IsDoor() and IsValid(entity.ixLock) and client:KeyDown(IN_SPEED)) then
+	-- a Combine lock is worked from its door too, sprinting, by whoever carries a card its reader takes; an
+	-- open one that won't read your cards leaves the door to open as any door does
+	if (entity:IsDoor() and IsValid(entity.ixLock) and client:KeyDown(IN_SPEED)
+		and (entity.ixLock:GetLocked() or entity.ixLock:Reads(client))) then
 		entity.ixLock:Toggle(client)
 		return false
 	end
