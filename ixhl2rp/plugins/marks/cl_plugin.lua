@@ -23,8 +23,8 @@ texture, turned and mirrored. All arithmetic is blending on render targets (no s
 -- cloth by (linear) and `add` what it adds. Dust drains the blue and lifts it a little; where it lies
 -- thickest, `past` beyond covering, it cakes, browner. Grime pulls the cloth most of the way to a dark
 -- brown-grey (darkening alone barely shows on the navy suit), and thickens slowly behind its front, so a
--- sleeve is darkest at the cuff rather than one even brown. A kind's own `front` and `edge` replace the
--- shared ones below.
+-- sleeve is darkest at the cuff rather than one even brown. A kind's own `front`, `edge` and `surface`
+-- replace the shared ones below.
 PLUGIN.look = {
 	dust = {sharp = 5, mul = {0.82, 0.80, 0.58}, add = {0.024, 0.020, 0.014},
 		cake = {past = 0.6, mul = {0.80, 0.74, 0.60}, add = {0.016, 0.012, 0.007}}},
@@ -33,14 +33,17 @@ PLUGIN.look = {
 	-- dyes the cloth rather than lying on it: the navy keeps absorbing what it did, so most of its own red
 	-- stays and its green and blue go, with a little red of the blood's own; a dark maroon on the suit, red
 	-- on the shirt, near black where it's wet through. Dried, it's a brown-black stain, its crust darker.
+	-- Its front is mostly the grain's (`surface` 0.35): blood wicks along the weave to a crisp, ragged edge,
+	-- and the surface noise's coarse tongues alone give a smooth one that reads as painted on.
 	-- Xen ichor is a sickly yellow-green, drying to a dull olive. (The navy is about 0.017, 0.032, 0.052.)
-	blood = {sharp = 16, front = 0.7, edge = 0.6, mul = {0.8, 0.08, 0.08}, add = {0.015, 0.0005, 0.0005},
-		cake = {past = 0.2, mul = {0.5, 0.5, 0.5}}},
-	oldblood = {sharp = 16, front = 0.7, edge = 0.6, mul = {0.7, 0.3, 0.15}, add = {0.009, 0.0025, 0.001},
-		cake = {past = 0.2, mul = {0.6, 0.55, 0.5}}},
-	xen = {sharp = 16, front = 0.7, edge = 0.6, mul = {0.9, 0.8, 0.15}, add = {0.03, 0.03, 0.002},
-		cake = {past = 0.2, mul = {0.6, 0.6, 0.6}}},
-	oldxen = {sharp = 16, front = 0.7, edge = 0.6, mul = {0.6, 0.55, 0.2}, add = {0.01, 0.009, 0.001}},
+	blood = {sharp = 16, front = 0.7, edge = 0.6, surface = 0.35, mul = {0.8, 0.08, 0.08},
+		add = {0.015, 0.0005, 0.0005}, cake = {past = 0.2, mul = {0.5, 0.5, 0.5}}},
+	oldblood = {sharp = 16, front = 0.7, edge = 0.6, surface = 0.35, mul = {0.7, 0.3, 0.15},
+		add = {0.009, 0.0025, 0.001}, cake = {past = 0.2, mul = {0.6, 0.55, 0.5}}},
+	xen = {sharp = 16, front = 0.7, edge = 0.6, surface = 0.35, mul = {0.9, 0.8, 0.15},
+		add = {0.03, 0.03, 0.002}, cake = {past = 0.2, mul = {0.6, 0.6, 0.6}}},
+	oldxen = {sharp = 16, front = 0.7, edge = 0.6, surface = 0.35, mul = {0.6, 0.55, 0.2},
+		add = {0.01, 0.009, 0.001}},
 	front = 0.8, -- where a mark's front sits at its fullest, as a share of its reach, on average
 	edge = 0.3, -- how ragged the front is, as a share of how far it has crept (front + edge / 2 stays under 1)
 	mottle = 0.6, -- how much a mark's strength varies, even where it covers fully
@@ -70,20 +73,22 @@ cloth differs one's points never lead to the other's.
 A mark of droplets (`grain`) doesn't creep: it falls as specks of the grain noise, read DROPLET times as
 fine, wherever the zone reaches, more of them as it grows, `grain` of the cloth at its fullest (the mesh's
 edges, 2.4 units at the median, are far coarser than a droplet, and the grain as it is a unit or two).
-A mark that `flow`s runs downhill: each unit it climbs costs `climb` more of its reach and each it falls
-`fall` less, and it crosses from the jacket's hem onto the trousers beneath. The model faces -y, so its
-left is +x and `side` 1. ]]
+A mark that `flow`s runs downhill: a step up costs `climb` times its rise, and a step down `fall` times
+its drop, as if the cloth were stretched that much upright (sideways it costs its length), and it crosses
+from the jacket's hem onto the trousers beneath. The model faces -y, so its left is +x and `side` 1. ]]
 
 -- Whether `point` is on a cuff: the bottom of a sleeve.
 local function Cuff(point, edges)
 	return !point.legs and point.W("Forearm") > 0.5 and point.pos.z < edges.cuffs[point.side] + 2
 end
 
--- Blood soaks in every way, and what's left over runs down: it climbs at two-thirds the speed it spreads
--- across, and falls at two and a half times it. A torso wound reaches two-thirds of the way round to the
--- middle of the other side (19 to 21 units along the cloth, on both suits): soaked through, the front runs
--- down onto the trousers and round to the sides, not on over the back.
-local FLOW = {climb = 0.5, fall = 0.6}
+-- Blood soaks into the cloth round a wound, and what's left over runs down: it climbs at two-thirds the
+-- speed it spreads across and falls at nearly three times it. A slant down costs about what its step across
+-- does, so a stain is widest about the wound and runs down from it rather than spreading wider as it goes
+-- (round the sides of the torso in a slab). A chest wound's blood reaches the hem 5.6 units along of its
+-- reach of 14 on the men's suit (4.2 on the women's, shorter in the body): soaked through, it runs onto the
+-- trousers, past the middle of the thighs.
+local FLOW = {climb = 1.5, fall = 0.35}
 
 -- An `at` for a wound: the points `where` allows, scored by their distance from `target(edges)` (with no y,
 -- across and up only: whichever is nearest that, however far in front or behind).
@@ -476,11 +481,15 @@ local function Distances(points, from, reach, edges, flow)
 		end
 	end
 
-	local climb, fall = flow and flow.climb or 0, flow and flow.fall or 0
-
 	local function Reach(id, d, other, length)
-		local rise = points[other].pos.z - points[id].pos.z
-		local further = d + length + (rise > 0 and climb * rise or fall * rise)
+		local further = d + length
+
+		if (flow) then
+			local rise = points[other].pos.z - points[id].pos.z
+			local scale = rise > 0 and flow.climb or flow.fall
+
+			further = d + math.sqrt(math.max(length * length - rise * rise, 0) + (scale * rise) ^ 2)
+		end
 
 		if (further < reach and further < (distance[other] or math.huge)) then
 			distance[other] = further
@@ -903,9 +912,10 @@ end
 -- The scale marks are worked at in the 8-bit scratch targets: their sums / K stay under 1.
 local K = 2
 
--- Adds `weight` times the noise: `surface`'s share of the surface noise, the rest the grain in `window`.
-local function Noise(surface, window, weight)
-	local share = PLUGIN.look.surface
+-- Adds `weight` times the noise: `share` of it (by default the look's) the surface noise, the rest the
+-- grain in `window`.
+local function Noise(surface, window, weight, share)
+	share = share or PLUGIN.look.surface
 
 	Quad(Mat(surface), COVER, enc(weight * share))
 	Quad(Mat(noise), COVER, enc(weight * (1 - share)), nil, nil, window)
@@ -946,7 +956,7 @@ local function Base(sheet, zones, surface, window, kind)
 					render.Clear(floor, floor, floor, 255)
 					Blend("add")
 					Quad(Mat(map), COVER, enc(1 / K))
-					Noise(surface, window, amount * edge / K)
+					Noise(surface, window, amount * edge / K, kind.surface)
 				end
 			Out()
 
