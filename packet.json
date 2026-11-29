@@ -1,0 +1,202 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "paint-suits-in-steps",
+  "base": "blood-on-the-suit",
+  "pullRequest": 79
+ },
+ "revision": {
+  "base": "6c6721e7e8218db9d7d45c5bb0fb7707f3f2a852",
+  "head": "8f3673a235479dbd55a502ef9663d7547b3189ed",
+  "recordedAt": "2026-11-29T15:07:43Z"
+ },
+ "summary": "Suits are repainted over several frames instead of in one, so marking a suit no longer stalls a frame; what's painted is the same in every texel. A player sees marks arrive a fraction of a second later than before, all at once when the paint is done, and nothing else differs. No saved data changes.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 247,
+   "newFailures": 0,
+   "knownFailures": 1
+  },
+  "playtest": {
+   "by": "agent",
+   "model": "claude-opus-5-5"
+  }
+ },
+ "claims": [
+  {
+   "id": "marks-arrive-whole",
+   "title": "Marks show within about a second of being set, whole",
+   "statement": "`/Tour marks-arrive-whole` stands a bot in front of you whose suit is marked (dust, blood, a dried stain, Xen specks) or washed clean every four seconds. Each time, a little differently, the marks show within about a second, all at once: the suit keeps its old look until then, never half painted, and no band or patch of the new marks appears before the rest. Marks changed several times within half a second (server Lua: `ix.marks.Add` on the bot, a few times on short timers) go straight to the last, within about a second of it, without showing the ones between.",
+   "result": "seen",
+   "playable": true,
+   "observed": "With a repaint paused partway, the bot kept its old marks (arms clean); when the paint finished, blood on both arms and a waist stain appeared together.",
+   "evidence": [
+    {
+     "id": "marks-arrive-whole-clip",
+     "kind": "clip",
+     "media": "sha256:525e201dc76aee9c5fdeb5e86b919757b29cd77122979fdeaf121ccca4528b73",
+     "recording": "sha256:246cd91ca77e28e8749c91bf4bca27e1dbe0e33fb616d8b28cf1f7b869c52a40",
+     "startMs": 238541,
+     "endMs": 244982
+    },
+    {
+     "id": "marks-arrive-whole-shot",
+     "kind": "image",
+     "media": "sha256:2f45cccd4806dcf756daaa6ca42ce2558ba98c692ca535cdea2552be5a9f93bf"
+    },
+    {
+     "id": "marks-arrive-whole-clip-2",
+     "kind": "clip",
+     "media": "sha256:e966ca95eb33bfd7c7b072f23fc1de54941afc08a1a566305ef8b3c27e82dd54",
+     "recording": "sha256:246cd91ca77e28e8749c91bf4bca27e1dbe0e33fb616d8b28cf1f7b869c52a40",
+     "startMs": 109189,
+     "endMs": 117849
+    },
+    {
+     "id": "marks-arrive-whole-shot-2",
+     "kind": "image",
+     "media": "sha256:184ed930800442c2351345b3b514f4c825ce8bc43405b9e32af19f36ee427664"
+    },
+    {
+     "id": "marks-arrive-whole-clip-3",
+     "kind": "clip",
+     "media": "sha256:16f1113a69e35be77348093d3bb4db08db7eff4533baa41e2323c948f4174d2b",
+     "recording": "sha256:246cd91ca77e28e8749c91bf4bca27e1dbe0e33fb616d8b28cf1f7b869c52a40",
+     "startMs": 222151,
+     "endMs": 228392
+    },
+    {
+     "id": "marks-arrive-whole-shot-3",
+     "kind": "image",
+     "media": "sha256:619cbf3af5f85ee520195522996250fc25d58d97bcf8b8c11a2b0cb78f75455c"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/marks/cl_plugin.lua",
+    "ixhl2rp/plugins/numberpatch/cl_plugin.lua"
+   ]
+  },
+  {
+   "id": "numbered-suits-as-before",
+   "title": "Numbered suits look as before",
+   "statement": "`/Tour numbered-suits-as-before` stands four bots in front of you, two turned away. Every one wears its number on the chest and on the patch on its back, crisp and legible, and the back patch's cloth matches the jacket around it in colour and brightness (not lighter or washed out).",
+   "result": "seen",
+   "playable": true,
+   "observed": "Up close behind the turned-away bots, the back patches read 52908 and 13574, sharp, and the cloth around them matches the jacket.",
+   "evidence": [
+    {
+     "id": "numbered-suits-as-before-shot",
+     "kind": "image",
+     "media": "sha256:5a5894e1bae0f3d7d506b49c7e28012e7e6fef1d3a6e2f3d90c737b308400743"
+    },
+    {
+     "id": "numbered-suits-as-before-clip",
+     "kind": "clip",
+     "media": "sha256:dd41398d12ce341d8332251c069698f5aa376624e6c0e243dc5dadfbbac42f2f",
+     "recording": "sha256:246cd91ca77e28e8749c91bf4bca27e1dbe0e33fb616d8b28cf1f7b869c52a40",
+     "startMs": 285372,
+     "endMs": 320919
+    },
+    {
+     "id": "numbered-suits-as-before-shot-2",
+     "kind": "image",
+     "media": "sha256:7c578707d799db6ae1611746f1581489ba882af5e34ce27a3d1ba755bbb3fea8"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/numberpatch/cl_plugin.lua"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [
+  {
+   "text": "A marked bot always gets a second repaint about 1.5 s after marking, as fresh blood or Xen turns into its dried form (the marks key changes); that repaint also arrives whole, about 0.5 s later.",
+   "evidence": []
+  },
+  {
+   "text": "Each bot's chest number is quite small at normal distance (`21_chest-number-bot2`); it's legible up close but much less readable than the back patch.",
+   "evidence": []
+  }
+ ],
+ "media": [
+  {
+   "id": "sha256:525e201dc76aee9c5fdeb5e86b919757b29cd77122979fdeaf121ccca4528b73",
+   "file": "media/525e201dc76aee9c5fdeb5e86b919757b29cd77122979fdeaf121ccca4528b73.mp4",
+   "type": "video/mp4",
+   "bytes": 206530,
+   "durationMs": 6467,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:2f45cccd4806dcf756daaa6ca42ce2558ba98c692ca535cdea2552be5a9f93bf",
+   "file": "media/2f45cccd4806dcf756daaa6ca42ce2558ba98c692ca535cdea2552be5a9f93bf.jpg",
+   "type": "image/jpeg",
+   "bytes": 279654,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:e966ca95eb33bfd7c7b072f23fc1de54941afc08a1a566305ef8b3c27e82dd54",
+   "file": "media/e966ca95eb33bfd7c7b072f23fc1de54941afc08a1a566305ef8b3c27e82dd54.mp4",
+   "type": "video/mp4",
+   "bytes": 350313,
+   "durationMs": 8667,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:184ed930800442c2351345b3b514f4c825ce8bc43405b9e32af19f36ee427664",
+   "file": "media/184ed930800442c2351345b3b514f4c825ce8bc43405b9e32af19f36ee427664.jpg",
+   "type": "image/jpeg",
+   "bytes": 279849,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:16f1113a69e35be77348093d3bb4db08db7eff4533baa41e2323c948f4174d2b",
+   "file": "media/16f1113a69e35be77348093d3bb4db08db7eff4533baa41e2323c948f4174d2b.mp4",
+   "type": "video/mp4",
+   "bytes": 201277,
+   "durationMs": 6267,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:619cbf3af5f85ee520195522996250fc25d58d97bcf8b8c11a2b0cb78f75455c",
+   "file": "media/619cbf3af5f85ee520195522996250fc25d58d97bcf8b8c11a2b0cb78f75455c.jpg",
+   "type": "image/jpeg",
+   "bytes": 280135,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:5a5894e1bae0f3d7d506b49c7e28012e7e6fef1d3a6e2f3d90c737b308400743",
+   "file": "media/5a5894e1bae0f3d7d506b49c7e28012e7e6fef1d3a6e2f3d90c737b308400743.jpg",
+   "type": "image/jpeg",
+   "bytes": 348067,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:dd41398d12ce341d8332251c069698f5aa376624e6c0e243dc5dadfbbac42f2f",
+   "file": "media/dd41398d12ce341d8332251c069698f5aa376624e6c0e243dc5dadfbbac42f2f.mp4",
+   "type": "video/mp4",
+   "bytes": 2280660,
+   "durationMs": 35567,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:7c578707d799db6ae1611746f1581489ba882af5e34ce27a3d1ba755bbb3fea8",
+   "file": "media/7c578707d799db6ae1611746f1581489ba882af5e34ce27a3d1ba755bbb3fea8.jpg",
+   "type": "image/jpeg",
+   "bytes": 299501,
+   "width": 1280,
+   "height": 720
+  }
+ ]
+}
