@@ -870,6 +870,18 @@ GWH.Check("network: personnel issues, resets and revokes cards and sets clearanc
 			end
 		end
 
+		-- a row says whose card it was as well as who revoked it (the unit by the end of its name, which tells
+		-- it apart), under the columns' names
+		if (!Screen(terminal):find("BY%s+ACTION%s+ON")) then fail("the access log has no column names:\n" .. Screen(terminal)) end
+
+		for _, line in ipairs(network.Page(session).state.events) do
+			if (line.event.action == "card revoked" and (!line.text:find("CARD REVOKED%s+#" .. citizen.number)
+				or !line.text:find(" RCT.14142 ", 1, true))) then
+				fail("a revoking's row doesn't say whose card it was, and who by: " .. line.text)
+				break
+			end
+		end
+
 		-- filtered to the citizen's old card: what was done to it as well (its PIN cleared, its revoking), which
 		-- the commander's own card did
 		Keys(terminal, bot, network.KEY_DELETE, citizenCard.serial, network.KEY_ENTER)

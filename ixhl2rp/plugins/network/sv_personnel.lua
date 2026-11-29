@@ -269,13 +269,41 @@ local function MaySee(viewer, event)
 	return !record or record.clearance < viewer.clearance
 end
 
+-- A record as a log row names it, in 12 columns: its number and surname (the number says who, the surname
+-- helps the eye), or else its name, which loses its front when it's too long, a part at a time, since a
+-- name's end tells it apart (MPF-RCT.14142 is RCT.14142).
+local function Short(record)
+	local name = string.upper(record.name)
+
+	if (record.number != "") then
+		return ("#" .. record.number .. " " .. (name:match("(%S+)$") or "")):sub(1, 12)
+	end
+
+	while (#name > 12) do
+		local rest = name:match("^[^%s%-%.:]*[%s%-%.:]+(.+)$")
+
+		if (!rest) then
+			return name:sub(-12)
+		end
+
+		name = rest
+	end
+
+	return name
+end
+
+-- The log's columns: when, where, who, what, and on whom (when that isn't who did it). A row fills the list's
+-- width exactly (58 columns); the event's page has it all.
+local LOG_ROW = "%-11s %-6s %-12s %-13s %s"
+
 local function EventLine(event)
 	local who = event.record != 0 and network.GetRecord(event.record)
+	local subject = event.subject != 0 and event.subject != event.record and network.GetRecord(event.subject)
 
 	return {
-		text = string.format("%-11s %-6s %-20s %s", event.stamp:sub(6, 16), event.node:sub(1, 6),
-			(who and network.Describe(who) or (event.card != "" and ("CARD " .. event.card) or "-")):sub(1, 20),
-			string.upper(event.action)),
+		text = string.format(LOG_ROW, event.stamp:sub(6, 16), event.node:sub(1, 6),
+			who and Short(who) or (event.card != "" and event.card or "-"), string.upper(event.action):sub(1, 13),
+			subject and Short(subject) or ""),
 		style = event.flagged and ALERT or nil,
 		event = event,
 	}
@@ -330,6 +358,7 @@ network.pages.audit = {
 		elseif (#state.events == 0) then
 			screen:Text(2, TOP + 3, "NOTHING LOGGED.", DIM)
 		else
+			screen:Text(2, TOP + 2, "  " .. string.format(LOG_ROW, "WHEN", "NODE", "BY", "ACTION", "ON"), DIM)
 			network.DrawList(screen, state, state.events, TOP + 3, BOTTOM - TOP - 2)
 		end
 
