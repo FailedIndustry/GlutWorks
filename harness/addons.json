@@ -8,14 +8,14 @@
       "resource/fonts/fontello.ttf"
     ],
     "used_by": [
-      "helix/gamemode/core/cl_skin.lua",
-      "helix/gamemode/core/derma/cl_intro.lua",
-      "helix/gamemode/core/hooks/cl_hooks.lua",
-      "helix/gamemode/init.lua"
+      "gears/gamemode/core/cl_skin.lua",
+      "gears/gamemode/core/derma/cl_intro.lua",
+      "gears/gamemode/core/hooks/cl_hooks.lua",
+      "gears/gamemode/init.lua"
     ],
     "required": true,
     "verified": true,
-    "note": "Framework content (fonts, UI sounds and materials). helix/gamemode/init.lua calls resource.AddWorkshop for it. Authors: Mr. Brightside, `impulse."
+    "note": "Framework content (fonts, UI sounds and materials). gears/gamemode/init.lua calls resource.AddWorkshop for it. Authors: Mr. Brightside, `impulse."
   },
   {
     "id": "104691717",
@@ -26,14 +26,14 @@
       "PAC3 outfit parts for ITEM.pacData"
     ],
     "used_by": [
-      "helix/plugins/pac.lua",
+      "gears/plugins/pac.lua",
       "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_lamp.lua",
       "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_pistol.lua",
       "ixhl2rp/plugins/pacfixes.lua"
     ],
     "required": true,
     "verified": true,
-    "note": "Provides the pac/pace globals. helix/plugins/pac.lua returns early without it, so item pacData (lamp, USP) and pacfixes depend on it. Maintained upstream version."
+    "note": "Provides the pac/pace globals. gears/plugins/pac.lua returns early without it, so item pacData (lamp, USP) and pacfixes depend on it. Maintained upstream version."
   },
   {
     "id": "2840031720",

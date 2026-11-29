@@ -5,10 +5,10 @@ Hooks fired by GlutWorks code (`ixhl2rp/schema`, `ixhl2rp/entities`, `ixhl2rp/pl
 neither fires nor documents.
 
 This file is documentation only. It sits outside the gamemode and is never loaded by the game. Helix's own
-hooks are documented in `helix/docs/hooks/plugin.lua`, `class.lua` and `faction.lua`.
+hooks are documented in `gears/docs/hooks/plugin.lua`, `class.lua` and `faction.lua`.
 
 Implement a hook as `PLUGIN:Name(...)` in a plugin, `Schema:Name(...)` in the schema, or with `hook.Add`.
-Helix's `hook.Call` (`helix/gamemode/core/libs/sh_plugin.lua`) runs the implementations in this order:
+Helix's `hook.Call` (`gears/gamemode/core/libs/sh_plugin.lua`) runs the implementations in this order:
 
 1. plugin methods, in no fixed order;
 2. the `Schema` method;

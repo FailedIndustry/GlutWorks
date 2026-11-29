@@ -1,6 +1,6 @@
 local PLUGIN = PLUGIN
 
--- Extends Helix's wepselect (helix/plugins/wepselect.lua), which shares this ID and loads first into the same
+-- Extends Helix's wepselect (gears/plugins/wepselect.lua), which shares this ID and loads first into the same
 -- table. While the immersion plugin hides the HUD there is no list of weapon names: the wheel and the slot keys
 -- switch straight to a weapon, which the engine draws with its own animation, and a soft sound plays. With the
 -- HUD shown (immersionHideHUD off) Helix's carousel is back as it was.

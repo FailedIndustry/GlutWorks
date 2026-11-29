@@ -1,13 +1,13 @@
 # GlutWorks
 
-Garry's Mod gamemodes folder: the Helix framework (`helix/`) and the HL2RP schema with the
+Garry's Mod gamemodes folder: Gears, our fork of the Helix framework (`gears/`), and the HL2RP schema with the
 project's plugins (`ixhl2rp/`).
 
 ## Where things are
 
-- `helix/` is our fork of Helix: its upstream pin and our changes are in `UPSTREAM.md`,
+- `gears/` is Gears, our fork of Helix: its upstream pin and our changes are in `UPSTREAM.md`,
   which says how a change to it is made. Fix a framework problem there; game behaviour goes
-  in a plugin. Its hooks are documented in `helix/docs/hooks/plugin.lua`.
+  in a plugin. Its hooks are documented in `gears/docs/hooks/plugin.lua`.
 - `ixhl2rp/schema` is the project's own schema: factions, classes, items, Combine logic.
 - `ixhl2rp/plugins` holds 59 plugins; 29 began as third-party code and most of those have
   been changed here. `docs/plugins.md` has one row per plugin (what it owns, where it came

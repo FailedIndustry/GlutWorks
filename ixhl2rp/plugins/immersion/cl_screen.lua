@@ -10,7 +10,7 @@ local PLUGIN = PLUGIN
 PLUGIN.noticeSound = {path = "garrysmod/ui_hover.wav", volume = 0.25}
 
 -- Engine and base gamemode HUD elements hidden while the HUD is hidden, on top of the ones Helix always hides
--- (helix/gamemode/core/hooks/cl_hooks.lua). Closed captions, the net graph and CHudGMod (which runs every
+-- (gears/gamemode/core/hooks/cl_hooks.lua). Closed captions, the net graph and CHudGMod (which runs every
 -- HUDPaint) stay; so does CHudWeapon, which draws weapons' own overlays such as scopes, and CHudVoiceSelfStatus,
 -- the small mark that tells a player their own microphone is open.
 PLUGIN.hiddenElements = {
@@ -55,7 +55,7 @@ local function PlayRefusal()
 end
 
 --- Whether a menu that hides the chat lines is up: Helix's Tab menu or the character menu (both fade the chat out,
--- helix/plugins/chatbox/derma/cl_chatbox.lua). They are exceptions to the no-HUD rule, and a notice shown while one
+-- gears/plugins/chatbox/derma/cl_chatbox.lua). They are exceptions to the no-HUD rule, and a notice shown while one
 -- is up is Helix's own corner notice, or it would not be seen at all.
 function PLUGIN:IsChatHidden()
 	return IsValid(ix.gui.menu) or IsValid(ix.gui.characterMenu)
@@ -183,7 +183,7 @@ local function TabCount(button)
 end
 
 function PLUGIN:QuietChatSkin()
-	local skin = derma.GetNamedSkin("helix")
+	local skin = derma.GetNamedSkin("gears")
 
 	if (!skin or skin.ixImmersionChat) then
 		return

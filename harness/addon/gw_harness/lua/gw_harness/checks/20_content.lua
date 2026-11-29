@@ -3,7 +3,7 @@
 GWH.Check("bot has a character", function(fail)
 	local bot = GWH.Bot()
 
-	if (!bot) then return fail("no bot with a character; helix bot spawn path failed") end
+	if (!bot) then return fail("no bot with a character; the engine's bot spawn path failed") end
 
 	local character = bot:GetCharacter()
 

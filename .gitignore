@@ -401,3 +401,7 @@ ixhl2rp/plugins/ixcraft/.vs/
 .vs/
 # GlutWorks harness output
 .gw/
+
+# The engine's settings hold the database login. A server set up before the engine was renamed (Helix to
+# Gears, 2026-11) keeps them in helix/helix.yml, which git leaves behind once nothing tracked is there.
+/helix/

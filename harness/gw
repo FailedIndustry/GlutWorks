@@ -46,7 +46,7 @@ RESULT = sys.stdout  # where that document goes; in JSON_MODE everything else wr
 GAMEMODE = "ixhl2rp"
 # Gamemode folders taken from the checkout. base/sandbox/terrortown in the repo are a 2022
 # copy of the stock gamemodes; the server's own current copies are used unless GW_MOUNT=all.
-MOUNT = ["helix", "ixhl2rp"]
+MOUNT = ["gears", "ixhl2rp"]
 STOCK = ["base", "sandbox", "terrortown"]
 
 # glualint (FPtje/GLuaFixer) parses Garry's Mod Lua (`!=`, `&&`, `continue`, `//`), which
@@ -57,9 +57,9 @@ GLUALINT_URL = (f"https://github.com/FPtje/GLuaFixer/releases/download/{GLUALINT
 GLUALINT_SHA256 = "ddceb69c949a8a09d320b4f810e1baae1b46f0efa77aa31ca326a14dc4f6193a"
 GLUALINT = TOOLS / "glualint" / GLUALINT_VERSION / "glualint"
 LINTED = ["ixhl2rp", "harness"]  # what --all lints
-# What a branch's changes are linted in: helix/ is our fork of upstream (UPSTREAM.md), so the files a branch
+# What a branch's changes are linted in: gears/ is our fork of upstream (UPSTREAM.md), so the files a branch
 # changes there are linted too, while the rest of it is upstream's and is linted only when named.
-CHANGE_LINTED = LINTED + ["helix"]
+CHANGE_LINTED = LINTED + ["gears"]
 
 # Selkies (selkies-project/selkies) streams a person's session to a browser. Its Arch package is a
 # Python virtual environment for the system's Python, so it is pinned to that Python's version too.
@@ -388,7 +388,7 @@ def cmd_check(args):
 FINDING = re.compile(r"^(?P<path>.+?): \[(?P<severity>Error|Warning)\] line (?P<line>\d+), column \d+ - "
                      r"line \d+, column \d+: (?P<message>.*)$")
 LINT_CRASH = re.compile(r"^glualint: (?P<path>[^:]+): ")
-# hookRun: helix/gamemode/core/hooks/cl_hooks.lua fires its look-at hooks through `local hookRun = hook.Run`
+# hookRun: gears/gamemode/core/hooks/cl_hooks.lua fires its look-at hooks through `local hookRun = hook.Run`
 HOOK_FIRED = re.compile(r"""(?:\bhook\.(?:Run|Call)|\bhookRun)\(\s*["']([A-Za-z_]\w*)["']""")
 HOOK_DOCUMENTED = re.compile(r"^function\s+(?:\w+[:.])?(\w+)\s*\(", re.M)
 
@@ -507,10 +507,13 @@ def changed_lines(base, files):
             changed[f] = None
     if not tracked:
         return changed
+    # The whole tree, not just these files: a moved file's old path is outside them, and git pairs
+    # the two (so only the lines that changed count) only when it sees both.
+    wanted = set(tracked)
     current = None
-    for line in git("diff", "-U0", "--no-color", "--no-ext-diff", base, "--", *tracked, check=False).splitlines():
+    for line in git("diff", "-U0", "--no-color", "--no-ext-diff", "--find-renames", base, check=False).splitlines():
         if line.startswith("+++ "):
-            current = line[6:] if line.startswith("+++ b/") else None
+            current = line[6:] if line.startswith("+++ b/") and line[6:] in wanted else None
         elif line.startswith("@@") and current:
             match = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
             if match:
@@ -658,8 +661,8 @@ def doc_findings():
     if plugins_md.is_file():
         findings += plugins_doc_findings(read_text(plugins_md), plugin_ids())
     if hooks_lua.is_file():
-        known = set(fired_hooks(REPO / "helix")) | set(
-            name for path in (REPO / "helix/docs/hooks").glob("*.lua") for name in HOOK_DOCUMENTED.findall(read_text(path)))
+        known = set(fired_hooks(REPO / "gears")) | set(
+            name for path in (REPO / "gears/docs/hooks").glob("*.lua") for name in HOOK_DOCUMENTED.findall(read_text(path)))
         findings += hooks_doc_findings(read_text(hooks_lua), fired_hooks(REPO / GAMEMODE), known)
     return findings
 
@@ -718,7 +721,7 @@ def lint_gate(base):
 # --------------------------------------------------------------------------- dump
 
 REGISTRY = OUT / "registry.json"
-WATCHED = ["helix", GAMEMODE, "harness/addon"]  # a change under these makes a cached registry stale
+WATCHED = ["gears", GAMEMODE, "harness/addon"]  # a change under these makes a cached registry stale
 
 
 def newest_source():
@@ -1752,8 +1755,8 @@ def check_pr_claims(claims, base):
             changed = git("diff", "--name-only", base_sha, "HEAD", "--", path).splitlines()
             if not changed:
                 die(f"claim {cid}: {path} matches no change in this PR; fix paths or commit the change")
-            game_lua |= any(name.startswith(("ixhl2rp/", "helix/")) and name.endswith(".lua")
-                            and not name.startswith("helix/docs/") for name in changed)
+            game_lua |= any(name.startswith(("ixhl2rp/", "gears/")) and name.endswith(".lua")
+                            and not name.startswith("gears/docs/") for name in changed)
         if claim.get("tour") or has_tour(claim):
             validate_tour(cid)
             path = str(tour_file(cid))
@@ -2742,7 +2745,7 @@ def main():
     p.set_defaults(fn=cmd_headless)
 
     p = sub.add_parser("lint", help="glualint on the changed .lua files, plus docs freshness (under a second)")
-    p.add_argument("paths", nargs="*", help="lint these files or directories instead (helix/ only this way)")
+    p.add_argument("paths", nargs="*", help="lint these files or directories instead (gears/ only this way)")
     p.add_argument("--all", action="store_true", help="every tracked .lua file under ixhl2rp/ and harness/")
     p.add_argument("--base", default="origin/main", help="ref whose merge-base the changes are taken against")
     p.add_argument("--all-warnings", action="store_true", help="show warnings on unchanged lines too")

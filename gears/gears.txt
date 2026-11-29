@@ -1,0 +1,6 @@
+"gears"
+{
+	"base"		"sandbox"
+	"title"		"Gears"
+	"author"	"GlutWorks, from Helix by nebulous.cloud"
+}

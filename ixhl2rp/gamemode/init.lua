@@ -1,3 +1,3 @@
 
 AddCSLuaFile("cl_init.lua")
-DeriveGamemode("helix")
+DeriveGamemode("gears")

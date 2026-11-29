@@ -14,7 +14,7 @@ function PLUGIN:SendVendorMoney(receivers, vendor)
 end
 
 -- Wraps the vendor entity's Use, which opens the trade, and SetMoney, through which every change to its money
--- goes (helix/plugins/vendor/entities/entities/ix_vendor.lua).
+-- goes (gears/plugins/vendor/entities/entities/ix_vendor.lua).
 function PLUGIN:WrapVendor()
 	local stored = scripted_ents.GetStored("ix_vendor")
 	local ENT = stored and stored.t

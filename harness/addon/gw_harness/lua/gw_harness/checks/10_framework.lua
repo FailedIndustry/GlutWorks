@@ -1,7 +1,7 @@
 -- Generic checks: the framework, schema and every plugin loaded, and all Lua parses.
 
 GWH.Check("framework loaded", function(fail)
-	if (!ix) then return fail("global `ix` is missing: helix did not load") end
+	if (!ix) then return fail("global `ix` is missing: the engine did not load") end
 	if (!Schema) then return fail("global `Schema` is missing: the schema did not load") end
 
 	if (engine.ActiveGamemode() != (GWH.cfg.gamemode or "ixhl2rp")) then
@@ -23,7 +23,7 @@ GWH.Check("plugins on disk are loaded", function(fail)
 	local loaded = ix.plugin.list
 	local missing = {}
 
-	for _, root in ipairs({"helix", engine.ActiveGamemode()}) do
+	for _, root in ipairs({"gears", engine.ActiveGamemode()}) do
 		local files, folders = file.Find("gamemodes/" .. root .. "/plugins/*", "GAME")
 
 		for _, v in ipairs(folders or {}) do
@@ -63,7 +63,7 @@ GWH.Check("all gamemode lua compiles", function(fail)
 		for _, v in ipairs(folders or {}) do Walk(dir .. "/" .. v) end
 	end
 
-	for _, root in ipairs(GWH.cfg.roots or {"helix", "ixhl2rp"}) do
+	for _, root in ipairs(GWH.cfg.roots or {"gears", "ixhl2rp"}) do
 		Walk("gamemodes/" .. root)
 	end
 
