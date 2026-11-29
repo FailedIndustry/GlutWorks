@@ -658,3 +658,53 @@ end
 -- The return value is ignored; return nothing. No implementation in this repository.
 function OnWoundHealed(client, region, kind)
 end
+
+-- network: network/sv_store.lua
+
+--- The network's records and cards are loaded from the database, and the network can be used. Fired once
+-- per start, by `ix.network.Load` in `network/sv_store.lua`, the tick after `DatabaseConnected`.
+-- @realm server
+-- @usage function PLUGIN:NetworkLoaded()
+-- 	print(table.Count(ix.network.records) .. " records")
+-- end
+--
+-- The return value is ignored; return nothing. Implemented by `network` itself, which takes over the old
+-- datafile rows and /ViewData notes and brings loaded characters' records up to date.
+function NetworkLoaded()
+end
+
+--- An entry was filed on a record: an infraction, commendation, note or medical note from a terminal, or a
+-- line the network itself writes (the record opened, a posting, a status or wanted change).
+-- Fired by `ix.network.AddEntry` in `network/sv_store.lua`, after the entry is saved and its points have
+-- moved the record's standing.
+-- @realm server
+-- @tab record The record (`ix.network.records[id]`): `id` (the character's ID), `number`, `name`,
+-- `clearance`, `status`, `wanted`, `standing`
+-- @tab entry The entry: `kind` ("infraction", "commendation", "note", "medical" or "system"), `points`,
+-- `text`, `author` (the filer's record ID, 0 for the network), `author_name`, `card`, `node`, `stamp`
+-- @usage function PLUGIN:NetworkEntryFiled(record, entry)
+-- 	if (entry.points <= -20) then
+-- 		ix.log.AddRaw(record.name .. " was given " .. entry.points)
+-- 	end
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function NetworkEntryFiled(record, entry)
+end
+
+--- Something was done on the network and written to its audit log: a login, a wrong PIN, a record opened,
+-- an entry filed, a card presented that was revoked or held.
+-- Fired by `ix.network.Audit` in `network/sv_store.lua`, after the row is saved and, for a flagged event,
+-- the Combine visors are told.
+-- @realm server
+-- @tab event `time`, `stamp`, `node` (the terminal's ID), `place` (its area), `card` (the serial used),
+-- `record` (the acting record's ID), `action`, `subject` (the record acted on), `detail`, `flagged` (1 or 0)
+-- @usage function PLUGIN:NetworkAudited(event)
+-- 	if (event.flagged == 1) then
+-- 		ix.log.AddRaw("network alert at " .. event.node)
+-- 	end
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function NetworkAudited(event)
+end
