@@ -169,8 +169,12 @@ local function srgb(l) -- the byte render.Clear stores for a linear value
 	return (l <= 0.0031308 and l * 12.92 or 1.055 * l ^ (1 / 2.4) - 0.055) * 255
 end
 
-local function RenderTarget(name, size)
-	return GetRenderTargetEx(name, size, size, RT_SIZE_LITERAL, MATERIAL_RT_DEPTH_NONE, 0, 0, IMAGE_FORMAT_RGBA8888)
+-- Clamped at its edges unless it should `wrap`: filtering at the sheet's edge would otherwise take in the far
+-- edge, another part of the body, and its marks.
+local function RenderTarget(name, size, wrap)
+	local flags = wrap and 0 or 4 + 8 -- the engine's TEXTUREFLAGS_CLAMPS and CLAMPT, which GMod doesn't name
+
+	return GetRenderTargetEx(name, size, size, RT_SIZE_LITERAL, MATERIAL_RT_DEPTH_NONE, flags, 0, IMAGE_FORMAT_RGBA8888)
 end
 
 local materials = {}
@@ -267,7 +271,7 @@ end
 
 local function PaintNoise()
 	grid = grid or RenderTarget("ixMarksGrid", GRID)
-	noise = noise or RenderTarget("ixMarksNoise", NOISE)
+	noise = noise or RenderTarget("ixMarksNoise", NOISE, true) -- windows read past its edge
 
 	-- the grid's values from a fixed sequence, so every client paints the same noise
 	local state = 1734
