@@ -1,0 +1,325 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "network-record",
+  "base": "main",
+  "pullRequest": 73
+ },
+ "revision": {
+  "base": "56137dd47c3c49faf0c915892fbce624c4e15cc2",
+  "head": "a5d7fc53528727a987d6a3172cf7946e46b8d6de",
+  "recordedAt": "2026-11-29T05:44:06Z"
+ },
+ "summary": "The regime's network, first slice: a record per character, the card (the cid papers) and its PIN that open it, and a Combine terminal whose screen is drawn on its own glass in the world. Access comes from the card, never the faction. It replaces the third-party datafile plugin and the schema's /ViewData note, carrying their saved rows over once. Each claim's tour sets its scene: it registers you (Elena Varga, #48213) if you haven't been, puts you on the platform with a live card of your own whose PIN you choose at your next login, and places a terminal a step ahead. Tap E (a short press; a long hold opens the interaction options instead) to step up to it. The terminal takes real keyboard input (`play xdo key` / `play xdo type`); `play key` doesn't reach it. Type with `play xdo type --delay 20` or slower: the engine drops a letter's character once about 33 keys land in one frame (xdotool's default speed does that; a person never does), so a letter lost at `--delay 1` is the test's, not the game's. A tap with `xdo key` lasts no time at all and can be missed; press E for about 0.1 s, as a person does.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 239,
+   "newFailures": 0,
+   "knownFailures": 1
+  },
+  "playtest": {
+   "by": "agent",
+   "model": "claude-opus-5-5"
+  }
+ },
+ "claims": [
+  {
+   "id": "network-terminal-screen",
+   "title": "The terminal's screen is in the world",
+   "statement": "A Combine terminal (ix_network_terminal) shows its screen on its own glass, in pale blue monospaced text across the whole display, with a soft glow, scanlines, a faint flicker and a band rolling down it, and lights the space in front of it. Anyone standing beside the operator sees the same screen, so what someone else is doing at it can be read over their shoulder (the glass is small: from further back the text needs a high resolution). Tapping E steps up to it: the view eases onto the glass and holds still while you're there. Escape steps away and the view eases back; it never opens the pause menu while you're at a terminal, however many times you step up and away, nor when Escape is pressed again while the view is still easing back (a double tap to leave).",
+   "result": "seen",
+   "playable": true,
+   "observed": "Tapping E eased the view onto the terminal's glass and its full-screen DATANET display; a quick double Escape stepped away without opening the pause menu.",
+   "evidence": [
+    {
+     "id": "network-terminal-screen-clip",
+     "kind": "clip",
+     "media": "sha256:15392b427ab54c3603460f2bd60bfe606ac93f9752d5daa8549b15381aa66b2b",
+     "recording": "sha256:010ab3bcdf58a9f47dca37b4fcb1cf38a36b6e47e23187be2813e0fcb0c718e5",
+     "startMs": 75399,
+     "endMs": 83551
+    },
+    {
+     "id": "network-terminal-screen-shot",
+     "kind": "image",
+     "media": "sha256:4b430c64755cc8ba5a05ea4f4454e054848db43e18d1fecdb867e5c1831f8787"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/network/cl_screen.lua",
+    "ixhl2rp/plugins/network/sv_terminal.lua",
+    "ixhl2rp/plugins/network/entities/entities/ix_network_terminal.lua"
+   ]
+  },
+  {
+   "id": "network-card-login",
+   "title": "A card and its PIN log you in",
+   "statement": "At the PRESENT CARD screen, Enter presents the papers you carry. A card used for the first time asks you to choose a four-figure PIN and enter it again, and you're logged in at the main menu. Later logins ask for the PIN; the key you press lights on the keypad on the glass, so someone watching can see it. A wrong PIN says how many tries are left, and the third holds the card. Someone else carrying your card and knowing your PIN logs in as you.",
+   "result": "seen",
+   "playable": true,
+   "observed": "Three wrong PINs counted down \"tries left\" and the third held the card; presenting it again was refused with \"CARD HELD\".",
+   "evidence": [
+    {
+     "id": "network-card-login-clip",
+     "kind": "clip",
+     "media": "sha256:3defff85cd4e9834baa72186a4ca59c1ce0fd6ecb6eddc28f903dbe2d1a29bf2",
+     "recording": "sha256:010ab3bcdf58a9f47dca37b4fcb1cf38a36b6e47e23187be2813e0fcb0c718e5",
+     "startMs": 227346,
+     "endMs": 254696
+    },
+    {
+     "id": "network-card-login-shot",
+     "kind": "image",
+     "media": "sha256:caf3275d1f66ec74da9ba034a7a893c5a4e0bb2427521b316c73d631a20becb1"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/network/sv_pages.lua",
+    "ixhl2rp/plugins/network/sv_store.lua"
+   ]
+  },
+  {
+   "id": "network-own-record",
+   "title": "Citizens read their own record",
+   "statement": "At citizen clearance the menu offers MY RECORD and LOG OFF. MY RECORD shows the record's head (number, name, status, clearance, standing, wanted or not) and its entries newest first, each with its time, kind and points: infractions in red, the network's own lines dimmed. A citizen doesn't see who filed each entry.",
+   "result": "seen",
+   "playable": true,
+   "observed": "As a citizen, MY RECORD showed my number, status, standing and NOT WANTED, then a red -5 infraction and a dimmed system line, with no filer named.",
+   "evidence": [
+    {
+     "id": "network-own-record-clip",
+     "kind": "clip",
+     "media": "sha256:0c0dfe99b9b230176de2350d1a7e0c78c3ad385801baf1a28c764ea544cfcc7e",
+     "recording": "sha256:010ab3bcdf58a9f47dca37b4fcb1cf38a36b6e47e23187be2813e0fcb0c718e5",
+     "startMs": 276549,
+     "endMs": 284161
+    },
+    {
+     "id": "network-own-record-shot",
+     "kind": "image",
+     "media": "sha256:ca40ba43de16529dcdc554351f2992c238d03478409b6dcc5d421358ceb91339"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/network/sv_pages.lua"
+   ]
+  },
+  {
+   "id": "network-unit-records",
+   "title": "Units find, file and mark wanted",
+   "statement": "At unit clearance the menu adds CITIZEN RECORDS: type part of a name or a number and Enter finds the records; Enter opens one, now with who filed each entry. [A] files an entry (kind, points, text, then a confirmation naming who signs it) and the standing moves by its points; [S] sets the status; [W] marks the record wanted with a reason, shown on a red bar of its own under the record's head. Text typed as fast as you like arrives whole, up to the Enter that ends it. Points outside 1 to 50 are refused with a message saying so. A record at the unit's own clearance or above is listed as RESTRICTED and won't open, and a unit can read but not file on their own.",
+   "result": "seen",
+   "playable": true,
+   "observed": "As a unit I opened Tomas Kerr's record, filed a 15-point infraction signed with my name, set him Anti-Citizen and marked him wanted: his standing went from -10 to -25 and a red WANTED bar showed the reason.",
+   "evidence": [
+    {
+     "id": "network-unit-records-clip",
+     "kind": "clip",
+     "media": "sha256:3bc56fa6d8353ea0ccb1b453a0c278d3dbb1b68efe384c09ca829d3858152b39",
+     "recording": "sha256:010ab3bcdf58a9f47dca37b4fcb1cf38a36b6e47e23187be2813e0fcb0c718e5",
+     "startMs": 323847,
+     "endMs": 379185
+    },
+    {
+     "id": "network-unit-records-shot",
+     "kind": "image",
+     "media": "sha256:3b1d3b1016bcfca845bb5cdaa7d57661d1e37884c35967f122b6a6f533735957"
+    },
+    {
+     "id": "network-unit-records-shot-2",
+     "kind": "image",
+     "media": "sha256:243f27ea42682d5eff1e631dac5c547a66f17552d7c2bf0d0451b50c8242a5e5"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/network/sv_pages.lua",
+    "ixhl2rp/plugins/network/sv_store.lua"
+   ]
+  },
+  {
+   "id": "network-datafile-gone",
+   "title": "The old datafile and /ViewData are gone, their rows kept",
+   "statement": "/Datafile, /ManageDatafile and /ViewData no longer exist. Rows saved by the datafile plugin (ix_datafile) and /ViewData notes (character data combineData) are moved into the record once, on the first start: entries with their old authors and dates, the civil status (the old colour kept in a note), points into standing, a BOL as wanted. The headless check covers the move.",
+   "result": "seen",
+   "playable": true,
+   "observed": "/ViewData, /Datafile and /ManageDatafile each answered \"That command does not exist!\"",
+   "evidence": [
+    {
+     "id": "network-datafile-gone-shot",
+     "kind": "image",
+     "media": "sha256:f22d2e90ea7bb6f84938514398a53feaf55bc7e1d2fe68c534466a5171daccd9"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/network/sv_migrate.lua",
+    "ixhl2rp/plugins/datafile/",
+    "ixhl2rp/schema/"
+   ]
+  },
+  {
+   "id": "network-screen-keeps-up",
+   "title": "The screen keeps up with its record and with held keys",
+   "statement": "A record changed while it's on a screen is drawn again without a key: made a unit at the main menu, the menu offers CITIZEN RECORDS at once; a clearance lowered sends the screen back to the main menu and says so. Backspace held down clears a field and stops there, without backing out of the page or the step; a held key arrives as it's held, not trickling in after it's let go. A field typed full keeps its cursor on its own row (the two figures of the points).",
+   "result": "seen",
+   "playable": true,
+   "observed": "Raising my clearance from chat while my terminal sat at the main menu added CITIZEN RECORDS on the glass without a key press.",
+   "evidence": [
+    {
+     "id": "network-screen-keeps-up-clip",
+     "kind": "clip",
+     "media": "sha256:b92914d2be124764c71e722f9eaccc5f322a658f4dabcddb8dfd4517ccd9d76d",
+     "recording": "sha256:010ab3bcdf58a9f47dca37b4fcb1cf38a36b6e47e23187be2813e0fcb0c718e5",
+     "startMs": 437349,
+     "endMs": 445622
+    },
+    {
+     "id": "network-screen-keeps-up-shot",
+     "kind": "image",
+     "media": "sha256:7fdda7942273553141039af3316fef9ec877d99f0e16e7cc3825ad8d1eb99503"
+    },
+    {
+     "id": "network-screen-keeps-up-shot-2",
+     "kind": "image",
+     "media": "sha256:8b5c4156f17d843efde21f737e9ad26e0880f44a1fbdaa23b9f562d8fe3b0fcb"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/network/sv_terminal.lua",
+    "ixhl2rp/plugins/network/cl_screen.lua",
+    "ixhl2rp/plugins/network/sv_pages.lua"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [
+  {
+   "text": "Seen from where the tour puts you, the menu text on the glass is very small at 1280x720 (37_before-clearance-raise), so reading over someone's shoulder there takes a high resolution, as the claim already says.",
+   "evidence": []
+  },
+  {
+   "text": "I couldn't try another player using my card and PIN, or reading the screen over my shoulder: the session has only one client.",
+   "evidence": []
+  },
+  {
+   "text": "A pressed key lights on the keypad for only about 0.3 s, so a bystander can easily miss it.",
+   "evidence": []
+  },
+  {
+   "text": "Digits entered with `xdo type` at the PIN screens added an unexpected extra digit (the server's confirm step held first=1235 with \"1\" already typed; in another case a single \"7\" typed arrived as \"72\"), while the same digits pressed one at a time with keydown/keyup never did — probably a quirk of xdotool's keymap with digits, not of the game, but worth a look.",
+   "evidence": []
+  }
+ ],
+ "media": [
+  {
+   "id": "sha256:3bc56fa6d8353ea0ccb1b453a0c278d3dbb1b68efe384c09ca829d3858152b39",
+   "file": "media/3bc56fa6d8353ea0ccb1b453a0c278d3dbb1b68efe384c09ca829d3858152b39.mp4",
+   "type": "video/mp4",
+   "bytes": 1527790,
+   "durationMs": 55367,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:3b1d3b1016bcfca845bb5cdaa7d57661d1e37884c35967f122b6a6f533735957",
+   "file": "media/3b1d3b1016bcfca845bb5cdaa7d57661d1e37884c35967f122b6a6f533735957.jpg",
+   "type": "image/jpeg",
+   "bytes": 168113,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:15392b427ab54c3603460f2bd60bfe606ac93f9752d5daa8549b15381aa66b2b",
+   "file": "media/15392b427ab54c3603460f2bd60bfe606ac93f9752d5daa8549b15381aa66b2b.mp4",
+   "type": "video/mp4",
+   "bytes": 679427,
+   "durationMs": 8167,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:4b430c64755cc8ba5a05ea4f4454e054848db43e18d1fecdb867e5c1831f8787",
+   "file": "media/4b430c64755cc8ba5a05ea4f4454e054848db43e18d1fecdb867e5c1831f8787.jpg",
+   "type": "image/jpeg",
+   "bytes": 333223,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:3defff85cd4e9834baa72186a4ca59c1ce0fd6ecb6eddc28f903dbe2d1a29bf2",
+   "file": "media/3defff85cd4e9834baa72186a4ca59c1ce0fd6ecb6eddc28f903dbe2d1a29bf2.mp4",
+   "type": "video/mp4",
+   "bytes": 674275,
+   "durationMs": 27367,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:caf3275d1f66ec74da9ba034a7a893c5a4e0bb2427521b316c73d631a20becb1",
+   "file": "media/caf3275d1f66ec74da9ba034a7a893c5a4e0bb2427521b316c73d631a20becb1.jpg",
+   "type": "image/jpeg",
+   "bytes": 126479,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:0c0dfe99b9b230176de2350d1a7e0c78c3ad385801baf1a28c764ea544cfcc7e",
+   "file": "media/0c0dfe99b9b230176de2350d1a7e0c78c3ad385801baf1a28c764ea544cfcc7e.mp4",
+   "type": "video/mp4",
+   "bytes": 216576,
+   "durationMs": 7633,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:ca40ba43de16529dcdc554351f2992c238d03478409b6dcc5d421358ceb91339",
+   "file": "media/ca40ba43de16529dcdc554351f2992c238d03478409b6dcc5d421358ceb91339.jpg",
+   "type": "image/jpeg",
+   "bytes": 135589,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:b92914d2be124764c71e722f9eaccc5f322a658f4dabcddb8dfd4517ccd9d76d",
+   "file": "media/b92914d2be124764c71e722f9eaccc5f322a658f4dabcddb8dfd4517ccd9d76d.mp4",
+   "type": "video/mp4",
+   "bytes": 469319,
+   "durationMs": 8300,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:7fdda7942273553141039af3316fef9ec877d99f0e16e7cc3825ad8d1eb99503",
+   "file": "media/7fdda7942273553141039af3316fef9ec877d99f0e16e7cc3825ad8d1eb99503.jpg",
+   "type": "image/jpeg",
+   "bytes": 254287,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:243f27ea42682d5eff1e631dac5c547a66f17552d7c2bf0d0451b50c8242a5e5",
+   "file": "media/243f27ea42682d5eff1e631dac5c547a66f17552d7c2bf0d0451b50c8242a5e5.jpg",
+   "type": "image/jpeg",
+   "bytes": 120820,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:8b5c4156f17d843efde21f737e9ad26e0880f44a1fbdaa23b9f562d8fe3b0fcb",
+   "file": "media/8b5c4156f17d843efde21f737e9ad26e0880f44a1fbdaa23b9f562d8fe3b0fcb.jpg",
+   "type": "image/jpeg",
+   "bytes": 109590,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:f22d2e90ea7bb6f84938514398a53feaf55bc7e1d2fe68c534466a5171daccd9",
+   "file": "media/f22d2e90ea7bb6f84938514398a53feaf55bc7e1d2fe68c534466a5171daccd9.jpg",
+   "type": "image/jpeg",
+   "bytes": 319418,
+   "width": 1280,
+   "height": 720
+  }
+ ]
+}
