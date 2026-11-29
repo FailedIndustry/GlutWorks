@@ -446,16 +446,8 @@ local function StartTyping()
 	entry:SetKeyboardInputEnabled(true)
 	entry:RequestFocus()
 
-	entry.OnKeyCodeTyped = function(this, code)
-		local key = SPECIAL[code]
-
-		if (key) then
-			QueueKey(key)
-			return true
-		end
-	end
-
-	entry.OnTextChanged = function(this)
+	-- the letters the field has taken, queued in the order they came, and the field emptied
+	local function TakeText(this)
 		local text = this:GetValue()
 
 		if (text == "") then
@@ -472,6 +464,20 @@ local function StartTyping()
 			end
 		end
 	end
+
+	-- A key like Enter comes here as it's pressed, but a letter typed in the same frame is only told to
+	-- OnTextChanged afterwards: the letters already in the field go first, or Enter would overtake them.
+	entry.OnKeyCodeTyped = function(this, code)
+		local key = SPECIAL[code]
+
+		if (key) then
+			TakeText(this)
+			QueueKey(key)
+			return true
+		end
+	end
+
+	entry.OnTextChanged = TakeText
 
 	entry.Think = function(this)
 		if (!network.Operating()) then

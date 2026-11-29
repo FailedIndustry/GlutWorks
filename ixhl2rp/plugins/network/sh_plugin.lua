@@ -16,13 +16,13 @@ risk is the trail it leaves.
 - **Cards** (`ix_net_cards`): the `cid` item is the card. Its data `serial` names a card row tied to a
   record; the clearance is the record's, never the card's, so a promotion changes the record and a
   stolen card is dead everywhere once it's revoked. A card needs a four-figure PIN at a terminal, set
-  the first time it's used; three wrong tries hold it until someone with clearance over its holder
-  resets it (staff can, with /NetworkResetPIN). Papers from
+  the first time it's used; three wrong tries hold it until its PIN is reset (by staff, with
+  /NetworkResetPIN, until terminals can). Papers from
   before the network (no `serial`) are registered the first time they're read, if their number is on
   a record.
 - **Clearance**: none, citizen, unit, command, administration. Posting (faction, and a Civil
-  Protection rank in the name) sets it when the posting changes; anyone may change it at a terminal
-  for a record below their own clearance. You can read and write records below your own clearance,
+  Protection rank in the name) sets it when the posting changes, and staff can set it
+  (/NetworkSetClearance). You can read and write records below your own clearance,
   and read your own.
 - **The audit log** (`ix_net_audit`): every login, failed PIN, record opened, entry filed, card issued,
   with the node and its place. A revoked or held card presented

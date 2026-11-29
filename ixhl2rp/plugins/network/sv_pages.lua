@@ -549,7 +549,8 @@ network.pages.search = {
 					local bRead = network.CanRead(session.record, record)
 
 					items[#items + 1] = {
-						text = string.format("%-34s %-14s %s", network.Describe(record):sub(1, 34), record.status,
+						-- 58 columns in all: what a list row holds after its "> "
+						text = string.format("%-32s %-14s %s", network.Describe(record):sub(1, 32), record.status,
 							bRead and "" or "RESTRICTED"),
 						style = !bRead and DIM or (record.wanted != "" and network.STYLE_ALERT or nil)
 					}
@@ -719,6 +720,8 @@ network.pages.addentry = {
 			elseif (result == "submit" and points and points >= 1 and points <= network.maxPoints) then
 				state.points = points * state.kind.sign
 				state.step, state.input = "text", ""
+			elseif (result == "submit") then
+				network.Say(session, "POINTS ARE 1 TO " .. network.maxPoints .. ".", ALERT)
 			end
 		elseif (state.step == "text") then
 			local result = network.InputKey(state, key, char, network.maxEntryLength)
