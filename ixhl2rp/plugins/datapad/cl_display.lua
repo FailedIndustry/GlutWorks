@@ -106,6 +106,13 @@ local function list(s, groups, x, w, col)
 	local foundIDs = external and s.storage and s.storage.foundIDs or nil
 	local rows = {}
 	local query = string.lower(s.query)
+	-- Drop places appear once a pressed item has actually moved, not on the press itself:
+	-- revealing them on any press shifts every row between press and release, so a plain
+	-- click lands on a different item than the one that was aimed at.
+	if (s.pressed and s.pressed.item and s.pressX and s.mx >= 0 and
+		(math.abs(s.mx - s.pressX) > 12 or math.abs(s.my - s.pressY) > 12)) then
+		s.dragging = true
+	end
 	for _, place in ipairs(groups) do
 		if (foundIDs and (place.concealment or 0) >= pad.HIDDEN_THRESHOLD) then continue end
 		local matches = {}
@@ -113,7 +120,7 @@ local function list(s, groups, x, w, col)
 			if (foundIDs and !foundIDs[item.id]) then continue end
 			if (query == "" or string.find(string.lower(item:GetName() .. " " .. place.name), query, 1, true)) then matches[#matches + 1] = item end
 		end
-		if (#matches > 0 or (query == "" and (s.mode == "move" or s.pressed or #place.items > 0 or external or place.key == "pockets"))) then
+		if (#matches > 0 or (query == "" and (s.mode == "move" or s.dragging or #place.items > 0 or external or place.key == "pockets"))) then
 			rows[#rows + 1] = {place = place}
 			for _, item in ipairs(matches) do rows[#rows + 1] = {item = item, place = place} end
 		end
