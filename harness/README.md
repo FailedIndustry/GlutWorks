@@ -7,7 +7,8 @@ harness/gw finalize --pr <number>
 ```
 
 It checks the claims against the PR diff and loads each intended tour before booting the game.
-It then runs two stages, stores the packet in T3 and posts the highlights on GitHub.
+It then runs two stages, shares the packet through the repository (and with this machine's
+T3, when it has one) and posts the highlights on GitHub.
 
 1. **Headless stage.** Boots a dedicated server on this checkout with no network, lets Helix
    create a bot character, and runs the checks in `addon/gw_harness/lua/gw_harness/checks/`:
@@ -113,12 +114,14 @@ session recording, in real time and without a caption, so it keeps its hash whil
 stretch is unchanged; the recording itself is hashed but not copied. The pull request body
 is rendered from the packet, with its reel cut separately, captioned and sped up.
 
-For a PR, finalize submits the assembled folder with the thread's T3 CLI
-(`T3CODE_CLI_PATH`, otherwise `t3` on PATH, honoring `T3CODE_HOME`). Its receipt
-confirms the PR, head, seen count and playable count. If delivery fails, fix the
-reported problem and run `harness/gw finalize --pr <number> --retry-delivery` to
-publish the saved packet at the same head without repeating either stage. A dry run
-keeps all output local. T3’s Guide tab is an optional walkthrough of the code.
+For a PR, finalize first pushes the assembled folder to `refs/packets/<head sha>` on
+`origin`, where any machine can take it (Shared packets, under T3 Code below). It then
+submits the folder with the thread's T3 CLI (`T3CODE_CLI_PATH`, otherwise `t3` on PATH,
+honoring `T3CODE_HOME`) when there is one; without one it says so and carries on. The
+receipt confirms the PR, head, seen count and playable count. If the push or the
+delivery fails, fix the reported problem and run `harness/gw finalize --pr <number>
+--retry-delivery` to publish the saved packet at the same head without repeating either
+stage. A dry run keeps all output local. T3’s Guide tab is an optional walkthrough of the code.
 
 **When handing a PR to another thread.** Include the PR URL returned by the forge,
 the pushed head SHA, the receipt's seen and playable counts, and the location of the
@@ -133,12 +136,13 @@ and branch. Open the canonical PR in T3. If a checkout still opens the old name,
 that both names resolve to the same repository before updating its remote URL. If the
 Packet tab opens but a claim lacks **Play this**, check the PR head against the packet
 revision and check that the claim in `packet.json` has `"playable": true`. A new head
-needs a new packet. At the same head, a failed delivery can reuse the saved packet with
-`--retry-delivery` and the same output directory.
+needs a new packet; on a machine that did not run it, `harness/gw packet pull --pr
+<number>` takes the published one. At the same head, a failed delivery can reuse the
+saved packet with `--retry-delivery` and the same output directory.
 
 The media is uploaded as GitHub attachments with `gh pr edit --attach`, which uses the token
-`gh` is already signed in with and needs gh 2.99 or newer and push access to the repository;
-nothing is committed or pushed to any branch. With an older gh the report is still written
+`gh` is already signed in with and needs gh 2.99 or newer and push access to the repository.
+No branch is committed to or pushed; the packet's ref is the one push. With an older gh the report is still written
 and the media stays in `.gw/play/` for you to drag in.
 
 Before either stage, `finalize` lints the changed files (below) and stops on a syntax error.
@@ -420,6 +424,7 @@ for a command line the parser rejects, which gets only its usage message on stan
 | `session status`, `session stop` | as under Sessions and marks |
 | `mark [--last S] NOTE` | the mark |
 | `packet` | `{ok, packet, verdict, head, claims, seen, notSeen, untested, blockers, notes, media}` |
+| `packet pull --pr N` | `{ok, packet, ref, commit, head, pullRequest, verdict, claims, seen, playable, media, bytes, submitted}` once the PR's published packet is fetched, checked and in `.gw/packet` (Shared packets, below) |
 
 The harness default stays `--net isolated`; T3 Code passes `--net direct` for a person's
 session. It shows the stream from its own origin by proxying `127.0.0.1:<attach.port>` under
@@ -434,6 +439,41 @@ served over HTTPS, with no change here. Without T3 Code, `session start --tls-ce
 `--https-cert`, `--https-key`) with a certificate the owner provides, for example one from
 `tailscale cert`; `attach.url` is then `https://` and `attach.tls` true. The files are copied
 into the session, so a renewed certificate takes effect at the next session.
+
+**Shared packets.** A T3 server keeps the packets submitted to it, so `t3 packet submit`
+reaches only the T3 of the machine that ran the playtest. The repository carries a packet to
+every other one. `publish` (so `finalize --pr`) pushes `.gw/packet` to `origin` as one
+parentless commit at `refs/packets/<head>`, where `<head>` is the packet's full
+`revision.head`, and keeps the same ref in the clone. Its tree is the folder itself,
+`packet.json` and `media/<sha256><ext>`, all plain files. The commit is dated
+`revision.recordedAt` and names the change in trailers (`Packet-Repository`, `Packet-Branch`,
+`Packet-Pull-Request`, `Packet-Head`), so the same packet published again from the same
+clone is the same commit, and a new packet at the same head replaces the old one. Plain
+clones and fetches take only branches and tags, so nobody downloads packets without asking.
+
+```
+harness/gw packet pull --pr 68   # PR #68's packet at its current head, into .gw/packet, then into T3
+```
+
+`packet pull` fetches `refs/packets/<head>` for the pull request's current head from
+`origin`, keeping the ref in the clone, and checks it as T3's intake does before using it:
+the tree holds only `packet.json` and `media/<sha256><ext>`, each file is the size and
+SHA-256 `packet.json` lists and no unlisted file is present, all evidence names listed
+media, and the packet names this pull request, its branch and its head. Only a packet that
+passes replaces `.gw/packet`; one that fails is refused and its ref deleted. It then runs
+`t3 packet submit` on the folder when there is a T3 CLI (as above), and says so when there
+is none. A head with no packet yet is an error: the machine that ran it posts one with
+`finalize --pr`. `publish` runs the same check on `.gw/packet` before it pushes.
+
+Each publish keeps the change's 20 newest packets (a change is a repository and branch, as
+T3 keeps a change's 20 newest revisions) and deletes the older ones on `origin` and in the
+clone. It reads the refs, their dates and trailers in one GraphQL query per hundred refs,
+without downloading a packet, and warns when that listing lacks a ref `git ls-remote`
+sees. A packet weighs what its media does (#68's: 8 KB of JSON, 1.6 MB of media), and
+GitHub can keep a deleted ref's objects for a while.
+
+`harness/tests/` checks the round trip, the refusals and the pruning without a game or
+GitHub, a bare repository standing in for `origin`: `python3 -m unittest discover -s harness/tests`.
 
 ## Adding a check
 
