@@ -1122,6 +1122,13 @@ GWH.Check("network: Combine locks and forcefields read the cards carried, not th
 		lock:SetPos(lock:GetPos() + Vector(30, 0, 0))
 		if (network.Node(lock, "L", "door 7").id != before) then fail("a lock's node changed as it moved with its door") end
 
+		-- the posts' lights follow the mode however it's set: dark while the field is off
+		field:SetMode(3)
+		if (field:GetSkin() != 0 or field.dummy:GetSkin() != 0) then fail("a field set to stop people has dark posts") end
+
+		field:SetMode(1)
+		if (field:GetSkin() != 1 or field.dummy:GetSkin() != 1) then fail("a field set off has lit posts") end
+
 		-- the field's mode is set by a unit's card, never by a citizen's
 		field:SetMode(1)
 		field.nextUse = 0

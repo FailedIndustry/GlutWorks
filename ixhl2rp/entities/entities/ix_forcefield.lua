@@ -13,6 +13,10 @@ ENT.bNoPersist = true
 function ENT:SetupDataTables()
 	self:NetworkVar("Int", 0, "Mode")
 	self:NetworkVar("Entity", 0, "Dummy")
+
+	if (SERVER) then
+		self:NetworkVarNotify("Mode", self.OnModeChanged)
+	end
 end
 
 local MODE_ALLOW_ALL = 1
@@ -64,6 +68,18 @@ function ENT:Wall()
 end
 
 if (SERVER) then
+	-- The posts' lights follow the mode wherever it's set (its reader, the save loaded, staff): dark while the
+	-- field is off.
+	function ENT:OnModeChanged(name, old, mode)
+		local skin = mode == MODE_ALLOW_ALL and 1 or 0
+
+		self:SetSkin(skin)
+
+		if (IsValid(self.dummy)) then
+			self.dummy:SetSkin(skin)
+		end
+	end
+
 	function ENT:SpawnFunction(client, trace)
 		local angles = (client:GetPos() - trace.HitPos):Angle()
 		angles.p = 0
@@ -208,17 +224,10 @@ if (SERVER) then
 		end
 
 		if (bRead) then
-			self:SetMode(self:GetMode() + 1)
+			self:SetMode(self:GetMode() % #MODES + 1)
 
-			if (self:GetMode() > #MODES) then
-				self:SetMode(1)
-
-				self:SetSkin(1)
-				self.dummy:SetSkin(1)
+			if (self:GetMode() == MODE_ALLOW_ALL) then
 				self:EmitSound("npc/turret_floor/die.wav")
-			else
-				self:SetSkin(0)
-				self.dummy:SetSkin(0)
 			end
 
 			self:EmitSound("buttons/combine_button5.wav", 140, 100 + (self:GetMode() - 1) * 15)
