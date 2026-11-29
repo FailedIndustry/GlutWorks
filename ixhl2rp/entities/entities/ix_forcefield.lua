@@ -150,7 +150,8 @@ if (SERVER) then
 	end
 
 	-- Leaning on the field shows it your cards: a revoked or held one that would have let you through is
-	-- reported, once a minute for each person at each field.
+	-- reported, then not again for a minute for that person at that field (leaning on it otherwise reports
+	-- nothing, so holds nothing back).
 	function ENT:Present(client)
 		local network = ix.network
 		local required = Required(self:GetMode())
@@ -165,9 +166,11 @@ if (SERVER) then
 			return
 		end
 
-		self.presented[client] = CurTime() + 60
+		local _, _, why = network.ReaderCheck(client, required, network.Node(self, "F"))
 
-		network.ReaderCheck(client, required, network.Node(self, "F"))
+		if (why == "dead") then
+			self.presented[client] = CurTime() + 60
+		end
 	end
 
 	-- Its mode is set at its reader, by a card from unit clearance up, and the audit log keeps who set it.

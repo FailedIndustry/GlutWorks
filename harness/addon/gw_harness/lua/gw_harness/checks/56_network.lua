@@ -1132,6 +1132,13 @@ GWH.Check("network: Combine locks and forcefields read the cards carried, not th
 
 		if (!set or set.card != unitCard.serial or !set.node:find("^F%-")) then fail("setting a forcefield was not logged with the card") end
 
+		-- leaning on a field with a live card reports nothing, and so holds back no report that follows
+		local mode = field:GetMode()
+
+		field:SetMode(3)
+		field:StartTouch(bot)
+		field:SetMode(mode)
+
 		-- revoked, the same card opens nothing and raises the alarm
 		network.RevokeCard(unitCard)
 		alerts = {}
