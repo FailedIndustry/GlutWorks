@@ -163,23 +163,6 @@ end
 
 do
 	local COMMAND = {}
-	COMMAND.arguments = ix.type.character
-
-	function COMMAND:OnRun(client, target)
-		local targetClient = target:GetPlayer()
-
-		if (!IsValid(targetClient) or !hook.Run("CanPlayerViewData", client, targetClient)) then
-			return "@cantViewData"
-		end
-
-		netstream.Start(client, "ViewData", targetClient, target:GetData("cid") or false, target:GetData("combineData"))
-	end
-
-	ix.command.Add("ViewData", COMMAND)
-end
-
-do
-	local COMMAND = {}
 
 	function COMMAND:OnRun(client, arguments)
 		if (!hook.Run("CanPlayerViewObjectives", client)) then

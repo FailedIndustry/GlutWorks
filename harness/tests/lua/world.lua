@@ -29,6 +29,7 @@ function Color(r, g, b, a) return {r = r, g = g, b = b, a = a or 255} end
 function AddCSLuaFile() end
 function Model(path) return path end
 function Material(path) return {path = path} end
+function MsgC(...) end
 function ErrorNoHalt(...) io.stderr:write("ErrorNoHalt: ", ..., "\n") end
 function SafeRemoveEntity(entity) if (IsValid(entity)) then entity:Remove() end end
 
@@ -690,6 +691,12 @@ ix.area = {stored = {}}
 ix.util = ix.util or {}
 ix.util.Include = function() end
 ix.plugin = {list = {}}
+-- Helix's data store, in memory
+ix.data = {stored = {}}
+
+function ix.data.Get(key, default) local v = ix.data.stored[key] if (v == nil) then return default end return table.Copy(v) end
+function ix.data.Set(key, value) ix.data.stored[key] = table.Copy(value) end
+
 ix.log = {Add = function() end, AddRaw = function() end, AddType = function() end}
 ix.config = {Get = function(_, default) return default end, Add = function() end}
 

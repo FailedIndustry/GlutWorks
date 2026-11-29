@@ -389,30 +389,6 @@ local function IsCharacterPlayer(target)
 	return IsValid(target) and target:IsPlayer() and target:GetCharacter() != nil
 end
 
-netstream.Hook("ViewDataUpdate", function(client, target, text)
-	if (!isstring(text) or !IsCharacterPlayer(client) or !IsCharacterPlayer(target)) then
-		return
-	end
-
-	if (hook.Run("CanPlayerEditData", client, target)) then
-		-- every edit is announced to all Combine
-		if ((client.ixNextDataEdit or 0) > CurTime()) then
-			client:NotifyLocalized("dataTooFast")
-			return
-		end
-
-		client.ixNextDataEdit = CurTime() + 2
-
-		local data = {
-			text = string.Trim(text:sub(1, 1000)),
-			editor = client:GetCharacter():GetName()
-		}
-
-		target:GetCharacter():SetData("combineData", data)
-		Schema:AddCombineDisplayMessage("@cViewDataFiller", nil, client)
-	end
-end)
-
 netstream.Hook("ViewObjectivesUpdate", function(client, text)
 	if (!isstring(text) or !IsCharacterPlayer(client) or !hook.Run("CanPlayerEditObjectives", client)) then
 		return
