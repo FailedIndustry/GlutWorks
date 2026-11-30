@@ -408,7 +408,7 @@ local function SelectRow(terminal, client, text)
 	return false
 end
 
--- Opens a main-menu app by what its line says, with its figure, as a player reads the menu. Returns whether it was
+-- Opens a main-menu app by selecting its named row, as a player reads the menu. Returns whether it was
 -- there.
 local function Open(terminal, client, name)
 	local session = ix.datanet.GetSession(terminal)
@@ -418,13 +418,13 @@ local function Open(terminal, client, name)
 		ix.datanet.Pop(session)
 	end
 
-	local figure = Screen(terminal):match("(%d)  " .. name:gsub("%p", "%%%0"))
+	-- Later apps can be below the fold or numbered beyond the single-key shortcuts.
+	Key(terminal, client, ix.datanet.KEY_PAGEUP)
+	Key(terminal, client, ix.datanet.KEY_PAGEUP)
+	if (!SelectRow(terminal, client, name)) then return false end
 
-	if (figure) then
-		Key(terminal, client, ix.datanet.KEY_CHAR, figure)
-	end
-
-	return figure != nil
+	Key(terminal, client, ix.datanet.KEY_ENTER)
+	return true
 end
 
 -- The figure the cards page gives a carried card.
