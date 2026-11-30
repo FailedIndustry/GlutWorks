@@ -29,7 +29,11 @@ from urllib.parse import urlsplit
 
 # The caller's environment names the cache, the output folder and a slot; every name has a
 # fallback, so nothing needs to be set. See "Environment" in harness/README.md.
-REPO = Path(__file__).resolve().parent.parent
+# The harness's own tooling (session script, relays, addon) comes from where this file lives;
+# the checkout it plays is T3CODE_WORKTREE_PATH when T3 Code names one, so a newer harness can
+# play an older commit, such as a review packet's.
+HARNESS = Path(__file__).resolve().parent
+REPO = Path(os.environ.get("T3CODE_WORKTREE_PATH") or HARNESS.parent).resolve()
 HOME = Path(os.environ.get("T3CODE_CACHE_PATH") or os.environ.get("GW_HARNESS_HOME")
             or Path.home() / ".local/share/gw-harness")
 DS = HOME / "gmodds"
@@ -132,7 +136,7 @@ def addons():
     if os.environ.get("GW_NO_ADDONS"):
         return []
     try:
-        manifest = json.loads((REPO / "harness/addons.json").read_text())
+        manifest = json.loads((HARNESS / "addons.json").read_text())
     except (OSError, ValueError):
         return []
     return [(entry["id"], ADDONS / entry["id"]) for entry in manifest if entry.get("required")]
@@ -170,7 +174,7 @@ def sandbox(src, layer, data, play=None, net=False):
     for name in folders:
         argv += ["--ro-bind", str(src / name), f"/gw/ds/garrysmod/gamemodes/{name}"]
 
-    argv += ["--ro-bind", str(REPO / "harness/addon/gw_harness"), "/gw/ds/garrysmod/addons/gw_harness"]
+    argv += ["--ro-bind", str(HARNESS / "addon/gw_harness"), "/gw/ds/garrysmod/addons/gw_harness"]
     argv += ["--bind", str(data), "/gw/ds/garrysmod/data/gw_harness"]
     mounted = [(workshop_id, path) for workshop_id, path in addons() if path.is_dir()]
     for workshop_id, path in mounted:
@@ -183,8 +187,8 @@ def sandbox(src, layer, data, play=None, net=False):
         argv += ["--dev-bind", "/dev/dri", "/dev/dri", "--ro-bind", "/sys", "/sys",
                  "--ro-bind", str(TOOLS), "/gw/tools", "--bind", str(play["out"]), "/gw/out",
                  "--bind", str(play["ipc"]), "/gw/ipc",
-                 "--ro-bind", str(REPO / "harness/session.sh"), "/gw/session.sh",
-                 "--ro-bind", str(REPO / "harness/portproxy.py"), "/gw/portproxy.py"]
+                 "--ro-bind", str(HARNESS / "session.sh"), "/gw/session.sh",
+                 "--ro-bind", str(HARNESS / "portproxy.py"), "/gw/portproxy.py"]
         client = play.get("client")
         if client:
             # The play session is a listen server: the game client hosts the gamemode
@@ -195,7 +199,7 @@ def sandbox(src, layer, data, play=None, net=False):
             argv += ["--overlay-src", str(client), "--overlay", str(cupper), str(cwork), "/gw/client"]
             for name in folders:
                 argv += ["--ro-bind", str(src / name), f"/gw/client/garrysmod/gamemodes/{name}"]
-            argv += ["--ro-bind", str(REPO / "harness/addon/gw_harness"), "/gw/client/garrysmod/addons/gw_harness",
+            argv += ["--ro-bind", str(HARNESS / "addon/gw_harness"), "/gw/client/garrysmod/addons/gw_harness",
                      "--bind", str(data), "/gw/client/garrysmod/data/gw_harness"]
             for workshop_id, path in mounted:
                 argv += ["--ro-bind", str(path), f"/gw/client/garrysmod/addons/ws_{workshop_id}"]
@@ -1185,7 +1189,7 @@ def start_session(args):
         proc = subprocess.Popen(argv + ["/gw/session.sh"], env=env, stdin=subprocess.DEVNULL, stdout=log,
                                 stderr=subprocess.STDOUT, start_new_session=True)
     (PLAY / "pid").write_text(str(proc.pid))
-    relay_argv = [sys.executable, str(REPO / "harness/portproxy.py"), "--session", str(proc.pid)]
+    relay_argv = [sys.executable, str(HARNESS / "portproxy.py"), "--session", str(proc.pid)]
     if client and not direct:
         # Relay the Steam client's local IPC port into the sandbox; see portproxy.py.
         relay = subprocess.Popen(relay_argv + ["host", str(ipc / "steam.sock"), str(STEAM_IPC_PORT)],
@@ -1358,7 +1362,7 @@ def stop_relays():
         try:
             pid = int(read_text(PLAY / name))
             argv = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
-            if str(REPO / "harness/portproxy.py").encode() in argv and str(PLAY / "ipc").encode() in b" ".join(argv):
+            if str(HARNESS / "portproxy.py").encode() in argv and str(PLAY / "ipc").encode() in b" ".join(argv):
                 os.kill(pid, signal.SIGTERM)
         except (ValueError, OSError):
             pass
@@ -1800,7 +1804,7 @@ def validate_tour(cid):
     if not lua:
         die("checking tours requires LuaJIT or Lua 5.1 (on Arch: pacman -S luajit)")
     try:
-        done = subprocess.run([lua, str(REPO / "harness/validate-tour.lua")], input=path.read_bytes(),
+        done = subprocess.run([lua, str(HARNESS / "validate-tour.lua")], input=path.read_bytes(),
                               capture_output=True, timeout=3)
     except subprocess.TimeoutExpired:
         die(f"{path}: loading a tour must return promptly; prepare the scene inside setup")
@@ -1853,7 +1857,7 @@ def cmd_playtest(args):
     if not session_alive():
         die("no play session is running; `harness/gw play start` first", 1)
     base = base_ref(args)
-    prompt = (REPO / "harness/playtest.md").read_text().format(
+    prompt = (HARNESS / "playtest.md").read_text().format(
         change=change_brief(load_claims(args)),
         base=base, minutes=args.minutes,
         stat=git("diff", "--stat", f"{base}...HEAD", check=False) or "(no committed changes against the base)",
@@ -3055,7 +3059,7 @@ def install_tools():
 
 def relay_nodelay():
     """Whether portproxy.py's own check finds TCP_NODELAY on the sockets its TCP relays use."""
-    return subprocess.run([sys.executable, str(REPO / "harness/portproxy.py"), "check"], capture_output=True,
+    return subprocess.run([sys.executable, str(HARNESS / "portproxy.py"), "check"], capture_output=True,
                           timeout=10).returncode == 0
 
 
@@ -3286,9 +3290,8 @@ def main():
         os.dup2(2, 1)
     if SLOT and SLOT_NUMBER is None:
         die(f"T3CODE_SLOT must be a whole number from 0 to 99, not {SLOT!r}")
-    worktree = os.environ.get("T3CODE_WORKTREE_PATH")
-    if worktree and Path(worktree).resolve() != REPO:
-        say(f"warning: T3CODE_WORKTREE_PATH is {worktree}, but this harness belongs to {REPO}; using {REPO}", sys.stderr)
+    if not REPO.is_dir():
+        die(f"T3CODE_WORKTREE_PATH is not a folder: {REPO}")
     if STREAM_PATH and not re.fullmatch(r"/?([A-Za-z0-9._~-]+/)*[A-Za-z0-9._~-]*", STREAM_PATH):
         die(f"T3CODE_STREAM_PATH must be a URL path of letters, digits and ._~-, not {STREAM_PATH!r}")
     if not JSON_MODE:

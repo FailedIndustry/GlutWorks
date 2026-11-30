@@ -414,8 +414,10 @@ Nothing has to be set. A caller such as T3 Code can set:
 | `GMOD_FPS_MAX` | `30` | the game client's frame cap in an agent's session, 0 for none (Driving a session by hand); `--fps-max` overrides it |
 | `T3CODE_STREAM_PATH` | `/` | the URL path a Selkies stream is served under (`/harness/stream/<id>/`), so a caller can reverse-proxy it from its own origin; reported as `attach.path` |
 
-The checkout is always the one `harness/gw` is in. If `T3CODE_WORKTREE_PATH` names another
-folder, the harness says so on standard error and still uses its own. The names other than
+The checkout played is `T3CODE_WORKTREE_PATH` when set, else the one `harness/gw` is in. The
+harness's own tooling (`session.sh`, `portproxy.py`, the `gw_harness` addon) always comes from
+beside the `gw` that runs, so T3 Code plays an older commit, such as a review packet's, with the
+current harness and its fixes. The names other than
 `GW_HARNESS_HOME` and `GW_OUT` are provisional until the companion app settles them.
 
 ## T3 Code
