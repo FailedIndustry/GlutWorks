@@ -1,0 +1,48 @@
+{
+  "summary": "Datanet 4/5, records: the regime's records (records, entries) and its access log are data of the CIVIL AUTHORITY realm. The registry opens a record at the intake desk and at a load without one, into the realm's archive that seeds a new hub. MY RECORD, CITIZEN RECORDS (search, file, status, wanted) and ACCESS LOG read them through the network: nothing answers cut off from a hub, a data module reads its own copy. The datafile plugin and /ViewData are removed, their rows moved in once.",
+  "claims": [
+    {
+      "tour": "civilrecords-file-and-mark",
+      "title": "File an infraction and mark a citizen wanted",
+      "statement": "A UNIT card logged in at a hub-cabled terminal opens CITIZEN RECORDS; typing kerr lists #31907 TOMAS KERR. On his record, F, 1, 15 and a reason asks FILE IT, SIGNED AS the holder's name, then says FILED.: STANDING -15, the entry listing INFRACTION -15 and the filer's name in its own column. W and a reason says MARKED WANTED. and shows a WANTED bar. His own CITIZEN card's MY RECORD shows the infraction, the standing and the bar but not who filed it, and his menu has no CITIZEN RECORDS.",
+      "paths": [
+        "ixhl2rp/plugins/civilrecords/sh_plugin.lua",
+        "ixhl2rp/plugins/civilrecords/sv_records.lua",
+        "ixhl2rp/plugins/civilrecords/sv_pages.lua",
+        "ixhl2rp/plugins/datanet/sv_authority.lua",
+        "harness/addon/gw_harness/lua/gw_harness/tours/civilrecords-file-and-mark.lua"
+      ]
+    },
+    {
+      "tour": "civilrecords-cut-off",
+      "title": "Records are read only where the network answers",
+      "statement": "A terminal whose cable to the hub is pulled shows NOTHING ANSWERS FOR THE RECORDS HERE. where the record was; one with a data module keeps showing it, reading LOCAL, SYNCED NOW at the top right and READ FROM THIS NODE'S MODULE: IT MAY NOT BE CURRENT. on its bottom line.",
+      "paths": [
+        "ixhl2rp/plugins/civilrecords/sv_pages.lua",
+        "ixhl2rp/plugins/civilrecords/sv_records.lua",
+        "harness/addon/gw_harness/lua/gw_harness/tours/civilrecords-cut-off.lua"
+      ]
+    },
+    {
+      "tour": "civilrecords-access-log",
+      "title": "The access log, filtered by a door's node",
+      "statement": "A COMMAND card's ACCESS LOG lists, newest first, DOOR UNLOCKED and DOOR LOCKED from a Combine lock's node and the LOGIN at the terminal, each with the holder's name; typing the lock's node ID leaves only the lock's lines, and Enter reads one as LOG LINE with WHEN, WHERE, BY, CARD and ACTION.",
+      "paths": [
+        "ixhl2rp/plugins/civilrecords/sv_pages.lua",
+        "harness/addon/gw_harness/lua/gw_harness/tours/civilrecords-access-log.lua"
+      ]
+    },
+    {
+      "tour": false,
+      "title": "The datafile and /ViewData are taken over and removed",
+      "statement": "The third-party datafile plugin and the schema's /ViewData are gone (no /ViewData, /Datafile or the datafile's other commands); on the first start with civilrecords, ix_datafile's civil status, BOL and running standing and /ViewData's notes are moved into the records once, recorded in ix.data civilRecordsMigrated.",
+      "paths": [
+        "ixhl2rp/plugins/civilrecords/sv_migrate.lua",
+        "ixhl2rp/plugins/datafile/sh_plugin.lua",
+        "ixhl2rp/schema/sh_commands.lua",
+        "ixhl2rp/schema/derma/cl_viewdata.lua",
+        "harness/addon/gw_harness/lua/gw_harness/checks/59_civilrecords.lua"
+      ]
+    }
+  ]
+}
