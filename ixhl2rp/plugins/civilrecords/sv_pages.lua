@@ -33,7 +33,7 @@ function PLUGIN:RegisterPages()
 		text = text .. (data.text or "")
 
 		return {text = datanet.Clean(text, COLS - 6), style = points < 0 and ALERT or (data.kind == "system" and DIM or NORMAL),
-			bInert = true}
+			row = row}
 	end
 
 	-- the record's head on rows TOP..TOP+3, its entries below; returns nothing
@@ -70,7 +70,7 @@ function PLUGIN:RegisterPages()
 			screen:Text(4, TOP + 4, "NO ENTRIES.", DIM)
 		end
 
-		state.sel = state.top
+		state.items = items
 		datanet.DrawList(screen, state, items, TOP + 4, BOTTOM - TOP - 3)
 
 		if (style == BRIGHT and where == "local") then
@@ -78,20 +78,43 @@ function PLUGIN:RegisterPages()
 		end
 	end
 
-	-- scrolling a record's entries (they are read, not chosen)
-	local function Scroll(state, key)
-		state.top = state.top or 1
+	-- moving through a record's entries; Enter opens the one chosen, whole
+	local function Scroll(session, state, key, char, bAuthors)
+		local chosen = datanet.ListKey(state, state.items or {}, key, char, BOTTOM - TOP - 3)
 
-		if (key == KEY_DOWN) then
-			state.top = state.top + 1
-		elseif (key == KEY_UP) then
-			state.top = math.max(1, state.top - 1)
-		elseif (key == KEY_PAGEDOWN) then
-			state.top = state.top + 8
-		elseif (key == KEY_PAGEUP) then
-			state.top = math.max(1, state.top - 8)
+		if (chosen) then
+			datanet.Push(session, "recordentry", {row = chosen.row, bAuthors = bAuthors})
 		end
 	end
+
+	datanet.RegisterPage("recordentry", {
+		Draw = function(session, state, screen)
+			local data = state.row.data
+			local points = tonumber(data.points) or 0
+
+			datanet.Title(screen, (records.kindNames[data.kind] or "NOTE") .. (points != 0 and string.format("  %+d", points) or ""),
+				os.date("%d.%m.%Y %H:%M", tonumber(data.time) or 0))
+
+			local y = TOP + 2
+
+			if (state.bAuthors) then
+				screen:Text(4, y, "FILED BY " .. string.upper(datanet.Clean(data.author or "", 30)) .. "   CARD "
+					.. datanet.Clean(data.card or "", 10) .. "   AT " .. datanet.Clean(data.node or "", 8), DIM)
+				y = y + 2
+			end
+
+			for i, line in ipairs(datanet.Wrap(datanet.Clean(data.text or ""), COLS - 8)) do
+				screen:Text(4, y + i - 1, line, points < 0 and ALERT or NORMAL)
+			end
+
+			datanet.Hints(screen, "[BKSP] BACK")
+		end,
+		Key = function(session, state, key)
+			if (key == KEY_BACK) then
+				datanet.Pop(session)
+			end
+		end,
+	})
 
 	-- ---------------------------------------------------------------- MY RECORD
 
@@ -105,13 +128,13 @@ function PLUGIN:RegisterPages()
 			end
 
 			DrawRecord(session, state, screen, id, false)
-			datanet.Hints(screen, "[UP/DOWN] SCROLL  [BKSP] BACK")
+			datanet.Hints(screen, "[ENTER] READ  [BKSP] BACK")
 		end,
-		Key = function(session, state, key)
+		Key = function(session, state, key, char)
 			if (key == KEY_BACK) then
 				datanet.Pop(session)
 			else
-				Scroll(state, key)
+				Scroll(session, state, key, char, false)
 			end
 		end,
 	})
@@ -192,7 +215,7 @@ function PLUGIN:RegisterPages()
 	datanet.RegisterPage("record", {
 		Draw = function(session, state, screen)
 			DrawRecord(session, state, screen, state.id, true)
-			datanet.Hints(screen, CanWrite(session) and "[F] FILE [S] STATUS [W] WANTED [BKSP] BACK" or "[BKSP] BACK")
+			datanet.Hints(screen, CanWrite(session) and "[ENTER] READ [F] FILE [S] STATUS [W] WANTED" or "[ENTER] READ  [BKSP] BACK")
 		end,
 		Key = function(session, state, key, char)
 			local letter = Letter(key, char)
@@ -212,7 +235,7 @@ function PLUGIN:RegisterPages()
 			elseif (letter) then
 				datanet.Say(session, "THIS CARD MAY NOT WRITE RECORDS.", ALERT)
 			else
-				Scroll(state, key)
+				Scroll(session, state, key, char, true)
 			end
 		end,
 	})

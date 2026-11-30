@@ -1042,7 +1042,7 @@ GWH.Check("datanet authority: a claimed terminal asks for a card and a PIN chose
 		Key(terminal, bot, datanet.KEY_DOWN)
 
 		if (session.cert) then fail("a card revoked while logged in kept its session") end
-		if (!Has(terminal, "NO LONGER GOOD HERE")) then fail("a session ended by a revocation did not say why:\n" .. Screen(terminal)) end
+		if (!Has(terminal, "CARD NO GOOD HERE")) then fail("a session ended by a revocation did not say why:\n" .. Screen(terminal)) end
 
 		Leave(terminal, bot)
 	end)
