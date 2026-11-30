@@ -1,0 +1,289 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "claude/focused-lovelace-2d4weo-4-records",
+  "base": "claude/focused-lovelace-2d4weo-3-authority",
+  "pullRequest": 85
+ },
+ "revision": {
+  "base": "a0d8df816bb06e1968b548494328acf758713bb8",
+  "head": "322161c29225fdf20f717e998456ba9df5ea9da2",
+  "recordedAt": "2026-11-30T02:45:13Z"
+ },
+ "summary": "Datanet 4/5, records: the regime's records (records, entries) and its access log are data of the CIVIL AUTHORITY realm. The registry opens a record at the intake desk and at a load without one, into the realm's archive that seeds a new hub. MY RECORD, CITIZEN RECORDS (search, file, status, wanted) and ACCESS LOG read them through the network: nothing answers cut off from a hub, a data module reads its own copy. The datafile plugin and /ViewData are removed, their rows moved in once.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 290,
+   "newFailures": 0,
+   "knownFailures": 1
+  },
+  "playtest": {
+   "by": "agent",
+   "model": "gpt-6.1-terra"
+  }
+ },
+ "claims": [
+  {
+   "id": "civilrecords-file-and-mark",
+   "title": "File an infraction and mark a citizen wanted",
+   "statement": "A UNIT card logged in at a hub-cabled terminal opens CITIZEN RECORDS; typing kerr lists #31907 TOMAS KERR. On his record, F, 1, 15 and a reason asks FILE IT, SIGNED AS the holder's name, then says FILED.: STANDING -15, the entry listing INFRACTION -15 and the filer's name in its own column. W and a reason says MARKED WANTED. and shows a WANTED bar. His own CITIZEN card's MY RECORD shows the infraction, the standing and the bar but not who filed it, and his menu has no CITIZEN RECORDS.",
+   "result": "seen",
+   "playable": true,
+   "observed": "A UNIT card filed a signed -15 infraction on Tomas Kerr and marked him wanted; his record showed the standing and wanted bar.",
+   "evidence": [
+    {
+     "id": "civilrecords-file-and-mark-clip",
+     "kind": "clip",
+     "media": "sha256:62d33d1c41d6bb74e07890eafd8901ac900e6de08f8a44b2adb9f3d3e2336a98",
+     "recording": "sha256:eaf0b71aedb75ccdcb305ea4b1038b0983da1b0eecbcbccd3f054683194aabe0",
+     "startMs": 96147,
+     "endMs": 108526
+    },
+    {
+     "id": "civilrecords-file-and-mark-shot",
+     "kind": "image",
+     "media": "sha256:4df7dc30e01645e80551542dc8610dbd324f9da8af91e4ef291b329b5d6e0395"
+    },
+    {
+     "id": "civilrecords-file-and-mark-clip-2",
+     "kind": "clip",
+     "media": "sha256:e1faf165db9c106b1eee6fb1f108f351d97f7130716d22bd8ac10e2a35587daf",
+     "recording": "sha256:eaf0b71aedb75ccdcb305ea4b1038b0983da1b0eecbcbccd3f054683194aabe0",
+     "startMs": 120093,
+     "endMs": 123996
+    },
+    {
+     "id": "civilrecords-file-and-mark-shot-2",
+     "kind": "image",
+     "media": "sha256:cc292de72102e15510fb2bfe06839a1af279a8760a89d17f70d3c4dcb6292a95"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/civilrecords/sh_plugin.lua",
+    "ixhl2rp/plugins/civilrecords/sv_records.lua",
+    "ixhl2rp/plugins/civilrecords/sv_pages.lua",
+    "ixhl2rp/plugins/datanet/sv_authority.lua",
+    "harness/addon/gw_harness/lua/gw_harness/tours/civilrecords-file-and-mark.lua"
+   ]
+  },
+  {
+   "id": "civilrecords-cut-off",
+   "title": "Records are read only where the network answers",
+   "statement": "A terminal whose cable to the hub is pulled shows NOTHING ANSWERS FOR THE RECORDS HERE. where the record was; one with a data module keeps showing it, reading LOCAL, SYNCED NOW at the top right and READ FROM THIS NODE'S MODULE: IT MAY NOT BE CURRENT. on its bottom line.",
+   "result": "seen",
+   "playable": true,
+   "observed": "After I pulled the bare terminal’s hub cable, the record page said nothing answered.",
+   "evidence": [
+    {
+     "id": "civilrecords-cut-off-clip",
+     "kind": "clip",
+     "media": "sha256:66eb7ad1e79445ef4f3f737b0ab6dc6ca1ca5aba41260b14cba896b8e346c754",
+     "recording": "sha256:eaf0b71aedb75ccdcb305ea4b1038b0983da1b0eecbcbccd3f054683194aabe0",
+     "startMs": 139825,
+     "endMs": 155854
+    },
+    {
+     "id": "civilrecords-cut-off-shot",
+     "kind": "image",
+     "media": "sha256:03d2340d44709b1f7e7a42b1e712d4092b78286af1415b11081fd592cb5d1a80"
+    },
+    {
+     "id": "civilrecords-cut-off-clip-2",
+     "kind": "clip",
+     "media": "sha256:d54ad3492406e8f8e7970e971bf86b7d8088bf94e9cb99f97727dd58f3d7855b",
+     "recording": "sha256:eaf0b71aedb75ccdcb305ea4b1038b0983da1b0eecbcbccd3f054683194aabe0",
+     "startMs": 170839,
+     "endMs": 189126
+    },
+    {
+     "id": "civilrecords-cut-off-shot-2",
+     "kind": "image",
+     "media": "sha256:1029dcd5dc519ebbbbf04805354e6db3dfdcb376397ea9e8cb0040438561cf8f"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/civilrecords/sv_pages.lua",
+    "ixhl2rp/plugins/civilrecords/sv_records.lua",
+    "harness/addon/gw_harness/lua/gw_harness/tours/civilrecords-cut-off.lua"
+   ]
+  },
+  {
+   "id": "civilrecords-access-log",
+   "title": "The access log, filtered by a door's node",
+   "statement": "A COMMAND card's ACCESS LOG lists, newest first, DOOR UNLOCKED and DOOR LOCKED from a Combine lock's node and the LOGIN at the terminal, each with the holder's name; typing the lock's node ID leaves only the lock's lines, and Enter reads one as LOG LINE with WHEN, WHERE, BY, CARD and ACTION.",
+   "result": "seen",
+   "playable": true,
+   "observed": "The COMMAND card’s log showed the login and both lock actions; filtering by the lock node retained its two lines and opened the unlock details.",
+   "evidence": [
+    {
+     "id": "civilrecords-access-log-clip",
+     "kind": "clip",
+     "media": "sha256:620895d6dfe138f92d290203136d48a3850212ef11cbe6ab2391a2e5d17b0b65",
+     "recording": "sha256:eaf0b71aedb75ccdcb305ea4b1038b0983da1b0eecbcbccd3f054683194aabe0",
+     "startMs": 227755,
+     "endMs": 232432
+    },
+    {
+     "id": "civilrecords-access-log-shot",
+     "kind": "image",
+     "media": "sha256:4ab0c652eba806c85ab6fa43bc9e280277783e77e95ee1a9a0a9fcb964a758cc"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/civilrecords/sv_pages.lua",
+    "harness/addon/gw_harness/lua/gw_harness/tours/civilrecords-access-log.lua"
+   ]
+  },
+  {
+   "id": "civilrecords-retired-commands",
+   "title": "The datafile and /ViewData are taken over and removed",
+   "statement": "The third-party datafile plugin and the schema's /ViewData are gone (no /ViewData, /Datafile or the datafile's other commands); on the first start with civilrecords, ix_datafile's civil status, BOL and running standing and /ViewData's notes are moved into the records once, recorded in ix.data civilRecordsMigrated.",
+   "result": "seen",
+   "playable": true,
+   "observed": "Entering /ViewData and /Datafile each produced “That command does not exist!”",
+   "evidence": [
+    {
+     "id": "civilrecords-retired-commands-clip",
+     "kind": "clip",
+     "media": "sha256:0ca18635f88b4047b10355ea7d11ecf085f6a23ee2a5aaf17f659fa645d67209",
+     "recording": "sha256:eaf0b71aedb75ccdcb305ea4b1038b0983da1b0eecbcbccd3f054683194aabe0",
+     "startMs": 258938,
+     "endMs": 266478
+    },
+    {
+     "id": "civilrecords-retired-commands-shot",
+     "kind": "image",
+     "media": "sha256:c73835fa197359141b6c019977f01e8d8d4d2a961a7d60a8d341688fb2195dd8"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/civilrecords/sv_migrate.lua",
+    "ixhl2rp/plugins/datafile/sh_plugin.lua",
+    "ixhl2rp/schema/sh_commands.lua",
+    "ixhl2rp/schema/derma/cl_viewdata.lua",
+    "harness/addon/gw_harness/lua/gw_harness/checks/59_civilrecords.lua"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [
+  {
+   "text": "A record entry already open on the bare terminal remained readable after its cable was pulled; returning to the record showed that nothing answered.",
+   "evidence": []
+  },
+  {
+   "text": "I did not verify migration of old rows or its one-time marker in this session.",
+   "evidence": []
+  },
+  {
+   "text": "No Lua errors were reported during the checks.",
+   "evidence": []
+  }
+ ],
+ "media": [
+  {
+   "id": "sha256:62d33d1c41d6bb74e07890eafd8901ac900e6de08f8a44b2adb9f3d3e2336a98",
+   "file": "media/62d33d1c41d6bb74e07890eafd8901ac900e6de08f8a44b2adb9f3d3e2336a98.mp4",
+   "type": "video/mp4",
+   "bytes": 426595,
+   "durationMs": 12400,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:4df7dc30e01645e80551542dc8610dbd324f9da8af91e4ef291b329b5d6e0395",
+   "file": "media/4df7dc30e01645e80551542dc8610dbd324f9da8af91e4ef291b329b5d6e0395.jpg",
+   "type": "image/jpeg",
+   "bytes": 155435,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:e1faf165db9c106b1eee6fb1f108f351d97f7130716d22bd8ac10e2a35587daf",
+   "file": "media/e1faf165db9c106b1eee6fb1f108f351d97f7130716d22bd8ac10e2a35587daf.mp4",
+   "type": "video/mp4",
+   "bytes": 166094,
+   "durationMs": 3933,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:cc292de72102e15510fb2bfe06839a1af279a8760a89d17f70d3c4dcb6292a95",
+   "file": "media/cc292de72102e15510fb2bfe06839a1af279a8760a89d17f70d3c4dcb6292a95.jpg",
+   "type": "image/jpeg",
+   "bytes": 153508,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:66eb7ad1e79445ef4f3f737b0ab6dc6ca1ca5aba41260b14cba896b8e346c754",
+   "file": "media/66eb7ad1e79445ef4f3f737b0ab6dc6ca1ca5aba41260b14cba896b8e346c754.mp4",
+   "type": "video/mp4",
+   "bytes": 1487025,
+   "durationMs": 16033,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:03d2340d44709b1f7e7a42b1e712d4092b78286af1415b11081fd592cb5d1a80",
+   "file": "media/03d2340d44709b1f7e7a42b1e712d4092b78286af1415b11081fd592cb5d1a80.jpg",
+   "type": "image/jpeg",
+   "bytes": 105228,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:d54ad3492406e8f8e7970e971bf86b7d8088bf94e9cb99f97727dd58f3d7855b",
+   "file": "media/d54ad3492406e8f8e7970e971bf86b7d8088bf94e9cb99f97727dd58f3d7855b.mp4",
+   "type": "video/mp4",
+   "bytes": 1591594,
+   "durationMs": 18300,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:1029dcd5dc519ebbbbf04805354e6db3dfdcb376397ea9e8cb0040438561cf8f",
+   "file": "media/1029dcd5dc519ebbbbf04805354e6db3dfdcb376397ea9e8cb0040438561cf8f.jpg",
+   "type": "image/jpeg",
+   "bytes": 131110,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:620895d6dfe138f92d290203136d48a3850212ef11cbe6ab2391a2e5d17b0b65",
+   "file": "media/620895d6dfe138f92d290203136d48a3850212ef11cbe6ab2391a2e5d17b0b65.mp4",
+   "type": "video/mp4",
+   "bytes": 208978,
+   "durationMs": 4700,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:4ab0c652eba806c85ab6fa43bc9e280277783e77e95ee1a9a0a9fcb964a758cc",
+   "file": "media/4ab0c652eba806c85ab6fa43bc9e280277783e77e95ee1a9a0a9fcb964a758cc.jpg",
+   "type": "image/jpeg",
+   "bytes": 131029,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:0ca18635f88b4047b10355ea7d11ecf085f6a23ee2a5aaf17f659fa645d67209",
+   "file": "media/0ca18635f88b4047b10355ea7d11ecf085f6a23ee2a5aaf17f659fa645d67209.mp4",
+   "type": "video/mp4",
+   "bytes": 202787,
+   "durationMs": 7567,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:c73835fa197359141b6c019977f01e8d8d4d2a961a7d60a8d341688fb2195dd8",
+   "file": "media/c73835fa197359141b6c019977f01e8d8d4d2a961a7d60a8d341688fb2195dd8.jpg",
+   "type": "image/jpeg",
+   "bytes": 335141,
+   "width": 1280,
+   "height": 720
+  }
+ ]
+}
