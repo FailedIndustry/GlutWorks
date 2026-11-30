@@ -197,7 +197,7 @@ local function Ready(defer, bot)
 		bot:Freeze(false)
 	end
 
-	Lib.StandOnSpawn(bot)
+	Lib.Datanet.StandOnDeviceFloor(bot)
 	Lib.ClearAround(bot)
 	Clean()
 
