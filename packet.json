@@ -1,0 +1,319 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "claude/focused-lovelace-2d4weo-3-authority",
+  "base": "claude/focused-lovelace-2d4weo-2-data",
+  "pullRequest": 84
+ },
+ "revision": {
+  "base": "bf3ed954de07c746a95107f9415c80f3820438e8",
+  "head": "60d6ea403542722f4ea6eb983899828014a23376",
+  "recordedAt": "2026-11-30T00:57:38Z"
+ },
+ "summary": "Datanet 3/5, authority: keys kept on the server and held by devices and sticks; the regime's CIVIL AUTHORITY root and CIVIL REGISTRY key; cards carrying a signed certificate and its chain; claimed terminals asking for a card and a PIN, their apps following the card's scopes; Combine locks and forcefields reading the cards carried, never the uniform, with a per-node fallback for when nothing answers; revocations heard where they reach and carried on sticks; keys exported, or read from an opened casing, printing cards that pass until LEDGER checks the record of issue; and realms of one's own, founded at a terminal nobody claimed, whose cards pair a new lock.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 288,
+   "newFailures": 0,
+   "knownFailures": 1
+  },
+  "playtest": {
+   "by": "agent",
+   "model": "gpt-6.1-terra"
+  }
+ },
+ "claims": [
+  {
+   "id": "datanet-card-not-uniform",
+   "title": "A Combine lock reads the card, not the uniform",
+   "statement": "A Combine lock on a door, cabled to the regime's hub, refuses a CITIZEN keycard (its light flashes red and the door stays locked) whatever the player wears; a UNIT keycard picked up off the floor opens it (green, unlock sound) and the door then swings open.",
+   "result": "seen",
+   "playable": true,
+   "observed": "A CITIZEN card was refused, then a UNIT card picked up from the floor turned the same lock green.",
+   "evidence": [
+    {
+     "id": "datanet-card-not-uniform-clip",
+     "kind": "clip",
+     "media": "sha256:e783af3080d3e98b327224b5e2f3ba097994b52b0298b0979ab33cb91ed2f3b4",
+     "recording": "sha256:8015601ba10309aec847a468c01caaa5ced36819335eec6f32ba2b9c0cb593e7",
+     "startMs": 579189,
+     "endMs": 597784
+    },
+    {
+     "id": "datanet-card-not-uniform-shot",
+     "kind": "image",
+     "media": "sha256:00e64f52ec586ab066f48ce5d79ef5e8ca8cc2b372638ca3d1e4571dc8211590"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datanet/sv_readers.lua",
+    "ixhl2rp/plugins/datanet/sv_authority.lua",
+    "ixhl2rp/plugins/datanet/libs/sh_certs.lua",
+    "ixhl2rp/plugins/datanet/libs/sh_crypto.lua",
+    "ixhl2rp/plugins/datanet/items/sh_dnet_card.lua",
+    "ixhl2rp/plugins/datanet/sh_kinds.lua",
+    "ixhl2rp/entities/entities/ix_combinelock.lua",
+    "ixhl2rp/schema/sv_hooks.lua"
+   ]
+  },
+  {
+   "id": "datanet-fallback-cut",
+   "title": "A lock's fallback decides when its cable is cut",
+   "statement": "Logged in at a regime terminal with a COMMAND card, THIS NODE and the lock's page under NETWORK say IF NOTHING ANSWERS: SIGNATURE; with its cable pulled the lock still opens for the card. Set to CLOSED with F on the lock's page, a lock cut off again refuses the same card, and the player is told in chat the lock can't reach anything to ask.",
+   "result": "seen",
+   "playable": true,
+   "observed": "The disconnected lock opened with SIGNATURE; after I set CLOSED and disconnected it again, it refused the same COMMAND card and explained that it could not reach anything.",
+   "evidence": [
+    {
+     "id": "datanet-fallback-cut-clip",
+     "kind": "clip",
+     "media": "sha256:e737f95051f73267cc48ecd65ca465744c530b95838a9ab20157cf80e796448c",
+     "recording": "sha256:8015601ba10309aec847a468c01caaa5ced36819335eec6f32ba2b9c0cb593e7",
+     "startMs": 431052,
+     "endMs": 435922
+    },
+    {
+     "id": "datanet-fallback-cut-shot",
+     "kind": "image",
+     "media": "sha256:a7c2ccf4ce381e25d7bbdbfa30104398e302f0996b57390d42b175f90fb6ed9d"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datanet/sv_readers.lua",
+    "ixhl2rp/plugins/datanet/sv_authpages.lua",
+    "ixhl2rp/plugins/datanet/sv_login.lua",
+    "ixhl2rp/entities/entities/ix_combinelock.lua"
+   ]
+  },
+  {
+   "id": "datanet-revoke-stale",
+   "title": "A revocation reaches only where it is heard",
+   "statement": "A revoked UNIT card is refused by a lock cabled to the hub, and every Combine visor is told a dead card was shown; a lock cut off on its own data module before the revocation still opens for it, until a data stick that took the hub-served lock's records is pushed into it, after which it refuses the card too.",
+   "result": "seen",
+   "playable": true,
+   "observed": "The connected lock refused a revoked card, while the isolated lock opened until I brought it the records on a data stick.",
+   "evidence": [
+    {
+     "id": "datanet-revoke-stale-clip",
+     "kind": "clip",
+     "media": "sha256:d8ce0720ebf38368582068536f3b32fca530528847d9cfd295b2fcd057543781",
+     "recording": "sha256:8015601ba10309aec847a468c01caaa5ced36819335eec6f32ba2b9c0cb593e7",
+     "startMs": 335421,
+     "endMs": 339784
+    },
+    {
+     "id": "datanet-revoke-stale-shot",
+     "kind": "image",
+     "media": "sha256:4030f7087daee85145228563435f9dec5e736638c43fef71625099e28c92d592"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datanet/sv_authority.lua",
+    "ixhl2rp/plugins/datanet/sv_readers.lua",
+    "ixhl2rp/plugins/datanet/libs/sh_certs.lua",
+    "ixhl2rp/plugins/datanet/sv_devices.lua",
+    "ixhl2rp/entities/entities/ix_combinelock.lua"
+   ]
+  },
+  {
+   "id": "datanet-login-pin",
+   "title": "Log in with a card and a PIN chosen at first use",
+   "statement": "A regime terminal names CIVIL AUTHORITY and asks to PRESENT A CARD; a new card asks for a four-figure PIN twice, the keypad on the glass lighting each key pressed, then logs in to a main menu with NOTICES but no NETWORK or PERSONNEL for a citizen. Backspace logs off; three wrong PINs say WRONG PIN. CARD HELD., and the card is refused after that.",
+   "result": "seen",
+   "playable": true,
+   "observed": "I set a citizen card’s PIN, logged into a menu containing NOTICES, and saw the card held after three wrong PINs.",
+   "evidence": [
+    {
+     "id": "datanet-login-pin-clip",
+     "kind": "clip",
+     "media": "sha256:610a569913d6892926a375c21087b09f6f226045ba78d507802837cdea49db55",
+     "recording": "sha256:8015601ba10309aec847a468c01caaa5ced36819335eec6f32ba2b9c0cb593e7",
+     "startMs": 185836,
+     "endMs": 202701
+    },
+    {
+     "id": "datanet-login-pin-shot",
+     "kind": "image",
+     "media": "sha256:0afc314ba6cd3c7b1d5f13b15eb58325878c0ae2535d7bb161853baf173bfc60"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datanet/sv_login.lua",
+    "ixhl2rp/plugins/datanet/sv_console.lua",
+    "ixhl2rp/plugins/datanet/libs/sh_certs.lua",
+    "ixhl2rp/plugins/datanet/sv_authority.lua"
+   ]
+  },
+  {
+   "id": "datanet-stolen-key",
+   "title": "A key read off a terminal's hardware prints cards that pass",
+   "statement": "With a toolkit, an issuing terminal's casing opens and its key store reads onto a data stick (1 key copied onto the stick.). At a terminal nobody claimed, KEYS lists CIVIL REGISTRY on the stick and P prints a UNIT card for the player, which opens a regime lock; a second regime lock that checks the record of issue (LEDGER) refuses it.",
+   "result": "seen",
+   "playable": true,
+   "observed": "I copied CIVIL REGISTRY from an opened terminal, printed a UNIT card, and saw it pass an ordinary lock but be refused by the ledger-checking lock.",
+   "evidence": [
+    {
+     "id": "datanet-stolen-key-clip",
+     "kind": "clip",
+     "media": "sha256:09152d9c7eff542cefde1621df5756cd6308dd5a7aec3ec6cf5e4448af7ce64a",
+     "recording": "sha256:8015601ba10309aec847a468c01caaa5ced36819335eec6f32ba2b9c0cb593e7",
+     "startMs": 554443,
+     "endMs": 566791
+    },
+    {
+     "id": "datanet-stolen-key-shot",
+     "kind": "image",
+     "media": "sha256:2230c2b82a79ba9f0ba4ecf8d02c23bf6f41a6daf4615cb5434004aa4bfe6603"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datanet/sv_casing.lua",
+    "ixhl2rp/plugins/datanet/sv_authpages.lua",
+    "ixhl2rp/plugins/datanet/sv_authority.lua",
+    "ixhl2rp/plugins/datanet/cl_data.lua",
+    "ixhl2rp/plugins/datanet/items/sh_dnet_toolkit.lua",
+    "ixhl2rp/plugins/datanet/recipes/sh_dnet_toolkit.lua",
+    "ixhl2rp/plugins/datanet/sv_readers.lua"
+   ]
+  },
+  {
+   "id": "datanet-found-realm",
+   "title": "Found a realm and pair a lock with its card",
+   "statement": "FOUND AN AUTHORITY at a terminal nobody claimed makes a realm by the name typed and puts its founder's keycard in the player's pockets; the terminal then asks for that card, and logged in it offers PERSONNEL, KEYS, TRUST and CLAIM NODES. A Combine lock nobody claimed opens at the first tap with that card and joins the realm; a regime UNIT card does not open it.",
+   "result": "seen",
+   "playable": true,
+   "observed": "I founded HALE UNION, received its founder card, logged in, and used the card to open an unclaimed lock.",
+   "evidence": [
+    {
+     "id": "datanet-found-realm-clip",
+     "kind": "clip",
+     "media": "sha256:fe49156ae7023b814464c3ac1d0e5c784b267605b73bde25cb9bbd8981ccf0bf",
+     "recording": "sha256:8015601ba10309aec847a468c01caaa5ced36819335eec6f32ba2b9c0cb593e7",
+     "startMs": 237330,
+     "endMs": 271118
+    },
+    {
+     "id": "datanet-found-realm-shot",
+     "kind": "image",
+     "media": "sha256:5fc577414369f02f2f0d6ca80fda81212b92be490df1b9ba32bef18a4dac5428"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datanet/sv_authpages.lua",
+    "ixhl2rp/plugins/datanet/sv_authority.lua",
+    "ixhl2rp/plugins/datanet/sv_readers.lua",
+    "ixhl2rp/plugins/datanet/sv_login.lua",
+    "ixhl2rp/plugins/datanet/items/sh_dnet_card.lua",
+    "ixhl2rp/plugins/datanet/recipes/sh_dnet_card.lua"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [],
+ "media": [
+  {
+   "id": "sha256:e783af3080d3e98b327224b5e2f3ba097994b52b0298b0979ab33cb91ed2f3b4",
+   "file": "media/e783af3080d3e98b327224b5e2f3ba097994b52b0298b0979ab33cb91ed2f3b4.mp4",
+   "type": "video/mp4",
+   "bytes": 2039150,
+   "durationMs": 18600,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:00e64f52ec586ab066f48ce5d79ef5e8ca8cc2b372638ca3d1e4571dc8211590",
+   "file": "media/00e64f52ec586ab066f48ce5d79ef5e8ca8cc2b372638ca3d1e4571dc8211590.jpg",
+   "type": "image/jpeg",
+   "bytes": 311611,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:e737f95051f73267cc48ecd65ca465744c530b95838a9ab20157cf80e796448c",
+   "file": "media/e737f95051f73267cc48ecd65ca465744c530b95838a9ab20157cf80e796448c.mp4",
+   "type": "video/mp4",
+   "bytes": 360651,
+   "durationMs": 4900,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:a7c2ccf4ce381e25d7bbdbfa30104398e302f0996b57390d42b175f90fb6ed9d",
+   "file": "media/a7c2ccf4ce381e25d7bbdbfa30104398e302f0996b57390d42b175f90fb6ed9d.jpg",
+   "type": "image/jpeg",
+   "bytes": 311313,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:d8ce0720ebf38368582068536f3b32fca530528847d9cfd295b2fcd057543781",
+   "file": "media/d8ce0720ebf38368582068536f3b32fca530528847d9cfd295b2fcd057543781.mp4",
+   "type": "video/mp4",
+   "bytes": 275214,
+   "durationMs": 4366,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:4030f7087daee85145228563435f9dec5e736638c43fef71625099e28c92d592",
+   "file": "media/4030f7087daee85145228563435f9dec5e736638c43fef71625099e28c92d592.jpg",
+   "type": "image/jpeg",
+   "bytes": 227529,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:610a569913d6892926a375c21087b09f6f226045ba78d507802837cdea49db55",
+   "file": "media/610a569913d6892926a375c21087b09f6f226045ba78d507802837cdea49db55.mp4",
+   "type": "video/mp4",
+   "bytes": 513801,
+   "durationMs": 16867,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:0afc314ba6cd3c7b1d5f13b15eb58325878c0ae2535d7bb161853baf173bfc60",
+   "file": "media/0afc314ba6cd3c7b1d5f13b15eb58325878c0ae2535d7bb161853baf173bfc60.jpg",
+   "type": "image/jpeg",
+   "bytes": 133172,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:09152d9c7eff542cefde1621df5756cd6308dd5a7aec3ec6cf5e4448af7ce64a",
+   "file": "media/09152d9c7eff542cefde1621df5756cd6308dd5a7aec3ec6cf5e4448af7ce64a.mp4",
+   "type": "video/mp4",
+   "bytes": 1032962,
+   "durationMs": 12367,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:2230c2b82a79ba9f0ba4ecf8d02c23bf6f41a6daf4615cb5434004aa4bfe6603",
+   "file": "media/2230c2b82a79ba9f0ba4ecf8d02c23bf6f41a6daf4615cb5434004aa4bfe6603.jpg",
+   "type": "image/jpeg",
+   "bytes": 205085,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:fe49156ae7023b814464c3ac1d0e5c784b267605b73bde25cb9bbd8981ccf0bf",
+   "file": "media/fe49156ae7023b814464c3ac1d0e5c784b267605b73bde25cb9bbd8981ccf0bf.mp4",
+   "type": "video/mp4",
+   "bytes": 1657884,
+   "durationMs": 33800,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:5fc577414369f02f2f0d6ca80fda81212b92be490df1b9ba32bef18a4dac5428",
+   "file": "media/5fc577414369f02f2f0d6ca80fda81212b92be490df1b9ba32bef18a4dac5428.jpg",
+   "type": "image/jpeg",
+   "bytes": 201723,
+   "width": 1280,
+   "height": 720
+  }
+ ]
+}
