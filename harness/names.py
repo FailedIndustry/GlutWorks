@@ -12,7 +12,10 @@ Helix to Gears). Everything else keeps `ix`.
     harness/names.py explain NAME...          why a name is ours or upstream's, with the diff
     harness/names.py inventory [--json]       counts and lists by kind and provenance
     harness/names.py baseline                 rebuild harness/names-upstream.json from the pins
-    harness/names.py rewrite BRANCH --onto C  rewrite a branch's commits through `rename`
+    harness/names.py rewrite BRANCH... --onto C [--to PREFIX | --in-place]
+                                              rewrite branches' commits through `rename`; --in-place
+                                              moves only local branches no checkout has out that
+                                              match the branches they push to
 
 `harness/gw lint` runs the same analysis: an `ix` name upstream doesn't have is an error, an
 `ix` name whose definition now differs from upstream's is a warning. `rename` fixes both.
@@ -1703,7 +1706,50 @@ def cmd_check(args):
     return 1 if any(f["severity"] == "error" for f in findings) else 0
 
 
+def in_place_refusals(branches):
+    """Why --in-place may not move each branch. It moves a local branch that no checkout has out, and only one
+    that matches the branch it pushes to: the force-push that follows a rewrite then replaces only the commits
+    the rewrite copied, never ones a stale local branch lacks."""
+    checked_out, path = {}, None
+    for line in git("worktree", "list", "--porcelain").split("\n"):
+        if line.startswith("worktree "):
+            path = line[len("worktree "):]
+        elif line.startswith("branch "):
+            checked_out[line[len("branch "):]] = path
+    refusals = []
+    for branch in branches:
+        ref = f"refs/heads/{branch}"
+        local = git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}", check=False).strip()
+        if not local:
+            refusals.append(f"{branch}: no local branch by that name; name the local branch (not origin/...)")
+            continue
+        if ref in checked_out:
+            refusals.append(f"{branch}: checked out in {checked_out[ref]}; switch that checkout away first "
+                            "(git switch --detach)")
+            continue
+        upstream = git("rev-parse", "--verify", "--quiet", "--symbolic-full-name", f"{ref}@{{upstream}}",
+                       check=False).strip()
+        if not upstream and git("rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{branch}",
+                                check=False).strip():
+            upstream = f"refs/remotes/origin/{branch}"
+        if not upstream:
+            continue
+        ahead, behind = git("rev-list", "--left-right", "--count", f"{ref}...{upstream}").split()
+        if ahead != "0" or behind != "0":
+            name = upstream.removeprefix("refs/remotes/")
+            refusals.append(f"{branch}: {ahead} commit(s) not on {name} and {behind} on it not here; push or pull "
+                            "first, so the force-push after the rewrite replaces only what it rewrote")
+    return refusals
+
+
 def cmd_rewrite(args):
+    if args.in_place:
+        refusals = in_place_refusals(args.branches)
+        if refusals:
+            for line in refusals:
+                print(line)
+            print("nothing rewritten")
+            return 1
     manifest = load_manifest()
     tips, problems = rewrite(REPO, args.branches, args.onto, manifest)
     for branch, lines in problems.items():
