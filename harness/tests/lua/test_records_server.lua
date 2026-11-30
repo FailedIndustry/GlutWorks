@@ -132,6 +132,12 @@ Test("a unit finds a record, files an infraction and marks them wanted; the citi
 	ExpectTrue("standing", h.ScreenHas(terminal, "STANDING -15"))
 	ExpectTrue("signed", h.ScreenHas(terminal, "UNIT 3       loitering"))
 
+	-- the entry opens whole, with who filed it
+	h.Press(unit, terminal, datanet.KEY_ENTER)
+	ExpectTrue("the entry read", h.ScreenHas(terminal, "FILED BY UNIT 3"))
+	ExpectTrue("its whole text", h.ScreenHas(terminal, "loitering at the checkpoint"))
+	h.Press(unit, terminal, datanet.KEY_BACK)
+
 	h.Press(unit, terminal, datanet.KEY_CHAR, "w")
 	h.Type(unit, terminal, "fled a search")
 	h.Press(unit, terminal, datanet.KEY_ENTER)
