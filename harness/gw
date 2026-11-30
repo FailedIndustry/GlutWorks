@@ -681,12 +681,27 @@ def doc_findings():
     return findings
 
 
+def name_findings():
+    """Names not at their prefix (AGENTS.md: ours are gr, upstream's untouched ones ix): what
+    harness/names.py's rename would change. Skipped where the checkout has no names.py."""
+    script = REPO / "harness/names.py"
+    if not script.is_file():
+        return []
+    proc = subprocess.run([sys.executable, str(script), "check", "--json", "--root", str(REPO)],
+                          capture_output=True, text=True)
+    try:
+        return json.loads(proc.stdout)
+    except ValueError:
+        return [{"path": "harness/names.py", "line": 1, "severity": "error",
+                 "message": "the names check failed: " + (proc.stderr.strip().splitlines() or ["no output"])[-1]}]
+
+
 def lint(files, base, every=False, docs=True):
     """Lints the files and prints one `path:line: severity: message` per finding shown.
 
     Errors are always shown. Warnings are shown only on lines changed against `base`
     unless `every` is set, so the output is about what was just edited; the documentation
-    warnings are always shown. Returns the number of errors.
+    warnings and the names check's findings are always shown. Returns the number of errors.
     """
     started = time.time()
     findings = run_lint(files) if files else []
@@ -699,15 +714,18 @@ def lint(files, base, every=False, docs=True):
         else:
             hidden += 1
     extra = doc_findings() if docs else []
-    for finding in sorted(shown, key=lambda f: (f["path"], f["line"])) + extra:
+    names = name_findings()
+    for finding in sorted(shown, key=lambda f: (f["path"], f["line"])) + extra + names:
         print(f"{finding['path']}:{finding['line']}: {finding['severity']}: {finding['message']}")
     errors = sum(1 for f in shown if f["severity"] == "error")
     warnings = len(shown) - errors
+    name_errors = sum(1 for f in names if f["severity"] == "error")
     scope = "" if every else " on changed lines"
     say(f"lint: {len(files)} file(s) in {time.time() - started:.2f}s, {errors} syntax error(s), {warnings} warning(s){scope}"
         + (f", {hidden} more on unchanged lines (--all-warnings)" if hidden else "")
-        + (f", {len(extra)} documentation warning(s)" if extra else ""))
-    return errors
+        + (f", {len(extra)} documentation warning(s)" if extra else "")
+        + (f", {name_errors} name error(s) and {len(names) - name_errors} name warning(s)" if names else ""))
+    return errors + name_errors
 
 
 def cmd_lint(args):
@@ -727,7 +745,7 @@ def lint_gate(base):
         return 0
     args = argparse.Namespace(paths=[], all=False, base=base)
     if lint(lint_targets(args), merge_base(base)):
-        say("stopping before the server boot: fix the syntax error(s) above (`harness/gw lint` re-checks in a second)")
+        say("stopping before the server boot: fix the error(s) above (`harness/gw lint` re-checks in a few seconds)")
         return 1
     return 0
 

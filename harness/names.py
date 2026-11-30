@@ -19,6 +19,7 @@ Helix to Gears). Everything else keeps `ix`.
 """
 
 import argparse
+import difflib
 import hashlib
 import json
 import os
@@ -623,6 +624,8 @@ def _value_use(code, i, j, chain, self_init, facts):
         return
     if key is not None:
         return                                   # Replace(x, T, "Key", f)
+    if code.is_kw(j, "and"):
+        return                                   # x = T and T.f: T is only tested
     if prev is None:
         return
     if prev.kind == "op" and prev.text == "(":
@@ -1309,8 +1312,9 @@ def rename_files(code, texts, manifest):
     return out, entity_moves(code, prov), conflicts, prov
 
 
-def rename_tree(root, manifest, dry=False):
-    """Moves every name in a checkout to its prefix. Returns (changed files, moves, conflicts, prov)."""
+def read_tree(root):
+    """(bytes, code, text) of the files in a checkout that rename reads: {path: bytes} of all of them,
+    {path: text} of the Lua that decides, {path: text} of the rest that follows it."""
     root = Path(root)
     raw = {}
     candidates = [root / f for f in TEXT_FILES]
@@ -1329,6 +1333,13 @@ def rename_tree(root, manifest, dry=False):
                 texts[rel] = b.decode("utf-8")
             except UnicodeDecodeError:
                 pass
+    return raw, code, texts
+
+
+def rename_tree(root, manifest, dry=False):
+    """Moves every name in a checkout to its prefix. Returns (changed files, moves, conflicts, prov)."""
+    root = Path(root)
+    raw, code, texts = read_tree(root)
     out, moves, conflicts, prov = rename_files(code, texts, manifest)
     if not dry:
         for rel, text in out.items():
@@ -1338,6 +1349,98 @@ def rename_tree(root, manifest, dry=False):
                 (root / new).parent.mkdir(parents=True, exist_ok=True)
                 os.replace(root / old, root / new)
     return sorted(out), moves, conflicts, prov
+
+
+# --------------------------------------------------------------------------------------------
+# Checking a tree: what rename would change, as lint findings
+
+CHANGED_WORD = re.compile(r"(?:ix|gr)\w*(?:\.\w+)*")
+TWIN_LINE = re.compile(r"\s*(gr(?:\.\w+)*) = \1 or \{\}\s*")
+
+
+def _word_name(prov, word):
+    """The name (ix form) a word at a changed spot stands for, or None."""
+    head, *rest = word.split(".")
+    if head in ("ix", "gr"):
+        return prov.resolve_chain(["ix"] + rest)
+    if LOWER_NAME.fullmatch(head) and lowered_name(prov, head):
+        return lowered_name(prov, head)
+    name = to_ix(head)
+    if name in prov.kind:
+        return name
+    if name.endswith("_"):
+        _, members = prov.family(name)
+        return members[0] if members else None
+    return None
+
+
+def _finding(prov, path, line, word, to, there=None):
+    """One lint finding for a word rename would move to the prefix `to`."""
+    kind = prov.kind.get(_word_name(prov, word))
+    there = there or "call it " + to + word[2:]
+    if to == "ix":
+        severity, why = "error", f"{word} is upstream's and unchanged here"
+    elif kind == MODIFIED:
+        severity, why = "warning", f"{word} differs from upstream's, so it is ours now"
+    else:
+        severity, why = "error", f"{word} is ours, a name no upstream has"
+    return {"path": path, "line": line, "severity": severity, "message": f"{why}: {there} (harness/names.py rename)"}
+
+
+def _line_findings(prov, path, number, old, new):
+    """Findings for one line rename changes: each word whose prefix it swaps."""
+    found, seen = [], set()
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
+        if tag != "replace":
+            continue
+        p = i1
+        while p > 0 and (old[p - 1].isalnum() or old[p - 1] == "_"):
+            p -= 1
+        m = CHANGED_WORD.match(old, p)
+        if not m or m.group(0) in seen:
+            continue
+        seen.add(m.group(0))
+        found.append(_finding(prov, path, number, m.group(0), "ix" if m.group(0).startswith("gr") else "gr"))
+    return found
+
+
+def check_tree(root, manifest):
+    """What `rename` would change in a checkout, as lint findings ({path, line, severity, message}):
+    an error for a name of ours spelled ix or an untouched upstream name spelled gr, a warning for an
+    upstream name we changed that still says ix, and warnings for docs that disagree with the code."""
+    _, code, texts = read_tree(root)
+    out, moves, conflicts, prov = rename_files(code, texts, manifest)
+    findings = []
+    for rel in sorted(out):
+        a, b = code.get(rel, texts.get(rel)).split("\n"), out[rel].split("\n")
+        lua = rel.endswith(".lua")
+        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+            if tag == "equal":
+                continue
+            if tag == "insert" and all(TWIN_LINE.fullmatch(l) for l in b[j1:j2]):
+                for l in b[j1:j2]:
+                    twin = TWIN_LINE.fullmatch(l).group(1)
+                    findings.append({"path": rel, "line": max(i1, 1), "severity": "error",
+                                     "message": f"ix{twin[2:]} holds names of ours: add `{twin} = {twin} or {{}}` "
+                                                "after it (harness/names.py rename)"})
+                continue
+            if tag == "replace" and i2 - i1 == j2 - j1:
+                for k in range(i2 - i1):
+                    for f in _line_findings(prov, rel, i1 + k + 1, a[i1 + k], b[j1 + k]):
+                        if not lua:
+                            f["severity"] = "warning"
+                        findings.append(f)
+                continue
+            findings.append({"path": rel, "line": i1 + 1, "severity": "error" if lua else "warning",
+                             "message": "names here aren't at their prefix (harness/names.py rename moves them)"})
+    for old, new in moves:
+        m = ENTITY_DIR.search(old)
+        findings.append(_finding(prov, old, 1, m.group(2), new[m.start(2):m.start(2) + 2], f"its file is {new}"))
+    for c in conflicts:
+        m = re.match(r"([^:]+):(\d+): (.*)", c)
+        findings.append({"path": m.group(1), "line": int(m.group(2)), "severity": "warning", "message": m.group(3)}
+                        if m else {"path": ".", "line": 1, "severity": "warning", "message": c})
+    return findings
 
 
 # --------------------------------------------------------------------------------------------
@@ -1581,6 +1684,16 @@ def cmd_explain(args):
     return 0
 
 
+def cmd_check(args):
+    findings = check_tree(Path(args.root), load_manifest())
+    if args.json:
+        print(json.dumps(findings))
+    else:
+        for f in findings:
+            print(f"{f['path']}:{f['line']}: {f['severity']}: {f['message']}")
+    return 1 if any(f["severity"] == "error" for f in findings) else 0
+
+
 def cmd_rewrite(args):
     manifest = load_manifest()
     tips, problems = rewrite(REPO, args.branches, args.onto, manifest)
@@ -1633,6 +1746,10 @@ def main(argv=None):
     s.add_argument("--diff", action="store_true", help="show how a modified name differs")
     s.add_argument("--lines", type=int, default=40)
     s.set_defaults(func=cmd_explain)
+    s = sub.add_parser("check", help="what rename would change, as lint findings (harness/gw lint runs it)")
+    s.add_argument("--root", default=str(REPO))
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(func=cmd_check)
     s = sub.add_parser("rewrite", help="rewrite branches' commits through rename, onto a commit that has it")
     s.add_argument("branches", nargs="+", help="the branches of one stack, or unrelated ones")
     s.add_argument("--onto", required=True, help="the commit with the rename (main, once it has merged)")
