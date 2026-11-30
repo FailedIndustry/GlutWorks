@@ -125,6 +125,8 @@ end
 
 VECTOR.__div = function(a, b) return Vector(a.x / b, a.y / b, a.z / b) end
 
+function isvector(v) return getmetatable(v) == VECTOR end
+
 function VECTOR:Dot(b) return self.x * b.x + self.y * b.y + self.z * b.z end
 function VECTOR:Length() return math.sqrt(self:Dot(self)) end
 function VECTOR:Distance(b) return (self - b):Length() end

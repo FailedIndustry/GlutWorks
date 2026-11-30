@@ -186,6 +186,7 @@ function ENTITY:IsValid() return self.valid end
 function ENTITY:GetClass() return self.class end
 function ENTITY:EntIndex() return self.index end
 function ENTITY:IsPlayer() return false end
+function ENTITY:IsNPC() return false end
 function ENTITY:IsMarkedForDeletion() return not self.valid end
 function ENTITY:IsWorld() return false end
 function ENTITY:IsRagdoll() return false end
@@ -541,6 +542,7 @@ function PLAYER:SetLocalVar(key, value) self.localVars[key] = value end
 function PLAYER:GetLocalVar(key, default) local v = self.localVars[key] if (v == nil) then return default end return v end
 function PLAYER:SetAction(text) self.action = text end
 function PLAYER:KeyDown() return false end
+function PLAYER:SetVelocity(velocity) self.pushed = velocity end
 function PLAYER:GetActiveWeapon() return NULL end
 function PLAYER:ChatPrint(text) self.notices[#self.notices + 1] = text end
 function PLAYER:GetEyeTrace() return {Entity = self.aimed or NULL, HitPos = self.pos} end
