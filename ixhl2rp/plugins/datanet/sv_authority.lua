@@ -148,9 +148,18 @@ function datanet.KeyChain(kid)
 	return chain
 end
 
+--- Whether a realm is the regime's: its root now, or one it rotated away from (sv_rotation.lua).
+function datanet.IsRegime(realm)
+	if (realm == nil or datanet.regime.root == nil) then
+		return false
+	end
+
+	return realm == datanet.regime.root or (datanet.CurrentRealm != nil and datanet.CurrentRealm(realm) == datanet.regime.root)
+end
+
 --- The tiers a realm issues at.
 function datanet.TiersOf(realm)
-	return realm == datanet.regime.root and datanet.regimeTiers or datanet.realmTiers
+	return datanet.IsRegime(realm) and datanet.regimeTiers or datanet.realmTiers
 end
 
 function datanet.TierPreset(realm, tier)
@@ -640,7 +649,8 @@ function datanet.Alarm(entity, text, bQuiet)
 	local realm = datanet.DeviceRealm(entity)
 	local line = string.format("%s %s: %s", datanet.NodeID(entity), datanet.Place(entity), text)
 
-	if (realm == datanet.regime.root and Schema and Schema.AddCombineDisplayMessage) then
+	-- a device that never heard of a rotation still tells the visors: that is where the old cards still work
+	if (datanet.IsRegime(realm) and Schema and Schema.AddCombineDisplayMessage) then
 		Schema:AddCombineDisplayMessage(line, Color(255, 80, 60))
 	end
 
@@ -649,7 +659,7 @@ function datanet.Alarm(entity, text, bQuiet)
 			local cert = held.card and held.card.cert
 
 			if (cert and cert.realm == realm and datanet.HasScope(cert.scopes, "alerts")
-				and !(realm == datanet.regime.root and client:IsCombine())) then
+				and !(datanet.IsRegime(realm) and client:IsCombine())) then
 				client:Notify("Your card buzzes: " .. line)
 				break
 			end

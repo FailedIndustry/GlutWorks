@@ -184,6 +184,7 @@ for class, spec in pairs({
 	spec.slots = {"module", "stick"}
 	spec.spawnedElsewhere = true
 	spec.legacyRealm = "regime"
+	spec.alwaysRegime = true
 	spec.reader = true
 
 	datanet.RegisterKind(class, spec)

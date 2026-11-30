@@ -185,6 +185,7 @@ function Entity(index)
 end
 
 function ENTITY:IsValid() return self.valid end
+function ENTITY:IsMarkedForDeletion() return not self.valid end
 function ENTITY:GetClass() return self.class end
 function ENTITY:EntIndex() return self.index end
 function ENTITY:IsPlayer() return false end

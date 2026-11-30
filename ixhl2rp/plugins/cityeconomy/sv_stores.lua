@@ -28,8 +28,8 @@ function PLUGIN:InitializedPlugins()
 			local age = os.time() - (tonumber(row.data.time) or 0)
 
 			items[#items + 1] = {
-				text = datanet.Columns({row.key, 7}, {row.data.kind or "", 8}, {row.data.place or "", 18},
-					{row.data.holds or "", 20}, {datanet.FormatAge(age), 8}),
+				text = datanet.Columns({row.key, 7}, {row.data.kind or "", 7}, {row.data.place or "", 14},
+					{row.data.holds or "", 18}, {datanet.FormatAge(age), 8}),
 				style = age > 300 and ALERT or nil,
 				bInert = true,
 			}
@@ -43,7 +43,7 @@ function PLUGIN:InitializedPlugins()
 			local items = Items(session)
 
 			datanet.Title(screen, "CITY STORES", (datanet.SourceLine(session.device, "stores")))
-			screen:Text(4, TOP + 1, datanet.Columns({"NODE", 7}, {"KIND", 8}, {"PLACE", 18}, {"HOLDS", 20}, {"HEARD", 8}), DIM)
+			screen:Text(4, TOP + 1, datanet.Columns({"NODE", 7}, {"KIND", 7}, {"PLACE", 14}, {"HOLDS", 18}, {"HEARD", 8}), DIM)
 
 			if (#items == 0) then
 				screen:Text(4, TOP + 3, "NO MACHINE HAS REPORTED HERE.", DIM)

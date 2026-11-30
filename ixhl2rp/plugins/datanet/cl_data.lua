@@ -27,8 +27,11 @@ hook.Add("PopulateInteractionOptions", "ixDatanetSlots", function(entity, client
 		local words = SLOT_WORDS[slot]
 
 		if (words) then
-			if (entity:GetNW2String("ixDnetSlot_" .. slot, "") != "") then
-				options[words.remove] = function()
+			local fitted = entity:GetNW2String("ixDnetSlot_" .. slot, "")
+
+			if (fitted != "") then
+				-- a tap plugged in where a stick goes is taken out as a tap
+				options[fitted == "dnet_tap" and slot == "stick" and "Unplug the tap" or words.remove] = function()
 					return {dnet = "unfit", slot = slot}
 				end
 			elseif (Carries(client, words.uniqueID)) then

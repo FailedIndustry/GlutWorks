@@ -114,7 +114,7 @@ end
 --- Whether a point is inside a working jammer's reach.
 function datanet.Jammed(position)
 	for _, entity in ipairs(ents.FindByClass("ix_dnet_jammer")) do
-		if (entity.dnet and entity.dnet.settings.on and !datanet.IsBroken(entity)
+		if (entity.dnet and entity.dnet.settings.on and !datanet.IsBroken(entity) and !entity:IsMarkedForDeletion()
 			and entity:GetPos():DistToSqr(position) < datanet.jamRange * datanet.jamRange) then
 			return entity
 		end
