@@ -492,22 +492,29 @@ function datanet.RunHand(client)
 	return client:GetShootPos() - Vector(0, 0, drop) + flat * 10
 end
 
--- What a cable passes through rather than bending round: the devices it leaves and enters, and whatever moves
--- about (people, NPCs, loose items). Everything else solid, props included, it bends round: a bank of lockers is a
--- prop, which a brush-only trace never sees.
-local function PassesThrough(entity)
-	return datanet.IsDevice(entity) or entity:IsPlayer() or entity:IsNPC() or entity:GetClass() == "ix_item"
+-- What a cable being laid goes round: the world and whatever solid stands in it (a crate, a locker, a closed
+-- door), not people, loose items or the devices themselves (it leaves from inside one and goes into another).
+local function Obstructs(entity)
+	return !(entity:IsPlayer() or entity:IsNPC() or entity:IsRagdoll() or datanet.IsDevice(entity)
+		or entity:GetClass() == "ix_item")
 end
 
--- Whether a cable runs straight from one point to another without going through anything: the world, or
--- whatever solid stands in the way, except what PassesThrough names.
+local function Trace(a, b)
+	return util.TraceLine({start = a, endpos = b, mask = MASK_SOLID, filter = Obstructs})
+end
+
+-- Whether a cable runs straight from one point to another without going through anything.
 local function Clear(a, b)
-	return !util.TraceLine({start = a, endpos = b, mask = MASK_SOLID, filter = function(entity)
-		return !PassesThrough(entity)
-	end}).Hit
+	return !Trace(a, b).Hit
 end
 
 datanet.RunClear = Clear
+
+-- Where a cable is taken to leave or enter a device when asking what lies in its way: the device's middle. Its
+-- port can sit at floor level, below an uneven floor's surface; the device itself is never in the way.
+local function Socket(entity)
+	return entity:WorldSpaceCenter()
+end
 
 local function RunPort(run)
 	local from = datanet.GetDevice(run.from)
@@ -522,13 +529,14 @@ function datanet.RunRoute(run, to)
 	return datanet.Route(RunPort(run), run.points, to)
 end
 
--- Where a cable dragged from `last` past something, from a hand that was at `was` and is now at `now`, bends: the
--- last place along the hand's way it still ran straight to, and rested on the floor below that when it can lie
--- there without going through anything.
+-- Where a cable dragged from `last` past something, from a hand that was at `was` and is now at `now`, bends: at
+-- the edge it caught on (found by narrowing down where along the hand's way it stopped running straight, then
+-- stepped just off the face it met there), rested on the floor below when it can lie there without going through
+-- anything. Where no such edge is found, at the last place along the hand's way it still ran straight to.
 local function Corner(last, was, now)
 	local lo, hi = was, now
 
-	for _ = 1, 7 do
+	for _ = 1, 8 do
 		local middle = (lo + hi) * 0.5
 
 		if (Clear(last, middle)) then
@@ -538,7 +546,18 @@ local function Corner(last, was, now)
 		end
 	end
 
-	local floor = util.TraceLine({start = lo, endpos = lo - Vector(0, 0, 96), mask = MASK_SOLID_BRUSHONLY})
+	local corner = lo
+	local caught = Trace(last, hi)
+
+	if (caught.Hit and !caught.StartSolid) then
+		local edge = caught.HitPos + caught.HitNormal * 2
+
+		if (Clear(last, edge) and Clear(edge, now)) then
+			corner = edge
+		end
+	end
+
+	local floor = Trace(corner, corner - Vector(0, 0, 96))
 
 	if (floor.Hit and !floor.StartSolid) then
 		local resting = floor.HitPos + Vector(0, 0, 1)
@@ -548,13 +567,13 @@ local function Corner(last, was, now)
 		end
 	end
 
-	return lo
+	return corner
 end
 
 --- Moves a run's end to where the layer's hand is now: the cable straightens off bends it no longer needs (never
---- off a clip), bends round whatever it was dragged past, and pulls taut when the spool has no more. Returns
---- whether the run still stands.
-function datanet.StepRun(client, hand)
+--- off a clip), bends round whatever it was dragged past, and pulls taut when the spool has no more (unless
+--- `bSettle`: the hand is only being read where it is, to plug the cable in). Returns whether the run still stands.
+function datanet.StepRun(client, hand, bSettle)
 	local run = datanet.runs[client]
 	local port = run and RunPort(run)
 
@@ -567,13 +586,15 @@ function datanet.StepRun(client, hand)
 	local bChanged = false
 
 	-- straightened: the bend before the hand is no longer needed when the cable runs straight past it
-	while (#points > 0 and !clipped[#points] and Clear(points[#points - 1] or port, hand)) do
+	local socket = Socket(datanet.GetDevice(run.from))
+
+	while (#points > 0 and !clipped[#points] and Clear(points[#points - 1] or socket, hand)) do
 		points[#points], clipped[#points] = nil, nil
 		bChanged = true
 	end
 
 	-- bent round something the hand was carried past
-	local last = points[#points] or port
+	local last = points[#points] or socket
 
 	if (!Clear(last, hand) and run.hand and Clear(last, run.hand) and #points < datanet.runPointsMax) then
 		local corner = Corner(last, run.hand, hand)
@@ -603,7 +624,7 @@ function datanet.StepRun(client, hand)
 		client:Notify(string.format("The cable pulls out of %s.", run.from))
 
 		return false
-	elseif (meters > most) then
+	elseif (meters > most and !bSettle) then
 		local back = (points[#points] or port) - hand
 
 		back.z = 0
@@ -658,7 +679,7 @@ function datanet.Clip(client, position, normal)
 
 	local point = position + (normal or Vector(0, 0, 1)) * 1.5
 
-	if (!Clear(last or RunPort(run), point)) then
+	if (!Clear(last or Socket(datanet.GetDevice(run.from)), point)) then
 		return nil, "The cable can't reach there from where it last lies."
 	end
 
@@ -736,7 +757,7 @@ function actions.connect(client, entity)
 	end
 
 	-- where the hand brought the cable to, then into the port: bent at the hand when it can't go straight in
-	datanet.StepRun(client, datanet.RunHand(client))
+	datanet.StepRun(client, datanet.RunHand(client), true)
 
 	if (!datanet.runs[client]) then
 		return
@@ -750,10 +771,10 @@ function actions.connect(client, entity)
 		points[i] = point
 	end
 
-	local last = points[#points] or datanet.PortPos(from)
+	local last, socket = points[#points] or Socket(from), Socket(entity)
 
-	if (!Clear(last, port)) then
-		if (run.hand and Clear(last, run.hand) and Clear(run.hand, port)) then
+	if (!Clear(last, socket)) then
+		if (run.hand and Clear(last, run.hand) and Clear(run.hand, socket)) then
 			points[#points + 1] = run.hand
 		else
 			client:Notify("The cable won't reach its port from where it lies.")

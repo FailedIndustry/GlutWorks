@@ -4,7 +4,7 @@
     {
       "tour": "datanet-cable-run",
       "title": "Lay a cable by hand between two devices",
-      "statement": "Holding E on a terminal and choosing Run cable from here plugs the cable in there and pays it out to your hand as you walk, drawn for everyone. Carried round a bank of lockers, it bends round their corner and does not pass through them. Tapping E on the floor clips it there, and tapping the same spot again unclips it. Holding E on a junction box then offers Connect cable with the length of the route it was laid along (more than the straight distance), which takes that many meters from the spools. The cable stays where it was laid, both lamps turn from slow red to steady amber, and the terminal's screen says SEGMENT 2 NODES.",
+      "statement": "Holding E on a terminal and choosing Run cable from here plugs the cable in there and pays it out to your hand as you walk, drawn for everyone. Carried round behind a concrete barrier, it bends round the barrier's ends and does not pass through it. Tapping E on the floor clips it there, and tapping the same spot again unclips it. Holding E on a junction box then offers Connect cable with the length of the route it was laid along (more than a straight run), which takes that many meters from the spools. The cable stays where it was laid, both lamps turn from slow red to steady amber, and the terminal's screen says SEGMENT 2 NODES.",
       "paths": [
         "ixhl2rp/plugins/datanet/sv_links.lua",
         "ixhl2rp/plugins/datanet/cl_devices.lua",

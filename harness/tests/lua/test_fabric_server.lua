@@ -532,7 +532,7 @@ Test("a cable carried round a wall bends at its end, and is as long as the way i
 	ExpectTrue("bent somewhere", #run.points >= 1)
 
 	for _, point in ipairs(run.points) do
-		ExpectTrue("bent past the wall's end, not through it (" .. tostring(point) .. ")", point.y > 150)
+		ExpectTrue("bent at the wall's end, not short of it (" .. tostring(point) .. ")", point.y > 140)
 	end
 
 	ExpectTrue("clients hear the bend", #world.TakeSent("ixDatanetRuns") > 0)
@@ -543,8 +543,18 @@ Test("a cable carried round a wall bends at its end, and is as long as the way i
 	local cable = datanet.cables[datanet.LinkKey(datanet.NodeID(terminal), datanet.NodeID(junction))]
 	local straight = datanet.CableMeters(datanet.PortPos(terminal), datanet.PortPos(junction))
 
-	world.traceHit = nil
 	ExpectTrue("laid", cable)
+
+	-- no stretch of it goes through the wall
+	local route = datanet.Route(datanet.PortPos(terminal), cable.points, datanet.PortPos(junction))
+
+	Solids({WALL})
+
+	for i = 2, #route do
+		ExpectTrue("stretch " .. (i - 1) .. " clear of the wall", not util.TraceLine({start = route[i - 1], endpos = route[i]}).Hit)
+	end
+
+	world.traceHit = nil
 	ExpectTrue("kept its bends", #cable.points >= 1)
 	ExpectTrue("longer than straight through the wall", cable.meters > straight + 2)
 	Expect("as long as its route", cable.meters,
