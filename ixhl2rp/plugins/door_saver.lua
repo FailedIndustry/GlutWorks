@@ -311,7 +311,7 @@ if (SERVER) then
 	-- Every path that strips a door's access goes through this method, including the doors plugin's own character
 	-- switch and disconnect hooks, which may run before ours. Wrapping it is how the access is seen first.
 	local entityMeta = FindMetaTable("Entity")
-	entityMeta.ixRemoveDoorAccessData = entityMeta.ixRemoveDoorAccessData or entityMeta.RemoveDoorAccessData
+	entityMeta.grRemoveDoorAccessData = entityMeta.grRemoveDoorAccessData or entityMeta.RemoveDoorAccessData
 
 	function entityMeta:RemoveDoorAccessData()
 		local doorID = self:MapCreationID()
@@ -320,6 +320,6 @@ if (SERVER) then
 			PLUGIN:CaptureDoorAccess(doorID, self)
 		end
 
-		self:ixRemoveDoorAccessData()
+		self:grRemoveDoorAccessData()
 	end
 end

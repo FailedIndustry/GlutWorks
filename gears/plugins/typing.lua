@@ -18,7 +18,7 @@ if (CLIENT) then
 	local symbolPattern = "[~`!@#$%%%^&*()_%+%-={}%[%]|;:'\",%./<>?]"
 
 	function PLUGIN:LoadFonts(font, genericFont)
-		surface.CreateFont("ixTypingIndicator", {
+		surface.CreateFont("grTypingIndicator", {
 			font = genericFont,
 			size = 128,
 			extended = true,
@@ -156,12 +156,12 @@ if (CLIENT) then
 			angle:RotateAroundAxis(angle:Right(), 90)
 
 			cam.Start3D2D(self:GetTypingIndicatorPosition(v), Angle(0, angle.y, 90), 0.05)
-				surface.SetFont("ixTypingIndicator")
+				surface.SetFont("grTypingIndicator")
 
 				local _, textHeight = surface.GetTextSize(text)
 				local alpha = bAnimation and ((1 - math.min(distance, range) / range) * 255 * fraction) or 255
 
-				draw.SimpleTextOutlined(text, "ixTypingIndicator", 0,
+				draw.SimpleTextOutlined(text, "grTypingIndicator", 0,
 					-textHeight * 0.5 * fraction,
 					ColorAlpha(textColor, alpha),
 					TEXT_ALIGN_CENTER,

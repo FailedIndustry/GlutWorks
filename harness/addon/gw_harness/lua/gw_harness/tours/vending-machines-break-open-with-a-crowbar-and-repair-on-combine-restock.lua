@@ -4,7 +4,7 @@ return {
 		scene:Role(FACTION_CITIZEN)
 		scene:Weapon("tfa_projecthl2_crowbar")
 		scene:Watch("water", "water_sparkling", "water_special")
-		local machine = scene:Spawn("ix_vendingmachine", 72, 0, 48)
+		local machine = scene:Spawn("gr_vendingmachine", 72, 0, 48)
 		scene:Aim(machine)
 		scene:When(function()
 			return IsValid(machine) and machine:IsBroken()

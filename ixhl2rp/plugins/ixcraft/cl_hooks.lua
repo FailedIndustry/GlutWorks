@@ -1,7 +1,7 @@
 
 local PLUGIN = PLUGIN
 
--- The station's name and description, read by Examine (and then a smelter's state, from ix_station.lua).
+-- The station's name and description, read by Examine (and then a smelter's state, from gr_station.lua).
 function PLUGIN:PopulateStationTooltip(tooltip, station)
 	local name = tooltip:AddRow("name")
 	name:SetImportant()

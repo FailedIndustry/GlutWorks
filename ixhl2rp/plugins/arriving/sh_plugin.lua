@@ -7,19 +7,19 @@ PLUGIN.readme = [[
 Making a character is a scene, not a screen.
 
 - Joining. Helix's intro and character menu never open. The client asks the server to arrive
-  (`ixArrivingReady`) once its characters are synced, and the server decides: the player's most
+  (`grArrivingReady`) once its characters are synced, and the server decides: the player's most
   recently played character that may be used comes back where it was; with none, a nameless citizen
   is made (`ix.char.Create`, data `arrival = "cabin"`) and wakes in a cabin of the train. Clients can
   no longer make or choose characters themselves (`CanPlayerCreateCharacter`, `CanPlayerUseCharacter`).
 - The train is a set (`sh_layout.lua`): a carriage of cabins off a corridor, built from box pieces
-  (`ix_arriving_piece`) and props high in the map's open sky, where nobody can reach it, and sent only
+  (`gr_arriving_piece`) and props high in the map's open sky, where nobody can reach it, and sent only
   to the players aboard it (`SetPreventTransmit`); nobody else sees it or them. It lights itself
   (cabin lamps and the lights that pass the windows, each casting a window-shaped beam with shadows
   in through the nearest window) instead of taking the map's daylight. The ride is
   the window, the sound and a sway; it pulls in `arrivingRideTime` seconds after the first passenger
   leaves their cabin, opens its side door and waits until nobody who has left a cabin is aboard.
   Stepping off through the side door fades to black and puts you on the station platform.
-- The mirror (`ix_arriving_mirror`). Use turns the view round to look at you from the glass, as
+- The mirror (`gr_arriving_mirror`). Use turns the view round to look at you from the glass, as
   Fallout 4's does (a camera, not a reflection). Left and right try each body (the citizen faction's
   models, in the blue suit: every bodygroup 0), forward and back stand you taller or shorter (6%
   either way: the body and the eye, not the hull), reload makes you older or younger, and a line under
@@ -28,7 +28,7 @@ Making a character is a scene, not a screen.
   A mirror can also hang on any wall of the map (`/ArrivingAddMirror`, `/ArrivingRemoveMirror`, kept
   with the map, lit by the map's light): there and on the train, only someone without a name yet changes
   who they are; anyone else only looks, since a name's face is on their papers.
-- The intake desk (`ix_intake_clerk`). A nameless character who comes up is asked for their name;
+- The intake desk (`gr_intake_clerk`). A nameless character who comes up is asked for their name;
   what they say aloud next (IC) is checked on the server (`sv_names.lua`): a first and a last name (a
   middle one allowed), letters only, not a living character's, nothing refused. The clerk refuses in
   words or stamps it: the name is set, a five-figure number is issued (data `cid`) and the papers (a
@@ -39,8 +39,8 @@ Making a character is a scene, not a screen.
   `/ArrivingSkip [name]` (superadmin) names a nameless character on the spot and puts them on the
   platform, for staff and for playtests of anything else.
 
-- Leaving the city: the departures booth at the station (`ix_departures`, `/ArrivingSetDepartures`) offers someone with papers
-  the train out, where it's safe to leave from (`ix.logoff`; the station is). On that train a short list
+- Leaving the city: the departures booth at the station (`gr_departures`, `/ArrivingSetDepartures`) offers someone with papers
+  the train out, where it's safe to leave from (`gr.logoff`; the station is). On that train a short list
   asks who comes into the city: your characters, and someone new. The one who left stays away till chosen
   again; whoever is chosen rides in on the same train. One of your characters is in the city at a time,
   so nobody swaps characters for an advantage. Joining with all of yours away puts you on that train.
@@ -183,8 +183,8 @@ local HULL_MINS, HULL_MAXS, DUCK_MAXS = Vector(-16, -16, 0), Vector(16, 16, 72),
 function PLUGIN:KeepHull(client)
 	local scale = client:GetModelScale()
 
-	if (scale != client.ixArrivingHullScale) then
-		client.ixArrivingHullScale = scale
+	if (scale != client.grArrivingHullScale) then
+		client.grArrivingHullScale = scale
 		client:SetHull(HULL_MINS / scale, HULL_MAXS / scale)
 		client:SetHullDuck(HULL_MINS / scale, DUCK_MAXS / scale)
 	end

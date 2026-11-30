@@ -6,6 +6,8 @@ resource.AddWorkshop("1267236756")
 DeriveGamemode("sandbox")
 -- Define a global shared table to store Helix information.
 ix = ix or {util = {}, meta = {}}
+gr = gr or {}
+gr.util = gr.util or {}
 
 -- Send the following files to players.
 AddCSLuaFile("cl_init.lua")

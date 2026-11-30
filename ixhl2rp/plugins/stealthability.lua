@@ -32,7 +32,7 @@ function PLUGIN:PlayerUse(client, entity)
 	local bStealthy = client:KeyDown(IN_WALK)
 
 	-- openawayfrom takes a targetname
-	local name = "ixStealth" .. client:EntIndex()
+	local name = "grStealth" .. client:EntIndex()
 	client:SetName(name)
 
 	local doorName = entity:GetName()

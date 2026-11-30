@@ -14,7 +14,7 @@ PLUGIN.quietAlpha = 150
 
 if (CLIENT) then
 	function PLUGIN:LoadFonts(font, genericFont)
-		surface.CreateFont("ixTypingIndicator", {
+		surface.CreateFont("grTypingIndicator", {
 			font = genericFont,
 			size = self.quietFontSize,
 			extended = true,
@@ -74,11 +74,11 @@ if (CLIENT) then
 			angle:RotateAroundAxis(angle:Right(), 90)
 
 			cam.Start3D2D(self:GetTypingIndicatorPosition(v), Angle(0, angle.y, 90), 0.05)
-				surface.SetFont("ixTypingIndicator")
+				surface.SetFont("grTypingIndicator")
 
 				local _, textHeight = surface.GetTextSize(v.ixChatClassText)
 
-				draw.SimpleText(v.ixChatClassText, "ixTypingIndicator", 0, -textHeight * 0.5 * fraction,
+				draw.SimpleText(v.ixChatClassText, "grTypingIndicator", 0, -textHeight * 0.5 * fraction,
 					ColorAlpha(self.quietColor, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 			cam.End3D2D()
 		end

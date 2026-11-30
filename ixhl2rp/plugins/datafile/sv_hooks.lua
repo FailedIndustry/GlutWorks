@@ -197,13 +197,13 @@ function Datafile.receivers.AddDatafileEntry(player, target, category, text, poi
 		return false
 	end
 
-	if ((player.ixNextDatafileEntry or 0) > CurTime()) then
+	if ((player.grNextDatafileEntry or 0) > CurTime()) then
 		player:Notify("Please wait before adding another entry.")
 		return false
 	end
 
 	if (Datafile:AddEntry(category, text, points, target, player, false)) then
-		player.ixNextDatafileEntry = CurTime() + Datafile.EntryCooldown
+		player.grNextDatafileEntry = CurTime() + Datafile.EntryCooldown
 		return true
 	end
 

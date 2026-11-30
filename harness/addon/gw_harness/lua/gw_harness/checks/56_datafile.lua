@@ -211,7 +211,7 @@ local function File(client)
 end
 
 local function AddEntry(sender, target, category, text, points, characterID)
-	sender.ixNextDatafileEntry = nil
+	sender.grNextDatafileEntry = nil
 	S.Net("AddDatafileEntry", sender, {target, category, text, points, characterID})
 end
 
@@ -246,7 +246,7 @@ local function DatafileSetup(fail)
 	return bot, target, function()
 		Datafile:ClearDatafile(target)
 		Datafile:ClearDatafile(bot)
-		bot.ixNextDatafileEntry = nil
+		bot.grNextDatafileEntry = nil
 		S.RestoreWithFlags(bot, state)
 		S.RestoreWithFlags(target, targetState)
 	end
@@ -258,7 +258,7 @@ GWH.Check("schema review: datafile entries are capped and rate limited", functio
 
 	local count = #File(target)
 
-	bot.ixNextDatafileEntry = nil
+	bot.grNextDatafileEntry = nil
 	S.Net("AddDatafileEntry", bot, {target, "union", "first", "0"})
 
 	local notices = S.Notices(bot, function()

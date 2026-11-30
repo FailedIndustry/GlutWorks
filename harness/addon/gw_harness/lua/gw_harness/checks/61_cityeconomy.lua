@@ -14,7 +14,7 @@ local Scoped, Plugin, Capture, Expect, Fresh, ResetBot, GiveItem, WithConfig =
 local CHAR
 
 local function Tokens(inventory)
-	return ix.stack.Count(inventory, "token")
+	return gr.stack.Count(inventory, "token")
 end
 
 -- What the bot had, put back when the check ends: a fresh inventory holding its old token count.
@@ -39,7 +39,7 @@ local nextInventoryID = 2100300000
 -- 15_storage.lua makes its crates; either way the safe, its inventory and its items go when the
 -- check ends.
 local function NewSafe(defer, bot, tokens)
-	local safe = ents.Create("ix_city_safe")
+	local safe = ents.Create("gr_city_safe")
 	safe:SetPos(bot:GetPos() + Vector(60, 0, 10))
 	safe:Spawn()
 
@@ -55,12 +55,12 @@ local function NewSafe(defer, bot, tokens)
 	end
 
 	if (tokens and tokens > 0) then
-		ix.stack.Give(inventory, "token", tokens)
+		gr.stack.Give(inventory, "token", tokens)
 	end
 
 	defer(function()
 		if (bot.ixOpenStorage) then
-			ix.storage.Close(bot.ixOpenStorage, bot)
+			gr.storage.Close(bot.ixOpenStorage, bot)
 		end
 
 		for _, item in pairs(inventory:GetItems()) do
@@ -100,7 +100,7 @@ GWH.Check("cityeconomy: plugin, token item, config and safe entity exist", funct
 
 	if (!token) then return fail("no token item") end
 
-	Expect(fail, "token: stackable", ix.stack.IsStackable(token), true)
+	Expect(fail, "token: stackable", gr.stack.IsStackable(token), true)
 	Expect(fail, "token: stack limit", token.stackLimit, 100000)
 	Expect(fail, "token: width", token.width, 1)
 	Expect(fail, "token: height", token.height, 1)
@@ -108,15 +108,15 @@ GWH.Check("cityeconomy: plugin, token item, config and safe entity exist", funct
 	Expect(fail, "token: model is the money model", token.model, ix.currency.model)
 	Expect(fail, "config: cityPayFromSafe defaults on", ix.config.Get("cityPayFromSafe"), true)
 
-	local stored = scripted_ents.GetStored("ix_city_safe")
+	local stored = scripted_ents.GetStored("gr_city_safe")
 	local safe = stored and stored.t
 
-	if (!safe) then return fail("no ix_city_safe entity") end
+	if (!safe) then return fail("no gr_city_safe entity") end
 
 	Expect(fail, "safe: not persisted by Helix", safe.bNoPersist, true)
 	Expect(fail, "safe: staff-placed", safe.AdminOnly, true)
 
-	if (!CHAR.ixLegacyGetMoney or !CHAR.ixLegacySetMoney) then
+	if (!CHAR.grLegacyGetMoney or !CHAR.grLegacySetMoney) then
 		fail("the stock money methods were not kept for legacy access")
 	end
 end)
@@ -142,7 +142,7 @@ GWH.Check("cityeconomy: the money methods move physical tokens and cannot go bel
 		Expect(fail, "give: GetMoney", character:GetMoney(), 50)
 		Expect(fail, "give: HasMoney(50)", character:HasMoney(50), true)
 		Expect(fail, "give: HasMoney(51)", character:HasMoney(51), false)
-		Expect(fail, "give: one merging stack", #ix.stack.GetStacks(inventory, "token"), 1)
+		Expect(fail, "give: one merging stack", #gr.stack.GetStacks(inventory, "token"), 1)
 
 		character:TakeMoney(20)
 		Expect(fail, "take: tokens", Tokens(inventory), 30)
@@ -160,7 +160,7 @@ GWH.Check("cityeconomy: the money methods move physical tokens and cannot go bel
 		Expect(fail, "set down: GetMoney", character:GetMoney(), 7)
 
 		-- the legacy var is not where money lives any more
-		Expect(fail, "legacy var stays zero", CHAR.ixLegacyGetMoney(character), 0)
+		Expect(fail, "legacy var stays zero", CHAR.grLegacyGetMoney(character), 0)
 	end)
 end)
 
@@ -215,24 +215,24 @@ GWH.Check("cityeconomy: a legacy balance converts to tokens once, on load", func
 
 		local character = RestoreMoney(defer, bot)
 		local inventory = Fresh(bot)
-		local legacy, migrated = CHAR.ixLegacyGetMoney(character), character:GetData("tokensMigrated")
+		local legacy, migrated = CHAR.grLegacyGetMoney(character), character:GetData("tokensMigrated")
 
 		defer(function()
-			CHAR.ixLegacySetMoney(character, legacy)
+			CHAR.grLegacySetMoney(character, legacy)
 			character:SetData("tokensMigrated", migrated)
 		end)
 
 		character:SetMoney(0)
-		CHAR.ixLegacySetMoney(character, 77)
+		CHAR.grLegacySetMoney(character, 77)
 		character:SetData("tokensMigrated", false)
 
 		hook.Run("CharacterLoaded", character)
 		Expect(fail, "migrate: tokens granted", Tokens(inventory), 77)
-		Expect(fail, "migrate: legacy zeroed", CHAR.ixLegacyGetMoney(character), 0)
+		Expect(fail, "migrate: legacy zeroed", CHAR.grLegacyGetMoney(character), 0)
 		Expect(fail, "migrate: flag set", character:GetData("tokensMigrated"), true)
 
 		-- a relog converts nothing more
-		CHAR.ixLegacySetMoney(character, 0)
+		CHAR.grLegacySetMoney(character, 0)
 		hook.Run("CharacterLoaded", character)
 		Expect(fail, "migrate twice: still 77", Tokens(inventory), 77)
 		Expect(fail, "migrate: method reports nothing left", plugin:MigrateMoney(character), 0)
@@ -244,7 +244,7 @@ GWH.Check("cityeconomy: a vending machine purchase spends token items", function
 	if (!bot) then return fail("no bot") end
 
 	local state = S.Snapshot(bot)
-	local machine = ents.Create("ix_vendingmachine")
+	local machine = ents.Create("gr_vendingmachine")
 	machine:SetPos(Vector(0, 0, 3000))
 	machine:Spawn()
 
@@ -333,14 +333,14 @@ GWH.Check("cityeconomy: salary pays out of the nearest stocked safe and stops wh
 
 		for _, safe in ipairs(plugin:GetSafes()) do
 			if (safe.tokens > 0) then
-				ix.stack.Take(safe.inventory, "token", safe.tokens)
+				gr.stack.Take(safe.inventory, "token", safe.tokens)
 				drained[#drained + 1] = {safe.inventory, safe.tokens}
 			end
 		end
 
 		defer(function()
 			for _, v in ipairs(drained) do
-				ix.stack.Give(v[1], "token", v[2])
+				gr.stack.Give(v[1], "token", v[2])
 			end
 		end)
 
@@ -373,8 +373,8 @@ GWH.Check("cityeconomy: salary pays out of the nearest stocked safe and stops wh
 		Expect(fail, "short pay: character tokens", Tokens(inventory), 25)
 
 		-- emptied (as if its tokens were taken out): salary stops
-		ix.stack.Give(safeInventory, "token", faction.pay)
-		ix.stack.Take(safeInventory, "token", faction.pay)
+		gr.stack.Give(safeInventory, "token", faction.pay)
+		gr.stack.Take(safeInventory, "token", faction.pay)
 		Expect(fail, "emptied: salary refused", SalaryTick(bot, faction), false)
 		Expect(fail, "emptied: character tokens kept", Tokens(inventory), 25)
 	end)
@@ -411,7 +411,7 @@ GWH.Check("cityeconomy: only a Combine character can open the city safe", functi
 		safe:Use(bot)
 		Expect(fail, "combine: the safe is open", bot.ixOpenStorage, safeInventory)
 
-		ix.storage.Close(safeInventory, bot)
+		gr.storage.Close(safeInventory, bot)
 		Expect(fail, "combine: closed again", bot.ixOpenStorage, nil)
 	end)
 end)
@@ -453,7 +453,7 @@ local function RemoveInventoried(defer, entity, inventory)
 end
 
 local function NewDispenser(defer, bot)
-	local dispenser = ents.Create("ix_rationdispenser")
+	local dispenser = ents.Create("gr_rationdispenser")
 	dispenser:SetPos(bot:GetPos() + Vector(40, 0, 10))
 	dispenser:Spawn()
 
@@ -465,7 +465,7 @@ local function NewDispenser(defer, bot)
 end
 
 local function NewCrate(defer, position)
-	local crate = ents.Create("ix_shipping_crate")
+	local crate = ents.Create("gr_shipping_crate")
 	crate:SetPos(position)
 	crate:Spawn()
 
@@ -477,10 +477,10 @@ local function NewCrate(defer, position)
 end
 
 local function NewPad(defer, position)
-	local pad = ents.Create("ix_depot_pad")
+	local pad = ents.Create("gr_depot_pad")
 	pad:SetPos(position)
 	pad:Spawn()
-	pad.ixNextDeparture = os.time() + 100000
+	pad.grNextDeparture = os.time() + 100000
 
 	defer(function()
 		if (IsValid(pad)) then pad:Remove() end
@@ -525,9 +525,9 @@ GWH.Check("cityeconomy: an unstocked station refuses without cooldown, a stocked
 		Expect(fail, "unstocked: commit refused", plugin:CommitRationDraw(dispenser, cid), nil)
 		Expect(fail, "unstocked: card still not on cooldown", cid:GetData("nextRationTime", 0), 0)
 
-		ix.stack.Give(stock, "supplements", 2)
-		ix.stack.Give(stock, "water", 2)
-		ix.stack.Give(stock, "token", 50)
+		gr.stack.Give(stock, "supplements", 2)
+		gr.stack.Give(stock, "water", 2)
+		gr.stack.Give(stock, "token", 50)
 		Expect(fail, "stocked: can dispense", plugin:CanDispenseRation(dispenser), true)
 
 		local data = plugin:CommitRationDraw(dispenser, cid)
@@ -560,7 +560,7 @@ GWH.Check("cityeconomy: an unstocked station refuses without cooldown, a stocked
 		Expect(fail, "configured: interval override", plugin:GetRationInterval(dispenser), 999)
 		Expect(fail, "configured: one supplements short", plugin:CanDispenseRation(dispenser), false)
 
-		ix.stack.Give(stock, "supplements", 1)
+		gr.stack.Give(stock, "supplements", 1)
 		cid:SetData("nextRationTime", 0)
 
 		local custom = plugin:CommitRationDraw(dispenser, cid)
@@ -641,10 +641,10 @@ GWH.Check("cityeconomy: station config is validated and the terminal and stock r
 
 		Expect(fail, "combine: stock opens", plugin:OpenRationStock(bot, dispenser), true)
 		Expect(fail, "combine: the stock is open", bot.ixOpenStorage, stock)
-		ix.storage.Close(stock, bot)
+		gr.storage.Close(stock, bot)
 
 		defer(function()
-			if (bot.ixOpenStorage) then ix.storage.Close(bot.ixOpenStorage, bot) end
+			if (bot.ixOpenStorage) then gr.storage.Close(bot.ixOpenStorage, bot) end
 		end)
 	end)
 end)
@@ -671,15 +671,15 @@ GWH.Check("cityeconomy: sealing locks a crate and a departure ships sealed crate
 			local _, safeInventory = NewSafe(defer, bot, 0)
 
 			local crate, crateInventory = NewCrate(defer, base + Vector(100, 0, 10))
-			ix.stack.Give(crateInventory, "bandage", 2)
-			ix.stack.Give(crateInventory, "metal_scrap", 10)
-			ix.stack.Give(crateInventory, "supplements", 1)
+			gr.stack.Give(crateInventory, "bandage", 2)
+			gr.stack.Give(crateInventory, "metal_scrap", 10)
+			gr.stack.Give(crateInventory, "supplements", 1)
 
 			-- bandage 18 x2 + metal_scrap 4 x10kg; the supplements have no price and count 0.
 			Expect(fail, "value: priced contents only", plugin:GetCrateValue(crate), 76)
 			Expect(fail, "seal: anyone at the crate may seal", plugin:SealCrate(bot, crate), true)
 			Expect(fail, "seal: networked sealed", crate:GetSealed(), true)
-			Expect(fail, "seal: sealer recorded", crate.ixSealer, bot:GetCharacter():GetID())
+			Expect(fail, "seal: sealer recorded", crate.grSealer, bot:GetCharacter():GetID())
 			Expect(fail, "seal: twice refused", plugin:SealCrate(bot, crate), false)
 
 			bot.ixNextOpen = 0
@@ -687,13 +687,13 @@ GWH.Check("cityeconomy: sealing locks a crate and a departure ships sealed crate
 			Expect(fail, "sealed: inventory will not open", bot.ixOpenStorage, nil)
 
 			local unsealed, unsealedInventory = NewCrate(defer, base + Vector(120, 0, 10))
-			ix.stack.Give(unsealedInventory, "bandage", 1)
+			gr.stack.Give(unsealedInventory, "bandage", 1)
 
 			local distant, distantInventory = NewCrate(defer, base + Vector(2000, 0, 10))
-			ix.stack.Give(distantInventory, "bandage", 1)
+			gr.stack.Give(distantInventory, "bandage", 1)
 			distant:SetSealed(true)
 
-			pad.ixNextDeparture = os.time() - 1
+			pad.grNextDeparture = os.time() - 1
 			plugin:CheckDepartures(os.time())
 
 			Expect(fail, "departure: sealed near crate shipped", crate:IsMarkedForDeletion(), true)
@@ -702,7 +702,7 @@ GWH.Check("cityeconomy: sealing locks a crate and a departure ships sealed crate
 			-- floor(76 x 0.7); the levy share exists nowhere.
 			Expect(fail, "departure: safe paid minus levy", Tokens(safeInventory), 53)
 
-			if (!(pad.ixNextDeparture > os.time())) then fail("departure: the next one was not scheduled") end
+			if (!(pad.grNextDeparture > os.time())) then fail("departure: the next one was not scheduled") end
 
 			-- With no safe on the map the same proceeds land on the pad as token stacks:
 			-- covered through PayToCity's safe path above; here the unsealed crate, once
@@ -750,25 +750,25 @@ GWH.Check("cityeconomy: an import is paid by the safe all-or-nothing and arrives
 			Expect(fail, "short safe: order refused", plugin:OrderImport(bot, pad, "bandage"), false)
 			Expect(fail, "short safe: nothing taken", Tokens(safeInventory), 100)
 			Expect(fail, "short safe: orderer not charged instead", Tokens(inventory), 7)
-			Expect(fail, "short safe: nothing queued", #pad.ixImportQueue, 0)
+			Expect(fail, "short safe: nothing queued", #pad.grImportQueue, 0)
 
-			ix.stack.Give(safeInventory, "token", 50)
+			gr.stack.Give(safeInventory, "token", 50)
 			Expect(fail, "order: accepted", plugin:OrderImport(bot, pad, "bandage"), true)
 			Expect(fail, "order: safe paid", Tokens(safeInventory), 15)
 			Expect(fail, "order: orderer kept their tokens", Tokens(inventory), 7)
-			Expect(fail, "order: queued on the pad", #pad.ixImportQueue, 1)
+			Expect(fail, "order: queued on the pad", #pad.grImportQueue, 1)
 
 			local before = {}
 
-			for _, v in ipairs(ents.FindByClass("ix_shipping_crate")) do before[v] = true end
+			for _, v in ipairs(ents.FindByClass("gr_shipping_crate")) do before[v] = true end
 
 			plugin:RunDeparture(pad, os.time())
-			Expect(fail, "arrival: queue cleared", #pad.ixImportQueue, 0)
+			Expect(fail, "arrival: queue cleared", #pad.grImportQueue, 0)
 			Expect(fail, "arrival: safe not paid again", Tokens(safeInventory), 15)
 
 			local arrival
 
-			for _, v in ipairs(ents.FindByClass("ix_shipping_crate")) do
+			for _, v in ipairs(ents.FindByClass("gr_shipping_crate")) do
 				if (!before[v] and !v:IsMarkedForDeletion()) then arrival = v end
 			end
 
@@ -789,7 +789,7 @@ GWH.Check("cityeconomy: an import is paid by the safe all-or-nothing and arrives
 			Expect(fail, "arrival: flagged inbound", arrival:GetInbound(), true)
 
 			local arrivalInventory = AttachInventory(arrival, 4, 4, {isBag = true, isContainer = true, isShippingCrate = true})
-			Expect(fail, "arrival: holds the ordered goods", ix.stack.Count(arrivalInventory, "bandage"), 5)
+			Expect(fail, "arrival: holds the ordered goods", gr.stack.Count(arrivalInventory, "bandage"), 5)
 
 			-- An inbound crate still sitting on the pad is not re-exported by a later departure.
 			plugin:RunDeparture(pad, os.time())
@@ -804,7 +804,7 @@ GWH.Check("cityeconomy: an import is paid by the safe all-or-nothing and arrives
 			bot.ixNextOpen = 0
 			arrival:Use(bot)
 			Expect(fail, "arrival: opens once unsealed", bot.ixOpenStorage, arrivalInventory)
-			ix.storage.Close(arrivalInventory, bot)
+			gr.storage.Close(arrivalInventory, bot)
 		end)
 	end)
 end)
@@ -832,8 +832,8 @@ GWH.Check("cityeconomy: saves round-trip station stock and config, crates, and t
 		local base = bot:GetPos() + Vector(0, 300, 10)
 		local dispenser, stock = NewDispenser(defer, bot)
 		dispenser:SetPos(base)
-		ix.stack.Give(stock, "supplements", 3)
-		ix.stack.Give(stock, "token", 33)
+		gr.stack.Give(stock, "supplements", 3)
+		gr.stack.Give(stock, "token", 33)
 		plugin:SetRationConfig(dispenser, {
 			contents = {{uniqueID = "supplements", amount = 1}},
 			tokensPerRation = 7,
@@ -841,14 +841,14 @@ GWH.Check("cityeconomy: saves round-trip station stock and config, crates, and t
 		})
 
 		local crate, crateInventory = NewCrate(defer, base + Vector(60, 0, 0))
-		ix.stack.Give(crateInventory, "bandage", 1)
+		gr.stack.Give(crateInventory, "bandage", 1)
 		crate:SetSealed(true)
 		crate:SetInbound(true)
-		crate.ixSealer = 4242
+		crate.grSealer = 4242
 
 		local pad = NewPad(defer, base + Vector(120, 0, 0))
-		pad.ixNextDeparture = os.time() + 9999
-		pad.ixImportQueue = {{uniqueID = "bandage", amount = 5}}
+		pad.grNextDeparture = os.time() + 9999
+		pad.grImportQueue = {{uniqueID = "bandage", amount = 5}}
 
 		local stockID, crateID = stock:GetID(), crateInventory:GetID()
 		local dispenserPos, cratePos, padPos = dispenser:GetPos(), crate:GetPos(), pad:GetPos()
@@ -889,12 +889,12 @@ GWH.Check("cityeconomy: saves round-trip station stock and config, crates, and t
 
 		local old = {}
 
-		for _, class in ipairs({"ix_rationdispenser", "ix_shipping_crate", "ix_depot_pad", "ix_city_safe"}) do
+		for _, class in ipairs({"gr_rationdispenser", "gr_shipping_crate", "gr_depot_pad", "gr_city_safe"}) do
 			for _, v in ipairs(ents.FindByClass(class)) do old[v] = true end
 		end
 
 		defer(function()
-			for _, class in ipairs({"ix_rationdispenser", "ix_shipping_crate", "ix_depot_pad", "ix_city_safe"}) do
+			for _, class in ipairs({"gr_rationdispenser", "gr_shipping_crate", "gr_depot_pad", "gr_city_safe"}) do
 				for _, v in ipairs(ents.FindByClass(class)) do
 					if (!old[v]) then
 						local restoredInventory = v.GetInventory and v:GetInventory()
@@ -921,7 +921,7 @@ GWH.Check("cityeconomy: saves round-trip station stock and config, crates, and t
 			end
 		end
 
-		local restoredDispenser = Restored("ix_rationdispenser", dispenserPos)
+		local restoredDispenser = Restored("gr_rationdispenser", dispenserPos)
 
 		if (!restoredDispenser) then return fail("load: the dispenser was not restored") end
 
@@ -930,21 +930,21 @@ GWH.Check("cityeconomy: saves round-trip station stock and config, crates, and t
 
 		if (!ix.item.inventories[stockID]) then fail("load: the dispenser's stock inventory was not restored") end
 
-		local restoredCrate = Restored("ix_shipping_crate", cratePos)
+		local restoredCrate = Restored("gr_shipping_crate", cratePos)
 
 		if (!restoredCrate) then return fail("load: the crate was not restored") end
 
 		Expect(fail, "load: crate sealed", restoredCrate:GetSealed(), true)
 		Expect(fail, "load: crate inbound", restoredCrate:GetInbound(), true)
-		Expect(fail, "load: crate sealer", restoredCrate.ixSealer, 4242)
+		Expect(fail, "load: crate sealer", restoredCrate.grSealer, 4242)
 
-		local restoredPad = Restored("ix_depot_pad", padPos)
+		local restoredPad = Restored("gr_depot_pad", padPos)
 
 		if (!restoredPad) then return fail("load: the pad was not restored") end
 
-		Expect(fail, "load: pad queue", restoredPad.ixImportQueue[1] and restoredPad.ixImportQueue[1].uniqueID, "bandage")
+		Expect(fail, "load: pad queue", restoredPad.grImportQueue[1] and restoredPad.grImportQueue[1].uniqueID, "bandage")
 
-		if (math.abs(restoredPad.ixNextDeparture - (os.time() + 9999)) > 5) then
+		if (math.abs(restoredPad.grNextDeparture - (os.time() + 9999)) > 5) then
 			fail("load: the pad's departure time was not restored")
 		end
 
@@ -952,12 +952,12 @@ GWH.Check("cityeconomy: saves round-trip station stock and config, crates, and t
 		-- fresh station on the default config.
 		local legacyPos = base + Vector(300, 0, 0)
 
-		for _, v in ipairs(ents.FindByClass("ix_rationdispenser")) do old[v] = true end
+		for _, v in ipairs(ents.FindByClass("gr_rationdispenser")) do old[v] = true end
 
 		ix.data.Set("rationDispensers", {{legacyPos, angle_zero, true}})
 		Schema:LoadRationDispensers()
 
-		local legacy = Restored("ix_rationdispenser", legacyPos)
+		local legacy = Restored("gr_rationdispenser", legacyPos)
 
 		if (!legacy) then return fail("legacy: an old-format dispenser was not restored") end
 
@@ -968,15 +968,15 @@ end)
 
 -- Physical off-map trade caches (economy 4/4).
 local function NewCache(defer, position, tokens)
-	local cache = ents.Create("ix_trade_cache")
-	cache.ixNeedsSeed = false
+	local cache = ents.Create("gr_trade_cache")
+	cache.grNeedsSeed = false
 	cache:SetPos(position)
 	cache:Spawn()
 
 	local inventory = AttachInventory(cache, 5, 3, {isBag = true, isContainer = true, isTradeCache = true})
 
 	if (tokens and tokens > 0) then
-		ix.stack.Give(inventory, "token", tokens)
+		gr.stack.Give(inventory, "token", tokens)
 	end
 
 	RemoveInventoried(defer, cache, inventory)
@@ -988,10 +988,10 @@ GWH.Check("cityeconomy: trade cache tables name real goods with no depot arbitra
 	local plugin = Plugin("cityeconomy", fail)
 	if (!plugin) then return end
 
-	local stored = scripted_ents.GetStored("ix_trade_cache")
+	local stored = scripted_ents.GetStored("gr_trade_cache")
 	local cache = stored and stored.t
 
-	if (!cache) then return fail("no ix_trade_cache entity") end
+	if (!cache) then return fail("no gr_trade_cache entity") end
 
 	Expect(fail, "cache: not persisted by Helix", cache.bNoPersist, true)
 	Expect(fail, "cache: staff-placed", cache.AdminOnly, true)
@@ -1051,10 +1051,10 @@ GWH.Check("cityeconomy: trade caches move physical tokens on sell and buy, refus
 		local cache, cacheInventory = NewCache(defer, base + Vector(60, 0, 10), 100)
 		local far, farInventory = NewCache(defer, base + Vector(2000, 0, 10), 100)
 
-		local unit = ix.stack.GetTradeAmount("metal_scrap")
+		local unit = gr.stack.GetTradeAmount("metal_scrap")
 		local pay = math.floor(plugin.traderBuy.metal_scrap * unit)
 
-		ix.stack.Give(inventory, "metal_scrap", unit * 2)
+		gr.stack.Give(inventory, "metal_scrap", unit * 2)
 		character:SetMoney(50)
 
 		-- Selling moves physical tokens out of this cache's inventory into the seller's pockets.
@@ -1063,25 +1063,25 @@ GWH.Check("cityeconomy: trade caches move physical tokens on sell and buy, refus
 		Expect(fail, "sell: seller tokens", Tokens(inventory), 50 + pay)
 		Expect(fail, "sell: cache physical tokens", Tokens(cacheInventory), 100 - pay)
 		Expect(fail, "sell: GetCacheTokens matches inventory", plugin:GetCacheTokens(cache), 100 - pay)
-		Expect(fail, "sell: scrap taken", ix.stack.Count(inventory, "metal_scrap"), unit)
+		Expect(fail, "sell: scrap taken", gr.stack.Count(inventory, "metal_scrap"), unit)
 
 		-- Short physical pool refuses whole: nothing taken, no tokens moved.
 		local dropTo = pay - 1
-		ix.stack.Take(cacheInventory, "token", Tokens(cacheInventory) - dropTo)
+		gr.stack.Take(cacheInventory, "token", Tokens(cacheInventory) - dropTo)
 		Expect(fail, "short: refused", plugin:SellToTrader(bot, cache, "metal_scrap"), false)
 		Expect(fail, "short: seller tokens kept", Tokens(inventory), 50 + pay)
 		Expect(fail, "short: cache tokens kept", Tokens(cacheInventory), dropTo)
-		Expect(fail, "short: scrap kept", ix.stack.Count(inventory, "metal_scrap"), unit)
+		Expect(fail, "short: scrap kept", gr.stack.Count(inventory, "metal_scrap"), unit)
 
 		-- Buying moves physical tokens from the buyer into this cache's inventory.
-		local buyCost = math.floor(plugin.traderSell.duct_tape * ix.stack.GetTradeAmount("duct_tape"))
+		local buyCost = math.floor(plugin.traderSell.duct_tape * gr.stack.GetTradeAmount("duct_tape"))
 		local beforePlayer = Tokens(inventory)
 		local beforeCache = Tokens(cacheInventory)
 
 		Expect(fail, "buy: succeeded", plugin:BuyFromTrader(bot, cache, "duct_tape"), true)
 		Expect(fail, "buy: buyer tokens debited", Tokens(inventory), beforePlayer - buyCost)
 		Expect(fail, "buy: cache tokens credited", Tokens(cacheInventory), beforeCache + buyCost)
-		Expect(fail, "buy: item received", ix.stack.Count(inventory, "duct_tape") > 0, true)
+		Expect(fail, "buy: item received", gr.stack.Count(inventory, "duct_tape") > 0, true)
 
 		-- Out of reach is refused silently; nothing moves.
 		local moneyNow = Tokens(inventory)
@@ -1118,7 +1118,7 @@ GWH.Check("cityeconomy: trade caches seed physical tokens once and round-trip th
 
 		-- A newly placed cache gets traderFundsSeed physical tokens once when its inventory attaches.
 		WithConfig({traderFundsSeed = 345}, function()
-			local seeded = ents.Create("ix_trade_cache")
+			local seeded = ents.Create("gr_trade_cache")
 			seeded:SetPos(base)
 			seeded:Spawn()
 
@@ -1147,12 +1147,12 @@ GWH.Check("cityeconomy: trade caches seed physical tokens once and round-trip th
 
 		local old = {}
 
-		for _, class in ipairs({"ix_city_safe", "ix_shipping_crate", "ix_depot_pad", "ix_trade_cache"}) do
+		for _, class in ipairs({"gr_city_safe", "gr_shipping_crate", "gr_depot_pad", "gr_trade_cache"}) do
 			for _, v in ipairs(ents.FindByClass(class)) do old[v] = true end
 		end
 
 		defer(function()
-			for _, class in ipairs({"ix_city_safe", "ix_shipping_crate", "ix_depot_pad", "ix_trade_cache"}) do
+			for _, class in ipairs({"gr_city_safe", "gr_shipping_crate", "gr_depot_pad", "gr_trade_cache"}) do
 				for _, v in ipairs(ents.FindByClass(class)) do
 					if (!old[v]) then
 						local restoredInventory = v.GetInventory and v:GetInventory()
@@ -1172,7 +1172,7 @@ GWH.Check("cityeconomy: trade caches seed physical tokens once and round-trip th
 
 		local restored
 
-		for _, v in ipairs(ents.FindByClass("ix_trade_cache")) do
+		for _, v in ipairs(ents.FindByClass("gr_trade_cache")) do
 			if (!old[v] and !v:IsMarkedForDeletion() and v:GetPos():Distance(cachePos) < 1) then
 				restored = v
 			end
@@ -1180,7 +1180,7 @@ GWH.Check("cityeconomy: trade caches seed physical tokens once and round-trip th
 
 		if (!restored) then return fail("load: the trade cache was not restored") end
 
-		Expect(fail, "load: restored cache does not re-seed", restored.ixNeedsSeed, false)
+		Expect(fail, "load: restored cache does not re-seed", restored.grNeedsSeed, false)
 
 		if (!ix.item.inventories[cacheID]) then fail("load: the trade cache's inventory was not restored") end
 	end)

@@ -7,8 +7,8 @@ local Plugin, WithConfig, ResetBot, RemoveAll = Lib.Plugin, Lib.WithConfig, Lib.
 local ScopedLenient, ResetBotFully = Lib.ScopedLenient, Lib.ResetBotFully
 
 local function Count(inventory, uniqueID)
-	if (ix.stack) then
-		return ix.stack.Count(inventory, uniqueID)
+	if (gr.stack) then
+		return gr.stack.Count(inventory, uniqueID)
 	end
 
 	return inventory:GetItemCount(uniqueID)
@@ -116,8 +116,8 @@ GWH.Check("survival: needs timer follows the character's load and unload", funct
 		if (timer.Exists(name)) then fail("the needs timer survived switching away from the character") end
 
 		-- old per-player timers must be gone
-		if (timer.Exists("ixHunger" .. bot:SteamID64()) or timer.Exists("ixThirst" .. bot:SteamID64())) then
-			fail("old per-player ixHunger/ixThirst timers still exist")
+		if (timer.Exists("grHunger" .. bot:SteamID64()) or timer.Exists("grThirst" .. bot:SteamID64())) then
+			fail("old per-player grHunger/grThirst timers still exist")
 		end
 	end)
 end)
@@ -184,7 +184,7 @@ GWH.Check("survival: every food and drink restores its needs and returns its con
 		character:SetHunger(30)
 		character:SetThirst(30)
 
-		local bRan = ix.item.PerformInventoryAction(bot, action, item:GetID(), inventory:GetID())
+		local bRan = gr.item.PerformInventoryAction(bot, action, item:GetID(), inventory:GetID())
 		local hunger = math.Clamp(30 + itemTable.restoredHunger, 0, 100)
 		local thirst = math.Clamp(30 + itemTable.restoredThirst, 0, 100)
 
@@ -219,7 +219,7 @@ GWH.Check("survival: every food and drink restores its needs and returns its con
 	end
 
 	-- the poison gland keeps hurting; stop it
-	timer.Remove("ixPoison" .. bot:SteamID64())
+	timer.Remove("grPoison" .. bot:SteamID64())
 	bot:SetTeam(team)
 	character:SetHunger(100)
 	character:SetThirst(100)
@@ -294,7 +294,7 @@ GWH.Check("world review: poison stops when the character changes or dies", funct
 	local gland = ix.item.list.poison_headcrab_gland
 	if (!bot or !gland) then return fail("no bot or poison gland") end
 
-	local name = "ixPoison" .. bot:SteamID64()
+	local name = "grPoison" .. bot:SteamID64()
 
 	ScopedLenient(function(defer)
 		defer(function() timer.Remove(name) ResetBotFully(bot) end)

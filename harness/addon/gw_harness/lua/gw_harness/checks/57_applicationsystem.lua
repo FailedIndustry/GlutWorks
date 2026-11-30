@@ -119,7 +119,7 @@ GWH.Check("applicationsystem: only reviewers decide, only applicants collect", f
 		S.RemoveAll(inventory, "acceptance_paper")
 		S.RemoveAll(inventory, "cid")
 		character:SetData("applicationopen", nil)
-		bot.ixApplicationTerminal = nil
+		bot.grApplicationTerminal = nil
 	end
 
 	Cleanup()
@@ -135,7 +135,7 @@ GWH.Check("applicationsystem: only reviewers decide, only applicants collect", f
 
 	if (#Rows() != 0) then fail("an application was accepted without using a terminal") end
 
-	bot.ixApplicationTerminal = true
+	bot.grApplicationTerminal = true
 	S.Stream("SubmitApplication", bot, spoofed)
 
 	local row = Rows()[1]
@@ -202,7 +202,7 @@ GWH.Check("schema review: an accepted letter that does not fit is dropped", func
 
 	-- a full inventory
 	inventory.Add = function() return false, "noFit" end
-	bot.ixApplicationSeenReset = nil
+	bot.grApplicationSeenReset = nil
 	plugin.pendingSeen[appID] = nil
 
 	local ok, err = pcall(S.Stream, "ApplicationSeen", bot, {"cp", true, appID, "x"})
@@ -226,14 +226,14 @@ GWH.Check("schema review: an accepted letter that does not fit is dropped", func
 
 	-- acknowledgements are rate limited: past a short burst they are not even looked up
 	appID = InsertApplication(bot, character:GetID(), "!true")
-	bot.ixApplicationSeenReset = nil
+	bot.grApplicationSeenReset = nil
 	plugin.pendingSeen[appID] = nil
 
 	for i = 1, 20 do plugin:MarkApplicationSeen(bot, 999000 + i) end
 
 	if (plugin:MarkApplicationSeen(bot, appID)) then fail("21 acknowledgements in one tick were all looked up") end
 
-	bot.ixApplicationSeenReset = nil
+	bot.grApplicationSeenReset = nil
 	plugin.pendingSeen[appID] = nil
 
 	if (!plugin:MarkApplicationSeen(bot, appID)) then fail("an acknowledgement after the cooldown did not grant the letter") end
@@ -241,7 +241,7 @@ GWH.Check("schema review: an accepted letter that does not fit is dropped", func
 	for _, item in pairs(inventory:GetItemsByUniqueID("acceptance_paper", true) or {}) do item:Remove() end
 
 	DeleteApplications(bot)
-	bot.ixApplicationSeenReset = nil
+	bot.grApplicationSeenReset = nil
 end)
 
 GWH.Check("schema review: /ViewApplications with 30 full-length applications", function(fail)
@@ -286,7 +286,7 @@ GWH.Check("schema review: /ViewApplications with 30 full-length applications", f
 	local detail
 
 	errors = S.Errors(function()
-		bot.ixNextApplicationFetch = nil
+		bot.grNextApplicationFetch = nil
 		sent = S.Streamed(function() S.Stream("RequestApplication", bot, appID) end)
 	end)
 
@@ -302,7 +302,7 @@ GWH.Check("schema review: /ViewApplications with 30 full-length applications", f
 
 	-- the text is for reviewers only
 	bot:SetUserGroup("user")
-	bot.ixNextApplicationFetch = nil
+	bot.grNextApplicationFetch = nil
 	sent = S.Streamed(function() S.Stream("RequestApplication", bot, appID) end)
 
 	for _, v in ipairs(sent) do
@@ -316,7 +316,7 @@ GWH.Check("schema review: /ViewApplications with 30 full-length applications", f
 	InsertApplication(bot, 900003, "")
 	inventory:Add("cid", 1, {name = character:GetName(), id = "51000"})
 	character:SetData("applicationopen", nil)
-	bot.ixApplicationTerminal = true
+	bot.grApplicationTerminal = true
 
 	S.Stream("SubmitApplication", bot, {"", "", "ref", "why", "story", "skills", "reloc", "family", "work"})
 
@@ -340,6 +340,6 @@ GWH.Check("schema review: /ViewApplications with 30 full-length applications", f
 
 	DeleteApplications(bot)
 	character:SetData("applicationopen", nil)
-	bot.ixApplicationTerminal = nil
+	bot.grApplicationTerminal = nil
 	S.RestoreWithFlags(bot, state)
 end)

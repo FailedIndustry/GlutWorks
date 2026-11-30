@@ -1,7 +1,7 @@
 
 local PLUGIN = PLUGIN
 
-net.Receive("ixEditMyNotes", function(length)
+net.Receive("grEditMyNotes", function(length)
 	if (PLUGIN.notesPanel and IsValid(PLUGIN.notesPanel)) then
 		PLUGIN.notesPanel:Close()
 	end
@@ -9,7 +9,7 @@ net.Receive("ixEditMyNotes", function(length)
 	local text = net.ReadString()
 
 	if (isstring(text)) then
-		PLUGIN.notesPanel = vgui.Create("ixMyNotes")
+		PLUGIN.notesPanel = vgui.Create("grMyNotes")
 		PLUGIN.notesPanel:Populate(text)
 	end
 end)
@@ -18,7 +18,7 @@ net.Receive("ixCloseMyNotes", function(length)
 	local status = net.ReadUInt(6)
 
 	if (isnumber(status) and status > 0) then
-		ix.util.NotifyLocalized("mynotesCooldown", status)
+		gr.util.NotifyLocalized("mynotesCooldown", status)
 	elseif (IsValid(PLUGIN.panel)) then
 		PLUGIN.panel:Close()
 	end

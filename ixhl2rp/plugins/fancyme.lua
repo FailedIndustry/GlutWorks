@@ -26,7 +26,7 @@ end
 function PLUGIN:LoadFonts(font, genericFont)
 	local size = math.max(ScreenScale(7), 17) * ix.option.Get("chatFontScale", 1)
 
-	surface.CreateFont("ixChatFontYell", {
+	surface.CreateFont("grChatFontYell", {
 		font = font,
 		size = size * 1.25,
 		extended = true,
@@ -34,7 +34,7 @@ function PLUGIN:LoadFonts(font, genericFont)
 		antialias = true
 	})
 
-	surface.CreateFont("ixChatFontWhisper", {
+	surface.CreateFont("grChatFontWhisper", {
 		font = font,
 		size = size * 0.85,
 		extended = true,
@@ -57,7 +57,7 @@ function PLUGIN:InitializedChatClasses()
         description = "Perform a physical action (YELLING DISTANCE).",
         indicator = "chatPerforming",
         deadCanChat = true,
-        font = "ixChatFontYell"
+        font = "grChatFontYell"
     })
 
     -- Actions and such.
@@ -70,7 +70,7 @@ function PLUGIN:InitializedChatClasses()
         description = "Make something around you perform an action (YELLING DISTANCE).",
         indicator = "chatPerforming",
         deadCanChat = true,
-        font = "ixChatFontYell"
+        font = "grChatFontYell"
     })
 
     ix.chat.Register("mew", {
@@ -81,7 +81,7 @@ function PLUGIN:InitializedChatClasses()
         description = "Perform a physical action (WHISPERING DISTANCE).",
         indicator = "chatPerforming",
         deadCanChat = true,
-        font = "ixChatFontWhisper"
+        font = "grChatFontWhisper"
     })
 
     -- Actions and such.
@@ -94,7 +94,7 @@ function PLUGIN:InitializedChatClasses()
         description = "Make something around you perform an action (WHISPERING DISTANCE).",
         indicator = "chatPerforming",
         deadCanChat = true,
-        font = "ixChatFontWhisper"
+        font = "grChatFontWhisper"
     })
 
     local function CanSay(self, speaker, text)
@@ -129,7 +129,7 @@ function PLUGIN:InitializedChatClasses()
         description =  "Perform a physical action (LOOKING AT PLAYER ONLY).",
         indicator = "chatPerforming",
         deadCanChat = true,
-        font = "ixChatFontWhisper"
+        font = "grChatFontWhisper"
     })
 
     -- Actions and such.
@@ -144,6 +144,6 @@ function PLUGIN:InitializedChatClasses()
         description = "Make something around you perform an action (TO LOOKING AT PLAYER).",
         indicator = "chatPerforming",
         deadCanChat = true,
-        font = "ixChatFontWhisper"
+        font = "grChatFontWhisper"
     })
 end

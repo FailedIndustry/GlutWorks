@@ -1,12 +1,12 @@
-local pad = ix.datapad
+local pad = gr.datapad
 local function raised(value)
-	net.Start("ixPadRaised")
+	net.Start("grPadRaised")
 		net.WriteBool(value)
 	net.SendToServer()
 end
 
 local function releaseStorage(id)
-	net.Start("ixPadStorageClose")
+	net.Start("grPadStorageClose")
 		net.WriteUInt(id, 32)
 	net.SendToServer()
 end
@@ -36,7 +36,7 @@ function pad.Open()
 	local witness = pad.frisk and pad.frisk.witness
 	if ((!allowed() and !witness) or !client:GetCharacter() or !client:GetCharacter():GetInventory()) then return end
 	if (pad.screen) then return pad.screen end
-	if (ix.worldui) then ix.worldui.Close() end
+	if (gr.worldui) then gr.worldui.Close() end
 	local s = {tab = pad.frisk and !witness and "Frisk" or "Carry", scroll = {}, query = "", char = client:GetCharacter(),
 		witness = witness, part = "chest", detailScroll = 0, started = RealTime(), hits = {}}
 	pad.screen = s
@@ -107,7 +107,7 @@ function pad.Search(s)
 end
 
 function pad.SendMove(id, key)
-	net.Start("ixPadMove")
+	net.Start("grPadMove")
 		net.WriteUInt(id, 32)
 		net.WriteString(key)
 	net.SendToServer()
@@ -144,12 +144,12 @@ function PLUGIN:ScoreboardShow()
 	if ((!IsValid(ix.gui.characterMenu) or !ix.gui.characterMenu:IsVisible()) and pad.Open()) then return true end
 end
 
-concommand.Add("ix_datapad", function()
+concommand.Add("gr_datapad", function()
 	if (pad.screen) then pad.Close() elseif (!IsValid(ix.gui.menu)) then pad.Open() end
 end)
 
 function PLUGIN:InitializedPlugins()
-	hook.Add("CreateMenuButtons", "ixInventory", function(tabs)
+	hook.Add("CreateMenuButtons", "grInventory", function(tabs)
 		if (!allowed() and !(pad.frisk and pad.frisk.witness)) then return end
 		tabs.inv = {Create = function(_, panel)
 			local button = panel:Add("ixMenuButton")
@@ -163,7 +163,7 @@ function PLUGIN:InitializedPlugins()
 		end}
 	end)
 
-	net.Receive("ixStorageOpen", function()
+	net.Receive("grStorageOpen", function()
 		local id, ent, name, data = net.ReadUInt(32), net.ReadEntity(), net.ReadString(), net.ReadTable()
 		if (!IsValid(ent) or !ix.item.inventories[id] or !allowed() or IsValid(ix.gui.menu)) then
 			releaseStorage(id)
@@ -182,14 +182,14 @@ function PLUGIN:InitializedPlugins()
 		s.selected, s.external, s.refresh = nil, false, nil
 		pad.Tab(s, "Carry")
 	end)
-	net.Receive("ixStorageExpired", function()
+	net.Receive("grStorageExpired", function()
 		local id = net.ReadUInt(32)
 		local s = pad.screen
 		if (s and s.storage and s.storage.id == id) then pad.Close(true) end
 		local char = LocalPlayer():GetCharacter()
 		if (id != 0 and (!char or !char:GetInventory() or id != char:GetInventory():GetID())) then ix.item.inventories[id] = nil end
 	end)
-	net.Receive("ixStorageMoneyUpdate", function()
+	net.Receive("grStorageMoneyUpdate", function()
 		local id, amount = net.ReadUInt(32), net.ReadUInt(32)
 		local s = pad.screen
 		if (s and s.storage and s.storage.id == id) then s.storage.money = amount end
@@ -202,14 +202,14 @@ function PLUGIN:PopulateInteractionOptions(entity, client, options)
 	end
 	if (!pad.Available(client)) then return end
 	options["Search (Quick)"] = function()
-		net.Start("ixPadFriskStart")
+		net.Start("grPadFriskStart")
 			net.WriteEntity(entity)
 			net.WriteString("hasty")
 		net.SendToServer()
 		return false
 	end
 	options["Search (Thorough)"] = function()
-		net.Start("ixPadFriskStart")
+		net.Start("grPadFriskStart")
 			net.WriteEntity(entity)
 			net.WriteString("thorough")
 		net.SendToServer()
@@ -222,18 +222,18 @@ function pad.Money(s, take)
 	Derma_StringRequest(take and "Take money" or "Store money", "Amount", "", function(text)
 		local amount = math.floor(tonumber(text) or 0)
 		if (pad.screen != s or s.storage != storage or amount <= 0) then return end
-		net.Start(take and "ixStorageMoneyTake" or "ixStorageMoneyGive")
+		net.Start(take and "grStorageMoneyTake" or "grStorageMoneyGive")
 			net.WriteUInt(storage.id, 32)
 			net.WriteUInt(math.min(amount, 4294967295), 32)
 		net.SendToServer()
 	end)
 end
 
-net.Receive("ixPadReceipt", function()
+net.Receive("grPadReceipt", function()
 	pad.receipt = {name = net.ReadString(), place = net.ReadString(), char = LocalPlayer():GetCharacter()}
 end)
 
-net.Receive("ixPadFrisk", function()
+net.Receive("grPadFrisk", function()
 	local target, witness, region = net.ReadEntity(), net.ReadBool(), net.ReadString()
 	local duration, found, body = net.ReadFloat(), net.ReadTable(), net.ReadTable()
 	local mode, label, bHidden, bStart = net.ReadString(), net.ReadString(), net.ReadBool(), net.ReadBool()

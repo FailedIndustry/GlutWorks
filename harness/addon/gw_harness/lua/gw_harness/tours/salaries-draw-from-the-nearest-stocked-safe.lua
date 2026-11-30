@@ -6,12 +6,12 @@ return {
 		scene:Watch("token")
 		local character = client:GetCharacter()
 		character:SetMoney(0)
-		local safe = scene:Spawn("ix_city_safe", 65)
+		local safe = scene:Spawn("gr_city_safe", 65)
 		scene:Aim(safe)
 		scene:Stock(safe, {token = 15})
 		local salary = "ixSalary" .. client:SteamID64()
 		scene:When(function()
-			return IsValid(safe) and safe:GetInventory() and ix.stack.Count(safe:GetInventory(), "token") == 15
+			return IsValid(safe) and safe:GetInventory() and gr.stack.Count(safe:GetInventory(), "token") == 15
 		end, function()
 			gmod.GetGamemode():PlayerLoadedCharacter(client, character)
 			timer.Adjust(salary, 10, 0)

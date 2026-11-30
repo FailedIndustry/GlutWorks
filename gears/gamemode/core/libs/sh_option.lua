@@ -26,6 +26,7 @@ named `headbob`, then you'll need to define a language phrase called `optHeadbob
 -- @module ix.option
 
 ix.option = ix.option or {}
+gr.option = gr.option or {}
 ix.option.stored = ix.option.stored or {}
 ix.option.categories = ix.option.categories or {}
 
@@ -217,7 +218,7 @@ if (CLIENT) then
 		ix.option.client[key] = value
 
 		if (option.bNetworked) then
-			net.Start("ixOptionSet")
+			net.Start("grOptionSet")
 				net.WriteString(key)
 				net.WriteType(value)
 			net.SendToServer()
@@ -273,7 +274,7 @@ if (CLIENT) then
 		end
 
 		if (#options > 0) then
-			net.Start("ixOptionSync")
+			net.Start("grOptionSync")
 			net.WriteUInt(#options, 8)
 
 			for _, v in ipairs(options) do
@@ -285,8 +286,8 @@ if (CLIENT) then
 		end
 	end
 else
-	util.AddNetworkString("ixOptionSet")
-	util.AddNetworkString("ixOptionSync")
+	util.AddNetworkString("grOptionSet")
+	util.AddNetworkString("grOptionSync")
 
 	ix.option.clients = ix.option.clients or {}
 
@@ -329,7 +330,7 @@ else
 	-- @param value What the client sent
 	-- @return The value to keep
 	-- @treturn bool Whether or not it may be kept
-	function ix.option.Sanitize(option, value)
+	function gr.option.Sanitize(option, value)
 		local optionType = option.type
 
 		if (optionType == ix.type.bool) then
@@ -363,16 +364,16 @@ else
 	end
 
 	-- sent whenever a client's networked option has changed
-	net.Receive("ixOptionSet", function(length, client)
+	net.Receive("grOptionSet", function(length, client)
 		local key = net.ReadString()
-		local value, bPlain = ix.util.ReadClientType()
+		local value, bPlain = gr.util.ReadClientType()
 
 		local steamID = client:SteamID64()
 		local option = ix.option.stored[key]
 		local bValid
 
 		if (option and bPlain) then
-			value, bValid = ix.option.Sanitize(option, value)
+			value, bValid = gr.option.Sanitize(option, value)
 		end
 
 		if (option and bValid) then
@@ -388,13 +389,13 @@ else
 	end)
 
 	-- sent on first load to sync all networked option values
-	net.Receive("ixOptionSync", function(length, client)
+	net.Receive("grOptionSync", function(length, client)
 		local indices = net.ReadUInt(8)
 		local data = {}
 
 		for _ = 1, indices do
 			local key = net.ReadString()
-			local value, bPlain = ix.util.ReadClientType()
+			local value, bPlain = gr.util.ReadClientType()
 
 			if (!bPlain) then
 				return
@@ -410,7 +411,7 @@ else
 			local option = ix.option.stored[k]
 
 			if (option) then
-				local value, bValid = ix.option.Sanitize(option, v)
+				local value, bValid = gr.option.Sanitize(option, v)
 
 				if (bValid) then
 					ix.option.clients[steamID][k] = value

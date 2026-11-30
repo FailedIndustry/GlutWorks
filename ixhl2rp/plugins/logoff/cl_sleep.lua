@@ -5,7 +5,7 @@ local PLUGIN = PLUGIN
 PLUGIN.scanInterval = 0.25
 
 local function OpenSearch(body)
-	net.Start("ixLogoffSearch")
+	net.Start("grLogoffSearch")
 		net.WriteEntity(body)
 	net.SendToServer()
 end
@@ -38,7 +38,7 @@ local asleep = {
 }
 
 local function SetAsleep(body, bAsleep)
-	body.ixLogoffAsleep = bAsleep or nil
+	body.grLogoffAsleep = bAsleep or nil
 
 	for key, value in pairs(asleep) do
 		body[key] = bAsleep and value or nil
@@ -56,7 +56,7 @@ function PLUGIN:Think()
 	for _, body in ipairs(ents.FindByClass("prop_ragdoll")) do
 		local bAsleep = body:GetNetVar("asleep") != nil
 
-		if (bAsleep != (body.ixLogoffAsleep == true)) then
+		if (bAsleep != (body.grLogoffAsleep == true)) then
 			SetAsleep(body, bAsleep)
 		end
 	end

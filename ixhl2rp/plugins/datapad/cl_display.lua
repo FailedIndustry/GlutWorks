@@ -1,6 +1,6 @@
-local pad = ix.datapad
+local pad = gr.datapad
 local W, H = 1024, 610
-local colors = ix.body and ix.body.COLORS or {}
+local colors = gr.body and gr.body.COLORS or {}
 local amber = colors.amber or Color(240, 179, 89)
 local bright, faint = Color(255, 218, 148), Color(177, 145, 92)
 local ink, grid, glaze = Color(22, 22, 17), Color(83, 70, 43), Color(55, 48, 32)
@@ -12,7 +12,7 @@ local bruise = colors.bruise or Color(199, 155, 221)
 local sick = colors.sick or Color(180, 212, 117)
 local fonts = {tiny = 15, mono = 19, row = 21, title = 36}
 for id, size in pairs(fonts) do
-	surface.CreateFont("ixPad" .. id, {font = id == "title" and "Roboto" or "DejaVu Sans Mono",
+	surface.CreateFont("grPad" .. id, {font = id == "title" and "Roboto" or "DejaVu Sans Mono",
 		size = size, weight = id == "title" and 800 or 550, antialias = true, extended = true})
 end
 
@@ -25,10 +25,10 @@ local function line(x, y, x2, y2, c)
 	surface.DrawLine(x, y, x2, y2)
 end
 local function txt(text, x, y, font, color, align)
-	draw.SimpleText(text, "ixPad" .. (font or "mono"), x, y, color or amber, align or TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+	draw.SimpleText(text, "grPad" .. (font or "mono"), x, y, color or amber, align or TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 end
 local function fit(text, px, font)
-	surface.SetFont("ixPad" .. (font or "mono"))
+	surface.SetFont("grPad" .. (font or "mono"))
 	if (surface.GetTextSize(text) <= px) then return text end
 	local n = text:utf8len()
 	while (n > 0 and surface.GetTextSize(text:utf8sub(1, n) .. "...") > px) do n = n - 1 end
@@ -81,9 +81,9 @@ local function itemStatus(item, place, body)
 	if (item:GetData("wet") or (place.region and bodyWet >= 60 and item:GetData("equip") and (item.outfitCategory or item.wearPart))) then
 		return "soaked", wet
 	end
-	if (ix.wear and ix.wear.IsWearable(item)) then
-		local level, word = ix.wear.GetLevel(item)
-		if (level >= ix.wear.LEVEL_RUINED) then return L(word), harm end
+	if (gr.wear and gr.wear.IsWearable(item)) then
+		local level, word = gr.wear.GetLevel(item)
+		if (level >= gr.wear.LEVEL_RUINED) then return L(word), harm end
 		if (level >= 3) then return L(word), pale end
 	end
 	if (item.isWeapon and item.weaponCategory != "melee" and item.weaponCategory != "grenade" and !item:GetData("equip")
@@ -157,7 +157,7 @@ local function list(s, groups, x, w, col)
 			local color = selected and ink or red and harm or stateColor or amber
 			local tag = red and flag and "restricted" or state or flag and "restricted" or item.category == "Medical" and "aid" or (item.restoredThirst or 0) > 0 and "drink" or nil
 			local name = item:GetName()
-			if (item.stackLimit) then name = name .. "  " .. ix.stack.Format(item, ix.stack.GetQuantity(item)) end
+			if (item.stackLimit) then name = name .. "  " .. gr.stack.Format(item, gr.stack.GetQuantity(item)) end
 			txt(fit(name, w - (tag and 174 or 80), "row"), x + 12, top + 15, "row", color)
 			if (tag) then txt(tag, x + w - 78, top + 15, "tiny", selected and ink or red and harm or stateColor or tag == "aid" and harm or tag == "drink" and pale or faint, TEXT_ALIGN_RIGHT) end
 			txt(string.format("%.1f", pad.Weight(item, body and body.wetness)), x + w - 10, top + 15, "mono", color, TEXT_ALIGN_RIGHT)
@@ -216,16 +216,16 @@ local function figure(s, rect, body, region, selectPart, subject)
 	end
 	local entry = view.entry
 	local wounds = istable(body.wounds) and body.wounds or nil
-	local coldLevel = ix.exposure and table.KeyFromValue(ix.exposure.COLD_WORDS, body.temperatureWord)
+	local coldLevel = gr.exposure and table.KeyFromValue(gr.exposure.COLD_WORDS, body.temperatureWord)
 	-- An observer can infer cold from a shiver, without learning a hidden temperature band.
 	coldLevel = coldLevel or (body.shivering and 2 or body.cold and 1 or 0)
 	local isThirsty = body.thirsty == true or (isnumber(body.thirst) and body.thirst < 40)
 	local frisking = s == pad.screen and pad.frisk and !s.witness
-	local searched = pad.frisk and ix.body.IsRegion(pad.frisk.region) and pad.frisk.region == region and region or nil
+	local searched = pad.frisk and gr.body.IsRegion(pad.frisk.region) and pad.frisk.region == region and region or nil
 	local effects = {}
 	local previousWounds = view.wounds or {}
 	view.wounds = {}
-	for _, key in ipairs(ix.body.REGIONS) do
+	for _, key in ipairs(gr.body.REGIONS) do
 		local wound = wounds and wounds[key]
 		local marked = !wound and body.mark and body.mark.part == key
 		if (wound) then
@@ -268,7 +268,7 @@ local function figure(s, rect, body, region, selectPart, subject)
 	end
 	local revealed = hologram.RevealLine(view)
 	if (!revealed) then
-		if (region and !searched and ix.body.IsRegion(region)) then brackets(view, region, bright) end
+		if (region and !searched and gr.body.IsRegion(region)) then brackets(view, region, bright) end
 		if (isThirsty) then
 			-- Beside the head, not on it: a dry, cracked tick.
 			local _, top, x2, bottom = hologram.Box(view, "head")
@@ -309,13 +309,13 @@ local function figure(s, rect, body, region, selectPart, subject)
 end
 
 local solid = Material("models/debug/debugwhite")
-local scanRT = GetRenderTarget("ixDatapadSpecimen", 256, 256)
+local scanRT = GetRenderTarget("grDatapadSpecimen", 256, 256)
 -- Added onto the screen as light, like the body's hologram: its black ground adds nothing, so only
 -- the item shows, with no square behind it. (Not $translucent: that blends by the target's alpha,
 -- which the model leaves low, dimming the item.)
-local scanMat = CreateMaterial("ixDatapadScanLight", "UnlitGeneric", {["$basetexture"] = scanRT:GetName(), ["$additive"] = "1", ["$vertexcolor"] = "1"})
+local scanMat = CreateMaterial("grDatapadScanLight", "UnlitGeneric", {["$basetexture"] = scanRT:GetName(), ["$additive"] = "1", ["$vertexcolor"] = "1"})
 local wire = Material("models/wireframe")
-hook.Add("PreRender", "ixDatapadScan", function()
+hook.Add("PreRender", "grDatapadScan", function()
 	local s = pad.screen
 	if (!s or s.storage or s.tab != "Carry" or !s.selected or s.mode or (s.nextScan or 0) > RealTime()) then return end
 	s.nextScan = RealTime() + 0.09
@@ -370,7 +370,7 @@ local function action(s, item, key, fn, sub)
 		-- old invID and the server would look for the item in the wrong inventory.
 		local place = pad.Locate(s.own or {}, item.id) or pad.Locate(s.away or {}, item.id)
 		local invID = place and place.inv and place.inv:GetID() or item.invID
-		net.Start("ixInventoryAction")
+		net.Start("grInventoryAction")
 			net.WriteString(key)
 			net.WriteUInt(item.id, 32)
 			net.WriteUInt(invID, 32)
@@ -437,7 +437,7 @@ local function readout(s, item, width)
 	s.lines = {}
 	for _, row in ipairs(rows) do
 		for _, paragraph in ipairs(string.Explode("\n", row.text)) do
-			table.Add(s.lines, ix.util.WrapText(paragraph, width, "ixPadmono"))
+			table.Add(s.lines, ix.util.WrapText(paragraph, width, "grPadmono"))
 		end
 	end
 	s.scroll.options, s.mode = 0, "readout"
@@ -580,7 +580,7 @@ local function bodyScreen(s, frisk)
 	figure(s, {x = 51, y = 140, w = 372, h = 372}, body, highlight, !frisk, subject)
 	s.lastHoverPart = !frisk and s.hoverPart or nil
 	local region = frisk and f.region or s.hoverPart or s.part
-	local regionLabel = ix.body and ix.body.REGION_LABELS[region] or region
+	local regionLabel = gr.body and gr.body.REGION_LABELS[region] or region
 	txt(string.upper(regionLabel), 399, 516, "tiny", bright, TEXT_ALIGN_RIGHT)
 	line(430, 110, 430, 526, grid)
 
@@ -597,7 +597,7 @@ local function bodyScreen(s, frisk)
 
 	local activeWounds, hasOpenWound = {}, false
 	if (istable(body.wounds)) then
-		for _, reg in ipairs(ix.body and ix.body.REGIONS or {"head", "chest", "waist", "arms", "legs", "feet"}) do
+		for _, reg in ipairs(gr.body and gr.body.REGIONS or {"head", "chest", "waist", "arms", "legs", "feet"}) do
 			local w = body.wounds[reg]
 			if (istable(w)) then
 				activeWounds[#activeWounds + 1] = {region = reg, wound = w}
@@ -606,9 +606,9 @@ local function bodyScreen(s, frisk)
 		end
 	end
 
-	local dressing = !frisk and ((ix.body and ix.body.FindDressing and ix.body.FindDressing(LocalPlayer(), s.own)) or body.dressing) or nil
-	if (!dressing and !frisk and s.storage and ix.body and ix.body.FindDressing) then
-		dressing = ix.body.FindDressing(LocalPlayer(), s.away)
+	local dressing = !frisk and ((gr.body and gr.body.FindDressing and gr.body.FindDressing(LocalPlayer(), s.own)) or body.dressing) or nil
+	if (!dressing and !frisk and s.storage and gr.body and gr.body.FindDressing) then
+		dressing = gr.body.FindDressing(LocalPlayer(), s.away)
 	end
 	local readings = {}
 
@@ -708,10 +708,10 @@ local function bodyScreen(s, frisk)
 				local isSelected = entry.region == region
 				local hover = hit(s, "wound_" .. entry.region, 454, top, 540, rowStep, function() s.part = entry.region end)
 				if (isSelected or hover) then box(454, top + 1, 540, rowStep - 2, glaze) end
-				local wRegion = ix.body and ix.body.GetRegionLabel(entry.region) or entry.region
-				local wKind = ix.body and ix.body.GetWoundKindLabel(w.kind) or tostring(w.kind)
+				local wRegion = gr.body and gr.body.GetRegionLabel(entry.region) or entry.region
+				local wKind = gr.body and gr.body.GetWoundKindLabel(w.kind) or tostring(w.kind)
 				local wDetail = (isBio and isnumber(w.severity)) and (math.Round(w.severity) .. "%")
-					or w.severityWord or (ix.body and ix.body.GetWoundSeverityWord(w.severity)) or ""
+					or w.severityWord or (gr.body and gr.body.GetWoundSeverityWord(w.severity)) or ""
 				local stateText = w.state == "dressed" and "Bound (healing)" or "Open"
 				local stateCol = w.state == "dressed" and amber or harm
 				txt(fit(wRegion .. "  /  " .. wKind .. " (" .. wDetail .. ")", 345, "mono"), 460, top + 11, "mono", isSelected and bright or amber)
@@ -723,8 +723,8 @@ local function bodyScreen(s, frisk)
 
 		txt("EQUIPMENT AT " .. string.upper(regionLabel), 454, y, "tiny", faint)
 		local garmentNames = {}
-		if (ix.body) then
-			for _, item in ipairs(ix.body.GetCoveringGarments(LocalPlayer(), region)) do
+		if (gr.body) then
+			for _, item in ipairs(gr.body.GetCoveringGarments(LocalPlayer(), region)) do
 				garmentNames[#garmentNames + 1] = item:GetName()
 			end
 		end
@@ -750,9 +750,9 @@ local function bodyScreen(s, frisk)
 		rowY = rowY + rowH
 		local bandageItem = dressing and dressing.item or nil
 		if (selectedWound) then
-			local wKind = ix.body and ix.body.GetWoundKindLabel(selectedWound.kind) or tostring(selectedWound.kind)
+			local wKind = gr.body and gr.body.GetWoundKindLabel(selectedWound.kind) or tostring(selectedWound.kind)
 			local wDetail = (isBio and isnumber(selectedWound.severity)) and (math.Round(selectedWound.severity) .. "%")
-				or selectedWound.severityWord or (ix.body and ix.body.GetWoundSeverityWord(selectedWound.severity)) or ""
+				or selectedWound.severityWord or (gr.body and gr.body.GetWoundSeverityWord(selectedWound.severity)) or ""
 			local stateText = selectedWound.state == "dressed" and "Bound (healing)" or "Open"
 			local stateCol = selectedWound.state == "dressed" and amber or harm
 			txt("Wound", 454, rowY + rowH * 0.45, "mono", faint)
@@ -788,7 +788,7 @@ end
 local function drawScreen(s)
 	s.hot, s.hoverColumn, s.hits = nil, nil, {}
 	local client = LocalPlayer()
-	local isBio = ix.body and isfunction(ix.body.HasBiomonitor) and ix.body.HasBiomonitor(client)
+	local isBio = gr.body and isfunction(gr.body.HasBiomonitor) and gr.body.HasBiomonitor(client)
 	chassis(client:IsCombine(), isBio)
 	txt(isBio and "BIOMONITOR" or "FIELD TERMINAL", 26, 34, "tiny", faint)
 	txt(s.tab == "Body" and "Body" or s.tab == "Frisk" and "Frisk" or "Carry", 24, 71, "title", bright)
@@ -835,7 +835,7 @@ function pad.HitAt(s)
 	end
 end
 
-hook.Add("PostDrawTranslucentRenderables", "ixDatapadDisplay", function(depth, sky)
+hook.Add("PostDrawTranslucentRenderables", "grDatapadDisplay", function(depth, sky)
 	local s = pad.screen
 	if (!s or depth or sky or render.GetRenderTarget() != nil) then return end
 	local view, eye = EyeAngles(), EyePos()
@@ -845,7 +845,7 @@ hook.Add("PostDrawTranslucentRenderables", "ixDatapadDisplay", function(depth, s
 	scale = scale * math.min(1, (ScrW()/ScrH()) / (4/3))
 	local axis = Angle(view.p+3,view.y-2,view.r-1)
 	local center = eye+view:Forward()*dist-view:Up()*(0.6+math.max(0,1-(RealTime()-s.started)*4)*4)
-	if (ix.body and ix.body.ApplyHeldMotion) then ix.body.ApplyHeldMotion(center, axis) end
+	if (gr.body and gr.body.ApplyHeldMotion) then gr.body.ApplyHeldMotion(center, axis) end
 	local right, down, normal = axis:Right(), -axis:Up(), -axis:Forward()
 	local pos = center-right*W*scale*0.5-down*H*scale*0.5
 	s.plane = {eye = eye, pos = pos, normal = normal, right = right, down = down, scale = scale}
@@ -887,7 +887,7 @@ local function drawSlungWeapon(client)
 		clearSlungModel(client)
 		return
 	end
-	local slung = client:GetNetVar("ixSlungWeapon")
+	local slung = client:GetNetVar("grSlungWeapon")
 	if (!istable(slung) or !isstring(slung.model) or slung.model == "") then
 		clearSlungModel(client)
 		return
@@ -933,7 +933,7 @@ local function drawRaisedPad(client)
 	render.DrawBox(center-normal*0.45,right:AngleEx(normal),Vector(-6.6,-4.1,-0.55),Vector(6.6,4.1,0.3),Color(64,65,53))
 	local origin = center-right*W*scale/2-down*H*scale/2
 	cam.Start3D2D(origin,right:AngleEx(normal),scale)
-		chassis(client:IsCombine(), ix.body and isfunction(ix.body.HasBiomonitor) and ix.body.HasBiomonitor(client))
+		chassis(client:IsCombine(), gr.body and isfunction(gr.body.HasBiomonitor) and gr.body.HasBiomonitor(client))
 		txt("FIELD TERMINAL", 40, 75, "title", amber)
 		for i = 1,8 do box(44,108+i*42,420-i%3*67,8,grid) end
 	cam.End3D2D()
@@ -959,11 +959,11 @@ end
 function PLUGIN:PopulateCharacterInfo(client, _, tooltip)
 	if (!IsValid(client) or !client:Alive()) then return end
 
-	local slung = client:GetNetVar("ixSlungWeapon")
+	local slung = client:GetNetVar("grSlungWeapon")
 	if (istable(slung) and isstring(slung.name) and slung.name != "") then
 		local active = client:GetActiveWeapon()
 		if (!IsValid(active) or active:GetClass() != slung.class) then
-			local row = tooltip:AddRowAfter("description", "ixSlungWeapon")
+			local row = tooltip:AddRowAfter("description", "grSlungWeapon")
 			row:SetText("Carrying a " .. slung.name .. " on a shoulder sling.")
 			row:SetTextColor(amber)
 			row:SizeToContents()

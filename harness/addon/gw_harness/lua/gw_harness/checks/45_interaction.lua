@@ -1,7 +1,7 @@
 -- Interaction (interaction, worldui): the plugins, config, command, chat class and phrases; the tooltip
--- plugins are gone; a tap through the ixInteractionUse receiver uses a thing only for a player who can act,
+-- plugins are gone; a tap through the grInteractionUse receiver uses a thing only for a player who can act,
 -- within reach and with a clear line (not through a prop or the world), and takes a stack through the stack's
--- own pickup; held-Use options still go through Helix's ixEntityMenuSelect and refuse who cannot act;
+-- own pickup; held-Use options still go through Helix's grEntityMenuSelect and refuse who cannot act;
 -- Examine's wording. The outline, the world panel and the tooltip rows themselves are client-only and are
 -- judged in a play session.
 
@@ -16,7 +16,7 @@ end
 -- The full reset, plus what these checks also change: the tap rate limit and freezing.
 local function ResetBot(bot)
 	Lib.ResetBotFully(bot)
-	bot.ixNextInteractionUse = nil
+	bot.grNextInteractionUse = nil
 
 	if (bot:IsFrozen()) then
 		bot:Freeze(false)
@@ -87,7 +87,7 @@ GWH.Check("interaction: plugins, config, command, chat class and phrases exist",
 		if (bot and class:CanHear(bot, bot) != true) then fail("the examiner cannot hear their own examine line") end
 	end
 
-	for _, v in ipairs({"ixInteractionUse", "ixInteractionExamine", "ixInteractionRefused"}) do
+	for _, v in ipairs({"grInteractionUse", "grInteractionExamine", "grInteractionRefused"}) do
 		if (!util.NetworkStringToID(v) or util.NetworkStringToID(v) == 0) then fail("net message " .. v .. " is not registered") end
 	end
 
@@ -183,7 +183,7 @@ GWH.Check("interaction: a tap uses a thing only for a player who can", function(
 
 			local blocker = Blocker(bot, entity)
 
-			Receive("ixInteractionUse", bot, {entity})
+			Receive("grInteractionUse", bot, {entity})
 
 			return inventory:HasItem("water") != false, IsValid(entity) and !entity:IsMarkedForDeletion(), bCanUse,
 				IsValid(entity) and bot:GetShootPos():Distance(entity:NearestPoint(bot:GetShootPos())), blocker
@@ -257,8 +257,8 @@ GWH.Check("interaction: a tap does not reach through a prop or the world", funct
 
 		local money0 = bot:GetCharacter():GetMoney()
 
-		bot.ixNextInteractionUse = nil
-		Receive("ixInteractionUse", bot, {money})
+		bot.grNextInteractionUse = nil
+		Receive("grInteractionUse", bot, {money})
 
 		if (bot:GetCharacter():GetMoney() != money0 or !IsValid(money) or money:IsMarkedForDeletion()) then
 			fail("money behind a crate was picked up")
@@ -268,7 +268,7 @@ GWH.Check("interaction: a tap does not reach through a prop or the world", funct
 
 		-- the crate moved away, the same money is in reach and is picked up, facing away or not
 		crate:SetPos(crate:GetPos() + Vector(0, 0, 4000))
-		bot.ixNextInteractionUse = nil
+		bot.grNextInteractionUse = nil
 
 		if (!plugin:CanUseEntity(bot, money)) then
 			fail("CanUseEntity refuses money in plain reach once the crate is gone")
@@ -296,7 +296,7 @@ end)
 
 GWH.Check("interaction: a tap takes a stack and the stack's own pickup still decides", function(fail)
 	local bot = GWH.Bot()
-	if (!bot or !ix.stack) then return fail("no bot or ix.stack") end
+	if (!bot or !gr.stack) then return fail("no bot or gr.stack") end
 
 	local inventory = bot:GetCharacter():GetInventory()
 
@@ -308,11 +308,11 @@ GWH.Check("interaction: a tap takes a stack and the stack's own pickup still dec
 		ResetBot(bot)
 		StandOnSpawn(bot)
 		RemoveAll(inventory, "metal_scrap")
-		ix.stack.Give(inventory, "metal_scrap", 2)
+		gr.stack.Give(inventory, "metal_scrap", 2)
 
 		local spawned
 
-		ix.stack.Spawn("metal_scrap", bot:GetShootPos() + bot:GetAimVector() * 30, 3, angle_zero, function(item, entity)
+		gr.stack.Spawn("metal_scrap", bot:GetShootPos() + bot:GetAimVector() * 30, 3, angle_zero, function(item, entity)
 			spawned = {item = item, entity = entity}
 		end)
 
@@ -325,17 +325,17 @@ GWH.Check("interaction: a tap takes a stack and the stack's own pickup still dec
 		if (IsValid(physics)) then physics:EnableMotion(false) end
 
 		ClearAround(bot, entity)
-		Receive("ixInteractionUse", bot, {entity})
+		Receive("grInteractionUse", bot, {entity})
 
-		if (ix.stack.Count(inventory, "metal_scrap") != 5) then
-			fail("tapping a stack of 3 with 2 held left " .. tostring(ix.stack.Count(inventory, "metal_scrap")) .. " held")
+		if (gr.stack.Count(inventory, "metal_scrap") != 5) then
+			fail("tapping a stack of 3 with 2 held left " .. tostring(gr.stack.Count(inventory, "metal_scrap")) .. " held")
 		end
 	end)
 end)
 
 GWH.Check("interaction: options still go through Helix's menu receiver and refuse who cannot act", function(fail)
 	local bot = GWH.Bot()
-	if (!bot or !ix.station) then return fail("no bot or ix.station") end
+	if (!bot or !gr.station) then return fail("no bot or gr.station") end
 
 	Scoped(function(defer)
 		local home = bot:GetPos()
@@ -345,7 +345,7 @@ GWH.Check("interaction: options still go through Helix's menu receiver and refus
 		local function Try(state, offset)
 			ResetBot(bot)
 
-			local smelter = ix.station.Spawn("smelter", home + Vector(0, 0, 600), angle_zero, bot:GetCharacter():GetID())
+			local smelter = gr.station.Spawn("smelter", home + Vector(0, 0, 600), angle_zero, bot:GetCharacter():GetID())
 
 			if (!IsValid(smelter)) then
 				fail("could not spawn a smelter")
@@ -355,11 +355,11 @@ GWH.Check("interaction: options still go through Helix's menu receiver and refus
 			defer(function() if (IsValid(smelter)) then smelter:Remove() end end)
 
 			bot:SetPos(smelter:GetPos() + offset)
-			bot.ixNextStationAction = 0
+			bot.grNextStationAction = 0
 			SetState(bot, state)
 
 			-- what the world panel's "Pick Up" row sends: ix.menu.NetworkChoice(entity, label, data)
-			Receive("ixEntityMenuSelect", bot, {smelter, "Pick Up", {action = "pickup"}})
+			Receive("grEntityMenuSelect", bot, {smelter, "Pick Up", {action = "pickup"}})
 
 			return !IsValid(smelter) or smelter:IsMarkedForDeletion()
 		end
@@ -385,18 +385,18 @@ GWH.Check("interaction: Examine describes things in words", function(fail)
 	-- the rows Helix's item tooltip and the stack's PopulateTooltip would add, in order
 	local scrap = ix.item.list.metal_scrap
 
-	if (scrap and ix.stack) then
+	if (scrap and gr.stack) then
 		local text = plugin:ComposeExamine({
 			{id = "name", text = scrap.name},
 			{id = "description", text = scrap.description},
-			{id = "quantity", text = L("stackQuantity", bot, ix.stack.Format("metal_scrap", 5), ix.stack.Format("metal_scrap", scrap.stackLimit))}
+			{id = "quantity", text = L("stackQuantity", bot, gr.stack.Format("metal_scrap", 5), gr.stack.Format("metal_scrap", scrap.stackLimit))}
 		}, nil, bot)
 
 		if (!text:StartWith(scrap.name .. ".")) then fail("a stack's description does not start with its name: " .. text) end
-		if (!Has(text, "Quantity: " .. ix.stack.Format("metal_scrap", 5))) then fail("a stack's description has no quantity: " .. text) end
+		if (!Has(text, "Quantity: " .. gr.stack.Format("metal_scrap", 5))) then fail("a stack's description has no quantity: " .. text) end
 		if (!text:EndsWith(".")) then fail("a stack's description does not end a sentence: " .. text) end
 	else
-		fail("no metal_scrap item or ix.stack")
+		fail("no metal_scrap item or gr.stack")
 	end
 
 	-- an item with no rows of its own beyond name and description
@@ -423,8 +423,8 @@ GWH.Check("interaction: Examine describes things in words", function(fail)
 	local corpse = plugin:ComposeExamine({
 		{id = "name", text = "John Doe"},
 		{id = "injureText", text = L("injMajor", bot)},
-		{id = "ixBodyLimp", text = "Walking with a limp."},
-		{id = "ixExposureShivering", text = "Shivering from the cold."},
+		{id = "grBodyLimp", text = "Walking with a limp."},
+		{id = "grExposureShivering", text = "Shivering from the cold."},
 		{id = "datapadRummaging", text = "Rummaging through gear."},
 		{id = "description", text = "A tall man in a worn jacket"}
 	}, {bDeceased = true}, bot)
@@ -439,8 +439,8 @@ GWH.Check("interaction: Examine describes things in words", function(fail)
 	-- a living player's ragdoll: soaked clothes still read, walking and rummaging do not
 	local downed = plugin:ComposeExamine({
 		{id = "name", text = "John Doe"},
-		{id = "ixBodyLimp", text = "Walking with a limp."},
-		{id = "ixExposureSoaked", text = "Clothes are dripping wet."},
+		{id = "grBodyLimp", text = "Walking with a limp."},
+		{id = "grExposureSoaked", text = "Clothes are dripping wet."},
 		{id = "datapadRummaging", text = "Rummaging through gear."},
 		{id = "description", text = "A tall man in a worn jacket"}
 	}, {bUnconscious = true}, bot)

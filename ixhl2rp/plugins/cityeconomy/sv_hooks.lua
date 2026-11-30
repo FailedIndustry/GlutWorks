@@ -10,7 +10,7 @@ function PLUGIN:MigrateMoney(character)
 		return 0
 	end
 
-	local legacy = math.floor(tonumber(CHAR.ixLegacyGetMoney(character)) or 0)
+	local legacy = math.floor(tonumber(CHAR.grLegacyGetMoney(character)) or 0)
 
 	character:SetData("tokensMigrated", true)
 
@@ -18,18 +18,18 @@ function PLUGIN:MigrateMoney(character)
 		return 0
 	end
 
-	CHAR.ixLegacySetMoney(character, 0)
+	CHAR.grLegacySetMoney(character, 0)
 
 	local client = character:GetPlayer()
 	local inventory = character:GetInventory()
 
 	if (IsValid(client) and inventory) then
-		ix.stack.GiveOrDrop(client, "token", legacy)
+		gr.stack.GiveOrDrop(client, "token", legacy)
 	elseif (inventory) then
-		ix.stack.Give(inventory, "token", legacy)
+		gr.stack.Give(inventory, "token", legacy)
 	else
 		-- No inventory to receive them yet: put the balance back and convert on a later load.
-		CHAR.ixLegacySetMoney(character, legacy)
+		CHAR.grLegacySetMoney(character, legacy)
 		character:SetData("tokensMigrated", false)
 		return 0
 	end
@@ -53,14 +53,14 @@ end
 function PLUGIN:GetSafes()
 	local safes = {}
 
-	for _, entity in ipairs(ents.FindByClass("ix_city_safe")) do
+	for _, entity in ipairs(ents.FindByClass("gr_city_safe")) do
 		local inventory = entity:GetInventory()
 
 		if (inventory and !entity:IsMarkedForDeletion()) then
 			safes[#safes + 1] = {
 				entity = entity,
 				inventory = inventory,
-				tokens = math.floor(ix.stack.Count(inventory, "token"))
+				tokens = math.floor(gr.stack.Count(inventory, "token"))
 			}
 		end
 	end
@@ -97,7 +97,7 @@ function PLUGIN:GetNearestStockedSafe(position)
 end
 
 --- Moves up to `amount` tokens from the nearest stocked safe into the character's tokens, through
--- ix.stack on both inventories (never GiveMoney, which would mint). Returns what was moved.
+-- gr.stack on both inventories (never GiveMoney, which would mint). Returns what was moved.
 function PLUGIN:PayFromSafe(client, amount)
 	local character = IsValid(client) and client:GetCharacter()
 	local inventory = character and character:GetInventory()
@@ -114,13 +114,13 @@ function PLUGIN:PayFromSafe(client, amount)
 
 	local pay = math.min(amount, safe.tokens)
 
-	if (!ix.stack.Take(safe.inventory, "token", pay)) then
+	if (!gr.stack.Take(safe.inventory, "token", pay)) then
 		return 0
 	end
 
 	-- Taken out of the safe first, so a failure here can only drop tokens at the character's feet,
 	-- never duplicate them.
-	ix.stack.GiveOrDrop(client, "token", pay)
+	gr.stack.GiveOrDrop(client, "token", pay)
 
 	return pay
 end
@@ -128,7 +128,7 @@ end
 -- Salaries. Helix's timer (helix/gamemode/core/hooks/sv_hooks.lua, in PlayerLoadedCharacter) asks
 -- CanPlayerEarnSalary, then GetSalaryAmount, then GiveMoney(pay) and
 -- the "salary" notice naming pay. GetSalaryAmount therefore moves the tokens itself and returns
--- what it moved, so the notice names only what was paid; the character's ixCitySalaryPaid makes the
+-- what it moved, so the notice names only what was paid; the character's grCitySalaryPaid makes the
 -- timer's own GiveMoney, which runs next in the same stack, a no-op instead of a second grant.
 function PLUGIN:CanPlayerEarnSalary(client, faction)
 	if (!ix.config.Get("cityPayFromSafe", true)) then
@@ -153,13 +153,13 @@ function PLUGIN:GetSalaryAmount(client, faction)
 
 	local pay = self:PayFromSafe(client, math.floor(tonumber(faction and faction.pay) or 0))
 
-	character.ixCitySalaryPaid = pay
+	character.grCitySalaryPaid = pay
 
 	-- The timer's GiveMoney consumes the flag in the same stack; this only matters if some other
 	-- path called the hook, so a later real grant of the same amount is never swallowed.
 	timer.Simple(0, function()
-		if (character.ixCitySalaryPaid == pay) then
-			character.ixCitySalaryPaid = nil
+		if (character.grCitySalaryPaid == pay) then
+			character.grCitySalaryPaid = nil
 		end
 	end)
 
@@ -186,7 +186,7 @@ function PLUGIN:SaveAll()
 
 	local crates = table.Copy(self.unloadedCrates or {})
 
-	for _, crate in ipairs(ents.FindByClass("ix_shipping_crate")) do
+	for _, crate in ipairs(ents.FindByClass("gr_shipping_crate")) do
 		local inventory = crate:GetInventory()
 
 		if (!crate:IsMarkedForDeletion() and inventory) then
@@ -198,28 +198,28 @@ function PLUGIN:SaveAll()
 				money = crate:GetMoney(),
 				sealed = crate:GetSealed(),
 				inbound = crate:GetInbound(),
-				sealer = crate.ixSealer,
-				pending = crate.ixPendingContents and table.Copy(crate.ixPendingContents) or nil
+				sealer = crate.grSealer,
+				pending = crate.grPendingContents and table.Copy(crate.grPendingContents) or nil
 			}
 		end
 	end
 
 	local pads = table.Copy(self.unloadedPads or {})
 
-	for _, pad in ipairs(ents.FindByClass("ix_depot_pad")) do
+	for _, pad in ipairs(ents.FindByClass("gr_depot_pad")) do
 		if (!pad:IsMarkedForDeletion()) then
 			pads[#pads + 1] = {
 				pos = pad:GetPos(),
 				ang = pad:GetAngles(),
-				nextDeparture = pad.ixNextDeparture,
-				queue = pad.ixImportQueue and table.Copy(pad.ixImportQueue) or {}
+				nextDeparture = pad.grNextDeparture,
+				queue = pad.grImportQueue and table.Copy(pad.grImportQueue) or {}
 			}
 		end
 	end
 
 	local caches = table.Copy(self.unloadedCaches or {})
 
-	for _, cache in ipairs(ents.FindByClass("ix_trade_cache")) do
+	for _, cache in ipairs(ents.FindByClass("gr_trade_cache")) do
 		local inventory = cache:GetInventory()
 
 		if (!cache:IsMarkedForDeletion() and inventory) then
@@ -242,7 +242,7 @@ end
 
 function PLUGIN:QueueSave()
 	if (!ix.shuttingDown) then
-		timer.Create("ixCitySafeSave", 1, 1, function()
+		timer.Create("grCitySafeSave", 1, 1, function()
 			self:SaveAll()
 		end)
 	end
@@ -272,14 +272,14 @@ function PLUGIN:LoadData()
 			continue
 		end
 
-		local entity = ents.Create("ix_city_safe")
+		local entity = ents.Create("gr_city_safe")
 
 		if (!IsValid(entity)) then
 			self.unloaded[#self.unloaded + 1] = v
 			continue
 		end
 
-		entity.ixRestoring = true
+		entity.grRestoring = true
 		entity:SetPos(v.pos)
 		entity:SetAngles(isangle(v.ang) and v.ang or angle_zero)
 
@@ -290,7 +290,7 @@ function PLUGIN:LoadData()
 		entity:Spawn()
 		entity:SetMoney(tonumber(v.money) or 0)
 
-		ix.inventory.Restore(invID, self.safeWidth, self.safeHeight, function(inventory)
+		gr.inventory.Restore(invID, self.safeWidth, self.safeHeight, function(inventory)
 			inventory.vars.isBag = true
 			inventory.vars.isContainer = true
 			inventory.vars.isCitySafe = true
@@ -308,16 +308,16 @@ function PLUGIN:LoadData()
 			continue
 		end
 
-		local entity = ents.Create("ix_shipping_crate")
+		local entity = ents.Create("gr_shipping_crate")
 
 		if (!IsValid(entity)) then
 			self.unloadedCrates[#self.unloadedCrates + 1] = v
 			continue
 		end
 
-		entity.ixRestoring = true
-		entity.ixSealer = tonumber(v.sealer)
-		entity.ixPendingContents = istable(v.pending) and table.Copy(v.pending) or nil
+		entity.grRestoring = true
+		entity.grSealer = tonumber(v.sealer)
+		entity.grPendingContents = istable(v.pending) and table.Copy(v.pending) or nil
 		entity:SetPos(v.pos)
 		entity:SetAngles(isangle(v.ang) and v.ang or angle_zero)
 
@@ -334,7 +334,7 @@ function PLUGIN:LoadData()
 		local width = definition and definition.width or self.crateWidth
 		local height = definition and definition.height or self.crateHeight
 
-		ix.inventory.Restore(invID, width, height, function(inventory)
+		gr.inventory.Restore(invID, width, height, function(inventory)
 			inventory.vars.isBag = true
 			inventory.vars.isContainer = true
 			inventory.vars.isShippingCrate = true
@@ -350,20 +350,20 @@ function PLUGIN:LoadData()
 			continue
 		end
 
-		local entity = ents.Create("ix_depot_pad")
+		local entity = ents.Create("gr_depot_pad")
 
 		if (!IsValid(entity)) then
 			self.unloadedPads[#self.unloadedPads + 1] = v
 			continue
 		end
 
-		entity.ixRestoring = true
-		entity.ixNextDeparture = tonumber(v.nextDeparture) or nil
-		entity.ixImportQueue = {}
+		entity.grRestoring = true
+		entity.grNextDeparture = tonumber(v.nextDeparture) or nil
+		entity.grImportQueue = {}
 
 		for _, order in ipairs(istable(v.queue) and v.queue or {}) do
 			if (istable(order) and isstring(order.uniqueID)) then
-				entity.ixImportQueue[#entity.ixImportQueue + 1] = {
+				entity.grImportQueue[#entity.grImportQueue + 1] = {
 					uniqueID = order.uniqueID,
 					amount = math.max(math.floor(tonumber(order.amount) or 1), 1)
 				}
@@ -382,15 +382,15 @@ function PLUGIN:LoadData()
 			continue
 		end
 
-		local entity = ents.Create("ix_trade_cache")
+		local entity = ents.Create("gr_trade_cache")
 
 		if (!IsValid(entity)) then
 			self.unloadedCaches[#self.unloadedCaches + 1] = v
 			continue
 		end
 
-		entity.ixRestoring = true
-		entity.ixNeedsSeed = false
+		entity.grRestoring = true
+		entity.grNeedsSeed = false
 		entity:SetPos(v.pos)
 		entity:SetAngles(isangle(v.ang) and v.ang or angle_zero)
 
@@ -405,7 +405,7 @@ function PLUGIN:LoadData()
 		local width = definition and definition.width or self.cacheWidth
 		local height = definition and definition.height or self.cacheHeight
 
-		ix.inventory.Restore(invID, width, height, function(inventory)
+		gr.inventory.Restore(invID, width, height, function(inventory)
 			inventory.vars.isBag = true
 			inventory.vars.isContainer = true
 			inventory.vars.isTradeCache = true

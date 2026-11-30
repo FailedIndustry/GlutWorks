@@ -70,4 +70,4 @@ function PANEL:PopulateEntries(target, datafile)
   	end 
 end 
 
-vgui.Register("ixDfManageFile", PANEL, "DFrame") 
+vgui.Register("grDfManageFile", PANEL, "DFrame") 

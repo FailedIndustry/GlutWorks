@@ -4,7 +4,7 @@ PLUGIN.name = "Vendor Panel"
 PLUGIN.author = "GlutWorks"
 PLUGIN.description = "Trading with a Helix vendor happens on a world panel beside them instead of a window."
 PLUGIN.readme = [[
-Tapping Use on a vendor (Helix's `vendor` plugin) opens a world panel (ix.worldui) beside them instead of the
+Tapping Use on a vendor (Helix's `vendor` plugin) opens a world panel (gr.worldui) beside them instead of the
 centred trade window: what they sell (name, price, stock where the vendor tracks it) and what they buy of yours,
 under two headings, with how much money you and they have at the top. Choosing a row buys or sells one trade unit
 through Helix's own `ixVendorTrade`, so every server rule still applies, the stacking plugin's `tradeAmount`

@@ -1,12 +1,12 @@
 
-util.AddNetworkString("ixBodygroupView")
-util.AddNetworkString("ixBodygroupTableSet")
+util.AddNetworkString("grBodygroupView")
+util.AddNetworkString("grBodygroupTableSet")
 
 ix.log.AddType("bodygroupEditor", function(client, target)
 	return string.format("%s has changed %s's bodygroups.", client:GetName(), target:GetName())
 end)
 
-net.Receive("ixBodygroupTableSet", function(length, client)
+net.Receive("grBodygroupTableSet", function(length, client)
 	if (!ix.command.HasAccess(client, "CharEditBodygroup")) then
 		return
 	end

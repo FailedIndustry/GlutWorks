@@ -44,7 +44,7 @@ if (SERVER) then
 
 			if (itemTable.functions.take.OnCanRun(itemTable)) then
 				caller:PerformInteraction(ix.config.Get("itemPickupTime", 0.5), self, function(client)
-					if (!ix.item.PerformInventoryAction(client, "take", self)) then
+					if (!gr.item.PerformInventoryAction(client, "take", self)) then
 						return false -- do not mark dirty if interaction fails
 					end
 				end)
@@ -188,7 +188,7 @@ if (SERVER) then
 	end
 
 	net.Receive("ixItemEntityAction", function(length, client)
-		ix.item.PerformInventoryAction(client, net.ReadString(), net.ReadEntity())
+		gr.item.PerformInventoryAction(client, net.ReadString(), net.ReadEntity())
 	end)
 else
 	ENT.PopulateEntityInfo = true

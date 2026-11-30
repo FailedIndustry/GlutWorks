@@ -43,12 +43,12 @@ local function ItemName(uniqueID)
 	return itemTable and L(itemTable.name) or uniqueID
 end
 
--- "Iron (1.0 kg)" for a stackable, whose trade moves ix.stack.GetTradeAmount; the plain name otherwise.
+-- "Iron (1.0 kg)" for a stackable, whose trade moves gr.stack.GetTradeAmount; the plain name otherwise.
 local function TradeLabel(uniqueID)
 	local itemTable = ix.item.list[uniqueID]
 
-	if (itemTable and ix.stack and ix.stack.IsStackable(itemTable)) then
-		return ItemName(uniqueID) .. " (" .. ix.stack.Format(itemTable, ix.stack.GetTradeAmount(uniqueID)) .. ")"
+	if (itemTable and gr.stack and gr.stack.IsStackable(itemTable)) then
+		return ItemName(uniqueID) .. " (" .. gr.stack.Format(itemTable, gr.stack.GetTradeAmount(uniqueID)) .. ")"
 	end
 
 	return ItemName(uniqueID)
@@ -56,8 +56,8 @@ end
 
 -- How much of an item the vendor would find to buy: what the character carries (not in bags), not equipped.
 local function Held(inventory, uniqueID)
-	if (ix.stack and ix.stack.IsStackable(uniqueID)) then
-		return ix.stack.Count(inventory, uniqueID)
+	if (gr.stack and gr.stack.IsStackable(uniqueID)) then
+		return gr.stack.Count(inventory, uniqueID)
 	end
 
 	local count = 0
@@ -89,7 +89,7 @@ function PLUGIN:BuildRows(vendor)
 		return rows
 	end
 
-	local money = vendor.ixPanelMoney
+	local money = vendor.grPanelMoney
 
 	rows[#rows + 1] = {
 		label = L("vendorPanelYou", ix.currency.Get(character:GetMoney())),
@@ -214,7 +214,7 @@ function PLUGIN:OpenPanel(vendor)
 
 	self.bOpening = true
 
-	local panel = ix.worldui.Open({
+	local panel = gr.worldui.Open({
 		anchor = vendor,
 		title = vendor:GetDisplayName(),
 		rows = rows,
@@ -227,7 +227,7 @@ function PLUGIN:OpenPanel(vendor)
 			self.pending = nil
 
 			-- a new panel for a vendor that has just opened again: the server already has this player there
-			if (reason == ix.worldui.reasons.replaced and self.bOpening) then
+			if (reason == gr.worldui.reasons.replaced and self.bOpening) then
 				return
 			end
 
@@ -340,16 +340,16 @@ function PLUGIN:HideBubbles()
 	local stored = scripted_ents.GetStored("ix_vendor")
 	local ENT = stored and stored.t
 
-	if (!ENT or ENT.ixVendorPanelCreateBubble) then
+	if (!ENT or ENT.grVendorPanelCreateBubble) then
 		return
 	end
 
-	ENT.ixVendorPanelCreateBubble = ENT.CreateBubble
-	ENT.ixVendorPanelThink = ENT.Think
+	ENT.grVendorPanelCreateBubble = ENT.CreateBubble
+	ENT.grVendorPanelThink = ENT.Think
 
 	function ENT:CreateBubble(...)
 		if (!BubbleHidden()) then
-			return self:ixVendorPanelCreateBubble(...)
+			return self:grVendorPanelCreateBubble(...)
 		end
 	end
 
@@ -358,7 +358,7 @@ function PLUGIN:HideBubbles()
 			self.bubble:Remove()
 		end
 
-		return self:ixVendorPanelThink(...)
+		return self:grVendorPanelThink(...)
 	end
 end
 
@@ -383,7 +383,7 @@ PLUGIN.receivers.ixvendormoney = function(length)
 		return PLUGIN.originalReceivers.ixvendormoney(length)
 	end
 
-	-- Helix's 16 bits cannot carry 65,536 or more, nor "keeps no money"; ixVendorPanelMoney (sv_plugin.lua)
+	-- Helix's 16 bits cannot carry 65,536 or more, nor "keeps no money"; grVendorPanelMoney (sv_plugin.lua)
 	-- follows every change with the real amount, so this one is read and set aside.
 	net.ReadUInt(16)
 end
@@ -448,14 +448,14 @@ PLUGIN.receivers.ixvendorstock = function(length)
 end
 
 -- Whether the vendor keeps money, and how much (sv_plugin.lua): right after it opens, and whenever it changes.
-net.Receive("ixVendorPanelMoney", function()
+net.Receive("grVendorPanelMoney", function()
 	local vendor = net.ReadEntity()
 	local bTracks = net.ReadBool()
 	local money = net.ReadUInt(32)
 
 	if (IsValid(vendor)) then
 		vendor.money = bTracks and money or nil
-		vendor.ixPanelMoney = vendor.money
+		vendor.grPanelMoney = vendor.money
 		PLUGIN:RefreshPanel(true)
 	end
 end)

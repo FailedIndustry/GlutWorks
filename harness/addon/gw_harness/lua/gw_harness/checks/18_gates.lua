@@ -1,4 +1,4 @@
--- Gates (ix.item.CanInteract and ix.menu.CanInteract, our changes to Helix in UPSTREAM.md): the limits every item
+-- Gates (gr.item.CanInteract and gr.menu.CanInteract, our changes to Helix in UPSTREAM.md): the limits every item
 -- action and entity menu choice needs are the core's, checked before CanPlayerInteractItem and
 -- CanPlayerInteractEntity, so something returning true from those hooks can't lift them. Each check adds such a
 -- hook and sends what a client would, through the receivers a real client reaches.
@@ -39,10 +39,10 @@ GWH.Check("gates: a hook saying yes can't let a tied or dead player use an item"
 				bot:Kill()
 			end
 
-			Expect(fail, "CanInteract for a " .. state .. " player", ix.item.CanInteract(bot, "Drink", water:GetID()), false)
+			Expect(fail, "CanInteract for a " .. state .. " player", gr.item.CanInteract(bot, "Drink", water:GetID()), false)
 
-			bot.ixItemNetTokens = nil
-			ReceiveWire("ixInventoryAction", bot, Wire():String("Drink"):UInt(water:GetID()):UInt(inventory:GetID()):Table({}))
+			bot.grItemNetTokens = nil
+			ReceiveWire("grInventoryAction", bot, Wire():String("Drink"):UInt(water:GetID()):UInt(inventory:GetID()):Table({}))
 
 			if (!inventory:GetItemByID(water:GetID())) then
 				fail("a " .. state .. " player drank, with a hook saying yes")
@@ -67,14 +67,14 @@ GWH.Check("gates: a hook saying yes can't let a player choose a menu option from
 		prop.OnSelecttest = function() chosen = chosen + 1 end
 		defer(function() prop:Remove() end)
 
-		Expect(fail, "CanInteract 300 units away", ix.menu.CanInteract(bot, prop, "test", {}), false)
+		Expect(fail, "CanInteract 300 units away", gr.menu.CanInteract(bot, prop, "test", {}), false)
 
-		ReceiveWire("ixEntityMenuSelect", bot, Wire():Entity(prop):String("test"):Type({}))
+		ReceiveWire("grEntityMenuSelect", bot, Wire():Entity(prop):String("test"):Type({}))
 		Expect(fail, "options chosen from 300 units away", chosen, 0)
 
 		-- and from beside it, the same choice goes through
 		prop:SetPos(bot:GetShootPos() + bot:GetAimVector() * 40)
-		ReceiveWire("ixEntityMenuSelect", bot, Wire():Entity(prop):String("test"):Type({}))
+		ReceiveWire("grEntityMenuSelect", bot, Wire():Entity(prop):String("test"):Type({}))
 		Expect(fail, "options chosen from beside it", chosen, 1)
 	end)
 end)
@@ -99,12 +99,12 @@ GWH.Check("gates: a large entity is reached at its surface, not its origin", fun
 		local origin = math.Round(eyes:Distance(prop:GetPos()))
 		local surface = math.Round(eyes:Distance(prop:NearestPoint(eyes)))
 
-		if (origin <= ix.menu.reach) then
+		if (origin <= gr.menu.reach) then
 			return fail("the container's origin is only " .. origin .. " units away; the check needs it further")
 		end
 
 		Expect(fail, "CanInteract " .. surface .. " units from its surface, " .. origin .. " from its origin",
-			ix.menu.CanInteract(bot, prop, "test", {}), true)
+			gr.menu.CanInteract(bot, prop, "test", {}), true)
 
 		return {origin = origin, surface = surface}
 	end)

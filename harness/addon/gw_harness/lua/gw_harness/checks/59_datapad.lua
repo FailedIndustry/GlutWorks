@@ -20,16 +20,16 @@ GWH.Check("datapad: every bone of a character model counts for the region a hit 
 		local ent = ents.Create("prop_dynamic")
 		ent:SetModel(model)
 		ent:Spawn()
-		local map = ix.datapad.BoneMap(ent)
+		local map = gr.datapad.BoneMap(ent)
 		if (!map) then
 			fail(model .. " has no bone map")
 		else
 			local seen = {}
 			for i = 0, map.count - 1 do
-				if (!ix.body.IsRegion(map.region[i])) then fail(model .. " bone " .. map.name[i] .. " has no region") end
+				if (!gr.body.IsRegion(map.region[i])) then fail(model .. " bone " .. map.name[i] .. " has no region") end
 				seen[map.region[i] or ""] = true
 			end
-			for _, region in ipairs(ix.body.REGIONS) do
+			for _, region in ipairs(gr.body.REGIONS) do
 				if (!seen[region]) then fail(model .. " has no bone for " .. region) end
 			end
 			for name, want in pairs(expected) do
@@ -79,7 +79,7 @@ GWH.Check("datapad: a blow that lands at a place is kept on the bone it struck, 
 		points = bot:GetNetVar("datapadPoints") or {}
 		lib.Expect(fail, "a fall leaves the feet without a point", points.feet, nil)
 		lib.Expect(fail, "the arm's point outlasts a fall", points.arms != nil, true)
-		lib.Expect(fail, "the body reading carries the points", ix.datapad.ReadBody(bot).points.arms != nil, true)
+		lib.Expect(fail, "the body reading carries the points", gr.datapad.ReadBody(bot).points.arms != nil, true)
 		blow(HITGROUP_CHEST, DMG_BULLET, bot:GetPos() + Vector(0, 0, 200))
 		points = bot:GetNetVar("datapadPoints") or {}
 		lib.Expect(fail, "an impact far from the body leaves no point", points.chest, nil)
@@ -103,15 +103,15 @@ GWH.Check("datapad: old items, pocket placement and a tied reader", function(fai
 		local inv = lib.Fresh(bot)
 		local item = lib.GiveItem(inv, "bandage")
 		item:SetData("carryPlace", "coatFromAnOldOutfit")
-		local groups = ix.datapad.Layout(inv)
-		lib.Expect(fail, "legacy item is visible", ix.datapad.Locate(groups, item.id) != nil, true)
-		lib.Expect(fail, "move into boot", ix.datapad.Move(bot, item.id, "boot"), true)
+		local groups = gr.datapad.Layout(inv)
+		lib.Expect(fail, "legacy item is visible", gr.datapad.Locate(groups, item.id) != nil, true)
+		lib.Expect(fail, "move into boot", gr.datapad.Move(bot, item.id, "boot"), true)
 		lib.Expect(fail, "location persisted", item:GetData("carryPlace"), "boot")
 		lib.Expect(fail, "preferred aid location", char:GetData("carryPrefs")[item.category], "boot")
 		local second = lib.GiveItem(inv, "health_vial")
-		lib.Expect(fail, "full boot refuses second item", ix.datapad.Move(bot, second.id, "boot"), false)
+		lib.Expect(fail, "full boot refuses second item", gr.datapad.Move(bot, second.id, "boot"), false)
 		bot:SetNetVar("restricted", true)
-		lib.Expect(fail, "tied player cannot take item out", ix.datapad.Move(bot, item.id, "hands"), nil)
+		lib.Expect(fail, "tied player cannot take item out", gr.datapad.Move(bot, item.id, "hands"), nil)
 		lib.Expect(fail, "boot still holds the item", item:GetData("carryPlace"), "boot")
 	end)
 end)
@@ -127,22 +127,22 @@ GWH.Check("datapad: a storage take merges only its own quantity and ends at clos
 		ent:SetPos(bot:GetPos() + Vector(45, 0, 0))
 		ent:Spawn()
 		defer(function()
-			ix.storage.Close(crate)
+			gr.storage.Close(crate)
 			for _, item in pairs(crate:GetItems()) do item:Remove() end
 			ix.item.inventories[crate:GetID()] = nil
 			ent:Remove()
 			lib.Fresh(bot)
 		end)
-		ix.stack.Give(inv, "metal_scrap", 1.5)
-		ix.stack.Give(crate, "metal_scrap", 2.5)
-		local stack = ix.stack.GetStacks(crate, "metal_scrap")[1]
-		ix.storage.Open(bot, crate, {entity = ent, name = "Crate"})
-		lib.Expect(fail, "merged into a partial stack", ix.datapad.Move(bot, stack.id, "auto"), true)
-		lib.Expect(fail, "combined kilograms", ix.stack.Count(inv, "metal_scrap"), 4)
-		lib.Expect(fail, "crate is empty", ix.stack.Count(crate, "metal_scrap"), 0)
+		gr.stack.Give(inv, "metal_scrap", 1.5)
+		gr.stack.Give(crate, "metal_scrap", 2.5)
+		local stack = gr.stack.GetStacks(crate, "metal_scrap")[1]
+		gr.storage.Open(bot, crate, {entity = ent, name = "Crate"})
+		lib.Expect(fail, "merged into a partial stack", gr.datapad.Move(bot, stack.id, "auto"), true)
+		lib.Expect(fail, "combined kilograms", gr.stack.Count(inv, "metal_scrap"), 4)
+		lib.Expect(fail, "crate is empty", gr.stack.Count(crate, "metal_scrap"), 0)
 		local item = lib.GiveItem(crate, "bandage")
-		ix.storage.Close(crate, bot)
-		lib.Expect(fail, "closed crate refuses another take", ix.datapad.Move(bot, item.id, "auto"), nil)
+		gr.storage.Close(crate, bot)
+		lib.Expect(fail, "closed crate refuses another take", gr.datapad.Move(bot, item.id, "auto"), nil)
 		lib.Expect(fail, "item still in crate", item.invID, crate:GetID())
 	end)
 end)
@@ -157,16 +157,16 @@ GWH.Check("datapad: stopping a frisk leaves the subject's inventory private", fu
 		subject:SetPos(bot:GetPos() + Vector(36, 0, 0))
 		subject:SetNetVar("restricted", true)
 		defer(function()
-			ix.datapad.EndFrisk(bot)
+			gr.datapad.EndFrisk(bot)
 			subject:SetNetVar("restricted", restricted)
 			subject:SetPos(pos)
 		end)
 		local inv = subject:GetCharacter():GetInventory()
-		lib.Expect(fail, "a frisk begins in reach", ix.datapad.BeginFrisk(bot, subject), true)
+		lib.Expect(fail, "a frisk begins in reach", gr.datapad.BeginFrisk(bot, subject), true)
 		lib.Expect(fail, "no early access", inv:OnCheckAccess(bot), false)
-		ix.datapad.EndFrisk(bot)
+		gr.datapad.EndFrisk(bot)
 		lib.Expect(fail, "aborted search opened no storage", bot.ixOpenStorage, nil)
 		subject:SetNetVar("restricted", nil)
-		lib.Expect(fail, "free subject cannot be searched", ix.datapad.BeginFrisk(bot, subject), false)
+		lib.Expect(fail, "free subject cannot be searched", gr.datapad.BeginFrisk(bot, subject), false)
 	end)
 end)

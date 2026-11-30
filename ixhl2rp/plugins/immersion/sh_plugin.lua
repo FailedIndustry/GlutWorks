@@ -30,13 +30,13 @@ ix.chat.Register("feel", {
 	end,
 	OnChatAdd = function(self, speaker, text, bAnonymous, data)
 		local tone = istable(data) and data.tone
-		local color = (isstring(tone) and ix.body and ix.body.COLORS and ix.body.COLORS[tone]) or self.color
+		local color = (isstring(tone) and gr.body and gr.body.COLORS and gr.body.COLORS[tone]) or self.color
 
 		chat.AddText(color, text)
 	end
 })
 
--- Notices (ix.util.Notify, Player:Notify and their localized forms) become private lines in this colour, the
+-- Notices (gr.util.Notify, Player:Notify and their localized forms) become private lines in this colour, the
 -- one Examine and the vendor and inventory panels use (cl_screen.lua).
 PLUGIN.noticeColor = Color(175, 170, 152)
 

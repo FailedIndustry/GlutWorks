@@ -103,7 +103,7 @@ GWH.Check("survival: door plugins work on a spawned door", function(fail)
 	-- kickdoor: per-player cooldown and stamina, impact through the validity-checked path
 	bot:SetTeam(FACTION_MPF)
 	bot:SetLocalVar("stm", 100)
-	bot.ixNextKick = nil
+	bot.grNextKick = nil
 
 	local bCanKick, message = kick:CanKick(bot, door)
 
@@ -114,7 +114,7 @@ GWH.Check("survival: door plugins work on a spawned door", function(fail)
 
 		if (bot:GetLocalVar("stm", 0) != 100 - kick.staminaCost) then fail("kicking did not cost stamina") end
 		if (kick:CanKick(bot, door)) then fail("no cooldown after a kick") end
-		if (!bot.ixNextKick) then fail("the cooldown is not stored on the player") end
+		if (!bot.grNextKick) then fail("the cooldown is not stored on the player") end
 
 		kick:KickImpact(bot, door, true)
 
@@ -126,7 +126,7 @@ GWH.Check("survival: door plugins work on a spawned door", function(fail)
 	end
 
 	bot:SetTeam(FACTION_CITIZEN)
-	bot.ixNextKick = nil
+	bot.grNextKick = nil
 	if (kick:CanKick(bot, door)) then fail("a citizen can kick doors") end
 	bot:SetTeam(team)
 
@@ -196,7 +196,7 @@ GWH.Check("world review: /KickDoor refuses a downed, dead or tied player", funct
 
 		local function Ready()
 			bot:SetLocalVar("stm", 100)
-			bot.ixNextKick = nil
+			bot.grNextKick = nil
 			bot:SetLocalVelocity(vector_origin)
 		end
 

@@ -1,5 +1,6 @@
 
 ix.bar = ix.bar or {}
+gr.bar = gr.bar or {}
 ix.bar.list = {}
 ix.bar.delta = ix.bar.delta or {}
 ix.bar.actionText = ""
@@ -57,7 +58,7 @@ local gradientD = ix.util.GetMaterial("vgui/gradient-d")
 local TEXT_COLOR = Color(240, 240, 240)
 local SHADOW_COLOR = Color(20, 20, 20)
 
-function ix.bar.DrawAction()
+function gr.bar.DrawAction()
 	local start, finish = ix.bar.actionStart, ix.bar.actionEnd
 	local curTime = CurTime()
 	local scrW, scrH = ScrW(), ScrH()

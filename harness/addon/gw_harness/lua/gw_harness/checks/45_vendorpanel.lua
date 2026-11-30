@@ -44,8 +44,8 @@ end
 GWH.Check("vendorpanel: plugin, net message and phrases exist", function(fail)
 	if (!Plugin("vendorpanel", fail) or !Plugin("vendor", fail)) then return end
 
-	if (!util.NetworkStringToID("ixVendorPanelMoney") or util.NetworkStringToID("ixVendorPanelMoney") == 0) then
-		fail("net message ixVendorPanelMoney is not registered")
+	if (!util.NetworkStringToID("grVendorPanelMoney") or util.NetworkStringToID("grVendorPanelMoney") == 0) then
+		fail("net message grVendorPanelMoney is not registered")
 	end
 
 	local english, spanish = ix.lang.stored.english, ix.lang.stored.spanish
@@ -58,7 +58,7 @@ GWH.Check("vendorpanel: plugin, net message and phrases exist", function(fail)
 	end
 
 	-- the trade unit is known to the client as well, to label the rows
-	if (!ix.stack or !ix.stack.GetTradeAmount) then fail("no ix.stack.GetTradeAmount") end
+	if (!gr.stack or !gr.stack.GetTradeAmount) then fail("no gr.stack.GetTradeAmount") end
 end)
 
 GWH.Check("vendorpanel: using a vendor opens the trade, trades still go through, and closing frees it", function(fail)
@@ -80,7 +80,7 @@ GWH.Check("vendorpanel: using a vendor opens the trade, trades still go through,
 		end)
 
 		Expect(fail, "use: opened", seen.nets:find("ixVendorOpen", 1, true) != nil, true)
-		Expect(fail, "use: money sent", seen.nets:find("ixVendorPanelMoney", 1, true) != nil, true)
+		Expect(fail, "use: money sent", seen.nets:find("grVendorPanelMoney", 1, true) != nil, true)
 		Expect(fail, "use: receiver", IsReceiver(vendor, bot), true)
 		Expect(fail, "use: trading with it", bot.ixVendor, vendor)
 
@@ -109,7 +109,7 @@ GWH.Check("vendorpanel: using a vendor opens the trade, trades still go through,
 		Expect(fail, "cannot afford: nothing given", #inventory:GetItemsByUniqueID(FILLER), 0)
 
 		-- the vendor cannot afford what the player sells
-		ix.stack.StockAdd(inventory, FILLER, 1)
+		gr.stack.StockAdd(inventory, FILLER, 1)
 		vendor.money = 1
 		bot.ixVendorTry = 0
 		seen = Capture(bot, function() Receive("ixVendorTrade", bot, {FILLER, true}) end)
@@ -188,7 +188,7 @@ GWH.Check("vendorpanel: the vendor's money reaches open panels in full whenever 
 
 		vendor:Use(bot, bot, USE_ON, 1)
 
-		-- what ixVendorPanelMoney carries, read back as the client reads it
+		-- what grVendorPanelMoney carries, read back as the client reads it
 		local sent = {}
 
 		local function Watch(fn)
@@ -203,11 +203,11 @@ GWH.Check("vendorpanel: the vendor's money reaches open panels in full whenever 
 					return start(name, ...)
 				end)
 				Lib.Replace(deferNet, net, "WriteBool", function(value, ...)
-					if (current == "ixVendorPanelMoney") then sent.bTracks = value end
+					if (current == "grVendorPanelMoney") then sent.bTracks = value end
 					return writeBool(value, ...)
 				end)
 				Lib.Replace(deferNet, net, "WriteUInt", function(value, bits, ...)
-					if (current == "ixVendorPanelMoney" and bits == 32) then sent.money = value end
+					if (current == "grVendorPanelMoney" and bits == 32) then sent.money = value end
 					return writeUInt(value, bits, ...)
 				end)
 
@@ -216,7 +216,7 @@ GWH.Check("vendorpanel: the vendor's money reaches open panels in full whenever 
 		end
 
 		-- the player sells one: the vendor pays 4 and the panel is told 69996, not that modulo 65536
-		ix.stack.StockAdd(inventory, FILLER, 1)
+		gr.stack.StockAdd(inventory, FILLER, 1)
 		bot.ixVendorTry = 0
 		Watch(function() Receive("ixVendorTrade", bot, {FILLER, true}) end)
 		Expect(fail, "after a sale: vendor money", vendor.money, 69996)

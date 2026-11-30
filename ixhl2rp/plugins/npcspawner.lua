@@ -50,7 +50,7 @@ function PLUGIN:GetGroupNames()
 end
 
 if (SERVER) then
-	util.AddNetworkString("ixNPCSpawnDisplay")
+	util.AddNetworkString("grNPCSpawnDisplay")
 
 	local nextSpawn = 0
 
@@ -145,7 +145,7 @@ if (SERVER) then
 		self:SetData(self.spawnpoints)
 	end
 else
-	net.Receive("ixNPCSpawnDisplay", function()
+	net.Receive("grNPCSpawnDisplay", function()
 		local emitter = ParticleEmitter(LocalPlayer():GetPos())
 
 		for _ = 1, net.ReadUInt(16) do
@@ -215,7 +215,7 @@ ix.command.Add("NPCSpawnDisplay", {
 	description = "Shows all NPC spawn points for ten seconds.",
 	adminOnly = true,
 	OnRun = function(self, client)
-		net.Start("ixNPCSpawnDisplay")
+		net.Start("grNPCSpawnDisplay")
 			net.WriteUInt(#PLUGIN.spawnpoints, 16)
 
 			for _, v in ipairs(PLUGIN.spawnpoints) do

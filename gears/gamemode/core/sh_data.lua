@@ -3,6 +3,7 @@
 -- @module ix.data
 
 ix.data = ix.data or {}
+gr.data = gr.data or {}
 ix.data.stored = ix.data.stored or {}
 
 --- Copies the files saved under one folder of `data/` to another, once. A file the destination already has is kept,
@@ -15,7 +16,7 @@ ix.data.stored = ix.data.stored or {}
 -- @tab[opt] skip The source's top-level folders not to copy, as keys: `{logs = true}`
 -- @treturn number How many files were copied, or nil when there is no `from` or it was carried over before
 -- @treturn table The files that could not be written, relative to `from`
-function ix.data.CarryOver(from, to, skip)
+function gr.data.CarryOver(from, to, skip)
 	local record = to .. "/carried-over.txt"
 
 	if (!file.IsDir(from, "DATA") or file.Exists(record, "DATA")) then
@@ -64,7 +65,7 @@ end
 -- player's options) is carried over to data/gears; its logs, which it never reads, and its icon cache, drawn again
 -- when missing, stay where they are.
 do
-	local copied, failed = ix.data.CarryOver("helix", "gears", {logs = true, icons = true})
+	local copied, failed = gr.data.CarryOver("helix", "gears", {logs = true, icons = true})
 
 	if (copied) then
 		MsgC(Color(0, 255, 100), "[Gears] carried " .. copied .. " saved files over from data/helix to data/gears\n")
@@ -195,23 +196,23 @@ if (SERVER) then
 	-- @realm server
 	-- @string key What is being saved, e.g. `"character 12"`: a later request under the same key replaces the earlier
 	-- @func callback Function that saves it
-	function ix.data.SaveSoon(key, callback)
+	function gr.data.SaveSoon(key, callback)
 		if (!queued[key]) then
 			order[#order + 1] = key
 
 			if (#order == 1) then
-				timer.Simple(0, function() ix.data.SaveQueued() end)
+				timer.Simple(0, function() gr.data.SaveQueued() end)
 			end
 		end
 
 		queued[key] = callback
 	end
 
-	--- Runs the saves queued with `ix.data.SaveSoon` now, in the order they were first asked for. Called at the end of
+	--- Runs the saves queued with `gr.data.SaveSoon` now, in the order they were first asked for. Called at the end of
 	-- each tick that queued any; an error in one is reported and the rest still run.
 	-- @realm server
 	-- @internal
-	function ix.data.SaveQueued()
+	function gr.data.SaveQueued()
 		local keys, callbacks = order, queued
 		order, queued = {}, {}
 

@@ -3,7 +3,7 @@ return {
 		local scene = include("gw_harness/economy_tour_scene.lua")(client)
 		scene:Role(FACTION_ADMIN)
 		scene:Give("water", 2)
-		local station = scene:Spawn("ix_rationdispenser", 76, 0, 47)
+		local station = scene:Spawn("gr_rationdispenser", 76, 0, 47)
 		scene:Aim(station)
 		return function() scene:Cleanup() end
 	end,

@@ -4,12 +4,12 @@ ix.option.Add("weatherParticles", ix.type.number, 1, {
 	category = "weather", min = 0, max = 2, decimals = 1
 })
 
-ix.weather.RAIN_SOUND = "ambient/weather/rumble_rain.wav"
-ix.weather.WIND_SOUND = "ambient/wind/wasteland_wind.wav"
+gr.weather.RAIN_SOUND = "ambient/weather/rumble_rain.wav"
+gr.weather.WIND_SOUND = "ambient/wind/wasteland_wind.wav"
 
 -- Everything the look of the weather can be tuned with. Distances are units, rates are particles per second at
 -- full precipitation and a particle scale of 1, alphas 0..255.
-ix.weather.look = {
+gr.weather.look = {
 	columnSize = 24, -- size of a cached "open to the sky" column
 	columnLife = 4, -- seconds one is trusted
 	spawnHeight = 380, -- highest a particle starts above the view
@@ -73,35 +73,35 @@ ix.weather.look = {
 	}
 }
 
-local look = ix.weather.look
+local look = gr.weather.look
 local COLUMN_SIZE, COLUMN_LIFE = look.columnSize, look.columnLife
 local SPAWN_HEIGHT = look.spawnHeight
 
 -- A Lua refresh or a second load must not leave the previous load's sounds playing or its emitter alive.
-if (ix.weather.sounds) then
-	for _, v in pairs(ix.weather.sounds) do
+if (gr.weather.sounds) then
+	for _, v in pairs(gr.weather.sounds) do
 		v:Stop()
 	end
 end
 
 for _, name in ipairs({"emitter", "groundEmitter"}) do
-	if (ix.weather[name] and ix.weather[name]:IsValid()) then
-		ix.weather[name]:Finish()
+	if (gr.weather[name] and gr.weather[name]:IsValid()) then
+		gr.weather[name]:Finish()
 	end
 end
 
-ix.weather.sounds = {}
-ix.weather.volumes = {}
-ix.weather.emitter = nil
-ix.weather.groundEmitter = nil
-ix.weather.smoothOpenness = ix.weather.smoothOpenness or 0
-ix.weather.columns = {}
-ix.weather.columnCount = 0
-ix.weather.openness = 0
-ix.weather.viewOrigin = ix.weather.viewOrigin or Vector()
-ix.weather.viewForward = ix.weather.viewForward or Vector(1, 0, 0)
+gr.weather.sounds = {}
+gr.weather.volumes = {}
+gr.weather.emitter = nil
+gr.weather.groundEmitter = nil
+gr.weather.smoothOpenness = gr.weather.smoothOpenness or 0
+gr.weather.columns = {}
+gr.weather.columnCount = 0
+gr.weather.openness = 0
+gr.weather.viewOrigin = gr.weather.viewOrigin or Vector()
+gr.weather.viewForward = gr.weather.viewForward or Vector(1, 0, 0)
 
-net.Receive("ixWeatherState", function()
+net.Receive("grWeatherState", function()
 	local state = {
 		type = net.ReadString(),
 		previous = net.ReadString(),
@@ -110,17 +110,17 @@ net.Receive("ixWeatherState", function()
 		endsAt = net.ReadDouble()
 	}
 
-	if (!ix.weather.types[state.type]) then
+	if (!gr.weather.types[state.type]) then
 		state.type = "clear"
 	end
 
-	if (!ix.weather.types[state.previous]) then
+	if (!gr.weather.types[state.previous]) then
 		state.previous = state.type
 	end
 
-	local old = ix.weather.state.type
+	local old = gr.weather.state.type
 
-	ix.weather.state = state
+	gr.weather.state = state
 
 	if (old != state.type) then
 		hook.Run("WeatherChanged", state.type, old)
@@ -128,23 +128,23 @@ net.Receive("ixWeatherState", function()
 end)
 
 local function StopAll()
-	for name, v in pairs(ix.weather.sounds) do
+	for name, v in pairs(gr.weather.sounds) do
 		v:Stop()
-		ix.weather.volumes[name] = 0
+		gr.weather.volumes[name] = 0
 	end
 
 	for _, name in ipairs({"emitter", "groundEmitter"}) do
-		if (ix.weather[name]) then
-			if (ix.weather[name]:IsValid()) then
-				ix.weather[name]:Finish()
+		if (gr.weather[name]) then
+			if (gr.weather[name]:IsValid()) then
+				gr.weather[name]:Finish()
 			end
 
-			ix.weather[name] = nil
+			gr.weather[name] = nil
 		end
 	end
 end
 
-ix.weather.StopAll = StopAll
+gr.weather.StopAll = StopAll
 
 local function Character()
 	local client = LocalPlayer()
@@ -152,33 +152,33 @@ local function Character()
 	return IsValid(client) and client:GetCharacter()
 end
 
-net.Receive("ixWeatherThunder", function()
+net.Receive("grWeatherThunder", function()
 	local index = net.ReadUInt(4)
 	local distance = net.ReadFloat()
-	local path = ix.weather.thunderSounds[index]
+	local path = gr.weather.thunderSounds[index]
 
 	if (!path or !Character()) then
 		return
 	end
 
-	local openness = ix.weather.openness
+	local openness = gr.weather.openness
 
 	-- under cover it still comes in through the openings
 	local strength = (1 - distance * 0.7) * (0.25 + 0.75 * openness)
 
-	ix.weather.flash = {time = RealTime(), strength = strength}
+	gr.weather.flash = {time = RealTime(), strength = strength}
 
 	if (openness > 0.05) then
 		local light = DynamicLight(LocalPlayer():EntIndex())
-		local info = ix.weather.look.lightning.light
+		local info = gr.weather.look.lightning.light
 
 		if (light) then
-			light.pos = ix.weather.viewOrigin + Vector(0, 0, 700)
+			light.pos = gr.weather.viewOrigin + Vector(0, 0, 700)
 			light.r, light.g, light.b = info.colour[1], info.colour[2], info.colour[3]
 			light.brightness = info.brightness * strength
 			light.size = info.size
 			light.decay = info.size * 2.5
-			light.dietime = CurTime() + ix.weather.look.lightning.length
+			light.dietime = CurTime() + gr.weather.look.lightning.length
 		end
 	end
 
@@ -194,12 +194,12 @@ net.Receive("ixWeatherThunder", function()
 end)
 
 function PLUGIN:RenderScene(origin, angles)
-	ix.weather.viewOrigin = origin
-	ix.weather.viewForward = angles:Forward()
+	gr.weather.viewOrigin = origin
+	gr.weather.viewForward = angles:Forward()
 end
 
-local skyTrace = {mask = MASK_SOLID, filter = ix.weather.SkyTraceFilter}
-local groundTrace = {mask = bit.bor(MASK_SOLID, MASK_WATER), filter = ix.weather.SkyTraceFilter}
+local skyTrace = {mask = MASK_SOLID, filter = gr.weather.SkyTraceFilter}
+local groundTrace = {mask = bit.bor(MASK_SOLID, MASK_WATER), filter = gr.weather.SkyTraceFilter}
 local up, down = Vector(0, 0, 32768), Vector(0, 0, -4096)
 
 -- A column of air at (x, y) from the view's height up: where particles may start (top) and where they land
@@ -208,15 +208,15 @@ local function Column(x, y, viewZ)
 	local gx, gy, gz = math.floor(x / COLUMN_SIZE), math.floor(y / COLUMN_SIZE), math.floor(viewZ / 128)
 	local key = gx .. ":" .. gy .. ":" .. gz
 	local now = RealTime()
-	local column = ix.weather.columns[key]
+	local column = gr.weather.columns[key]
 
 	if (column != nil and column.expires > now) then
 		return column.open and column
 	end
 
-	if (ix.weather.columnCount > 6000) then
-		ix.weather.columns = {}
-		ix.weather.columnCount = 0
+	if (gr.weather.columnCount > 6000) then
+		gr.weather.columns = {}
+		gr.weather.columnCount = 0
 	end
 
 	local start = Vector((gx + 0.5) * COLUMN_SIZE, (gy + 0.5) * COLUMN_SIZE, viewZ + 16)
@@ -245,16 +245,16 @@ local function Column(x, y, viewZ)
 		column.light = math.Clamp(0.35 + (light.x + light.y + light.z) * 0.6, 0.35, 1)
 	end
 
-	ix.weather.columns[key] = column
-	ix.weather.columnCount = ix.weather.columnCount + 1
+	gr.weather.columns[key] = column
+	gr.weather.columnCount = gr.weather.columnCount + 1
 
 	return column.open and column
 end
 
-ix.weather.Column = Column
+gr.weather.Column = Column
 
 local nextOpenness = 0
-local probeTrace = {mask = MASK_SOLID, filter = ix.weather.SkyTraceFilter}
+local probeTrace = {mask = MASK_SOLID, filter = gr.weather.SkyTraceFilter}
 local probes = {Vector(140, 0, 0), Vector(-140, 0, 0), Vector(0, 140, 0), Vector(0, -140, 0)}
 
 -- How open to the sky the view is, 0..1: the point itself counts double, plus four points around it that are
@@ -268,8 +268,8 @@ local function UpdateOpenness()
 
 	nextOpenness = now + 0.25
 
-	local origin = ix.weather.viewOrigin
-	local total = ix.weather.IsOutdoors(origin) and 2 or 0
+	local origin = gr.weather.viewOrigin
+	local total = gr.weather.IsOutdoors(origin) and 2 or 0
 
 	for _, offset in ipairs(probes) do
 		probeTrace.start = origin
@@ -278,19 +278,19 @@ local function UpdateOpenness()
 		local trace = util.TraceLine(probeTrace)
 		local point = trace.Hit and (trace.HitPos - offset:GetNormalized() * 8) or trace.HitPos
 
-		if (!trace.StartSolid and ix.weather.IsOutdoors(point)) then
+		if (!trace.StartSolid and gr.weather.IsOutdoors(point)) then
 			total = total + 1
 		end
 	end
 
-	ix.weather.openness = total / 6
+	gr.weather.openness = total / 6
 end
 
 local function Loop(name, path, target, delta)
-	local volume = math.Approach(ix.weather.volumes[name] or 0, target, delta * 0.6)
-	local patch = ix.weather.sounds[name]
+	local volume = math.Approach(gr.weather.volumes[name] or 0, target, delta * 0.6)
+	local patch = gr.weather.sounds[name]
 
-	ix.weather.volumes[name] = volume
+	gr.weather.volumes[name] = volume
 
 	if (volume <= 0.005) then
 		if (patch and patch:IsPlaying()) then
@@ -303,7 +303,7 @@ local function Loop(name, path, target, delta)
 	if (!patch) then
 		patch = CreateSound(LocalPlayer(), path)
 		patch:SetSoundLevel(0)
-		ix.weather.sounds[name] = patch
+		gr.weather.sounds[name] = patch
 	end
 
 	-- restarted when the file reaches its end, in case it has no loop points
@@ -315,12 +315,12 @@ local function Loop(name, path, target, delta)
 end
 
 local function UpdateSounds(delta)
-	local openness = ix.weather.openness
-	local precipitation = ix.weather.GetValue("precipitation")
-	local bRain = ix.weather.GetPrecipitationKind(precipitation) == "rain"
+	local openness = gr.weather.openness
+	local precipitation = gr.weather.GetValue("precipitation")
+	local bRain = gr.weather.GetPrecipitationKind(precipitation) == "rain"
 
-	Loop("rain", ix.weather.RAIN_SOUND, bRain and precipitation * (0.12 + 0.78 * openness) or 0, delta)
-	Loop("wind", ix.weather.WIND_SOUND, ix.weather.GetValue("wind") * (0.08 + 0.62 * openness), delta)
+	Loop("rain", gr.weather.RAIN_SOUND, bRain and precipitation * (0.12 + 0.78 * openness) or 0, delta)
+	Loop("wind", gr.weather.WIND_SOUND, gr.weather.GetValue("wind") * (0.08 + 0.62 * openness), delta)
 end
 
 local function Pair(pair)
@@ -343,11 +343,11 @@ local function Budget(kind, rate, delta)
 end
 
 local function GetEmitter(name, origin, b3D)
-	local emitter = ix.weather[name]
+	local emitter = gr.weather[name]
 
 	if (!emitter or !emitter:IsValid()) then
 		emitter = ParticleEmitter(origin, b3D)
-		ix.weather[name] = emitter
+		gr.weather[name] = emitter
 	end
 
 	emitter:SetPos(origin)
@@ -372,11 +372,11 @@ end
 
 -- The wind blows from a direction fixed for each spell of weather, and comes in gusts.
 local function Wind()
-	local yaw = (ix.weather.state.changedAt * 47) % 360
+	local yaw = (gr.weather.state.changedAt * 47) % 360
 	local time = RealTime()
 	local gust = 0.92 + 0.14 * math.sin(time * 0.37) + 0.07 * math.sin(time * 1.13 + 1.7)
 
-	return Angle(0, yaw, 0):Forward(), ix.weather.GetValue("wind") * gust, gust
+	return Angle(0, yaw, 0):Forward(), gr.weather.GetValue("wind") * gust, gust
 end
 
 -- One falling streak or flake from an open column, stopping where it lands. Returns the particle.
@@ -583,9 +583,9 @@ local function SpawnSnow(delta, amount, scale, origin, centre)
 end
 
 local function SpawnParticles(delta)
-	local precipitation = ix.weather.GetValue("precipitation")
+	local precipitation = gr.weather.GetValue("precipitation")
 	local scale = ix.option.Get("weatherParticles", 1)
-	local kind = ix.weather.GetPrecipitationKind(precipitation)
+	local kind = gr.weather.GetPrecipitationKind(precipitation)
 
 	if (!kind or scale <= 0) then
 		budgets = {}
@@ -594,8 +594,8 @@ local function SpawnParticles(delta)
 
 	frameLeft = look.maxPerFrame
 
-	local origin = ix.weather.viewOrigin
-	local forward = ix.weather.viewForward
+	local origin = gr.weather.viewOrigin
+	local forward = gr.weather.viewForward
 	local flat = Vector(forward.x, forward.y, 0)
 
 	flat:Normalize()
@@ -616,24 +616,24 @@ function PLUGIN:Think()
 	-- real time, so the rain is as dense at any frame rate; a long hitch does not pour it all at once
 	local delta = math.min(RealFrameTime(), 0.1)
 
-	if (ix.weather.NeedsCloudTexture()) then
-		ix.weather.BuildCloudTexture()
+	if (gr.weather.NeedsCloudTexture()) then
+		gr.weather.BuildCloudTexture()
 	end
 
 	UpdateOpenness()
-	ix.weather.smoothOpenness = math.Approach(ix.weather.smoothOpenness, ix.weather.openness, delta * 0.7)
+	gr.weather.smoothOpenness = math.Approach(gr.weather.smoothOpenness, gr.weather.openness, delta * 0.7)
 	UpdateSounds(delta)
 	SpawnParticles(delta)
 end
 
 function PLUGIN:CharacterLoaded()
-	ix.weather.columns = {}
-	ix.weather.columnCount = 0
+	gr.weather.columns = {}
+	gr.weather.columnCount = 0
 end
 
 -- How strong the lightning is right now, 0..1: two quick pulses and an afterglow.
 local function Flash()
-	local strike = ix.weather.flash
+	local strike = gr.weather.flash
 
 	if (!strike) then
 		return 0
@@ -643,7 +643,7 @@ local function Flash()
 	local length = look.lightning.length
 
 	if (age > length) then
-		ix.weather.flash = nil
+		gr.weather.flash = nil
 		return 0
 	end
 
@@ -654,13 +654,13 @@ end
 
 -- How thick the weather is between the eye and the distance, 0..1: fog, rain and low cloud.
 local function Murk()
-	return math.Clamp(math.max(ix.weather.GetValue("fog"), ix.weather.GetValue("precipitation") * look.fog.rain,
-		ix.weather.GetValue("cloud") * look.fog.cloud), 0, 1)
+	return math.Clamp(math.max(gr.weather.GetValue("fog"), gr.weather.GetValue("precipitation") * look.fog.rain,
+		gr.weather.GetValue("cloud") * look.fog.cloud), 0, 1)
 end
 
 -- The colour of the cloud and of what the distance fades into, darker the heavier the cloud. `lift` brightens it.
 local function SkyColour(lift)
-	local cloud = ix.weather.GetValue("cloud")
+	local cloud = gr.weather.GetValue("cloud")
 	local thin, heavy = look.sky.thin, look.sky.heavy
 
 	lift = lift or 1
@@ -710,16 +710,16 @@ end
 -- That texture is faint wisps on black, too soft to read as cloud. It is drawn several times over into a
 -- texture of our own and a flat grey taken off, which leaves distinct masses with gaps between them; a layer
 -- of that is then added as light onto the sky's colour.
-local cloudSource = CreateMaterial("ixWeatherCloudSource", "UnlitGeneric", {
+local cloudSource = CreateMaterial("grWeatherCloudSource", "UnlitGeneric", {
 	["$basetexture"] = "skybox/clouds",
 	["$additive"] = 1,
 	["$vertexcolor"] = 1
 })
 
-local cloudTarget = GetRenderTargetEx("ixWeatherCloudTarget", 1024, 1024, RT_SIZE_NO_CHANGE, MATERIAL_RT_DEPTH_NONE,
+local cloudTarget = GetRenderTargetEx("grWeatherCloudTarget", 1024, 1024, RT_SIZE_NO_CHANGE, MATERIAL_RT_DEPTH_NONE,
 	0, 0, IMAGE_FORMAT_RGBA8888)
 
-local cloudMaterial = CreateMaterial("ixWeatherCloud6", "UnlitGeneric", {
+local cloudMaterial = CreateMaterial("grWeatherCloud6", "UnlitGeneric", {
 	["$basetexture"] = cloudTarget:GetName(),
 	["$vertexcolor"] = 1,
 	["$additive"] = 1,
@@ -767,11 +767,11 @@ local function BuildCloudTexture()
 	render.PopRenderTarget()
 end
 
-ix.weather.BuildCloudTexture = BuildCloudTexture
+gr.weather.BuildCloudTexture = BuildCloudTexture
 
 -- Whether the cloud texture needs building; Think does it, outside the frame's drawing (built inside a render
 -- hook it comes out empty).
-function ix.weather.NeedsCloudTexture()
+function gr.weather.NeedsCloudTexture()
 	return !bCloudsBuilt or RealTime() >= nextCloudBuild
 end
 
@@ -821,7 +821,7 @@ end
 
 -- Overcast: the sky is filled with the colour of the weather, then cloud layers drift across it.
 function PLUGIN:PostDraw2DSkyBox()
-	local cloud = ix.weather.GetValue("cloud")
+	local cloud = gr.weather.GetValue("cloud")
 	local cover = math.Clamp(math.max(cloud * 1.15, Murk()), 0, 1)
 
 	if (cover < 0.02) then
@@ -873,7 +873,7 @@ local colourModify = {
 -- Under cloud the light goes flat, dim and cold: less so under cover, where it only comes in through openings.
 -- A lightning strike lifts it for a moment. Applied on top of whatever else draws colour correction.
 function PLUGIN:RenderScreenspaceEffects()
-	local cloud = ix.weather.GetValue("cloud")
+	local cloud = gr.weather.GetValue("cloud")
 	local flash = Flash()
 
 	if (cloud < 0.02 and flash <= 0) then
@@ -881,7 +881,7 @@ function PLUGIN:RenderScreenspaceEffects()
 	end
 
 	local grade = look.grade
-	local amount = cloud * Lerp(ix.weather.smoothOpenness, grade.indoors, 1)
+	local amount = cloud * Lerp(gr.weather.smoothOpenness, grade.indoors, 1)
 
 	colourModify["$pp_colour_brightness"] = grade.brightness * amount + look.lightning.brightness * flash
 	colourModify["$pp_colour_contrast"] = Lerp(amount, 1, grade.contrast)

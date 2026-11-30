@@ -1,7 +1,7 @@
 
 local PLUGIN = PLUGIN
 
-util.AddNetworkString("ixActEnter")
+util.AddNetworkString("grActEnter")
 util.AddNetworkString("ixActLeave")
 
 function PLUGIN:CanPlayerEnterAct(client, modelClass, variant, act)

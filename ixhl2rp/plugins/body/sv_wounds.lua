@@ -11,10 +11,10 @@ local function CleanWounds(raw)
 		return clean
 	end
 
-	for _, region in ipairs(ix.body.REGIONS) do
+	for _, region in ipairs(gr.body.REGIONS) do
 		local entry = raw[region]
 
-		if (istable(entry) and ix.body.IsWoundKind(entry.kind) and isnumber(entry.severity) and entry.severity > 0) then
+		if (istable(entry) and gr.body.IsWoundKind(entry.kind) and isnumber(entry.severity) and entry.severity > 0) then
 			local state = entry.state == "dressed" and "dressed" or "open"
 			clean[region] = {
 				kind = entry.kind,
@@ -59,21 +59,21 @@ local function CancelTreatment(client)
 		return
 	end
 
-	if (client.ixBodyTreating) then
-		client.ixBodyTreating = nil
+	if (client.grBodyTreating) then
+		client.grBodyTreating = nil
 		client:SetAction()
 	end
 end
 
 --- Syncs character wounds to the owning player (`bodyWounds`) and compact arm/leg effects (`bodyWoundEffects`).
-function ix.body.SyncWounds(client)
+function gr.body.SyncWounds(client)
 	if (!IsValid(client)) then
 		return
 	end
 
 	local character = client:GetCharacter()
 	local wounds = character and CleanWounds(character:GetData("wounds", {})) or {}
-	local effects = ix.body.ComputeWoundEffects(wounds)
+	local effects = gr.body.ComputeWoundEffects(wounds)
 
 	client:SetLocalVar("bodyWounds", wounds)
 	client:SetNetVar("bodyWoundEffects", effects)
@@ -81,8 +81,8 @@ end
 
 --- Inflicts or worsens a wound on canonical `region` (`"cut"` or `"gunshot"`, severity `1..100`).
 -- Reopens a dressed wound if hit again on that region.
-function ix.body.AddWound(client, region, kind, severity)
-	if (!IsValid(client) or !ix.body.IsRegion(region) or !ix.body.IsWoundKind(kind)) then
+function gr.body.AddWound(client, region, kind, severity)
+	if (!IsValid(client) or !gr.body.IsRegion(region) or !gr.body.IsWoundKind(kind)) then
 		return false
 	end
 
@@ -121,7 +121,7 @@ function ix.body.AddWound(client, region, kind, severity)
 
 	wounds[region] = wound
 	character:SetData("wounds", wounds)
-	ix.body.SyncWounds(client)
+	gr.body.SyncWounds(client)
 
 	hook.Run("OnCharacterWounded", client, wound)
 
@@ -129,8 +129,8 @@ function ix.body.AddWound(client, region, kind, severity)
 end
 
 --- Sets an exact open wound on canonical `region` (severity <= 0 removes it). Used by admin commands.
-function ix.body.SetWound(client, region, kind, severity)
-	if (!IsValid(client) or !ix.body.IsRegion(region)) then
+function gr.body.SetWound(client, region, kind, severity)
+	if (!IsValid(client) or !gr.body.IsRegion(region)) then
 		return false
 	end
 
@@ -143,11 +143,11 @@ function ix.body.SetWound(client, region, kind, severity)
 	local amount = tonumber(severity) or 0
 
 	if (amount <= 0) then
-		ix.body.RemoveWound(client, region)
+		gr.body.RemoveWound(client, region)
 		return nil
 	end
 
-	if (!ix.body.IsWoundKind(kind)) then
+	if (!gr.body.IsWoundKind(kind)) then
 		return false
 	end
 
@@ -162,7 +162,7 @@ function ix.body.SetWound(client, region, kind, severity)
 
 	wounds[region] = wound
 	character:SetData("wounds", wounds)
-	ix.body.SyncWounds(client)
+	gr.body.SyncWounds(client)
 
 	hook.Run("OnCharacterWounded", client, wound)
 
@@ -170,8 +170,8 @@ function ix.body.SetWound(client, region, kind, severity)
 end
 
 --- Removes any wound on canonical `region`.
-function ix.body.RemoveWound(client, region)
-	if (!IsValid(client) or !ix.body.IsRegion(region)) then
+function gr.body.RemoveWound(client, region)
+	if (!IsValid(client) or !gr.body.IsRegion(region)) then
 		return false
 	end
 
@@ -189,13 +189,13 @@ function ix.body.RemoveWound(client, region)
 
 	wounds[region] = nil
 	character:SetData("wounds", wounds)
-	ix.body.SyncWounds(client)
+	gr.body.SyncWounds(client)
 
 	return true
 end
 
 --- Clears all active wounds on client.
-function ix.body.ClearWounds(client)
+function gr.body.ClearWounds(client)
 	if (!IsValid(client)) then
 		return false
 	end
@@ -208,14 +208,14 @@ function ix.body.ClearWounds(client)
 		character:SetData("wounds", {})
 	end
 
-	ix.body.SyncWounds(client)
+	gr.body.SyncWounds(client)
 
 	return true
 end
 
 --- Dresses an open wound on `region` (or the worst open wound when `region` is nil).
 -- Immediately halves felt arm/leg penalties, notifies the player, and fires `OnWoundTreated`.
-function ix.body.TreatWound(client, region)
+function gr.body.TreatWound(client, region)
 	if (!IsValid(client)) then
 		return false
 	end
@@ -227,11 +227,11 @@ function ix.body.TreatWound(client, region)
 	end
 
 	if (!region) then
-		local _, worstRegion = ix.body.GetWorstOpenWound(client)
+		local _, worstRegion = gr.body.GetWorstOpenWound(client)
 		region = worstRegion
 	end
 
-	if (!ix.body.IsRegion(region)) then
+	if (!gr.body.IsRegion(region)) then
 		return false
 	end
 
@@ -246,9 +246,9 @@ function ix.body.TreatWound(client, region)
 	wound.dressedAt = CurTime()
 
 	character:SetData("wounds", wounds)
-	ix.body.SyncWounds(client)
+	gr.body.SyncWounds(client)
 
-	PLUGIN:Tell(client, "bodyWoundTreated", wound.kind, string.lower(ix.body.GetRegionLabel(region)))
+	PLUGIN:Tell(client, "bodyWoundTreated", wound.kind, string.lower(gr.body.GetRegionLabel(region)))
 	hook.Run("OnWoundTreated", client, wound)
 
 	return wound
@@ -277,7 +277,7 @@ local function FindTreatItem(client, itemID)
 
 	local storage = client.ixOpenStorage
 
-	if (storage and ix.storage.CanAccess(client, storage) and storage:GetItemByID(itemID, false)) then
+	if (storage and gr.storage.CanAccess(client, storage) and storage:GetItemByID(itemID, false)) then
 		return item
 	end
 
@@ -294,12 +294,12 @@ end
 
 --- Re-validates player, bandage item, and open wound, then consumes the bandage, restores health,
 -- and dresses the wound.
-function ix.body.FinishTreatWound(client, itemOrID, region, expectedCharID)
+function gr.body.FinishTreatWound(client, itemOrID, region, expectedCharID)
 	if (!IsValid(client)) then
 		return false
 	end
 
-	client.ixBodyTreating = nil
+	client.grBodyTreating = nil
 
 	if (!client:Alive() or client:IsRestricted() or IsValid(client.ixRagdoll)) then
 		return false
@@ -320,12 +320,12 @@ function ix.body.FinishTreatWound(client, itemOrID, region, expectedCharID)
 	end
 
 	if (region) then
-		local targetWound = ix.body.GetWound(client, region)
+		local targetWound = gr.body.GetWound(client, region)
 
 		if (!targetWound or targetWound.state != "open") then
 			return false
 		end
-	elseif (!ix.body.HasOpenWound(client)) then
+	elseif (!gr.body.HasOpenWound(client)) then
 		return false
 	end
 
@@ -338,11 +338,11 @@ function ix.body.FinishTreatWound(client, itemOrID, region, expectedCharID)
 	client:SetHealth(math.min(client:Health() + 20, client:GetMaxHealth()))
 	client:EmitSound("items/medshot4.wav", 65, 100, 0.7)
 
-	return ix.body.TreatWound(client, region)
+	return gr.body.TreatWound(client, region)
 end
 
 --- Starts a timed action to bind an open wound with `item` (bandage).
-function ix.body.StartTreatWound(client, item, region)
+function gr.body.StartTreatWound(client, item, region)
 	if (!IsValid(client) or !client:Alive() or client:IsRestricted() or IsValid(client.ixRagdoll)) then
 		return false
 	end
@@ -353,22 +353,22 @@ function ix.body.StartTreatWound(client, item, region)
 		return false
 	end
 
-	if (client.ixBodyTreating and client.ixBodyTreating > CurTime()) then
+	if (client.grBodyTreating and client.grBodyTreating > CurTime()) then
 		client:NotifyLocalized("bodyAlreadyTreating")
 		return false
 	end
 
 	if (region) then
-		if (!ix.body.IsRegion(region)) then
+		if (!gr.body.IsRegion(region)) then
 			return false
 		end
 
-		local wound = ix.body.GetWound(client, region)
+		local wound = gr.body.GetWound(client, region)
 
 		if (!wound or wound.state != "open") then
 			return false
 		end
-	elseif (!ix.body.HasOpenWound(client)) then
+	elseif (!gr.body.HasOpenWound(client)) then
 		return false
 	end
 
@@ -381,9 +381,9 @@ function ix.body.StartTreatWound(client, item, region)
 	local charID = character:GetID()
 	local duration = PLUGIN.TREAT_DURATION
 
-	client.ixBodyTreating = CurTime() + duration + 0.5
+	client.grBodyTreating = CurTime() + duration + 0.5
 	client:SetAction("Binding wound...", duration, function(ply)
-		ix.body.FinishTreatWound(ply, itemID, region, charID)
+		gr.body.FinishTreatWound(ply, itemID, region, charID)
 	end)
 
 	return true
@@ -411,11 +411,11 @@ function PLUGIN:WoundTick(client, character, delta)
 	local bChanged = false
 	local improved, healed = {}, {}
 
-	for _, region in ipairs(ix.body.REGIONS) do
+	for _, region in ipairs(gr.body.REGIONS) do
 		local wound = wounds[region]
 
 		if (wound and wound.state == "dressed") then
-			local oldBand = ix.body.GetWoundSeverityWord(wound.severity)
+			local oldBand = gr.body.GetWoundSeverityWord(wound.severity)
 			local newSeverity = wound.severity - healAmount
 
 			bChanged = true
@@ -426,7 +426,7 @@ function PLUGIN:WoundTick(client, character, delta)
 			else
 				wound.severity = newSeverity
 
-				local newBand = ix.body.GetWoundSeverityWord(newSeverity)
+				local newBand = gr.body.GetWoundSeverityWord(newSeverity)
 
 				if (newBand != oldBand) then
 					improved[#improved + 1] = {region = region, kind = wound.kind, band = newBand}
@@ -440,14 +440,14 @@ function PLUGIN:WoundTick(client, character, delta)
 	end
 
 	character:SetData("wounds", wounds)
-	ix.body.SyncWounds(client)
+	gr.body.SyncWounds(client)
 
 	for _, entry in ipairs(improved) do
-		self:Tell(client, "bodyWoundImproved", entry.kind, string.lower(ix.body.GetRegionLabel(entry.region)), entry.band)
+		self:Tell(client, "bodyWoundImproved", entry.kind, string.lower(gr.body.GetRegionLabel(entry.region)), entry.band)
 	end
 
 	for _, entry in ipairs(healed) do
-		self:Tell(client, "bodyWoundHealed", entry.kind, string.lower(ix.body.GetRegionLabel(entry.region)))
+		self:Tell(client, "bodyWoundHealed", entry.kind, string.lower(gr.body.GetRegionLabel(entry.region)))
 		hook.Run("OnWoundHealed", client, entry.region, entry.kind)
 	end
 end
@@ -459,16 +459,16 @@ function PLUGIN:DescribeWounds(client)
 		return
 	end
 
-	local wounds = ix.body.GetWounds(client)
+	local wounds = gr.body.GetWounds(client)
 	local sentences = {}
 	local bHasOpen = false
 
-	for _, region in ipairs(ix.body.REGIONS) do
+	for _, region in ipairs(gr.body.REGIONS) do
 		local wound = wounds[region]
 
 		if (istable(wound)) then
-			local severityWord = ix.body.GetWoundSeverityWord(wound.severity)
-			local regionName = string.lower(ix.body.GetRegionLabel(region))
+			local severityWord = gr.body.GetWoundSeverityWord(wound.severity)
+			local regionName = string.lower(gr.body.GetRegionLabel(region))
 			local phrase = wound.state == "dressed" and "feelWoundDressed" or "feelWoundOpen"
 
 			if (wound.state != "dressed") then
@@ -480,7 +480,7 @@ function PLUGIN:DescribeWounds(client)
 	end
 
 	if (bHasOpen) then
-		local dressing = ix.body.FindDressing(client)
+		local dressing = gr.body.FindDressing(client)
 
 		if (dressing and isstring(dressing.placeName)) then
 			local phrase = (dressing.accessTime or 0) <= 0 and "feelDressingReach" or "feelDressingPacked"
@@ -518,12 +518,12 @@ function PLUGIN:WrapImmersion()
 		return false
 	end
 
-	if (immersion.DescribeCondition == immersion.ixBodyWoundsWrapper) then
+	if (immersion.DescribeCondition == immersion.grBodyWoundsWrapper) then
 		return false
 	end
 
-	if (immersion.ixExposureWrapper and immersion.DescribeCondition == immersion.ixExposureWrapper
-		and immersion.ixExposureOriginal == immersion.ixBodyWoundsWrapper) then
+	if (immersion.grExposureWrapper and immersion.DescribeCondition == immersion.grExposureWrapper
+		and immersion.grExposureOriginal == immersion.grBodyWoundsWrapper) then
 		return false
 	end
 
@@ -539,8 +539,8 @@ function PLUGIN:WrapImmersion()
 		return body:AppendWoundDescription(client, text)
 	end
 
-	immersion.ixBodyWoundsOriginal = original
-	immersion.ixBodyWoundsWrapper = wrapper
+	immersion.grBodyWoundsOriginal = original
+	immersion.grBodyWoundsWrapper = wrapper
 	immersion.DescribeCondition = wrapper
 
 	return true
@@ -549,7 +549,7 @@ end
 function PLUGIN:StartWoundTimer()
 	local interval = self.WOUND_TICK_INTERVAL
 
-	timer.Create("ixBodyWounds", interval, 0, function()
+	timer.Create("grBodyWounds", interval, 0, function()
 		if (!ix.config.Get("bodyWoundsEnabled", true)) then
 			return
 		end
@@ -591,15 +591,15 @@ function PLUGIN:PostEntityTakeDamage(target, dmg, bTook)
 		return
 	end
 
-	local region = ix.body.HitGroupToRegion(target:LastHitGroup(), dmg:GetDamageType())
+	local region = gr.body.HitGroupToRegion(target:LastHitGroup(), dmg:GetDamageType())
 	local kind = bSlash and "cut" or "gunshot"
 	local severity = math.Clamp(math.Round(damage * 2.2), 15, 100)
-	local wound = ix.body.AddWound(target, region, kind, severity)
+	local wound = gr.body.AddWound(target, region, kind, severity)
 
 	if (wound) then
 		local phrase = wound.kind == "cut" and "bodyWoundCut" or "bodyWoundGunshot"
-		local word = ix.body.GetWoundSeverityWord(wound.severity)
-		local regionName = string.lower(ix.body.GetRegionLabel(region))
+		local word = gr.body.GetWoundSeverityWord(wound.severity)
+		local regionName = string.lower(gr.body.GetRegionLabel(region))
 
 		self:Tell(target, phrase, word, regionName)
 	end
@@ -607,28 +607,28 @@ end
 
 function PLUGIN:PrePlayerLoadedCharacter(client, character, lastCharacter)
 	CancelTreatment(client)
-	client.ixBodyLoadingChar = true
+	client.grBodyLoadingChar = true
 end
 
 function PLUGIN:PlayerLoadedCharacter(client, character, lastCharacter)
-	client.ixBodyLoadingChar = nil
+	client.grBodyLoadingChar = nil
 	CancelTreatment(client)
-	ix.body.SyncWounds(client)
+	gr.body.SyncWounds(client)
 end
 
 function PLUGIN:PlayerSpawn(client)
 	CancelTreatment(client)
 
-	if (client.ixBodyLoadingChar) then
-		ix.body.SyncWounds(client)
+	if (client.grBodyLoadingChar) then
+		gr.body.SyncWounds(client)
 		return
 	end
 
-	ix.body.ClearWounds(client)
+	gr.body.ClearWounds(client)
 end
 
 function PLUGIN:PlayerDeath(client)
-	ix.body.ClearWounds(client)
+	gr.body.ClearWounds(client)
 end
 
 local LIMP_SCUFF_SOUNDS = {
@@ -660,6 +660,6 @@ function PLUGIN:PlayerFootstep(client, _, foot)
 end
 
 -- Restart the wound timer on Lua refresh so it calls this load's functions.
-if (timer.Exists("ixBodyWounds")) then
+if (timer.Exists("grBodyWounds")) then
 	PLUGIN:StartWoundTimer()
 end

@@ -37,7 +37,7 @@ end
 
 function PLUGIN:HoldsRoof(wall)
 	for _, entity in ipairs(ents.FindInSphere(wall:GetFoot() + Vector(0, 0, 96), 65)) do
-		if (entity:GetClass() == "ix_fieldpiece" and entity:GetKind() == "roof" and (CLIENT or !entity:IsMarkedForDeletion())
+		if (entity:GetClass() == "gr_fieldpiece" and entity:GetKind() == "roof" and (CLIENT or !entity:IsMarkedForDeletion())
 			and entity:GetTurn() % 2 == wall:GetTurn() % 2) then
 			local offset = Direction(wall:GetTurn()) * 48
 			if (SamePoint(entity:GetFoot(), wall:GetFoot() + offset) or SamePoint(entity:GetFoot(), wall:GetFoot() - offset)) then

@@ -13,14 +13,14 @@ function PLUGIN:StockCost(kind, size)
 end
 
 function PLUGIN:IsBuildPiece(entity)
-	return IsValid(entity) and (entity:GetClass() == "ix_build_stock" or entity:GetClass() == "ix_fieldpiece")
+	return IsValid(entity) and (entity:GetClass() == "gr_build_stock" or entity:GetClass() == "gr_fieldpiece")
 		and (CLIENT or !entity:IsMarkedForDeletion())
 end
 
 -- Snap to an edge, corner or midpoint on the face the player actually touched.
 function PLUGIN:Contact(trace, snap)
 	local ent = trace.Entity
-	if (!snap or !self:IsBuildPiece(ent) or ent:GetClass() != "ix_build_stock") then return trace.HitPos end
+	if (!snap or !self:IsBuildPiece(ent) or ent:GetClass() != "gr_build_stock") then return trace.HitPos end
 	local p, h = ent:WorldToLocal(trace.HitPos), ent:GetSize() / 2
 	for i = 1, 3 do
 		local nearest = math.abs(p[i]) < h[i] / 2 and 0 or (p[i] < 0 and -h[i] or h[i])

@@ -31,7 +31,7 @@ GWH.Check("cto: coexists with the schema and edits the right character", functio
 
 	-- the schema's scanner death sound survives
 	S.Become(bot, FACTION_MPF, "MPF-SCN.33333")
-	bot.ixDiedWithBiosignal = true
+	bot.grDiedWithBiosignal = true
 
 	local sound = hook.Run("GetPlayerDeathSound", bot)
 

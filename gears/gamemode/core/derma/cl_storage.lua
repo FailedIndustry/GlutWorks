@@ -84,7 +84,7 @@ function PANEL:Init()
 	self:SetFadeTime(0.25)
 	self:SetFrameMargin(4)
 
-	self.storageInventory = self:Add("ixInventory")
+	self.storageInventory = self:Add("grInventory")
 	self.storageInventory.bNoBackgroundBlur = true
 	self.storageInventory:ShowCloseButton(true)
 	self.storageInventory:SetTitle("Storage")
@@ -97,7 +97,7 @@ function PANEL:Init()
 	self.storageMoney = self.storageInventory:Add("ixStorageMoney")
 	self.storageMoney:SetVisible(false)
 	self.storageMoney.OnTransfer = function(_, amount)
-		net.Start("ixStorageMoneyTake")
+		net.Start("grStorageMoneyTake")
 			net.WriteUInt(self.storageID, 32)
 			net.WriteUInt(amount, 32)
 		net.SendToServer()
@@ -105,7 +105,7 @@ function PANEL:Init()
 
 	-- Its own reference to the player's inventory panel: ix.gui.inv1 is a global that the next storage view, or the
 	-- Tab menu, points at a panel of its own.
-	self.localInventory = self:Add("ixInventory")
+	self.localInventory = self:Add("grInventory")
 	ix.gui.inv1 = self.localInventory
 	self.localInventory.bNoBackgroundBlur = true
 	self.localInventory:ShowCloseButton(true)
@@ -119,7 +119,7 @@ function PANEL:Init()
 	self.localMoney:SetVisible(false)
 	self.localMoney:SetLeft(true)
 	self.localMoney.OnTransfer = function(_, amount)
-		net.Start("ixStorageMoneyGive")
+		net.Start("grStorageMoneyGive")
 			net.WriteUInt(self.storageID, 32)
 			net.WriteUInt(amount, 32)
 		net.SendToServer()
@@ -205,4 +205,4 @@ function PANEL:OnRemove()
 	end
 end
 
-vgui.Register("ixStorageView", PANEL, "Panel")
+vgui.Register("grStorageView", PANEL, "Panel")

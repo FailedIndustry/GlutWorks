@@ -118,7 +118,7 @@ local function Item(item)
 	out.functions = SortedKeys(item.functions)
 	out.hooks = #SortedKeys(item.hooks) > 0 and SortedKeys(item.hooks) or nil
 	out.postHooks = #SortedKeys(item.postHooks) > 0 and SortedKeys(item.postHooks) or nil
-	out.stackable = ix.stack and ix.stack.IsStackable(item) or nil
+	out.stackable = gr.stack and gr.stack.IsStackable(item) or nil
 
 	return out
 end
@@ -201,7 +201,7 @@ local function Crafting()
 		entry.name = station.name
 		entry.description = station.description
 		entry.model = station.model
-		entry.entity = "ix_station_" .. id
+		entry.entity = "gr_station_" .. id
 		entry.recipes = {}
 
 		for recipeID, recipe in SortedPairs(craft.recipes or {}) do

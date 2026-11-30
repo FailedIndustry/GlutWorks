@@ -432,7 +432,7 @@ function ix.command.FindAll(identifier, bSorted, bReorganize, bRemoveDupes)
 end
 
 if (SERVER) then
-	util.AddNetworkString("ixCommand")
+	util.AddNetworkString("grCommand")
 
 	--- Attempts to find a player by an identifier. If unsuccessful, a notice will be displayed to the specified player. The
 	-- search criteria is derived from `ix.util.FindPlayer`.
@@ -580,14 +580,14 @@ if (SERVER) then
 		ix.command.Parse(client, nil, command or "", arguments)
 	end)
 
-	net.Receive("ixCommand", function(length, client)
+	net.Receive("grCommand", function(length, client)
 		if ((client.ixNextCmd or 0) < CurTime()) then
 			local command = net.ReadString()
 			local indices = net.ReadUInt(4)
 			local arguments = {}
 
 			for _ = 1, indices do
-				local value, bPlain = ix.util.ReadClientType()
+				local value, bPlain = gr.util.ReadClientType()
 
 				if (!bPlain) then
 					break
@@ -611,7 +611,7 @@ else
 	function ix.command.Send(command, ...)
 		local arguments =  {...}
 
-		net.Start("ixCommand")
+		net.Start("grCommand")
 		net.WriteString(command)
 		net.WriteUInt(#arguments, 4)
 

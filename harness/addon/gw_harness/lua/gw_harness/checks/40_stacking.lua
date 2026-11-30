@@ -1,5 +1,5 @@
--- Stacking (the stacking plugin, ix.stack): the API, the stackable item actions (take, combine, split) through
--- the same server entry point the client's net messages reach, stock Inventory:Add, the ixStackSplit answer,
+-- Stacking (the stacking plugin, gr.stack): the API, the stackable item actions (take, combine, split) through
+-- the same server entry point the client's net messages reach, stock Inventory:Add, the grStackSplit answer,
 -- stack access through inventory receivers, stored quantities outside the limits, /CharGiveItem, world
 -- stacks (drops with a deferred insert, damage, partial pickups) and vendor trades of stacks.
 -- Every operation is followed by a balance check: the total quantity before and after must add up.
@@ -11,7 +11,7 @@ local Fill, NewStack, Quantities, Expect = Lib.Fill, Lib.NewStack, Lib.Quantitie
 local Scoped, Replace, Receive, Capture, Split = Lib.Scoped, Lib.Replace, Lib.ReceiveReads, Lib.Capture, Lib.Split
 local ClearAround = Lib.ClearAround
 
-local function Stack() return ix.stack end
+local function Stack() return gr.stack end
 
 -- Every stored quantity must be an exact multiple of the step (no 0.30000000000000004).
 local function CheckClean(fail, inventory, uniqueID, label)
@@ -42,7 +42,7 @@ local function SpawnNear(bot, uniqueID, quantity, distance)
 	return spawned
 end
 
--- Answers the bot's open Split prompt the way the client does: an ixStackSplit message naming the stack.
+-- Answers the bot's open Split prompt the way the client does: a grStackSplit message naming the stack.
 local function Answer(bot, text)
 	local itemID = bot.gwhSplitPrompt
 
@@ -51,14 +51,14 @@ local function Answer(bot, text)
 	end
 
 	bot.gwhSplitPrompt = nil
-	bot.ixStackSplitNext = nil
+	bot.grStackSplitNext = nil
 
 	local readUInt, readString = net.ReadUInt, net.ReadString
 
 	net.ReadUInt = function() return itemID end
 	net.ReadString = function() return text end
 
-	local ok, fault = pcall(net.Receivers["ixstacksplit"], 0, bot)
+	local ok, fault = pcall(net.Receivers["grstacksplit"], 0, bot)
 
 	net.ReadUInt, net.ReadString = readUInt, readString
 
@@ -69,7 +69,7 @@ local function Answer(bot, text)
 	return true
 end
 
--- Runs an item action the way the ixInventoryAction / ixItemEntityAction receivers do: by instance ID, or by entity.
+-- Runs an item action the way the grInventoryAction / ixItemEntityAction receivers do: by instance ID, or by entity.
 local function Act(bot, action, item, data)
 	if (isentity(item)) then
 		ClearAround(bot, item)
@@ -80,10 +80,10 @@ local function Act(bot, action, item, data)
 			error("the bot's use entity is " .. tostring(useEntity) .. ", not " .. tostring(item))
 		end
 
-		return ix.item.PerformInventoryAction(bot, action, item)
+		return gr.item.PerformInventoryAction(bot, action, item)
 	end
 
-	return ix.item.PerformInventoryAction(bot, action, item:GetID(), item.invID or 0, data or {})
+	return gr.item.PerformInventoryAction(bot, action, item:GetID(), item.invID or 0, data or {})
 end
 
 -- Entity:Remove only takes effect at the end of the tick.
@@ -93,7 +93,7 @@ end
 
 -- Fills the inventory with 1x1 filler until nothing more fits.
 local function FillAll(inventory)
-	while (ix.stack.StockAdd(inventory, FILLER, 1)) do end
+	while (gr.stack.StockAdd(inventory, FILLER, 1)) do end
 end
 
 -- A second player with a character, for "someone else's stack".
@@ -112,7 +112,7 @@ local function OtherBot()
 end
 
 GWH.Check("stacking: stackable definitions get the stack base", function(fail)
-	if (!ix.stack) then return fail("ix.stack is missing") end
+	if (!gr.stack) then return fail("gr.stack is missing") end
 
 	local base = ix.item.base["base_stackable"]
 	if (!base) then return fail("base_stackable is not registered") end
@@ -120,7 +120,7 @@ GWH.Check("stacking: stackable definitions get the stack base", function(fail)
 	local stackables = 0
 
 	for uniqueID, itemTable in SortedPairs(ix.item.list) do
-		if (ix.stack.IsStackable(itemTable)) then
+		if (gr.stack.IsStackable(itemTable)) then
 			stackables = stackables + 1
 
 			if (itemTable.functions.take != base.functions.take) then fail(uniqueID .. ": stock take, would not merge") end
@@ -131,19 +131,19 @@ GWH.Check("stacking: stackable definitions get the stack base", function(fail)
 	end
 
 	for _, uniqueID in ipairs({"metal_scrap", "coal", "box_of_gears", "duct_tape", "iron_ore"}) do
-		if (!ix.stack.IsStackable(uniqueID)) then fail(uniqueID .. " should be stackable") end
+		if (!gr.stack.IsStackable(uniqueID)) then fail(uniqueID .. " should be stackable") end
 	end
 
 	for _, uniqueID in ipairs({"wood3_junk", "iron1_junk", "car_battery", "blowtorch"}) do
-		if (ix.stack.IsStackable(uniqueID)) then fail(uniqueID .. " should not be stackable") end
+		if (gr.stack.IsStackable(uniqueID)) then fail(uniqueID .. " should not be stackable") end
 	end
 
-	Expect(fail, "coal step", ix.stack.GetStep("coal"), 0.1)
-	Expect(fail, "gears step", ix.stack.GetStep("box_of_gears"), 1)
-	Expect(fail, "cable step", ix.stack.GetStep("cable_spool"), 0.1)
-	Expect(fail, "format kg", ix.stack.Format("coal", 4.5), "4.5 kg")
-	Expect(fail, "format whole kg", ix.stack.Format("coal", 4), "4 kg")
-	Expect(fail, "format gears", ix.stack.Format("box_of_gears", 3), "3 gears")
+	Expect(fail, "coal step", gr.stack.GetStep("coal"), 0.1)
+	Expect(fail, "gears step", gr.stack.GetStep("box_of_gears"), 1)
+	Expect(fail, "cable step", gr.stack.GetStep("cable_spool"), 0.1)
+	Expect(fail, "format kg", gr.stack.Format("coal", 4.5), "4.5 kg")
+	Expect(fail, "format whole kg", gr.stack.Format("coal", 4), "4 kg")
+	Expect(fail, "format gears", gr.stack.Format("box_of_gears", 3), "3 gears")
 
 	return {stackables = stackables}
 end)
@@ -760,16 +760,16 @@ GWH.Check("stacking review: vendor trades one unit of a stackable, and whole non
 		Expect(fail, "loop: bought two units", Quantities(inventory, SCRAP), "2")
 		Expect(fail, "loop: paid for two", character:GetMoney(), 80)
 
-		stack = ix.stack.GetStacks(inventory, SCRAP)[1]
-		ix.stack.Split(bot, stack, "0.3")
-		ix.stack.Split(bot, stack, "0.1")
-		ix.stack.Split(bot, stack, "0.1")
-		Expect(fail, "loop: split up", ix.stack.Count(inventory, SCRAP), 2)
-		Expect(fail, "loop: four stacks", #ix.stack.GetStacks(inventory, SCRAP), 4)
+		stack = gr.stack.GetStacks(inventory, SCRAP)[1]
+		gr.stack.Split(bot, stack, "0.3")
+		gr.stack.Split(bot, stack, "0.1")
+		gr.stack.Split(bot, stack, "0.1")
+		Expect(fail, "loop: split up", gr.stack.Count(inventory, SCRAP), 2)
+		Expect(fail, "loop: four stacks", #gr.stack.GetStacks(inventory, SCRAP), 4)
 
 		for _ = 1, 6 do Trade(SCRAP, true) end
 
-		Expect(fail, "loop: everything sold", ix.stack.Count(inventory, SCRAP), 0)
+		Expect(fail, "loop: everything sold", gr.stack.Count(inventory, SCRAP), 0)
 		Expect(fail, "loop: money after selling back", character:GetMoney(), 90)
 
 		-- less than one unit cannot be sold, and nothing changes
@@ -798,7 +798,7 @@ GWH.Check("stacking review: vendor trades one unit of a stackable, and whole non
 
 		-- a stack in a bag only is not found by the vendor; nothing is sold
 		inventory = Fresh(bot)
-		ix.stack.StockAdd(inventory, "suitcase", 1)
+		gr.stack.StockAdd(inventory, "suitcase", 1)
 		local bag = inventory:HasItem("suitcase")
 		local bagInventory = bag and bag:GetInventory()
 
@@ -834,28 +834,28 @@ GWH.Check("stacking review: vendor trades one unit of a stackable, and whole non
 
 		-- non-stackables trade one whole instance each way, as stock Helix does
 		inventory = Fresh(bot)
-		ix.stack.StockAdd(inventory, FILLER, 2)
+		gr.stack.StockAdd(inventory, FILLER, 2)
 		character:SetMoney(0)
 		seen = Trade(FILLER, true)
 		Expect(fail, "non-stackable sell: money", character:GetMoney(), 4)
-		Expect(fail, "non-stackable sell: one instance left", #ix.stack.GetStacks(inventory, FILLER), 1)
+		Expect(fail, "non-stackable sell: one instance left", #gr.stack.GetStacks(inventory, FILLER), 1)
 		Expect(fail, "non-stackable sell: notices", seen.notices, "businessSell")
 
 		character:SetMoney(100)
 		seen = Trade(FILLER, false)
 		Expect(fail, "non-stackable buy: money", character:GetMoney(), 92)
-		Expect(fail, "non-stackable buy: two instances", #ix.stack.GetStacks(inventory, FILLER), 2)
+		Expect(fail, "non-stackable buy: two instances", #gr.stack.GetStacks(inventory, FILLER), 2)
 		Expect(fail, "non-stackable buy: notices", seen.notices, "businessPurchase")
 		Expect(fail, "non-stackable buy: client told", seen.nets:find("ixVendorAddItem", 1, true) != nil, true)
 	end)
 end)
 
-GWH.Check("stacking review: split answers arrive through ixStackSplit", function(fail)
+GWH.Check("stacking review: split answers arrive through grStackSplit", function(fail)
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
 
-	if (!net.Receivers["ixstacksplit"]) then
-		return fail("no ixStackSplit receiver")
+	if (!net.Receivers["grstacksplit"]) then
+		return fail("no grStackSplit receiver")
 	end
 
 	Scoped(function(defer)
@@ -867,7 +867,7 @@ GWH.Check("stacking review: split answers arrive through ixStackSplit", function
 
 		-- the item menu's Split opens the prompt on the client; the server action itself does nothing
 		bot.ixStrReqs = {}
-		ix.item.PerformInventoryAction(bot, "split", scrap:GetID(), scrap.invID, {})
+		gr.item.PerformInventoryAction(bot, "split", scrap:GetID(), scrap.invID, {})
 		Expect(fail, "no RequestString prompt", table.Count(bot.ixStrReqs), 0)
 		Expect(fail, "menu action changes nothing", Quantities(inventory, SCRAP), "5")
 		Expect(fail, "client-side prompt", isfunction(scrap.functions.split.OnClick), true)
@@ -879,8 +879,8 @@ GWH.Check("stacking review: split answers arrive through ixStackSplit", function
 		end
 
 		-- an unknown instance, a world item, someone else's stack
-		bot.ixStackSplitNext = nil
-		Receive("ixStackSplit", bot, {ReadUInt = {2147483000}, ReadString = {"1"}})
+		bot.grStackSplitNext = nil
+		Receive("grStackSplit", bot, {ReadUInt = {2147483000}, ReadString = {"1"}})
 
 		local other = OtherBot()
 		local otherInventory = other:GetCharacter():GetInventory()
@@ -896,14 +896,14 @@ GWH.Check("stacking review: split answers arrive through ixStackSplit", function
 
 		-- two prompts answered in the same second: each answer splits its own stack
 		Split(bot, scrap, "2")
-		bot.ixStackSplitNext = CurTime()
-		Receive("ixStackSplit", bot, {ReadUInt = {coal:GetID()}, ReadString = {"1.5"}})
+		bot.grStackSplitNext = CurTime()
+		Receive("grStackSplit", bot, {ReadUInt = {coal:GetID()}, ReadString = {"1.5"}})
 		Expect(fail, "first answer", Quantities(inventory, SCRAP), "3,2")
 		Expect(fail, "second answer", Quantities(inventory, COAL), "3.5,1.5")
 
 		-- the same tick is rate limited
 		Split(bot, scrap, "1")
-		Receive("ixStackSplit", bot, {ReadUInt = {scrap:GetID()}, ReadString = {"1"}})
+		Receive("grStackSplit", bot, {ReadUInt = {scrap:GetID()}, ReadString = {"1"}})
 		Expect(fail, "rate limited", Quantities(inventory, SCRAP), "2,2,1")
 	end)
 end)
@@ -918,10 +918,10 @@ GWH.Check("stacking review: stack access follows the inventory's receivers", fun
 		local inventory = Fresh(bot)
 		local own = NewStack(inventory, SCRAP, 3)
 
-		Expect(fail, "own inventory", ix.stack.CanAccess(bot, own), true)
+		Expect(fail, "own inventory", gr.stack.CanAccess(bot, own), true)
 
 		-- a bag the player carries, then drops
-		ix.stack.StockAdd(inventory, "suitcase", 1)
+		gr.stack.StockAdd(inventory, "suitcase", 1)
 
 		local bag = inventory:HasItem("suitcase")
 		local bagInventory = bag and bag:GetInventory()
@@ -932,8 +932,8 @@ GWH.Check("stacking review: stack access follows the inventory's receivers", fun
 
 		local inBag = NewStack(bagInventory, SCRAP, 5)
 
-		Expect(fail, "carried bag", ix.stack.CanAccess(bot, inBag), true)
-		ix.stack.Split(bot, inBag, "1")
+		Expect(fail, "carried bag", gr.stack.CanAccess(bot, inBag), true)
+		gr.stack.Split(bot, inBag, "1")
 		Expect(fail, "split in a carried bag", Quantities(bagInventory, SCRAP), "4,1")
 
 		bag:Transfer(nil, nil, nil, bot)
@@ -945,17 +945,17 @@ GWH.Check("stacking review: stack access follows the inventory's receivers", fun
 		end)
 
 		Expect(fail, "bag is on the ground", bag.invID, 0)
-		Expect(fail, "dropped bag", ix.stack.CanAccess(bot, inBag), false)
-		ix.stack.Split(bot, inBag, "1")
+		Expect(fail, "dropped bag", gr.stack.CanAccess(bot, inBag), false)
+		gr.stack.Split(bot, inBag, "1")
 		Expect(fail, "split in a dropped bag refused", Quantities(bagInventory, SCRAP), "4,1")
-		Expect(fail, "combine out of a dropped bag refused", (ix.stack.Combine(bot, own, inBag:GetID())), false)
+		Expect(fail, "combine out of a dropped bag refused", (gr.stack.Combine(bot, own, inBag:GetID())), false)
 
 		-- another character's inventory
 		local other = OtherBot()
 		local foreign = NewStack(other:GetCharacter():GetInventory(), SCRAP, 2)
 
 		if (foreign) then
-			Expect(fail, "another character's inventory", ix.stack.CanAccess(bot, foreign), false)
+			Expect(fail, "another character's inventory", gr.stack.CanAccess(bot, foreign), false)
 			foreign:Remove()
 		end
 
@@ -974,11 +974,11 @@ GWH.Check("stacking review: stack access follows the inventory's receivers", fun
 			prop:Remove()
 		end)
 
-		Expect(fail, "closed container", ix.stack.CanAccess(bot, inBox), false)
-		ix.storage.Open(bot, storage, {entity = prop, name = "box", searchTime = 0})
-		Expect(fail, "open container", ix.stack.CanAccess(bot, inBox), true)
-		ix.storage.RemoveReceiver(bot, storage)
-		Expect(fail, "closed again", ix.stack.CanAccess(bot, inBox), false)
+		Expect(fail, "closed container", gr.stack.CanAccess(bot, inBox), false)
+		gr.storage.Open(bot, storage, {entity = prop, name = "box", searchTime = 0})
+		Expect(fail, "open container", gr.stack.CanAccess(bot, inBox), true)
+		gr.storage.RemoveReceiver(bot, storage)
+		Expect(fail, "closed again", gr.stack.CanAccess(bot, inBox), false)
 	end)
 end)
 
@@ -989,7 +989,7 @@ GWH.Check("stacking review: stored quantities above the limit or below zero", fu
 	Scoped(function(defer)
 		defer(function() Fresh(bot) end)
 
-		local S = ix.stack
+		local S = gr.stack
 		local inventory = Fresh(bot)
 		local over = NewStack(inventory, SCRAP, 50)
 
@@ -1046,7 +1046,7 @@ GWH.Check("stacking review: /CharGiveItem of a stackable goes through the wrappe
 		Expect(fail, "by name, 2.5 kg", Quantities(inventory, SCRAP), "20,20,2.5")
 
 		command:OnRun(bot, character, FILLER, 3)
-		Expect(fail, "non-stackable gives instances", #ix.stack.GetStacks(inventory, FILLER), 3)
+		Expect(fail, "non-stackable gives instances", #gr.stack.GetStacks(inventory, FILLER), 3)
 
 		FillAll(inventory)
 		Expect(fail, "no room", command:OnRun(bot, character, SCRAP, 25), "@noFit")
@@ -1071,7 +1071,7 @@ GWH.Check("stacking review: a drop at the player is placed before the insert com
 				return dropPos(...)
 			end)
 
-			ix.stack.Spawn(SCRAP, bot, 1.5, angle_zero, function(item, entity)
+			gr.stack.Spawn(SCRAP, bot, 1.5, angle_zero, function(item, entity)
 				spawned[#spawned + 1] = {item = item, entity = entity}
 			end)
 		end)
@@ -1095,7 +1095,7 @@ GWH.Check("stacking review: a drop at the player is placed before the insert com
 
 		if (result and IsValid(result.entity)) then
 			defer(function() result.entity:Remove() end)
-			Expect(fail, "quantity", ix.stack.GetQuantity(result.item), 1.5)
+			Expect(fail, "quantity", gr.stack.GetQuantity(result.item), 1.5)
 			Expect(fail, "owner marked", result.entity.ixCharID, bot:GetCharacter():GetID())
 			Expect(fail, "not at the map origin", result.entity:GetPos() != vector_origin, true)
 		end
@@ -1108,7 +1108,7 @@ GWH.Check("stacking review: a world stack survives being hit", function(fail)
 
 	local stack, junk
 
-	ix.stack.Spawn(SCRAP, bot:GetPos() + Vector(0, 0, 3000), 20, angle_zero, function(item, entity)
+	gr.stack.Spawn(SCRAP, bot:GetPos() + Vector(0, 0, 3000), 20, angle_zero, function(item, entity)
 		stack = {item = item, entity = entity}
 	end)
 	ix.item.Spawn(FILLER, bot:GetPos() + Vector(40, 0, 3000), function(item, entity)
@@ -1130,7 +1130,7 @@ GWH.Check("stacking review: a world stack survives being hit", function(fail)
 
 	Expect(fail, "stack entity kept", !stack.entity:IsMarkedForDeletion(), true)
 	Expect(fail, "stack instance kept", ix.item.instances[stack.item:GetID()] == stack.item, true)
-	Expect(fail, "stack quantity kept", ix.stack.GetQuantity(stack.item), 20)
+	Expect(fail, "stack quantity kept", gr.stack.GetQuantity(stack.item), 20)
 	Expect(fail, "a non-stackable still breaks as in stock Helix", junk.entity:IsMarkedForDeletion(), true)
 
 	stack.entity:Remove()
@@ -1148,7 +1148,7 @@ GWH.Check("stacking review: a pickup that only partly fits says what was taken",
 
 	local world
 
-	ix.stack.Spawn(SCRAP, bot:GetPos() + Vector(0, 0, 3000), 3, angle_zero, function(item, entity)
+	gr.stack.Spawn(SCRAP, bot:GetPos() + Vector(0, 0, 3000), 3, angle_zero, function(item, entity)
 		world = {item = item, entity = entity}
 	end)
 
@@ -1175,13 +1175,13 @@ GWH.Check("stacking review: a pickup that only partly fits says what was taken",
 	Expect(fail, "partial pickup keeps the world entity", result, false)
 	Expect(fail, "partial pickup notice", notices, "stackPartialPickup")
 	Expect(fail, "inventory stack filled", Quantities(inventory, SCRAP), "20")
-	Expect(fail, "rest stays in the world", ix.stack.GetQuantity(world.item), 2)
+	Expect(fail, "rest stays in the world", gr.stack.GetQuantity(world.item), 2)
 
 	result, notices = Take()
 
 	Expect(fail, "nothing fits: world entity kept", result, false)
 	Expect(fail, "nothing fits: the plain no-room notice", notices, "noFit")
-	Expect(fail, "nothing fits: world quantity unchanged", ix.stack.GetQuantity(world.item), 2)
+	Expect(fail, "nothing fits: world quantity unchanged", gr.stack.GetQuantity(world.item), 2)
 
 	world.entity:Remove()
 	Fresh(bot)

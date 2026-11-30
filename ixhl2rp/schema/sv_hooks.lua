@@ -395,12 +395,12 @@ netstream.Hook("ViewDataUpdate", function(client, target, text)
 
 	if (hook.Run("CanPlayerEditData", client, target)) then
 		-- every edit is announced to all Combine
-		if ((client.ixNextDataEdit or 0) > CurTime()) then
+		if ((client.grNextDataEdit or 0) > CurTime()) then
 			client:NotifyLocalized("dataTooFast")
 			return
 		end
 
-		client.ixNextDataEdit = CurTime() + 2
+		client.grNextDataEdit = CurTime() + 2
 
 		local data = {
 			text = string.Trim(text:sub(1, 1000)),
@@ -418,12 +418,12 @@ netstream.Hook("ViewObjectivesUpdate", function(client, text)
 	end
 
 	-- every revision is saved to disk and announced to all Combine
-	if ((client.ixNextObjectivesEdit or 0) > CurTime()) then
+	if ((client.grNextObjectivesEdit or 0) > CurTime()) then
 		client:NotifyLocalized("objectivesTooFast")
 		return
 	end
 
-	client.ixNextObjectivesEdit = CurTime() + 5
+	client.grNextObjectivesEdit = CurTime() + 5
 
 	local date = ix.date.Get()
 	local data = {

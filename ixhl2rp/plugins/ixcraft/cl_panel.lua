@@ -1,7 +1,7 @@
 
 -- Crafting in the world: the panel beside a bench listing what can be made there, and "Break down" (or "Make
 -- ...") among the held-Use options of a loose world item that a recipe needing no station uses. Both send the
--- server's own requests (ixCraftRecipe, ixCraftFromItem); the server checks everything again.
+-- server's own requests (grCraftRecipe, grCraftFromItem); the server checks everything again.
 
 local PLUGIN = PLUGIN
 
@@ -87,7 +87,7 @@ function PLUGIN:ChooseRecipe(row)
 
 	self.nextCraftRequest = RealTime() + 0.3
 
-	net.Start("ixCraftRecipe")
+	net.Start("grCraftRecipe")
 		net.WriteString(row.uniqueID)
 	net.SendToServer()
 end
@@ -95,13 +95,13 @@ end
 --- Opens the panel of what can be made at a station, beside it. It stays open while the player chooses, and
 -- follows the inventory.
 function PLUGIN:OpenStationPanel(entity)
-	if (!IsValid(entity) or !ix.worldui) then
+	if (!IsValid(entity) or !gr.worldui) then
 		return
 	end
 
 	local station = entity:GetStationTable()
 	local rows = self:BuildStationRows(entity)
-	local panel = ix.worldui.Open({
+	local panel = gr.worldui.Open({
 		anchor = entity,
 		title = station and L(station.name) or nil,
 		rows = rows,
@@ -177,7 +177,7 @@ function PLUGIN:PopulateInteractionOptions(entity, client, options)
 		end
 
 		options[label] = function()
-			net.Start("ixCraftFromItem")
+			net.Start("grCraftFromItem")
 				net.WriteEntity(entity)
 				net.WriteString(entry.uniqueID)
 			net.SendToServer()
@@ -187,12 +187,12 @@ function PLUGIN:PopulateInteractionOptions(entity, client, options)
 	end
 end
 
-net.Receive("ixCraftRefresh", function()
+net.Receive("grCraftRefresh", function()
 	PLUGIN:RefreshStationPanel(true)
 end)
 
 -- What the server said about a craft asked for from a panel or a world item.
-net.Receive("ixCraftResult", function()
+net.Receive("grCraftResult", function()
 	local bSuccess = net.ReadBool()
 	local text = net.ReadString()
 

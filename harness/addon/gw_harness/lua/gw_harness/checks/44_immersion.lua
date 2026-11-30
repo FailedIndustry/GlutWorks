@@ -211,7 +211,7 @@ GWH.Check("immersion: magazine checks say roughly how full, in words", function(
 			weapon:SetClip1(9)
 			bot:SetAmmo(0, weapon:GetPrimaryAmmoType())
 
-			bot.ixNextMagazineCheck = nil
+			bot.grNextMagazineCheck = nil
 			plugin:CheckMagazine(bot)
 
 			if (sent[1] != plugin:DescribeMagazine(bot, 9, weapon:GetMaxClip1(), 0)) then
@@ -222,7 +222,7 @@ GWH.Check("immersion: magazine checks say roughly how full, in words", function(
 			if (#sent != 1) then fail("a second check straight away was not rate-limited") end
 
 			-- dead players feel nothing
-			bot.ixNextMagazineCheck = nil
+			bot.grNextMagazineCheck = nil
 			bot:KillSilent()
 			plugin:CheckMagazine(bot)
 			if (#sent != 1) then fail("a dead player checked their magazine") end
@@ -240,11 +240,11 @@ GWH.Check("immersion: magazine checks say roughly how full, in words", function(
 
 			local before = #sent
 
-			bot.ixNextMagazineCheck = nil
+			bot.grNextMagazineCheck = nil
 			plugin:CheckMagazine(bot)
 			if (#sent != before) then fail("Walk + Reload with hands said something") end
 
-			bot.ixNextMagazineCheck = nil
+			bot.grNextMagazineCheck = nil
 			ix.command.list.checkammo.OnRun(ix.command.list.checkammo, bot)
 
 			if (sent[#sent] != L("ammoNoMagazine", bot)) then
@@ -253,7 +253,7 @@ GWH.Check("immersion: magazine checks say roughly how full, in words", function(
 		end
 
 		if (active and bot:HasWeapon(active)) then bot:SelectWeapon(active) end
-		bot.ixNextMagazineCheck = nil
+		bot.grNextMagazineCheck = nil
 	end)
 
 	plugin.SendPrivate = send
@@ -333,8 +333,8 @@ GWH.Check("immersion: the server still sends each notice to its player alone (th
 
 		bot:Notify("A plain notice.")
 		bot:NotifyLocalized("notNow")
-		ix.util.NotifyLocalized("noFit", bot)
-		ix.util.Notify("A notice for everyone.")
+		gr.util.NotifyLocalized("noFit", bot)
+		gr.util.Notify("A notice for everyone.")
 	end)
 
 	local got = {}
@@ -410,11 +410,11 @@ end)
 
 GWH.Check("immersion: no restrained text while the HUD is hidden, and it comes back with the config", function(fail)
 	local bot = GWH.Bot()
-	if (!bot or !ix.immersionSetRestricted) then return fail("no bot, or SetRestricted is not wrapped") end
+	if (!bot or !gr.immersionSetRestricted) then return fail("no bot, or SetRestricted is not wrapped") end
 
 	GWH.Lib.Scoped(function(defer)
 		-- Helix's SetRestricted, minus the weapons (they cannot be given back in the same frame)
-		GWH.Lib.Replace(defer, ix, "immersionSetRestricted", function(client, bState, bNoMessage)
+		GWH.Lib.Replace(defer, gr, "immersionSetRestricted", function(client, bState, bNoMessage)
 			client:SetNetVar("restricted", bState or nil)
 			client:SetLocalVar("restrictNoMsg", (bState and bNoMessage) and true or nil)
 		end)

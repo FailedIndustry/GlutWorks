@@ -111,7 +111,7 @@ end
 
 -- A message as a client's net.Write* calls lay it out, for ReceiveWire: Wire():String("Drink"):UInt(5):Table({}).
 -- Type and Table write what net.WriteType and net.WriteTable would, type tags included, so the receiver's own
--- net.ReadTable or net.ReadType (or Helix's ix.util.ReadClientType) decodes it as it would a real message; Type
+-- net.ReadTable or net.ReadType (or Helix's gr.util.ReadClientType) decodes it as it would a real message; Type
 -- also writes what a modified client could, such as an entity or a table nested without end.
 local function Wire()
 	local wire = {stream = {}}
@@ -265,7 +265,7 @@ local function ResetBot(bot)
 	end
 
 	bot.ixRagdoll = nil
-	bot.ixKnockoutGrace = nil
+	bot.grKnockoutGrace = nil
 	bot:SetHealth(100)
 	bot:SetArmor(0)
 
@@ -373,7 +373,7 @@ local function ResetBotFully(bot)
 	end
 
 	bot.ixRagdoll = nil
-	bot.ixKnockoutGrace = nil
+	bot.grKnockoutGrace = nil
 	bot:SetNetVar("deathTime", nil)
 	bot:SetHealth(100)
 	bot:SetArmor(0)
@@ -519,7 +519,7 @@ end
 -- Fills the inventory with 1x1 filler until only `leave` cells are free (leave is required).
 local function Fill(inventory, leave)
 	while (FreeCells(inventory) > leave) do
-		if (!ix.stack.StockAdd(inventory, FILLER, 1)) then
+		if (!gr.stack.StockAdd(inventory, FILLER, 1)) then
 			break
 		end
 	end
@@ -529,13 +529,13 @@ end
 local function NewStack(inventory, uniqueID, quantity)
 	local before = {}
 
-	for _, item in ipairs(ix.stack.GetStacks(inventory, uniqueID)) do
+	for _, item in ipairs(gr.stack.GetStacks(inventory, uniqueID)) do
 		before[item:GetID()] = true
 	end
 
-	ix.stack.StockAdd(inventory, uniqueID, 1, ix.stack.IsStackable(uniqueID) and {quantity = quantity} or nil)
+	gr.stack.StockAdd(inventory, uniqueID, 1, gr.stack.IsStackable(uniqueID) and {quantity = quantity} or nil)
 
-	for _, item in ipairs(ix.stack.GetStacks(inventory, uniqueID)) do
+	for _, item in ipairs(gr.stack.GetStacks(inventory, uniqueID)) do
 		if (!before[item:GetID()]) then
 			return item
 		end
@@ -546,7 +546,7 @@ end
 local function Quantities(inventory, uniqueID)
 	local list = {}
 
-	for _, item in ipairs(ix.stack.GetStacks(inventory, uniqueID)) do
+	for _, item in ipairs(gr.stack.GetStacks(inventory, uniqueID)) do
 		list[#list + 1] = item:GetData("quantity", 1)
 	end
 
@@ -568,14 +568,14 @@ local function Capture(client, fn)
 	local seen = {notices = {}, texts = {}, nets = {}, logs = {}}
 
 	Scoped(function(defer)
-		local notifyLocalized, notify = ix.util.NotifyLocalized, ix.util.Notify
+		local notifyLocalized, notify = gr.util.NotifyLocalized, gr.util.Notify
 		local start, logAdd = net.Start, ix.log.Add
 
-		Replace(defer, ix.util, "NotifyLocalized", function(message, recipient, ...)
+		Replace(defer, gr.util, "NotifyLocalized", function(message, recipient, ...)
 			if (recipient == client) then seen.notices[#seen.notices + 1] = message end
 			return notifyLocalized(message, recipient, ...)
 		end)
-		Replace(defer, ix.util, "Notify", function(message, recipient)
+		Replace(defer, gr.util, "Notify", function(message, recipient)
 			if (recipient == client) then seen.texts[#seen.texts + 1] = message end
 			return notify(message, recipient)
 		end)
@@ -599,10 +599,10 @@ local function Capture(client, fn)
 	return seen
 end
 
--- Answers a split prompt through the ixStackSplit receiver, clearing the rate limit first.
+-- Answers a split prompt through the grStackSplit receiver, clearing the rate limit first.
 local function Split(bot, item, text)
-	bot.ixStackSplitNext = nil
-	ReceiveReads("ixStackSplit", bot, {ReadUInt = {item:GetID()}, ReadString = {text}})
+	bot.grStackSplitNext = nil
+	ReceiveReads("grStackSplit", bot, {ReadUInt = {item:GetID()}, ReadString = {text}})
 end
 
 Lib.Scoped = Scoped
@@ -786,10 +786,10 @@ function S.Command(client, text)
 	ix.command.Parse(client, text)
 end
 
--- How much of an item the inventory holds (ix.stack.Count when stacking is loaded).
+-- How much of an item the inventory holds (gr.stack.Count when stacking is loaded).
 function S.Count(inventory, uniqueID)
-	if (ix.stack and ix.stack.Count) then
-		return ix.stack.Count(inventory, uniqueID)
+	if (gr.stack and gr.stack.Count) then
+		return gr.stack.Count(inventory, uniqueID)
 	end
 
 	return table.Count(inventory:GetItemsByUniqueID(uniqueID, true) or {})

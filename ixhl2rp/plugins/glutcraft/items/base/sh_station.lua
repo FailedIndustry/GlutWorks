@@ -31,7 +31,7 @@ ITEM.functions.place = {
 			return ix.plugin.list.fieldworks:PlaceItem(item, data)
 		end
 		local client = item.player
-		local entity, message = ix.station.Place(client, item.entityName, item:GetData("smelter"))
+		local entity, message = gr.station.Place(client, item.entityName, item:GetData("smelter"))
 
 		if (!IsValid(entity)) then
 			client:Notify(message)

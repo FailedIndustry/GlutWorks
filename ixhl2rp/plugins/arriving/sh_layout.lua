@@ -14,7 +14,7 @@ from the corridor's outer wall, `z` up from its floor. It is put in the world at
 	    0                                                 u
 
 A newcomer wakes in their cabin facing its mirror, the cabin door shut till they have chosen who they
-are there. Pieces are boxes (`ix_arriving_piece`); `kind` says what they are and so how they look.
+are there. Pieces are boxes (`gr_arriving_piece`); `kind` says what they are and so how they look.
 ]]
 
 local layout = {}
@@ -278,7 +278,7 @@ function layout.Pieces()
 	local platform = layout.platform
 
 	-- the platform past the side door: a strip of floor from the carriage to a tiled wall, there (drawn)
-	-- only while the train stands at it (ix_arriving_piece)
+	-- only while the train stands at it (gr_arriving_piece)
 	pieces[#pieces + 1] = {kind = "step", mins = Vector(stepMins.x - 96, -platform, -t), maxs = Vector(stepMaxs.x + 96, -t, 0)}
 	pieces[#pieces + 1] = {
 		kind = "platform", mins = Vector(stepMins.x - 96, -platform - t, -t), maxs = Vector(stepMaxs.x + 96, -platform, high + 24)

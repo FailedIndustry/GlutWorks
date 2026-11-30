@@ -1,4 +1,4 @@
--- Client values (ix.util.ReadClientType and ReadClientTable, ix.option.Sanitize, our changes to Helix in
+-- Client values (gr.util.ReadClientType and ReadClientTable, gr.option.Sanitize, our changes to Helix in
 -- UPSTREAM.md): the receivers of item actions, entity-menu choices, character creation, commands and options read
 -- what a client sent only if it is plain, and options only as their type says. Each check sends, laid out as a
 -- client's net.Write* calls would (Wire), what a modified client could send instead.
@@ -29,8 +29,8 @@ local function Drink(bot, data)
 
 	local water = inventory:HasItem("water")
 
-	bot.ixItemNetTokens = nil
-	ReceiveWire("ixInventoryAction", bot, Wire():String("Drink"):UInt(water:GetID()):UInt(inventory:GetID()):Table(data))
+	bot.grItemNetTokens = nil
+	ReceiveWire("grInventoryAction", bot, Wire():String("Drink"):UInt(water:GetID()):UInt(inventory:GetID()):Table(data))
 
 	return inventory:GetItemByID(water:GetID()) == nil
 end
@@ -70,9 +70,9 @@ GWH.Check("client values: an entity-menu choice carries only plain data", functi
 		prop.OnSelecttest = function(_, _, data) received[#received + 1] = data end
 		defer(function() prop:Remove() end)
 
-		ReceiveWire("ixEntityMenuSelect", bot, Wire():Entity(prop):String("test"):Type({action = "fuel", amount = 2}))
-		ReceiveWire("ixEntityMenuSelect", bot, Wire():Entity(prop):String("test"):Type(bot))
-		ReceiveWire("ixEntityMenuSelect", bot, Wire():Entity(prop):String("test"):Type(Nested(10)))
+		ReceiveWire("grEntityMenuSelect", bot, Wire():Entity(prop):String("test"):Type({action = "fuel", amount = 2}))
+		ReceiveWire("grEntityMenuSelect", bot, Wire():Entity(prop):String("test"):Type(bot))
+		ReceiveWire("grEntityMenuSelect", bot, Wire():Entity(prop):String("test"):Type(Nested(10)))
 
 		Expect(fail, "choices that reached the entity", #received, 1)
 		Expect(fail, "the plain choice's action", istable(received[1]) and received[1].action, "fuel")
@@ -110,7 +110,7 @@ GWH.Check("client values: character creation stops at a field that isn't plain",
 				wire:String(key):Type(value)
 			end
 
-			ReceiveWire("ixCharacterCreate", bot, wire)
+			ReceiveWire("grCharacterCreate", bot, wire)
 		end
 
 		Create({name = "Gwh Plain", description = "plain fields", model = 1})
@@ -132,7 +132,7 @@ GWH.Check("client values: an option holds only what its type allows", function(f
 		defer(function() ix.option.clients[steamID] = before end)
 
 		local function Set(key, value)
-			ReceiveWire("ixOptionSet", bot, Wire():String(key):Type(value))
+			ReceiveWire("grOptionSet", bot, Wire():String(key):Type(value))
 			return (ix.option.clients[steamID] or {})[key]
 		end
 
@@ -146,7 +146,7 @@ GWH.Check("client values: an option holds only what its type allows", function(f
 
 		-- the first sync after joining, through the same checks
 		local wire = Wire():UInt(2):String("thirdpersonEnabled"):Type({}):String("language"):Type("gwh-nonsense")
-		ReceiveWire("ixOptionSync", bot, wire)
+		ReceiveWire("grOptionSync", bot, wire)
 		Expect(fail, "thirdpersonEnabled after a synced table", ix.option.clients[steamID].thirdpersonEnabled, false)
 		Expect(fail, "language after a synced language there isn't", ix.option.clients[steamID].language, "english")
 	end)

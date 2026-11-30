@@ -85,4 +85,4 @@ function PANEL:OnRemove()
 	end
 end
 
-vgui.Register("ixPaper", PANEL, "DFrame")
+vgui.Register("grPaper", PANEL, "DFrame")

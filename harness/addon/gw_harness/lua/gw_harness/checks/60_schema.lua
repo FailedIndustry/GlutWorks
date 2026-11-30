@@ -359,7 +359,7 @@ GWH.Check("schema: data and objective receivers validate their input", function(
 
 	-- objectives need a command rank, and are rate limited
 	Schema.CombineObjectives = {text = "before"}
-	bot.ixNextObjectivesEdit = nil
+	bot.grNextObjectivesEdit = nil
 	S.Stream("ViewObjectivesUpdate", bot, "recruit")
 
 	if (Schema.CombineObjectives.text != "before") then
@@ -388,7 +388,7 @@ GWH.Check("schema: data and objective receivers validate their input", function(
 
 	Schema.CombineObjectives = objectives
 	ix.data.Set("combineObjectives", objectives, false, true)
-	bot.ixNextObjectivesEdit = nil
+	bot.grNextObjectivesEdit = nil
 	targetCharacter:SetData("combineData", nil)
 	S.Restore(bot, state)
 	S.Restore(target, targetState)
@@ -403,7 +403,7 @@ GWH.Check("schema review: Overwatch may edit the objectives", function(fail)
 
 	S.Become(bot, FACTION_OTA, "OTA-OWS.51002")
 	Schema.CombineObjectives = {text = "before"}
-	bot.ixNextObjectivesEdit = nil
+	bot.grNextObjectivesEdit = nil
 
 	S.Stream("ViewObjectivesUpdate", bot, "overwatch")
 
@@ -411,7 +411,7 @@ GWH.Check("schema review: Overwatch may edit the objectives", function(fail)
 
 	Schema.CombineObjectives = objectives
 	ix.data.Set("combineObjectives", objectives, false, true)
-	bot.ixNextObjectivesEdit = nil
+	bot.grNextObjectivesEdit = nil
 	S.RestoreWithFlags(bot, state)
 end)
 
@@ -425,7 +425,7 @@ GWH.Check("schema review: Combine data edits are rate limited", function(fail)
 	S.Become(bot, FACTION_MPF, "MPF-04.51003")
 	S.Become(target, FACTION_CITIZEN)
 	targetCharacter:SetData("combineData", nil)
-	bot.ixNextDataEdit = nil
+	bot.grNextDataEdit = nil
 
 	S.Stream("ViewDataUpdate", bot, target, "first")
 
@@ -441,13 +441,13 @@ GWH.Check("schema review: Combine data edits are rate limited", function(fail)
 
 	if (!HasNotice(notices, "wait")) then fail("a refused Combine data edit sent no notice") end
 
-	bot.ixNextDataEdit = nil
+	bot.grNextDataEdit = nil
 	S.Stream("ViewDataUpdate", bot, target, "later")
 
 	if (targetCharacter:GetData("combineData", {}).text != "later") then fail("an edit after the cooldown was refused") end
 
 	targetCharacter:SetData("combineData", nil)
-	bot.ixNextDataEdit = nil
+	bot.grNextDataEdit = nil
 	S.RestoreWithFlags(bot, state)
 	S.RestoreWithFlags(target, targetState)
 end)
@@ -510,7 +510,7 @@ end)
 
 -- Last of the feature checks (only 90_teardown.lua runs after it): a real map cleanup also clears every
 -- other check's entities.
--- A vending machine (ix_vendingmachine) says why it will not sell; a sale is only seen and heard (the drink drops
+-- A vending machine (gr_vendingmachine) says why it will not sell; a sale is only seen and heard (the drink drops
 -- out, the machine sounds, the price is on its face), and an empty button refilled by the Combine is heard too. The
 -- spawn is made synchronous and the aimed button fixed, so the check needs no database round trip or aim.
 GWH.Check("schema: a vending machine says why it refuses, and a sale or restock is not announced", function(fail)
@@ -520,7 +520,7 @@ GWH.Check("schema: a vending machine says why it refuses, and a sale or restock 
 	local character = bot:GetCharacter()
 	local state = S.Snapshot(bot)
 
-	local machine = ents.Create("ix_vendingmachine")
+	local machine = ents.Create("gr_vendingmachine")
 	machine:SetPos(Vector(0, 0, 3000))
 	machine:Spawn()
 
@@ -577,7 +577,7 @@ GWH.Check("schema: a crowbar breaks a vending machine open and a Combine restock
 	local character = bot:GetCharacter()
 	local state = S.Snapshot(bot)
 
-	local machine = ents.Create("ix_vendingmachine")
+	local machine = ents.Create("gr_vendingmachine")
 	machine:SetPos(Vector(0, 0, 3200))
 	machine:Spawn()
 
@@ -658,8 +658,8 @@ GWH.Check("schema: a crowbar breaks a vending machine open and a Combine restock
 	end)
 end)
 
-local CLEANUP_CLASSES = {"ix_rationdispenser", "ix_vendingmachine", "ix_forcefield"}
-local CLEANUP_SAVES = {ix_rationdispenser = "rationDispensers", ix_vendingmachine = "vendingMachines", ix_forcefield = "forceFields"}
+local CLEANUP_CLASSES = {"gr_rationdispenser", "gr_vendingmachine", "gr_forcefield"}
+local CLEANUP_SAVES = {gr_rationdispenser = "rationDispensers", gr_vendingmachine = "vendingMachines", gr_forcefield = "forceFields"}
 
 GWH.Check("schema review: a map cleanup keeps the saved dispensers, vending machines and forcefields", function(fail)
 	local base = Vector(5100, 5100, 64)
@@ -696,10 +696,10 @@ GWH.Check("schema review: a map cleanup keeps the saved dispensers, vending mach
 	end
 
 	-- an entity removed this frame is not saved again
-	local removed = Live("ix_rationdispenser")[1]
+	local removed = Live("gr_rationdispenser")[1]
 
 	if (IsValid(removed)) then
-		local count = #Live("ix_rationdispenser")
+		local count = #Live("gr_rationdispenser")
 
 		Schema.bCleaningUp = true
 		removed:Remove()

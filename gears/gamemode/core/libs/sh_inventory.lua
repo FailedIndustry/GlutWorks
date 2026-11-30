@@ -5,6 +5,7 @@ Inventory manipulation and helper functions.
 -- @module ix.inventory
 
 ix.inventory = ix.inventory or {}
+gr.inventory = gr.inventory or {}
 
 ix.util.Include("gears/gamemode/core/meta/sh_inventory.lua")
 
@@ -30,12 +31,12 @@ end
 -- @number width Width of inventory (this is not used when passing a table to `invID`)
 -- @number height Height of inventory (this is not used when passing a table to `invID`)
 -- @func callback Function to call when inventory is restored
--- @usage ix.inventory.Restore({
+-- @usage gr.inventory.Restore({
 -- 	[10] = {5, 5},
 -- 	[11] = {7, 4}
 -- })
 -- -- inventories 10 and 11 with sizes (5, 5) and (7, 4) will be loaded
-function ix.inventory.Restore(invID, width, height, callback)
+function gr.inventory.Restore(invID, width, height, callback)
 	local inventories = {}
 
 	if (!istable(invID)) then

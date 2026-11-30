@@ -1,8 +1,8 @@
 -- Weather types. Values are 0..1 except `temperature`, a °C offset on the outdoor temperature. `next` holds the
 -- weights of the types that may follow this one; a type missing from it can never follow, so the sky only
 -- changes one step at a time (clear -> cloudy -> drizzle/rain -> storm and back). Precipitation falls as snow
--- when the outdoor temperature is at or below ix.weather.SNOW_TEMPERATURE.
-ix.weather.types = {
+-- when the outdoor temperature is at or below gr.weather.SNOW_TEMPERATURE.
+gr.weather.types = {
 	clear = {
 		name = "weatherClear",
 		precipitation = 0, wind = 0.15, cloud = 0, fog = 0, temperature = 2, thunder = false,

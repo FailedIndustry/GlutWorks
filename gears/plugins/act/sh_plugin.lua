@@ -215,7 +215,7 @@ function PLUGIN:PostSetupActs()
 				end
 			end, startDuration, nil)
 
-			net.Start("ixActEnter")
+			net.Start("grActEnter")
 				net.WriteBool(data.idle or false)
 			net.Send(client)
 

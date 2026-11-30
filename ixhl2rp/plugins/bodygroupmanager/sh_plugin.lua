@@ -16,7 +16,7 @@ ix.command.Add("CharEditBodygroup", {
 		bit.bor(ix.type.player, ix.type.optional)
 	},
 	OnRun = function(self, client, target)
-		net.Start("ixBodygroupView")
+		net.Start("grBodygroupView")
 			net.WriteEntity(target or client)
 		net.Send(client)
 	end
@@ -32,7 +32,7 @@ properties.Add("ixEditBodygroups", {
 	end,
 
 	Action = function(self, entity)
-		local panel = vgui.Create("ixBodygroupView")
+		local panel = vgui.Create("grBodygroupView")
 		panel:Display(entity)
 	end
 })

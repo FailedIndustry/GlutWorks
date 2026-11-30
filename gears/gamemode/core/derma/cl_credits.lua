@@ -299,10 +299,10 @@ function PANEL:SizeToContents()
 	self:SetTall(height)
 end
 
-vgui.Register("ixCredits", PANEL, "Panel")
+vgui.Register("grCredits", PANEL, "Panel")
 
-hook.Add("PopulateHelpMenu", "ixCredits", function(tabs)
+hook.Add("PopulateHelpMenu", "grCredits", function(tabs)
 	tabs["credits"] = function(container)
-		container:Add("ixCredits")
+		container:Add("grCredits")
 	end
 end)

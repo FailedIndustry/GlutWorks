@@ -560,10 +560,10 @@ if (CLIENT) then
 	-- https://facepunch.com/showthread.php?t=1558060
 	function ix.util.DrawArc(cx, cy, radius, thickness, startang, endang, roughness, color)
 		surface.SetDrawColor(color)
-		ix.util.DrawPrecachedArc(ix.util.PrecacheArc(cx, cy, radius, thickness, startang, endang, roughness))
+		gr.util.DrawPrecachedArc(ix.util.PrecacheArc(cx, cy, radius, thickness, startang, endang, roughness))
 	end
 
-	function ix.util.DrawPrecachedArc(arc) -- Draw a premade arc.
+	function gr.util.DrawPrecachedArc(arc) -- Draw a premade arc.
 		for _, v in ipairs(arc) do
 			surface.DrawPoly(v)
 		end
@@ -1151,16 +1151,16 @@ function ix.util.MetatableSafeTableMerge(destination, source)
 end
 
 if (SERVER) then
-	--- The most a value read from a client with `ix.util.ReadClientType` or `ix.util.ReadClientTable` may hold: tables
+	--- The most a value read from a client with `gr.util.ReadClientType` or `gr.util.ReadClientTable` may hold: tables
 	-- nested this deep, this many entries in all, and strings this long. What Helix's own clients send (an item
 	-- action's options, a station's choice, a character's fields) is far inside these.
-	ix.util.clientValueLimits = {depth = 4, entries = 64, stringLength = 4096}
+	gr.util.clientValueLimits = {depth = 4, entries = 64, stringLength = 4096}
 
 	local ReadClientTable
 
 	-- One value of the type `typeID`, or nil, false for one a client has no reason to send.
 	local function ReadClientValue(typeID, budget, depth)
-		local limits = ix.util.clientValueLimits
+		local limits = gr.util.clientValueLimits
 
 		if (typeID == TYPE_NIL) then
 			return nil, true
@@ -1209,7 +1209,7 @@ if (SERVER) then
 
 			budget.entries = budget.entries + 1
 
-			if (!bKey or budget.entries > ix.util.clientValueLimits.entries) then
+			if (!bKey or budget.entries > gr.util.clientValueLimits.entries) then
 				return nil, false
 			end
 
@@ -1224,24 +1224,24 @@ if (SERVER) then
 	end
 
 	--- Reads one value a client wrote with `net.WriteType`, if it is plain: nil, a boolean, a finite number, a string,
-	-- or a table of those with string or number keys, within `ix.util.clientValueLimits`. Use it in place of
+	-- or a table of those with string or number keys, within `gr.util.clientValueLimits`. Use it in place of
 	-- `net.ReadType` in a receiver of client messages: what a modified client can send to `net.ReadType` includes
 	-- entities, tables nested without end, and NaN.
 	-- @realm server
 	-- @return The value, or nil if it wasn't plain
 	-- @treturn bool Whether or not it was plain; when it wasn't, the rest of the message is left unread
-	function ix.util.ReadClientType()
+	function gr.util.ReadClientType()
 		return ReadClientValue(net.ReadUInt(8), {entries = 0}, 0)
 	end
 
-	--- Reads a table a client wrote with `net.WriteTable`, if it is plain (see `ix.util.ReadClientType`). Use it in
+	--- Reads a table a client wrote with `net.WriteTable`, if it is plain (see `gr.util.ReadClientType`). Use it in
 	-- place of `net.ReadTable` in a receiver of client messages.
 	-- @realm server
 	-- @treturn[1] table The table
 	-- @treturn[1] bool true
 	-- @treturn[2] nil If it wasn't plain
 	-- @treturn[2] bool false, with the rest of the message left unread
-	function ix.util.ReadClientTable()
+	function gr.util.ReadClientTable()
 		return ReadClientTable({entries = 0}, 1)
 	end
 end

@@ -9,8 +9,8 @@ return {
 		scene:Config("scavengeRespawnTime", 5)
 		scene:Config("scavengeRichnessFloor", 0.8)
 		scene:Config("scavengeRichnessRegen", 60)
-		local node = scene:Spawn("ix_orenode_iron", 72, -55)
-		scene:Spawn("ix_bench", 72, 55)
+		local node = scene:Spawn("gr_orenode_iron", 72, -55)
+		scene:Spawn("gr_bench", 72, 55)
 		node.richness = 0.85
 		scene:Aim(node)
 		return function() scene:Cleanup() end

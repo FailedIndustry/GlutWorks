@@ -3,7 +3,7 @@ return {
 		local scene = include("gw_harness/economy_tour_scene.lua")(client)
 		scene:Role(FACTION_CITIZEN)
 		scene:Give("token", 40)
-		local safe = scene:Spawn("ix_city_safe", 65)
+		local safe = scene:Spawn("gr_city_safe", 65)
 		scene:Aim(safe)
 		local openedAt = client.ixNextOpen
 		scene:When(function()

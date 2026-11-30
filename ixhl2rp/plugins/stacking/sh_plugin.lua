@@ -16,7 +16,7 @@ Every stackable definition receives the members of `base_stackable` (quantity on
 tooltip, Combine by dragging one stack onto another, Split, and a pickup that merges into partial stacks),
 unless the definition already defines that member itself.
 
-Code that moves quantities uses `ix.stack.*` (see libs/sh_stack.lua). `inventory:Add(uniqueID, n, data)`
+Code that moves quantities uses `gr.stack.*` (see libs/sh_stack.lua). `inventory:Add(uniqueID, n, data)`
 keeps its stock meaning for non-stackables; for a stackable with no position given it adds
 n * (data.quantity or 1) merged into existing stacks, and only when all of it fits.
 
@@ -28,9 +28,9 @@ ix.util.Include("sv_hooks.lua", "server")
 -- Runs after every plugin has registered its items, so definitions from plugins that load before this one
 -- (glutcraft, mining) get the stack members too.
 function PLUGIN:InitializedPlugins()
-	ix.stack.ApplyBaseToAll()
+	gr.stack.ApplyBaseToAll()
 end
 
 function PLUGIN:OnReloaded()
-	ix.stack.ApplyBaseToAll()
+	gr.stack.ApplyBaseToAll()
 end

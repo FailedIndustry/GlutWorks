@@ -18,8 +18,8 @@ function PLUGIN:SpawnDrop(uniqueID, position)
 		return
 	end
 
-	if (ix.stack and ix.stack.IsStackable(ix.item.list[uniqueID])) then
-		ix.stack.Spawn(uniqueID, position, 1)
+	if (gr.stack and gr.stack.IsStackable(ix.item.list[uniqueID])) then
+		gr.stack.Spawn(uniqueID, position, 1)
 	else
 		ix.item.Spawn(uniqueID, position)
 	end

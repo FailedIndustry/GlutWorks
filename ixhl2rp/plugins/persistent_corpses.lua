@@ -58,14 +58,14 @@ if (SERVER) then
 	-- corpse: with corpses disabled it is the only body there is. This runs from GM:DoPlayerDeath,
 	-- after DoPlayerDeath below.
 	function PLUGIN:ShouldSpawnClientRagdoll(client)
-		if (client.ixCorpseDeath) then
+		if (client.grCorpseDeath) then
 			return false
 		end
 	end
 
 	function PLUGIN:PlayerSpawn(client)
 		client:SetLocalVar("ragdoll", nil)
-		client.ixCorpseDeath = nil
+		client.grCorpseDeath = nil
 	end
 
 	function PLUGIN:PlayerInitialSpawn(client)
@@ -105,7 +105,7 @@ if (SERVER) then
 	-- GM:PlayerDeath has no ragdoll left to remove. When no corpse is made the ragdoll is left
 	-- attached and GM:PlayerDeath removes it as usual.
 	function PLUGIN:DoPlayerDeath(client, attacker, damageinfo)
-		client.ixCorpseDeath = nil
+		client.grCorpseDeath = nil
 
 		if (!ix.config.Get("persistentCorpses", true)) then
 			return
@@ -128,7 +128,7 @@ if (SERVER) then
 		-- remove reference to the player so no more damage can be dealt
 		entity.ixPlayer = nil
 
-		client.ixCorpseDeath = true
+		client.grCorpseDeath = true
 
 		hook.Run("OnPlayerCorpseCreated", client, entity)
 	end
@@ -145,8 +145,8 @@ if (SERVER) then
 
 		entity:RemoveCallOnRemove("fixer")
 		entity:CallOnRemove("ixPersistentCorpse", function(ragdoll)
-			if (ragdoll.ixInventory) then
-				ix.storage.Close(ragdoll.ixInventory)
+			if (ragdoll.grInventory) then
+				gr.storage.Close(ragdoll.grInventory)
 			end
 
 			if (IsValid(client) and !client:Alive()) then
@@ -219,12 +219,12 @@ if (SERVER) then
 			end
 		end
 
-		entity.ixInventory = inventory
+		entity.grInventory = inventory
 	end
 
 	function PLUGIN:PlayerUse(client, entity)
-		if (entity:GetClass() == "prop_ragdoll" and entity.ixInventory and !ix.storage.InUse(entity.ixInventory)) then
-			ix.storage.Open(client, entity.ixInventory, {
+		if (entity:GetClass() == "prop_ragdoll" and entity.grInventory and !ix.storage.InUse(entity.grInventory)) then
+			gr.storage.Open(client, entity.grInventory, {
 				entity = entity,
 				name = "Corpse",
 				searchText = "@searchingCorpse",

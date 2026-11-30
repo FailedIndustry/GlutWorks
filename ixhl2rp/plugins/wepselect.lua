@@ -129,7 +129,7 @@ if (CLIENT) then
 	function PLUGIN:PlayerBindPress(client, bind, bPressed, ...)
 		-- While a world panel is open a slot key does not draw a weapon (worldui swallows the wheel itself, to
 		-- scroll the panel).
-		if (bPressed and ix.worldui and ix.worldui.panel and string.lower(bind or ""):find("slot%d")) then
+		if (bPressed and gr.worldui and gr.worldui.panel and string.lower(bind or ""):find("slot%d")) then
 			return true
 		end
 

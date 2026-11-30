@@ -27,8 +27,8 @@ ITEM.functions.Open = {
 					continue
 				end
 
-				if (ix.stack and ix.stack.IsStackable(uniqueID)) then
-					ix.stack.GiveOrDrop(client, uniqueID, amount)
+				if (gr.stack and gr.stack.IsStackable(uniqueID)) then
+					gr.stack.GiveOrDrop(client, uniqueID, amount)
 				else
 					for _ = 1, amount do
 						if (!inventory:Add(uniqueID)) then
@@ -40,8 +40,8 @@ ITEM.functions.Open = {
 
 			tokens = math.max(math.floor(tonumber(tokens) or 0), 0)
 
-			if (tokens > 0 and ix.stack) then
-				ix.stack.GiveOrDrop(client, "token", tokens)
+			if (tokens > 0 and gr.stack) then
+				gr.stack.GiveOrDrop(client, "token", tokens)
 			end
 		else
 			for _, v in ipairs(itemTable.items) do

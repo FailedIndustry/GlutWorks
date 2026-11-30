@@ -13,10 +13,10 @@ PLUGIN.readme = [[
 Adds a better crafting solution to helix.
 
 In GlutWorks things are made in the world: tapping Use on a bench (any station that does not smelt) opens a
-world panel beside it (ix.worldui) listing that station's recipes and the ones that need no station, by category,
-with the ones that cannot be made yet greyed. Choosing one crafts it through `ixCraftRecipe`; choosing a greyed one
+world panel beside it (gr.worldui) listing that station's recipes and the ones that need no station, by category,
+with the ones that cannot be made yet greyed. Choosing one crafts it through `grCraftRecipe`; choosing a greyed one
 says in a private line what it needs and what is missing. A loose world item that a recipe needing no station uses
-offers it among its held-Use options ("Break down"), through `ixCraftFromItem`. There is no Crafting tab.
+offers it among its held-Use options ("Break down"), through `grCraftFromItem`. There is no Crafting tab.
 `PLUGIN.craft.GetStationList` builds the list (shared, so the server can be asked what a player would be shown).
 ---
 > The better crafting plugin is a fully featured and robust crafting system.
@@ -25,7 +25,7 @@ Recipes are put into the /recipes/ folder and crafting stations are put into the
 When creating recipes you can add hooks to before and after any action, example:
 ```lua
 RECIPE:PostHook("OnCanCraft", function(recipeTable, client)
-	for _, v in pairs(ents.FindByClass("ix_station_workbench")) do
+	for _, v in pairs(ents.FindByClass("gr_station_workbench")) do
 		if (client:GetPos():DistToSqr(v:GetPos()) < 100 * 100) then
 			return true
 		end
@@ -55,7 +55,7 @@ RECIPE.results = {
 	["item_uniqueID"] = {["min"] = 1, ["max"] = 10} -- table of min and max value
 }
 RECIPE.tools = {"item_uniqueID", "item_uniqueID"} -- list of items that must be held, not consumed
-RECIPE.station = "workbench" -- eyes within RECIPE.stationRange (default 128) of an ix_station_workbench's surface
+RECIPE.station = "workbench" -- eyes within RECIPE.stationRange (default 128) of a gr_station_workbench's surface
 RECIPE.flag = "F" -- flag to restrict visibility and a requirement
 RECIPE.stamina = 5 -- crafting stamina spent on success (default 5; breakdowns 2, weapons 20 in this plugin)
 ```
@@ -65,7 +65,7 @@ the time it was last spent (character data `craftStamina`/`craftStaminaAt`), wit
 `OnCanCraft` refuses with the `CraftTooTired` phrase when the pool is below a recipe's `stamina`,
 and a successful craft spends it; the pool never goes below zero. Nothing draws it: a greyed
 recipe's needs and the refusal line say the maker is too tired.
-Results go into the inventory through ix.stack.Give, merging into existing stacks; whatever does not fit is
+Results go into the inventory through gr.stack.Give, merging into existing stacks; whatever does not fit is
 dropped in front of the player.
 Station Format:
 ```lua

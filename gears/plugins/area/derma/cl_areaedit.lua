@@ -159,7 +159,7 @@ function PANEL:Submit()
 	local name = self.nameEntry:GetValue()
 
 	if (ix.area.stored[name]) then
-		ix.util.NotifyLocalized("areaAlreadyExists")
+		gr.util.NotifyLocalized("areaAlreadyExists")
 		return
 	end
 

@@ -42,7 +42,7 @@ function PLUGIN:CanKick(client, door)
 		return false, "You don't have enough stamina!"
 	end
 
-	if ((client.ixNextKick or 0) > CurTime()) then
+	if ((client.grNextKick or 0) > CurTime()) then
 		return false, "You are using this command too quickly!"
 	end
 
@@ -75,7 +75,7 @@ function PLUGIN:KickImpact(client, door, bBreak)
 end
 
 function PLUGIN:Kick(client, door)
-	client.ixNextKick = CurTime() + self.cooldown
+	client.grNextKick = CurTime() + self.cooldown
 	client:ConsumeStamina(self.staminaCost)
 	client:ForceSequence("kickdoorbaton")
 

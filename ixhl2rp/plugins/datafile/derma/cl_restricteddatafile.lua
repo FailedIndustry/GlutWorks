@@ -127,12 +127,12 @@ function PANEL:PopulateGenericData(target, datafile, GenericData)
 	end 
 
     self.uLeftButton.DoClick = function()
-        local entryPanel = vgui.Create("ixDfNoteEntry") 
+        local entryPanel = vgui.Create("grDfNoteEntry") 
         entryPanel:SendInformation(target) 
     end 
 
     self.uRightButton.DoClick = function()
-        local entryPanel = vgui.Create("ixDfMedicalEntry") 
+        local entryPanel = vgui.Create("grDfMedicalEntry") 
         entryPanel:SendInformation(target) 
     end 
 end 
@@ -160,4 +160,4 @@ function PANEL:Paint(w, h)
 	surface.DrawOutlinedRect(0, 0, w, h)
 end 
 
-vgui.Register("ixRestrictedDatafile", PANEL, "DFrame") 
+vgui.Register("grRestrictedDatafile", PANEL, "DFrame") 

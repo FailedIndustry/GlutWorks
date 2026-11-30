@@ -4,7 +4,7 @@ return {
 		scene:Role(FACTION_CITIZEN)
 		scene:Watch("token", "water")
 		client:GetCharacter():SetMoney(40)
-		local machine = scene:Spawn("ix_vendingmachine", 88, 0, 48)
+		local machine = scene:Spawn("gr_vendingmachine", 88, 0, 48)
 		scene:Aim(machine, machine:GetPos() + machine:GetForward() * 17.5 - machine:GetRight() * 24.4 + machine:GetUp() * 5.3)
 		return function() scene:Cleanup() end
 	end,

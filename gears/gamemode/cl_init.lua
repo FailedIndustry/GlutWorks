@@ -34,6 +34,8 @@ end
 
 DeriveGamemode("sandbox")
 ix = ix or {util = {}, gui = {}, meta = {}}
+gr = gr or {}
+gr.util = gr.util or {}
 
 -- Include core files.
 include("core/sh_util.lua")

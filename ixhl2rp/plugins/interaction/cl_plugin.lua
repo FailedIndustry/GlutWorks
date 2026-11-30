@@ -110,7 +110,7 @@ function PLUGIN:HasTapAction(entity)
 	-- Helix refuses Use for anything else with an entity menu (GM:PlayerUse); ore nodes and
 	-- scavengeable props are broken with a tool, not used
 	if (isfunction(entity.GetEntityMenu) or entity.IsScavengeable or
-		scripted_ents.IsBasedOn(entity:GetClass(), "ix_orenode") or entity:GetClass() == "ix_orenode") then
+		scripted_ents.IsBasedOn(entity:GetClass(), "gr_orenode") or entity:GetClass() == "gr_orenode") then
 		return false
 	end
 
@@ -123,7 +123,7 @@ function PLUGIN:GetTapLabel(entity)
 
 	if (class == "ix_item" or class == "ix_money") then
 		return L("interactTake")
-	elseif (class == "ix_container" or class == "ix_shipment") then
+	elseif (class == "gr_container" or class == "ix_shipment") then
 		return L("interactOpen")
 	elseif (class == "ix_vendor") then
 		return L("interactTalk")
@@ -141,7 +141,7 @@ function PLUGIN:GetFocus()
 	return self.focus
 end
 
--- One line trace a frame, reusing its tables, along the view (ix.worldui.GetView): in third person
+-- One line trace a frame, reusing its tables, along the view (gr.worldui.GetView): in third person
 -- that is the camera's line, which Helix's third person turns the eyes toward. The thing must still
 -- be within reach of the player's own eyes, as the server checks.
 function PLUGIN:FindFocus(client)
@@ -149,7 +149,7 @@ function PLUGIN:FindFocus(client)
 		return
 	end
 
-	local origin, angles = ix.worldui.GetView(client)
+	local origin, angles = gr.worldui.GetView(client)
 	local eye = client:EyePos()
 
 	traceData.start = origin
@@ -219,7 +219,7 @@ function PLUGIN:DescribeEntity(entity)
 		info.bUnconscious = !info.bDeceased and IsValid(owner) and owner:IsPlayer()
 	end
 
-	if (entity:GetClass() == "ix_container" and entity.GetLocked) then
+	if (entity:GetClass() == "gr_container" and entity.GetLocked) then
 		info.bLocked = entity:GetLocked()
 	end
 
@@ -277,7 +277,7 @@ end
 -- What /Examine looks at: whatever is under the aim (the view's line, as for the focus), as far
 -- from the eyes as the tooltip reached.
 function PLUGIN:GetExamineTarget(client)
-	local origin, angles = ix.worldui.GetView(client)
+	local origin, angles = gr.worldui.GetView(client)
 
 	return util.TraceLine({
 		start = origin,
@@ -287,7 +287,7 @@ function PLUGIN:GetExamineTarget(client)
 	}).Entity
 end
 
-net.Receive("ixInteractionExamine", function()
+net.Receive("grInteractionExamine", function()
 	local client = LocalPlayer()
 
 	if (IsValid(client)) then
@@ -296,20 +296,20 @@ net.Receive("ixInteractionExamine", function()
 end)
 
 -- The server refused a tap, or it changed nothing: say so with the broken-off sound, no text.
-net.Receive("ixInteractionRefused", function()
+net.Receive("grInteractionRefused", function()
 	if (IsValid(LocalPlayer())) then
 		PLUGIN:PlayActionSound("cancel")
 	end
 end)
 
 function PLUGIN:RequestUse(entity)
-	net.Start("ixInteractionUse")
+	net.Start("grInteractionUse")
 		net.WriteEntity(entity)
 	net.SendToServer()
 end
 
 --- The option rows for an entity: its obvious action, then what its entity menu offers (or `options`
--- when given, as ix.menu.Open passes them) sorted by name with PLUGIN.lastOptions last, then Examine.
+-- when given, as gr.menu.Open passes them) sorted by name with PLUGIN.lastOptions last, then Examine.
 function PLUGIN:BuildRows(entity, options)
 	local rows = {}
 	local tapLabel
@@ -394,7 +394,7 @@ local function Labels(rows)
 end
 
 --- Opens the options for an entity as a world panel beside it. `options` is a fixed set from
--- ix.menu.Open; otherwise the rows are rebuilt while the panel is open, so they follow the entity
+-- gr.menu.Open; otherwise the rows are rebuilt while the panel is open, so they follow the entity
 -- and the player's inventory.
 function PLUGIN:OpenOptions(entity, options)
 	if (!IsValid(entity)) then
@@ -411,7 +411,7 @@ function PLUGIN:OpenOptions(entity, options)
 		end
 	end
 
-	local panel = ix.worldui.Open({
+	local panel = gr.worldui.Open({
 		anchor = entity,
 		title = title,
 		rows = rows,
@@ -490,7 +490,7 @@ function PLUGIN:PlayerBindPress(client, bind, bPressed, code)
 
 	-- a panel opened by a tap stays open (this plugin's, or a station's or a vendor's): Use chooses
 	-- the aimed row, or closes it on none
-	local panel = ix.worldui.GetOpen()
+	local panel = gr.worldui.GetOpen()
 
 	if (panel) then
 		-- a greyed row, a heading or the title under the aim keeps the panel; only an aim off it closes it
@@ -655,7 +655,7 @@ function PLUGIN:PreDrawHalos()
 
 	-- with a world panel open, Use acts on the panel, not on the thing in focus; and the halo, drawn after
 	-- the panel, copies the screen back over it wrongly where the thing's outline crosses it
-	if (ix.worldui and ix.worldui.IsOpen()) then
+	if (gr.worldui and gr.worldui.IsOpen()) then
 		return
 	end
 
@@ -693,15 +693,15 @@ function PLUGIN:ShowEntityMenu(entity)
 end
 
 -- Helix's own drawing of a timed action and of the hold-to-pick-up ring: nothing on screen now.
-ix.bar.DrawAction = function() end
-ix.hud.DrawItemPickup = function() end
+gr.bar.DrawAction = function() end
+gr.hud.DrawItemPickup = function() end
 
 -- Anything else that opens Helix's entity menu gets the world panel instead; the radial menu never
 -- appears.
-ix.menu.ixOpen = ix.menu.ixOpen or ix.menu.Open
-ix.menu.ixIsOpen = ix.menu.ixIsOpen or ix.menu.IsOpen
+gr.menu.ixOpen = gr.menu.ixOpen or gr.menu.Open
+gr.menu.ixIsOpen = gr.menu.ixIsOpen or gr.menu.IsOpen
 
-function ix.menu.Open(options, entity)
+function gr.menu.Open(options, entity)
 	if (!IsValid(entity) or !istable(options)) then
 		return false
 	end
@@ -709,8 +709,8 @@ function ix.menu.Open(options, entity)
 	return PLUGIN:OpenOptions(entity, options) != nil
 end
 
-function ix.menu.IsOpen()
-	return PLUGIN:GetPanel() != nil or ix.menu.ixIsOpen()
+function gr.menu.IsOpen()
+	return PLUGIN:GetPanel() != nil or gr.menu.ixIsOpen()
 end
 
 if (IsValid(ix.gui.entityInfo)) then

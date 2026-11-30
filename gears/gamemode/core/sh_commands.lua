@@ -203,7 +203,7 @@ ix.command.Add("CharSetBodygroup", {
 			target:SetData("groups", groups)
 			target:GetPlayer():SetBodygroup(index, value or 0)
 
-			ix.util.NotifyLocalized("cChangeGroups", nil, client:GetName(), target:GetName(), bodygroup, value or 0)
+			gr.util.NotifyLocalized("cChangeGroups", nil, client:GetName(), target:GetName(), bodygroup, value or 0)
 		else
 			return "@invalidArg", 2
 		end
@@ -798,7 +798,7 @@ ix.command.Add("MapRestart", {
 	arguments = bit.bor(ix.type.number, ix.type.optional),
 	OnRun = function(self, client, delay)
 		delay = delay or 10
-		ix.util.NotifyLocalized("mapRestarting", nil, delay)
+		gr.util.NotifyLocalized("mapRestarting", nil, delay)
 
 		timer.Simple(delay, function()
 			RunConsoleCommand("changelevel", game.GetMap())
