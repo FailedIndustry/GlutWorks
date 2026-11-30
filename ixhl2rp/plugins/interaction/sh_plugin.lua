@@ -10,7 +10,7 @@ Replaces Helix's look-at tooltips, the blurred radial entity menu and the action
 - Tapping Use does the obvious thing (take an item, open a container, talk to a vendor) through the
   entity's own Use on the server, or the entity's own tap on the client (a workbench opens what can be
   made there). A thing with no single obvious action opens its options.
-- Holding Use for `holdTime` seconds opens the options as a world panel (ix.worldui) beside the thing:
+- Holding Use for `holdTime` seconds opens the options as a world panel (gr.worldui) beside the thing:
   the obvious action, then what GetEntityMenu returns and what PopulateInteractionOptions adds, sorted,
   then Examine. Aim at one and release Use, or left click, to choose
   it; release while aiming at none, or look away, to cancel. Options go through ix.menu.NetworkChoice
@@ -41,11 +41,11 @@ PLUGIN.examineReach = 160
 
 -- Scripted entities with no tooltip or menu whose Use is the obvious action.
 PLUGIN.usableClasses = {
-	ix_rationdispenser = true,
-	ix_vendingmachine = true,
-	ix_childdispenser = true,
-	ix_applicationterminal = true,
-	ix_combinelock = true
+	gr_rationdispenser = true,
+	gr_vendingmachine = true,
+	gr_childdispenser = true,
+	gr_applicationterminal = true,
+	gr_combinelock = true
 }
 
 -- Private lines for Examine: only the player it is for sees it, with no name in front of it, in the
@@ -105,17 +105,17 @@ end
 -- living player's ragdoll. Everything else (name, description, what they wear) still reads.
 PLUGIN.liveStateRows = {
 	injureText = true,
-	ixBodyLimp = true,
-	ixBodyArmInjury = true,
-	ixExposureShivering = true,
-	ixExposureSoaked = true,
-	ixSlungWeapon = true,
+	grBodyLimp = true,
+	grBodyArmInjury = true,
+	grExposureShivering = true,
+	grExposureSoaked = true,
+	grSlungWeapon = true,
 	datapadRaised = true,
 	datapadRummaging = true
 }
 
 PLUGIN.activityRows = {
-	ixBodyLimp = true,
+	grBodyLimp = true,
 	datapadRaised = true,
 	datapadRummaging = true
 }

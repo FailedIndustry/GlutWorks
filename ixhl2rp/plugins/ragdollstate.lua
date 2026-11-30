@@ -137,9 +137,9 @@ Wrap("SetRagdolled", function(base)
 
 		-- Replace the callback under the same name so code that removes "fixer" (persistent
 		-- corpses) also removes this.
-		if (fixer and !entity.ixWakeupHooked) then
+		if (fixer and !entity.grWakeupHooked) then
 			local restore = fixer.Function
-			entity.ixWakeupHooked = true
+			entity.grWakeupHooked = true
 
 			entity:CallOnRemove("fixer", function(ragdoll, ...)
 				ProtectedCall(restore, ragdoll, ...)

@@ -6,7 +6,7 @@ PLUGIN.cooldown = 2
 
 ix.db.AddToSchema("ix_characters", PLUGIN.field, ix.type.text)
 
-util.AddNetworkString("ixEditMyNotes")
+util.AddNetworkString("grEditMyNotes")
 util.AddNetworkString("ixCloseMyNotes")
 
 -- Both functions return true when the query was sent, the seconds left to wait when on cooldown,
@@ -31,7 +31,7 @@ function PLUGIN:SendNotes(client)
 				local text = tostring(data[1][self.field] or "")
 				text = text == "NULL" and "" or text
 
-				net.Start("ixEditMyNotes")
+				net.Start("grEditMyNotes")
 					net.WriteString(text)
 				net.Send(client)
 			end

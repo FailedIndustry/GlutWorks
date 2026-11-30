@@ -19,7 +19,7 @@ PLUGIN.needs = {
 }
 
 function PLUGIN:GetTimerName(character)
-	return "ixNeeds" .. character:GetID()
+	return "grNeeds" .. character:GetID()
 end
 
 --- Starts the hunger/thirst tick for a loaded character. One timer per character, removed
@@ -77,7 +77,7 @@ function PLUGIN:OnCharacterDisconnect(client, character)
 end
 
 function PLUGIN:GetPoisonTimerName(client)
-	return "ixPoison" .. client:SteamID64()
+	return "grPoison" .. client:SteamID64()
 end
 
 function PLUGIN:PlayerDeath(client)
@@ -151,11 +151,11 @@ function PLUGIN:GiveItem(client, uniqueID)
 		return
 	end
 
-	if (ix.stack and ix.stack.IsStackable(itemTable)) then
-		local bSuccess = inventory and ix.stack.Give(inventory, uniqueID, 1)
+	if (gr.stack and gr.stack.IsStackable(itemTable)) then
+		local bSuccess = inventory and gr.stack.Give(inventory, uniqueID, 1)
 
 		if (!bSuccess) then
-			ix.stack.Spawn(uniqueID, client:GetItemDropPos(), 1)
+			gr.stack.Spawn(uniqueID, client:GetItemDropPos(), 1)
 		end
 
 		return

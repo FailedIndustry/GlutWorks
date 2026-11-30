@@ -31,9 +31,9 @@ function PLUGIN:KnockOut(client, time)
 	local ragdoll = client.ixRagdoll
 
 	if (IsValid(ragdoll)) then
-		ragdoll.ixKnockout = true
+		ragdoll.grKnockout = true
 		ragdoll.ixFallGrace = CurTime() + self.knockoutGrace
-		client.ixKnockoutGrace = CurTime() + self.knockoutGrace
+		client.grKnockoutGrace = CurTime() + self.knockoutGrace
 	end
 end
 
@@ -41,7 +41,7 @@ end
 function PLUGIN:GetKnockoutRemaining(client)
 	local ragdoll = client.ixRagdoll
 
-	if (!IsValid(ragdoll) or !ragdoll.ixKnockout) then
+	if (!IsValid(ragdoll) or !ragdoll.grKnockout) then
 		return
 	end
 
@@ -61,7 +61,7 @@ function PLUGIN:EntityTakeDamage(target, dmg)
 
 	-- A downed player only takes damage through their ragdoll; Helix forwards it here.
 	if (IsValid(target.ixRagdoll)) then
-		if ((target.ixKnockoutGrace or 0) > CurTime()) then
+		if ((target.grKnockoutGrace or 0) > CurTime()) then
 			dmg:SetDamage(0)
 			return
 		end

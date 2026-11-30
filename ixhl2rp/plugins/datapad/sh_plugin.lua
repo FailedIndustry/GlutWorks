@@ -2,8 +2,8 @@ PLUGIN.name = "Field Datapad"
 PLUGIN.author = "GlutWorks"
 PLUGIN.description = "Carry, body readings and searches on a handheld field terminal."
 
-ix.datapad = ix.datapad or {}
-local pad = ix.datapad
+gr.datapad = gr.datapad or {}
+local pad = gr.datapad
 
 function pad.Available(client)
 	return IsValid(client) and client:GetCharacter() and client:Alive() and !client:IsRestricted()

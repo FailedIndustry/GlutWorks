@@ -4,10 +4,10 @@ for _, pattern in ipairs({"*.png", "*.vtf"}) do
 	end
 end
 
-local pad = ix.datapad
-util.AddNetworkString("ixPadRaised")
-util.AddNetworkString("ixPadMove")
-util.AddNetworkString("ixPadReceipt")
+local pad = gr.datapad
+util.AddNetworkString("grPadRaised")
+util.AddNetworkString("grPadMove")
+util.AddNetworkString("grPadReceipt")
 
 local HEAVY_HIT_DAMAGE = 15
 local INSTANT_ACTIONS = {
@@ -29,25 +29,25 @@ end
 
 local function stopHeavyBreath(client)
 	if (!IsValid(client)) then return end
-	timer.Remove("ixPadBreathStop_" .. client:EntIndex())
-	if (client.ixPadBreathSound) then
-		client.ixPadBreathSound:Stop()
+	timer.Remove("grPadBreathStop_" .. client:EntIndex())
+	if (client.grPadBreathSound) then
+		client.grPadBreathSound:Stop()
 	end
 end
 
 local function playHeavyBreath(client, band)
 	if (!IsValid(client) or !client:Alive()) then return end
-	if (!client.ixPadBreathSound) then
-		client.ixPadBreathSound = CreateSound(client, "player/breathe1.wav")
+	if (!client.grPadBreathSound) then
+		client.grPadBreathSound = CreateSound(client, "player/breathe1.wav")
 	end
-	local snd = client.ixPadBreathSound
+	local snd = client.grPadBreathSound
 	if (!snd) then return end
 	snd:SetSoundLevel(62)
 	snd:PlayEx(band >= 3 and 0.34 or 0.22, band >= 3 and math.random(92, 98) or math.random(98, 104))
 	local idx = client:EntIndex()
-	timer.Create("ixPadBreathStop_" .. idx, 1.15, 1, function()
-		if (IsValid(client) and client.ixPadBreathSound) then
-			client.ixPadBreathSound:Stop()
+	timer.Create("grPadBreathStop_" .. idx, 1.15, 1, function()
+		if (IsValid(client) and client.grPadBreathSound) then
+			client.grPadBreathSound:Stop()
 		end
 	end)
 end
@@ -56,9 +56,9 @@ local RUMMAGE_QUEUE_MAX = 32
 
 function pad.CancelTimedAccess(client, bKeepAction)
 	if (!IsValid(client)) then return end
-	local had = client.ixPadRummage != nil or client:GetNetVar("datapadRummaging") != nil
-	client.ixPadRummage = nil
-	client.ixPadRummageQueue = nil
+	local had = client.grPadRummage != nil or client:GetNetVar("datapadRummaging") != nil
+	client.grPadRummage = nil
+	client.grPadRummageQueue = nil
 	if (client:GetNetVar("datapadRummaging") != nil) then
 		client:SetNetVar("datapadRummaging", nil)
 	end
@@ -72,10 +72,10 @@ local function samePlace(a, b)
 end
 
 local function popQueuedAccess(client)
-	local queue = client.ixPadRummageQueue
+	local queue = client.grPadRummageQueue
 	if (!queue or !queue[1]) then return nil end
 	local entry = table.remove(queue, 1)
-	if (#queue == 0) then client.ixPadRummageQueue = nil end
+	if (#queue == 0) then client.grPadRummageQueue = nil end
 	return entry
 end
 
@@ -84,9 +84,9 @@ beginTimedAccess = function(client, entry)
 	local char = client:GetCharacter()
 	local charID = char and char:GetID()
 	local placeName = (istable(entry.place) and entry.place.name) or "bag"
-	local seq = (client.ixPadRummageSeq or 0) + 1
-	client.ixPadRummageSeq = seq
-	client.ixPadRummage = {
+	local seq = (client.grPadRummageSeq or 0) + 1
+	client.grPadRummageSeq = seq
+	client.grPadRummage = {
 		seq = seq,
 		charID = charID,
 		place = placeName,
@@ -107,31 +107,31 @@ end
 -- share that one rummage, then starts timing the next queued place.
 function pad.FinishTimedAccess(client, seq)
 	if (!IsValid(client)) then return end
-	local active = client.ixPadRummage
+	local active = client.grPadRummage
 	if (!active or (seq and active.seq != seq)) then return end
-	client.ixPadRummage = nil
+	client.grPadRummage = nil
 	client:SetNetVar("datapadRummaging", nil)
 
 	local char = client:GetCharacter()
 	if (!pad.Available(client) or !char or char:GetID() != active.charID) then
-		client.ixPadRummageQueue = nil
+		client.grPadRummageQueue = nil
 		return
 	end
 
 	local entry = active.entry
 	if (entry and isfunction(entry.onComplete)) then entry.onComplete(client) end
 
-	while (!client.ixPadRummage and client.ixPadRummageQueue and client.ixPadRummageQueue[1]
-		and entry and samePlace(client.ixPadRummageQueue[1].place, entry.place)) do
+	while (!client.grPadRummage and client.grPadRummageQueue and client.grPadRummageQueue[1]
+		and entry and samePlace(client.grPadRummageQueue[1].place, entry.place)) do
 		if (!pad.Available(client)) then
-			client.ixPadRummageQueue = nil
+			client.grPadRummageQueue = nil
 			return
 		end
 		local shared = popQueuedAccess(client)
 		if (isfunction(shared.onComplete)) then shared.onComplete(client) end
 	end
 
-	if (client.ixPadRummage or !pad.Available(client)) then return end
+	if (client.grPadRummage or !pad.Available(client)) then return end
 	local nextEntry = popQueuedAccess(client)
 	if (nextEntry) then beginTimedAccess(client, nextEntry) end
 end
@@ -148,11 +148,11 @@ function pad.StartTimedAccess(client, place, label, onComplete)
 
 	-- A batch of moves (Shift+T sends one per item) queues behind the active rummage
 	-- instead of each new request cancelling the one before it.
-	if (client.ixPadRummage) then
-		local queue = client.ixPadRummageQueue or {}
+	if (client.grPadRummage) then
+		local queue = client.grPadRummageQueue or {}
 		if (#queue >= RUMMAGE_QUEUE_MAX) then return false end
 		queue[#queue + 1] = entry
-		client.ixPadRummageQueue = queue
+		client.grPadRummageQueue = queue
 		return true
 	end
 
@@ -192,24 +192,24 @@ function pad.UpdateSlungWeapon(client, overrideActiveClass)
 		name = item:GetName(),
 		class = item.class
 	} or nil
-	local cur = client:GetNetVar("ixSlungWeapon")
+	local cur = client:GetNetVar("grSlungWeapon")
 	if (cur == nil and nextVal == nil) then return end
 	if (istable(cur) and istable(nextVal) and cur.model == nextVal.model and cur.name == nextVal.name and cur.class == nextVal.class) then
 		return
 	end
-	client:SetNetVar("ixSlungWeapon", nextVal)
+	client:SetNetVar("grSlungWeapon", nextVal)
 end
 
-net.Receive("ixPadRaised", function(_, client)
+net.Receive("grPadRaised", function(_, client)
 	local up = net.ReadBool()
-	if (up and (!pad.Available(client) or !ix.item.AllowNet(client))) then return end
+	if (up and (!pad.Available(client) or !gr.item.AllowNet(client))) then return end
 	raise(client, up or nil)
 	if (!up and pad.EndFrisk) then pad.EndFrisk(client) end
 end)
 
 function PLUGIN:PostEntityTakeDamage(client, dmg, taken)
 	if (!taken or !client:IsPlayer() or dmg:GetDamage() <= 0) then return end
-	if (client.ixPadRummage and (!client:Alive() or dmg:GetDamage() >= HEAVY_HIT_DAMAGE)) then
+	if (client.grPadRummage and (!client:Alive() or dmg:GetDamage() >= HEAVY_HIT_DAMAGE)) then
 		pad.CancelTimedAccess(client)
 	end
 	if (!client:Alive()) then return end
@@ -219,7 +219,7 @@ function PLUGIN:PostEntityTakeDamage(client, dmg, taken)
 	elseif (dmg:IsDamageType(DMG_BURN) or dmg:IsDamageType(DMG_SLOWBURN)) then kind = "Burn"
 	elseif (dmg:IsDamageType(DMG_CLUB) or dmg:IsDamageType(DMG_CRUSH)) then kind = "Bruise"
 	elseif (dmg:IsDamageType(DMG_POISON)) then kind = "Poisoned" end
-	local part = ix.body.HitGroupToRegion(client:LastHitGroup(), dmg:GetDamageType())
+	local part = gr.body.HitGroupToRegion(client:LastHitGroup(), dmg:GetDamageType())
 	-- The hurt player's own datapad mark: a local var, so other clients never receive it.
 	client:SetLocalVar("datapadHit", {kind = kind, part = part})
 	local points = table.Copy(client:GetNetVar("datapadPoints") or {})
@@ -284,7 +284,7 @@ function PLUGIN:PlayerDisconnected(client)
 	timer.Remove("ixAct" .. client:SteamID64())
 	pad.CancelTimedAccess(client, true)
 	stopHeavyBreath(client)
-	client.ixPadBreathSound = nil
+	client.grPadBreathSound = nil
 end
 
 function PLUGIN:PlayerLoadedCharacter(client)
@@ -307,7 +307,7 @@ function PLUGIN:PlayerSwitchWeapon(client, _, newWeapon)
 end
 
 local function receipt(client, item, place)
-	net.Start("ixPadReceipt")
+	net.Start("grPadReceipt")
 		net.WriteString(item:GetName())
 		net.WriteString(place.name)
 	net.Send(client)
@@ -383,7 +383,7 @@ end
 
 local function awayGroups(client)
 	local storage = client.ixOpenStorage
-	local storageInfo = storage and ix.storage.CanAccess(client, storage) and storage.storageInfo or nil
+	local storageInfo = storage and gr.storage.CanAccess(client, storage) and storage.storageInfo or nil
 	if (!storageInfo) then return {}, nil, storage end
 	local groups = storageInfo.entity:IsPlayer()
 		and pad.Layout(storage, charWetness(storageInfo.entity:GetCharacter()))
@@ -393,8 +393,8 @@ end
 
 local function autoPlan(client, fromInv, groups, item, preference)
 	return pad.PlanTransfer(groups, item, preference, function(place, stack)
-		return place.inv:OnCheckAccess(client) and ix.stack.CanAccess(client, item) and ix.stack.CanAccess(client, stack)
-			and ix.item.CanInteract(client, "combine", stack.id, {item.id})
+		return place.inv:OnCheckAccess(client) and gr.stack.CanAccess(client, item) and gr.stack.CanAccess(client, stack)
+			and gr.item.CanInteract(client, "combine", stack.id, {item.id})
 			and hook.Run("CanTransferItem", item, fromInv, place.inv) != false
 			and (!item.CanTransfer or item:CanTransfer(fromInv, place.inv) != false)
 	end)
@@ -420,7 +420,7 @@ function pad.Move(client, id, targetKey, expectedStorage)
 	if (!carried and storageInfo and storageInfo.datapadFoundIDs and !storageInfo.datapadFoundIDs[item.id]) then
 		return false, "notAllowed"
 	end
-	if (!from.inv:OnCheckAccess(client) or !ix.item.CanInteract(client, "move", id, {})) then return end
+	if (!from.inv:OnCheckAccess(client) or !gr.item.CanInteract(client, "move", id, {})) then return end
 	if (targetKey == "auto" or targetKey == "storage") then
 		if ((targetKey == "storage") != carried) then return end
 		local groups = carried and away or own
@@ -434,7 +434,7 @@ function pad.Move(client, id, targetKey, expectedStorage)
 			if (!ok) then return false, why end
 		end
 		for _, merge in ipairs(plan.merges) do
-			local ok, why = ix.stack.Combine(client, merge.stack, id)
+			local ok, why = gr.stack.Combine(client, merge.stack, id)
 			if (!ok) then return false, why end
 		end
 		receipt(client, item, plan.place or plan.merges[1].place)
@@ -515,8 +515,8 @@ function pad.RequestMove(client, id, targetKey)
 	return pad.Move(client, id, targetKey, expectedStorage)
 end
 
-net.Receive("ixPadMove", function(_, client)
-	if (!ix.item.AllowNet(client)) then return end
+net.Receive("grPadMove", function(_, client)
+	if (!gr.item.AllowNet(client)) then return end
 	local id, key = net.ReadUInt(32), net.ReadString()
 	if (#key > 64) then return end
 	local ok, why = pad.RequestMove(client, id, key)
@@ -524,8 +524,8 @@ net.Receive("ixPadMove", function(_, client)
 end)
 
 function pad.WrapInventoryAction()
-	if (ix.item.PerformInventoryAction == pad.performInventoryAction) then return end
-	local original = ix.item.PerformInventoryAction
+	if (gr.item.PerformInventoryAction == pad.performInventoryAction) then return end
+	local original = gr.item.PerformInventoryAction
 	pad.performInventoryAction = function(client, action, item, invID, data)
 		if (pad._performingAction or !IsValid(client) or isentity(item) or INSTANT_ACTIONS[action]) then
 			local res = original(client, action, item, invID, data)
@@ -549,7 +549,7 @@ function pad.WrapInventoryAction()
 		end
 
 		local targetInv = ix.item.inventories[invID or foundItem.invID or 0]
-		if (!targetInv or !targetInv:OnCheckAccess(client) or !ix.item.CanInteract(client, action, foundItem, data)) then
+		if (!targetInv or !targetInv:OnCheckAccess(client) or !gr.item.CanInteract(client, action, foundItem, data)) then
 			return original(client, action, item, invID, data)
 		end
 
@@ -578,17 +578,17 @@ function pad.WrapInventoryAction()
 			if (!ok) then ErrorNoHalt(tostring(err) .. "\n") end
 		end)
 	end
-	ix.item.PerformInventoryAction = pad.performInventoryAction
+	gr.item.PerformInventoryAction = pad.performInventoryAction
 end
 
-timer.Create("ixDatapadLoad", 1, 0, function()
+timer.Create("grDatapadLoad", 1, 0, function()
 	local now = CurTime()
 	for _, client in player.Iterator() do
 		local char = client:GetCharacter()
 		if (!pad.Available(client)) then
 			raise(client, nil)
-			if (client.ixPadRummage) then pad.CancelTimedAccess(client) end
-		elseif (client.ixPadRummage and (now > client.ixPadRummage.finish + 0.5 or !timer.Exists("ixAct" .. client:SteamID64()))) then
+			if (client.grPadRummage) then pad.CancelTimedAccess(client) end
+		elseif (client.grPadRummage and (now > client.grPadRummage.finish + 0.5 or !timer.Exists("ixAct" .. client:SteamID64()))) then
 			pad.CancelTimedAccess(client, true)
 		end
 		if (client:GetLocalVar("datapadHit") and client:Health() >= client:GetMaxHealth()) then
@@ -611,19 +611,19 @@ timer.Create("ixDatapadLoad", 1, 0, function()
 		if (client:Alive() and !client:InVehicle() and client:WaterLevel() < 3) then
 			local stamina = client:GetLocalVar("stm", 100)
 			local speed = client:GetVelocity():Length2D()
-			if (pad.ShouldEmitHeavyBreath(band, stamina, speed) and now >= (client.ixPadNextBreath or 0)) then
-				client.ixPadNextBreath = now + math.Rand(3.5, 5.0)
+			if (pad.ShouldEmitHeavyBreath(band, stamina, speed) and now >= (client.grPadNextBreath or 0)) then
+				client.grPadNextBreath = now + math.Rand(3.5, 5.0)
 				playHeavyBreath(client, band)
 			end
 		end
 	end
 end)
 
-util.AddNetworkString("ixPadStorageClose")
-net.Receive("ixPadStorageClose", function(_, client)
+util.AddNetworkString("grPadStorageClose")
+net.Receive("grPadStorageClose", function(_, client)
 	local id = net.ReadUInt(32)
 	local inv = client.ixOpenStorage
-	if (inv and inv:GetID() == id) then ix.storage.Close(inv, client) end
+	if (inv and inv:GetID() == id) then gr.storage.Close(inv, client) end
 end)
 
 function PLUGIN:PlayerFootstep(client, _, foot)

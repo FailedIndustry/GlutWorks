@@ -34,7 +34,7 @@ function PANEL:Display(target)
 			bodygroups[v.index] = v.value
 		end
 
-		net.Start("ixBodygroupTableSet")
+		net.Start("grBodygroupTableSet")
 			net.WriteEntity(self.target)
 			net.WriteTable(bodygroups)
 		net.SendToServer()
@@ -176,4 +176,4 @@ function PANEL:PopulateBodygroupOptions()
 	end
 end
 
-vgui.Register("ixBodygroupView", PANEL, "DFrame")
+vgui.Register("grBodygroupView", PANEL, "DFrame")

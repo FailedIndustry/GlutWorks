@@ -57,7 +57,7 @@ function PANEL:Paint(w, h)
 	surface.DrawOutlinedRect(0, 0, w, h) 
 end 
 
-vgui.Register("ixDfCivilEntry", PANEL, "DFrame") 
+vgui.Register("grDfCivilEntry", PANEL, "DFrame") 
 
 -- Medical record panel.
 local PANEL = {} 
@@ -109,7 +109,7 @@ function PANEL:Paint(w, h)
 	surface.DrawOutlinedRect(0, 0, w, h) 
 end 
 
-vgui.Register("ixDfMedicalEntry", PANEL, "DFrame") 
+vgui.Register("grDfMedicalEntry", PANEL, "DFrame") 
 
 -- Note entry panel.
 local PANEL = {} 
@@ -161,7 +161,7 @@ function PANEL:Paint(w, h)
 	surface.DrawOutlinedRect(0, 0, w, h) 
 end 
 
-vgui.Register("ixDfNoteEntry", PANEL, "DFrame") 
+vgui.Register("grDfNoteEntry", PANEL, "DFrame") 
 
 -- Black/grey text entry.
 local PANEL = {} 

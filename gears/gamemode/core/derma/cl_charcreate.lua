@@ -250,7 +250,7 @@ function PANEL:SendPayload()
 
 	self.payload:Prepare()
 
-	net.Start("ixCharacterCreate")
+	net.Start("grCharacterCreate")
 	net.WriteUInt(table.Count(self.payload), 8)
 
 	for k, v in pairs(self.payload) do

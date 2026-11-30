@@ -1,7 +1,7 @@
 
 local PLUGIN = PLUGIN
 
-net.Receive("ixEditMyNotes", function(length, client)
+net.Receive("grEditMyNotes", function(length, client)
 	local text = net.ReadString()
 	local status = PLUGIN:UpdateNotes(client, text)
 

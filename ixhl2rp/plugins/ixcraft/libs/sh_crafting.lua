@@ -23,7 +23,7 @@ function PLUGIN.craft.LoadFromDir(directory, pathType)
 			}, PLUGIN.meta.station)
 				ix.util.Include(directory.."/"..v, "shared")
 
-				local class = "ix_station_"..niceName
+				local class = "gr_station_"..niceName
 				local stationEntity = scripted_ents.Get(class)
 
 				if (stationEntity) then
@@ -245,7 +245,7 @@ local function DescribeAmount(uniqueID, amount)
 	local name = itemTable and itemTable.name or uniqueID
 
 	if (itemTable and itemTable.stackUnit) then
-		local quantity = isnumber(amount) and ix.stack.Format(itemTable, amount) or (amount .. " " .. itemTable.stackUnit)
+		local quantity = isnumber(amount) and gr.stack.Format(itemTable, amount) or (amount .. " " .. itemTable.stackUnit)
 
 		return name .. " (" .. quantity .. ")"
 	end
@@ -329,10 +329,10 @@ function PLUGIN.craft.DescribeNeeds(client, recipe)
 end
 
 if (SERVER) then
-	util.AddNetworkString("ixCraftRecipe")
-	util.AddNetworkString("ixCraftRefresh")
-	util.AddNetworkString("ixCraftResult")
-	util.AddNetworkString("ixCraftFromItem")
+	util.AddNetworkString("grCraftRecipe")
+	util.AddNetworkString("grCraftRefresh")
+	util.AddNetworkString("grCraftResult")
+	util.AddNetworkString("grCraftFromItem")
 
 	--- Whether the player is in a state to craft at all: alive, not tied and not ragdolled.
 	function PLUGIN.craft.CanPlayerCraft(client)
@@ -394,7 +394,7 @@ if (SERVER) then
 	-- something to say. A craft that went through says nothing more than its sound (what was made is in the bag);
 	-- a refusal says why.
 	local function Answer(client, text, bSuccess)
-		net.Start("ixCraftResult")
+		net.Start("grCraftResult")
 			net.WriteBool(bSuccess == true)
 			net.WriteString(text or "")
 		net.Send(client)
@@ -403,7 +403,7 @@ if (SERVER) then
 	local function Refresh(client)
 		timer.Simple(0.2, function()
 			if (IsValid(client)) then
-				net.Start("ixCraftRefresh")
+				net.Start("grCraftRefresh")
 				net.Send(client)
 			end
 		end)
@@ -413,16 +413,16 @@ if (SERVER) then
 	PLUGIN.craft.requestInterval = 0.3
 
 	local function RateLimited(client)
-		if ((client.ixNextCraft or 0) > CurTime()) then
+		if ((client.grNextCraft or 0) > CurTime()) then
 			return true
 		end
 
-		client.ixNextCraft = CurTime() + PLUGIN.craft.requestInterval
+		client.grNextCraft = CurTime() + PLUGIN.craft.requestInterval
 	end
 
 	-- Chosen from a station's world panel. The recipe's own checks decide, the station included (OnCanCraft:
 	-- within reach of an entity of the recipe's station, IsNearStation), exactly as for /CraftRecipe.
-	net.Receive("ixCraftRecipe", function(length, client)
+	net.Receive("grCraftRecipe", function(length, client)
 		if (RateLimited(client)) then
 			return
 		end
@@ -437,9 +437,9 @@ if (SERVER) then
 	-- Runs fn with every notice for `client` held back; returns what they said, joined, or nil.
 	local function HoldNotices(client, fn)
 		local said = {}
-		local notify, notifyLocalized = ix.util.Notify, ix.util.NotifyLocalized
+		local notify, notifyLocalized = gr.util.Notify, gr.util.NotifyLocalized
 
-		ix.util.Notify = function(message, recipient, ...)
+		gr.util.Notify = function(message, recipient, ...)
 			if (recipient != client) then
 				return notify(message, recipient, ...)
 			end
@@ -447,7 +447,7 @@ if (SERVER) then
 			said[#said + 1] = tostring(message)
 		end
 
-		ix.util.NotifyLocalized = function(message, recipient, ...)
+		gr.util.NotifyLocalized = function(message, recipient, ...)
 			if (recipient != client) then
 				return notifyLocalized(message, recipient, ...)
 			end
@@ -457,7 +457,7 @@ if (SERVER) then
 
 		local bSuccess, result = xpcall(fn, debug.traceback)
 
-		ix.util.Notify, ix.util.NotifyLocalized = notify, notifyLocalized
+		gr.util.Notify, gr.util.NotifyLocalized = notify, notifyLocalized
 
 		if (!bSuccess) then
 			error(result, 0)
@@ -503,15 +503,15 @@ if (SERVER) then
 		end
 
 		local inventory = client:GetCharacter():GetInventory()
-		local before = ix.stack.Count(inventory, uniqueID)
+		local before = gr.stack.Count(inventory, uniqueID)
 
 		-- the stack's own pickup returns false for a merged or partial pickup that did take something, so what is
 		-- held decides, not its answer
 		local pickupSaid = HoldNotices(client, function()
-			ix.item.PerformInventoryAction(client, "take", entity)
+			gr.item.PerformInventoryAction(client, "take", entity)
 		end)
 
-		if (ix.stack.Count(inventory, uniqueID) <= before) then
+		if (gr.stack.Count(inventory, uniqueID) <= before) then
 			-- nothing was taken (no room, or refused): what the pickup said, privately
 			Tell(pickupSaid or L("craftCannotTake", client), false)
 
@@ -542,7 +542,7 @@ if (SERVER) then
 		return bCrafted == true
 	end
 
-	net.Receive("ixCraftFromItem", function(length, client)
+	net.Receive("grCraftFromItem", function(length, client)
 		if (RateLimited(client)) then
 			return
 		end
@@ -577,7 +577,7 @@ do
 	ix.command.Add("CraftRecipe", COMMAND)
 end
 
-hook.Add("DoPluginIncludes", "ixCraftPaths", function(path, pluginTable)
+hook.Add("DoPluginIncludes", "grCraftPaths", function(path, pluginTable)
 	if (!PLUGIN.paths) then
 		PLUGIN.paths = {}
 	end

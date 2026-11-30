@@ -13,7 +13,7 @@ GWH.Check("hygiene: notes receivers cope with no character and cooldown", functi
 		client.ixNextNotes = nil
 		client:SetNetVar("char", nil)
 
-		Receive(net.Receivers.ixeditmynotes, client, {"nobody"})
+		Receive(net.Receivers.greditmynotes, client, {"nobody"})
 		if (plugin:SendNotes(client) != nil) then fail("notes were sent to a player without a character") end
 
 		client:SetNetVar("char", id)
@@ -21,6 +21,6 @@ GWH.Check("hygiene: notes receivers cope with no character and cooldown", functi
 		if (plugin:UpdateNotes(client, "remember the milk") != true) then fail("saving notes failed") end
 		if (!isnumber(plugin:UpdateNotes(client, "again"))) then fail("the cooldown was not applied") end
 
-		Receive(net.Receivers.ixeditmynotes, client, {"during cooldown"})
+		Receive(net.Receivers.greditmynotes, client, {"during cooldown"})
 	end)
 end)

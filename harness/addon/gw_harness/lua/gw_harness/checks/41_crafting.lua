@@ -2,9 +2,9 @@
 -- with exactly its requirements and refuses one step short, results that do not fit are dropped with their
 -- quantity, nothing is crafted while dead, tied or ragdolled, and a recipe whose result gives nothing is refused.
 -- Crafting in the world: the Crafting tab is gone, what a station's panel lists (PLUGIN.craft.GetStationList) and
--- what a greyed recipe says it needs, the panel's ixCraftRecipe refused away from the station and answered with
--- ixCraftResult (a refusal says why, a craft that went through only sounds), and breaking a loose world item
--- down through ixCraftFromItem. The panel itself is client-only and is judged in a play session.
+-- what a greyed recipe says it needs, the panel's grCraftRecipe refused away from the station and answered with
+-- grCraftResult (a refusal says why, a craft that went through only sounds), and breaking a loose world item
+-- down through grCraftFromItem. The panel itself is client-only and is judged in a play session.
 -- Requirements and results are stacks (40_stacking.lua); the helpers here are the same as there.
 
 local Lib = GWH.Lib
@@ -12,7 +12,7 @@ local SCRAP, COAL, Fresh = Lib.SCRAP, Lib.COAL, Lib.Fresh
 local Fill, NewStack, Quantities, Expect = Lib.Fill, Lib.NewStack, Lib.Quantities, Lib.Expect
 local Scoped, Receive, Capture, Split = Lib.Scoped, Lib.ReceiveReads, Lib.Capture, Lib.Split
 
--- Runs fn and returns the text of the last ixCraftResult it sent ("" for none said) and its success flag (the
+-- Runs fn and returns the text of the last grCraftResult it sent ("" for none said) and its success flag (the
 -- client plays the craft sound for true, the refusal sound for false), or nil when none was sent.
 local function CraftAnswer(fn)
 	local said, bSaidSuccess
@@ -22,7 +22,7 @@ local function CraftAnswer(fn)
 		local bResult = false
 
 		Lib.Replace(defer, net, "Start", function(name, ...)
-			bResult = name == "ixCraftResult"
+			bResult = name == "grCraftResult"
 			return start(name, ...)
 		end)
 		Lib.Replace(defer, net, "WriteBool", function(value, ...)
@@ -60,10 +60,10 @@ local function GiveRequirements(inventory, recipe, shortID)
 
 	for uniqueID, amount in pairs(needs) do
 		if (uniqueID == shortID) then
-			amount = amount - ix.stack.GetStep(uniqueID)
+			amount = amount - gr.stack.GetStep(uniqueID)
 		end
 
-		if (amount > 0 and !ix.stack.Give(inventory, uniqueID, amount)) then
+		if (amount > 0 and !gr.stack.Give(inventory, uniqueID, amount)) then
 			return false
 		end
 	end
@@ -85,7 +85,7 @@ local function Snapshot(inventory, ids)
 	local counts = {}
 
 	for uniqueID in pairs(ids) do
-		counts[uniqueID] = ix.stack.Count(inventory, uniqueID)
+		counts[uniqueID] = gr.stack.Count(inventory, uniqueID)
 	end
 
 	return counts
@@ -128,7 +128,7 @@ GWH.Check("stations have a working entity", function(fail)
 	local count = 0
 
 	for stationID in SortedPairs(craft.stations or {}) do
-		local class = "ix_station_" .. stationID
+		local class = "gr_station_" .. stationID
 		count = count + 1
 
 		if (!scripted_ents.GetStored(class)) then
@@ -169,7 +169,7 @@ GWH.Check("stacking: every recipe crafts with exactly its requirements", functio
 
 	local function Station(id)
 		if (!stations[id]) then
-			local entity = ents.Create("ix_station_" .. id)
+			local entity = ents.Create("gr_station_" .. id)
 
 			if (IsValid(entity)) then
 				entity:SetPos(bot:GetPos() + Vector(40, 0, 0))
@@ -232,7 +232,7 @@ GWH.Check("stacking: every recipe crafts with exactly its requirements", functio
 		for uniqueID in pairs(watched) do
 			local result = recipe.results and recipe.results[uniqueID]
 			local gained = isnumber(result) and result or 0
-			local expected = ix.stack.Normalize(uniqueID, before[uniqueID] - (consumed[uniqueID] or 0) + gained)
+			local expected = gr.stack.Normalize(uniqueID, before[uniqueID] - (consumed[uniqueID] or 0) + gained)
 
 			if (istable(result)) then
 				local low, high = result["min"] or result[1], result["max"] or result[#result]
@@ -283,7 +283,7 @@ GWH.Check("stacking: every recipe crafts with exactly its requirements", functio
 			-- earlier checks may have left their own station entities nearby, so move all of them away
 			local moved = {}
 
-			for _, entity in ipairs(ents.FindByClass("ix_station_" .. recipe.station)) do
+			for _, entity in ipairs(ents.FindByClass("gr_station_" .. recipe.station)) do
 				moved[entity] = entity:GetPos()
 				entity:SetPos(entity:GetPos() + Vector(0, 0, 5000))
 			end
@@ -318,7 +318,7 @@ GWH.Check("stacking: crafting results that do not fit are dropped with their qua
 	local inventory = Fresh(bot)
 	local dropped = {}
 
-	ix.stack.Give(inventory, "plastic1_junk", 1)
+	gr.stack.Give(inventory, "plastic1_junk", 1)
 	Fill(inventory, 0)
 
 	-- Refuse plastic_scrap in the inventory so the result cannot go in even after the junk frees its slot.
@@ -336,12 +336,12 @@ GWH.Check("stacking: crafting results that do not fit are dropped with their qua
 	hook.Remove("OnItemSpawned", "gwh_stacking")
 
 	Expect(fail, "breakdown crafted", bSuccess, true)
-	Expect(fail, "junk consumed", ix.stack.Count(inventory, "plastic1_junk"), 0)
-	Expect(fail, "nothing in the inventory", ix.stack.Count(inventory, "plastic_scrap"), 0)
+	Expect(fail, "junk consumed", gr.stack.Count(inventory, "plastic1_junk"), 0)
+	Expect(fail, "nothing in the inventory", gr.stack.Count(inventory, "plastic_scrap"), 0)
 	Expect(fail, "one item dropped", #dropped, 1)
 
 	if (IsValid(dropped[1])) then
-		local item, quantity = ix.stack.FromEntity(dropped[1])
+		local item, quantity = gr.stack.FromEntity(dropped[1])
 
 		Expect(fail, "dropped item", item and item.uniqueID, "plastic_scrap")
 		Expect(fail, "dropped quantity", quantity, 0.1)
@@ -392,12 +392,12 @@ GWH.Check("stacking review: no crafting or splitting while dead, tied or ragdoll
 
 			local ok, fault = pcall(function()
 				Expect(fail, label .. ": CraftRecipe refused", plugin.craft.CraftRecipe(bot, recipeID), false)
-				bot.ixNextCraft = nil
-				Receive("ixCraftRecipe", bot, {ReadString = {recipeID}})
+				bot.grNextCraft = nil
+				Receive("grCraftRecipe", bot, {ReadString = {recipeID}})
 				Expect(fail, label .. ": ingredients untouched", Quantities(inventory, SCRAP), "5")
 				Expect(fail, label .. ": nothing crafted", Quantities(inventory, COAL), "")
-				Expect(fail, label .. ": CanAccess refused", ix.stack.CanAccess(bot, stack), false)
-				Expect(fail, label .. ": Split refused", (ix.stack.Split(bot, stack, "1")), false)
+				Expect(fail, label .. ": CanAccess refused", gr.stack.CanAccess(bot, stack), false)
+				Expect(fail, label .. ": Split refused", (gr.stack.Split(bot, stack, "1")), false)
 				Split(bot, stack, "2")
 				Expect(fail, label .. ": split answer refused", Quantities(inventory, SCRAP), "5")
 			end)
@@ -557,7 +557,7 @@ GWH.Check("crafting: a station lists its own recipes, then the ones needing no s
 		Expect(fail, "the smelter lists nothing", counts.smelter, 0)
 
 		-- what can be made is marked so, as the inventory changes
-		ix.stack.Give(Fresh(bot), "iron1_junk", 1)
+		gr.stack.Give(Fresh(bot), "iron1_junk", 1)
 
 		for _, entry in ipairs(craft.GetStationList(bot, "workbench")) do
 			if (entry.uniqueID == "metal_bd") then
@@ -589,7 +589,7 @@ GWH.Check("crafting: the station panel's request is refused away from the statio
 
 	Scoped(function(defer)
 		local moved = {}
-		local stationClass = "ix_station_" .. recipe.station
+		local stationClass = "gr_station_" .. recipe.station
 
 		defer(function()
 			for entity, position in pairs(moved) do
@@ -614,15 +614,15 @@ GWH.Check("crafting: the station panel's request is refused away from the statio
 		local seen
 		local said = CraftAnswer(function()
 			seen = Capture(bot, function()
-				bot.ixNextCraft = nil
-				Receive("ixCraftRecipe", bot, {ReadString = {"makarov"}})
+				bot.grNextCraft = nil
+				Receive("grCraftRecipe", bot, {ReadString = {"makarov"}})
 			end)
 		end)
 
-		Expect(fail, "away: no makarov", ix.stack.Count(inventory, "makarov"), 0)
+		Expect(fail, "away: no makarov", gr.stack.Count(inventory, "makarov"), 0)
 		Expect(fail, "away: the refusal says why", (said or "") != "", true)
-		Expect(fail, "away: scrap kept", ix.stack.Count(inventory, SCRAP), 2)
-		Expect(fail, "away: answered with ixCraftResult", seen.nets:find("ixCraftResult", 1, true) != nil, true)
+		Expect(fail, "away: scrap kept", gr.stack.Count(inventory, SCRAP), 2)
+		Expect(fail, "away: answered with grCraftResult", seen.nets:find("grCraftResult", 1, true) != nil, true)
 		Expect(fail, "away: no notice on screen", seen.texts .. seen.notices, "")
 
 		-- beside its station it is made
@@ -633,19 +633,19 @@ GWH.Check("crafting: the station panel's request is refused away from the statio
 
 		said = CraftAnswer(function()
 			seen = Capture(bot, function()
-				bot.ixNextCraft = nil
-				Receive("ixCraftRecipe", bot, {ReadString = {"makarov"}})
+				bot.grNextCraft = nil
+				Receive("grCraftRecipe", bot, {ReadString = {"makarov"}})
 			end)
 		end)
 
-		Expect(fail, "near: makarov made", ix.stack.Count(inventory, "makarov"), 1)
+		Expect(fail, "near: makarov made", gr.stack.Count(inventory, "makarov"), 1)
 		Expect(fail, "near: a craft that went through is heard, not said", said, "")
-		Expect(fail, "near: scrap used", ix.stack.Count(inventory, SCRAP), 0)
-		Expect(fail, "near: answered with ixCraftResult", seen.nets:find("ixCraftResult", 1, true) != nil, true)
+		Expect(fail, "near: scrap used", gr.stack.Count(inventory, SCRAP), 0)
+		Expect(fail, "near: answered with grCraftResult", seen.nets:find("grCraftResult", 1, true) != nil, true)
 	end)
 end)
 
-GWH.Check("crafting: a loose world item breaks down through ixCraftFromItem", function(fail)
+GWH.Check("crafting: a loose world item breaks down through grCraftFromItem", function(fail)
 	local plugin = ix.plugin.list.ixcraft
 	if (!plugin or !plugin.craft.recipes.metal_bd) then return {skipped = "no metal_bd recipe"} end
 
@@ -669,7 +669,7 @@ GWH.Check("crafting: a loose world item breaks down through ixCraftFromItem", fu
 		local function SpawnJunk()
 			local spawned
 
-			ix.stack.Spawn("iron1_junk", bot:GetShootPos() + bot:GetAimVector() * 30, 1, angle_zero, function(_, entity)
+			gr.stack.Spawn("iron1_junk", bot:GetShootPos() + bot:GetAimVector() * 30, 1, angle_zero, function(_, entity)
 				spawned = entity
 			end)
 
@@ -685,10 +685,10 @@ GWH.Check("crafting: a loose world item breaks down through ixCraftFromItem", fu
 		end
 
 		local function Ask(entity, recipeID)
-			bot.ixNextCraft = nil
+			bot.grNextCraft = nil
 
 			return Capture(bot, function()
-				Receive("ixCraftFromItem", bot, {ReadEntity = {entity}, ReadString = {recipeID}})
+				Receive("grCraftFromItem", bot, {ReadEntity = {entity}, ReadString = {recipeID}})
 			end)
 		end
 
@@ -699,22 +699,22 @@ GWH.Check("crafting: a loose world item breaks down through ixCraftFromItem", fu
 		Ask(junk, "plastic_bd")
 		Ask(junk, "makarov")
 		Expect(fail, "wrong recipe: the item stays in the world", IsValid(junk) and !junk:IsMarkedForDeletion(), true)
-		Expect(fail, "wrong recipe: nothing taken", ix.stack.Count(inventory, "iron1_junk"), 0)
+		Expect(fail, "wrong recipe: nothing taken", gr.stack.Count(inventory, "iron1_junk"), 0)
 
 		-- too far: nothing is taken
 		local position = junk:GetPos()
 		junk:SetPos(position + Vector(0, 0, 3000))
 		Ask(junk, "metal_bd")
-		Expect(fail, "too far: nothing taken", ix.stack.Count(inventory, "iron1_junk") + ix.stack.Count(inventory, SCRAP), 0)
+		Expect(fail, "too far: nothing taken", gr.stack.Count(inventory, "iron1_junk") + gr.stack.Count(inventory, SCRAP), 0)
 		junk:SetPos(position)
 
 		-- in reach: taken and broken down, answered as a success (the craft sound, not the refusal one)
 		local seen
 		local said, bSuccess = CraftAnswer(function() seen = Ask(junk, "metal_bd") end)
-		Expect(fail, "broken down: scrap", ix.stack.Count(inventory, SCRAP), 1)
-		Expect(fail, "broken down: junk used", ix.stack.Count(inventory, "iron1_junk"), 0)
+		Expect(fail, "broken down: scrap", gr.stack.Count(inventory, SCRAP), 1)
+		Expect(fail, "broken down: junk used", gr.stack.Count(inventory, "iron1_junk"), 0)
 		Expect(fail, "broken down: the world item is gone", !IsValid(junk) or junk:IsMarkedForDeletion(), true)
-		Expect(fail, "broken down: answered with ixCraftResult", seen.nets:find("ixCraftResult", 1, true) != nil, true)
+		Expect(fail, "broken down: answered with grCraftResult", seen.nets:find("grCraftResult", 1, true) != nil, true)
 		Expect(fail, "broken down: answered as a success", bSuccess, true)
 		Expect(fail, "broken down: nothing said", said, "")
 	end)
@@ -758,7 +758,7 @@ GWH.Check("crafting: whoever can keep a station's panel open can craft there, an
 			Rest(bot)
 		end)
 
-		local stationClass = "ix_station_" .. recipe.station
+		local stationClass = "gr_station_" .. recipe.station
 
 		for _, entity in ipairs(ents.FindByClass(stationClass)) do
 			moved[entity] = entity:GetPos()
@@ -799,10 +799,10 @@ GWH.Check("crafting: whoever can keep a station's panel open can craft there, an
 			local actual = StandAt(distance)
 			local bCan = recipe:OnCanCraft(bot)
 
-			bot.ixNextCraft = nil
-			Receive("ixCraftRecipe", bot, {ReadString = {"makarov"}})
+			bot.grNextCraft = nil
+			Receive("grCraftRecipe", bot, {ReadString = {"makarov"}})
 
-			return bCan == true, ix.stack.Count(inventory, "makarov") == 1, actual
+			return bCan == true, gr.stack.Count(inventory, "makarov") == 1, actual
 		end
 
 		local bCan, bMade, actual = Try(plugin.craft.panelReach)
@@ -837,7 +837,7 @@ GWH.Check("crafting: breaking down a world stack that merges or does not fit", f
 		local function SpawnScrap(quantity)
 			local spawned
 
-			ix.stack.Spawn(SCRAP, bot:GetShootPos() + bot:GetAimVector() * 30, quantity, angle_zero, function(_, entity)
+			gr.stack.Spawn(SCRAP, bot:GetShootPos() + bot:GetAimVector() * 30, quantity, angle_zero, function(_, entity)
 				spawned = entity
 			end)
 
@@ -853,10 +853,10 @@ GWH.Check("crafting: breaking down a world stack that merges or does not fit", f
 		end
 
 		local function Ask(entity)
-			bot.ixNextCraft = nil
+			bot.grNextCraft = nil
 
 			return Capture(bot, function()
-				Receive("ixCraftFromItem", bot, {ReadEntity = {entity}, ReadString = {recipeID}})
+				Receive("grCraftFromItem", bot, {ReadEntity = {entity}, ReadString = {recipeID}})
 			end)
 		end
 
@@ -869,20 +869,20 @@ GWH.Check("crafting: breaking down a world stack that merges or does not fit", f
 
 		local seen
 		local _, bSuccess = CraftAnswer(function() seen = Ask(scrap) end)
-		Expect(fail, "merged: crafted", ix.stack.Count(inventory, COAL), 1)
+		Expect(fail, "merged: crafted", gr.stack.Count(inventory, COAL), 1)
 		Expect(fail, "merged: answered as a success", bSuccess, true)
-		Expect(fail, "merged: scrap left", ix.stack.Count(inventory, SCRAP), 0.5)
+		Expect(fail, "merged: scrap left", gr.stack.Count(inventory, SCRAP), 0.5)
 		Expect(fail, "merged: world stack gone", !IsValid(scrap) or scrap:IsMarkedForDeletion(), true)
-		Expect(fail, "merged: answered privately", seen.nets:find("ixCraftResult", 1, true) != nil, true)
+		Expect(fail, "merged: answered privately", seen.nets:find("grCraftResult", 1, true) != nil, true)
 		Expect(fail, "merged: no notice on screen", seen.texts .. seen.notices, "")
 
 		-- not enough even after taking it: taken, nothing crafted, nothing lost
 		inventory = Fresh(bot)
 		scrap = SpawnScrap(1)
 		_, bSuccess = CraftAnswer(function() seen = Ask(scrap) end)
-		Expect(fail, "too little: taken", ix.stack.Count(inventory, SCRAP), 1)
+		Expect(fail, "too little: taken", gr.stack.Count(inventory, SCRAP), 1)
 		Expect(fail, "too little: answered as a refusal", bSuccess, false)
-		Expect(fail, "too little: nothing made", ix.stack.Count(inventory, COAL), 0)
+		Expect(fail, "too little: nothing made", gr.stack.Count(inventory, COAL), 0)
 		Expect(fail, "too little: no notice on screen", seen.texts .. seen.notices, "")
 
 		-- a full inventory: nothing taken, refused privately
@@ -892,8 +892,8 @@ GWH.Check("crafting: breaking down a world stack that merges or does not fit", f
 		_, bSuccess = CraftAnswer(function() seen = Ask(scrap) end)
 		Expect(fail, "full: answered as a refusal", bSuccess, false)
 		Expect(fail, "full: world stack stays", IsValid(scrap) and !scrap:IsMarkedForDeletion(), true)
-		Expect(fail, "full: nothing made", ix.stack.Count(inventory, COAL), 0)
-		Expect(fail, "full: answered privately", seen.nets:find("ixCraftResult", 1, true) != nil, true)
+		Expect(fail, "full: nothing made", gr.stack.Count(inventory, COAL), 0)
+		Expect(fail, "full: answered privately", seen.nets:find("grCraftResult", 1, true) != nil, true)
 		Expect(fail, "full: no notice on screen", seen.texts .. seen.notices, "")
 	end)
 end)
@@ -1070,7 +1070,7 @@ GWH.Check("crafting: stamina drains, refuses when tired without going negative, 
 		Expect(fail, "default cost", craft.GetStaminaCost({}), 5)
 		Expect(fail, "fresh: can craft", recipe:OnCanCraft(bot), false) -- no scrap yet, but not for tiredness
 
-		ix.stack.Give(inventory, SCRAP, 20)
+		gr.stack.Give(inventory, SCRAP, 20)
 		Expect(fail, "fresh with scrap: can craft", recipe:OnCanCraft(bot), true)
 
 		for i = 1, 5 do
@@ -1079,10 +1079,10 @@ GWH.Check("crafting: stamina drains, refuses when tired without going negative, 
 			if (craft.GetStamina(bot) < 0) then fail("pool went negative after craft " .. i) end
 		end
 
-		Expect(fail, "drained: coal made", ix.stack.Count(inventory, COAL), 5)
+		Expect(fail, "drained: coal made", gr.stack.Count(inventory, COAL), 5)
 
 		-- the next one is refused for tiredness, says so, and takes nothing
-		local held = ix.stack.Count(inventory, SCRAP)
+		local held = gr.stack.Count(inventory, SCRAP)
 		local bCan, reason = recipe:OnCanCraft(bot)
 		Expect(fail, "tired: OnCanCraft refused", bCan, false)
 		Expect(fail, "tired: reason", reason, "@CraftTooTired")
@@ -1092,7 +1092,7 @@ GWH.Check("crafting: stamina drains, refuses when tired without going negative, 
 		end)
 
 		if (!seen.texts:find("too tired", 1, true)) then fail("tired refusal did not say so: '" .. seen.texts .. "'") end
-		Expect(fail, "tired: scrap kept", ix.stack.Count(inventory, SCRAP), held)
+		Expect(fail, "tired: scrap kept", gr.stack.Count(inventory, SCRAP), held)
 		if (craft.GetStamina(bot) < 0 or craft.GetStamina(bot) >= 20) then
 			fail("tired: pool is " .. craft.GetStamina(bot) .. ", expected 0 up to a second of regen")
 		end
@@ -1134,24 +1134,24 @@ GWH.Check("crafting: resources make components, and components make a nailgun", 
 		defer(function() Fresh(bot) Rest(bot) end)
 		Rest(bot)
 
-		local bench = ents.Create("ix_station_workbench")
+		local bench = ents.Create("gr_station_workbench")
 		bench:SetPos(bot:GetPos() + Vector(40, 0, 0))
 		bench:Spawn()
 		defer(function() if (IsValid(bench)) then bench:Remove() end end)
 
 		local inventory = Fresh(bot)
-		ix.stack.Give(inventory, "iron", 1)
-		ix.stack.Give(inventory, SCRAP, 3)
-		ix.stack.Give(inventory, "wooden_scrap", 1)
-		ix.stack.Give(inventory, "blowtorch", 1)
+		gr.stack.Give(inventory, "iron", 1)
+		gr.stack.Give(inventory, SCRAP, 3)
+		gr.stack.Give(inventory, "wooden_scrap", 1)
+		gr.stack.Give(inventory, "blowtorch", 1)
 
 		Expect(fail, "springs crafted", craft.CraftRecipe(bot, "springs"), true)
 		Expect(fail, "screws crafted", craft.CraftRecipe(bot, "screws"), true)
-		Expect(fail, "springs held", ix.stack.Count(inventory, "box_of_springs"), 2)
+		Expect(fail, "springs held", gr.stack.Count(inventory, "box_of_springs"), 2)
 		Expect(fail, "nailgun crafted", craft.CraftRecipe(bot, "nailgun"), true)
-		Expect(fail, "nailgun held", ix.stack.Count(inventory, "nailgun"), 1)
-		Expect(fail, "tool kept", ix.stack.Count(inventory, "blowtorch"), 1)
-		Expect(fail, "springs left", ix.stack.Count(inventory, "box_of_springs"), 1)
+		Expect(fail, "nailgun held", gr.stack.Count(inventory, "nailgun"), 1)
+		Expect(fail, "tool kept", gr.stack.Count(inventory, "blowtorch"), 1)
+		Expect(fail, "springs left", gr.stack.Count(inventory, "box_of_springs"), 1)
 
 		-- 5 + 5 + 20 spent from a full pool
 		local stamina = craft.GetStamina(bot)

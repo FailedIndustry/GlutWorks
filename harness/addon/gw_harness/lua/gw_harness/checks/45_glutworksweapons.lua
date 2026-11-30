@@ -27,10 +27,10 @@ GWH.Check("survival: weapon items work without their SWEPs", function(fail)
 	local item = inventory:HasItem("pistol")
 
 	if (item) then
-		ix.item.PerformInventoryAction(bot, "Equip", item:GetID(), inventory:GetID())
+		gr.item.PerformInventoryAction(bot, "Equip", item:GetID(), inventory:GetID())
 
 		if (item:GetData("equip")) then
-			ix.item.PerformInventoryAction(bot, "EquipUn", item:GetID(), inventory:GetID())
+			gr.item.PerformInventoryAction(bot, "EquipUn", item:GetID(), inventory:GetID())
 		end
 
 		item:Remove()

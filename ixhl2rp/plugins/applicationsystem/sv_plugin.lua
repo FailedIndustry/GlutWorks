@@ -119,11 +119,11 @@ function PLUGIN:SendApplication(client, appID)
 		return false
 	end
 
-	if ((client.ixNextApplicationFetch or 0) > CurTime()) then
+	if ((client.grNextApplicationFetch or 0) > CurTime()) then
 		return false
 	end
 
-	client.ixNextApplicationFetch = CurTime() + 0.5
+	client.grNextApplicationFetch = CurTime() + 0.5
 
 	local query = mysql:Select("ix_applications")
 		query:Where("app_id", appID)
@@ -176,7 +176,7 @@ end
 function PLUGIN:SubmitApplication(client, data)
 	local character = client:GetCharacter()
 
-	if (!character or !istable(data) or !client.ixApplicationTerminal) then
+	if (!character or !istable(data) or !client.grApplicationTerminal) then
 		return false
 	end
 
@@ -193,7 +193,7 @@ function PLUGIN:SubmitApplication(client, data)
 		return false
 	end
 
-	client.ixApplicationTerminal = nil
+	client.grApplicationTerminal = nil
 
 	local cid = tostring(cidItem:GetData("id", character:GetData("cid", ""))):sub(1, 6)
 	local steamID = client:SteamID64()
@@ -318,16 +318,16 @@ function PLUGIN:MarkApplicationSeen(client, appID)
 	end
 
 	-- every message costs a query; a few letters may still be acknowledged in a row
-	if ((client.ixApplicationSeenReset or 0) <= CurTime()) then
-		client.ixApplicationSeenReset = CurTime() + self.seenWindow
-		client.ixApplicationSeenCount = 0
+	if ((client.grApplicationSeenReset or 0) <= CurTime()) then
+		client.grApplicationSeenReset = CurTime() + self.seenWindow
+		client.grApplicationSeenCount = 0
 	end
 
-	if (client.ixApplicationSeenCount >= self.seenLimit) then
+	if (client.grApplicationSeenCount >= self.seenLimit) then
 		return false
 	end
 
-	client.ixApplicationSeenCount = client.ixApplicationSeenCount + 1
+	client.grApplicationSeenCount = client.grApplicationSeenCount + 1
 	self.pendingSeen[appID] = true
 
 	local bGranted = false

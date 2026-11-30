@@ -27,7 +27,7 @@ function Schema:SaveRationDispensers()
 	local data = {}
 	local economy = ix.plugin.list.cityeconomy
 
-	for _, v in ipairs(ents.FindByClass("ix_rationdispenser")) do
+	for _, v in ipairs(ents.FindByClass("gr_rationdispenser")) do
 		-- removal takes effect at the end of the frame, until then the entity can still be found
 		if (!v:IsMarkedForDeletion()) then
 			-- The last two entries are the stocked station's (cityeconomy): its stock
@@ -37,7 +37,7 @@ function Schema:SaveRationDispensers()
 
 			data[#data + 1] = {v:GetPos(), v:GetAngles(), v:GetEnabled(),
 				inventory and inventory:GetID() or nil,
-				economy and table.Copy(economy:GetRationConfig(v)) or v.ixRationConfig}
+				economy and table.Copy(economy:GetRationConfig(v)) or v.grRationConfig}
 		end
 	end
 
@@ -47,7 +47,7 @@ end
 function Schema:SaveVendingMachines()
 	local data = {}
 
-	for _, v in ipairs(ents.FindByClass("ix_vendingmachine")) do
+	for _, v in ipairs(ents.FindByClass("gr_vendingmachine")) do
 		-- removal takes effect at the end of the frame, until then the entity can still be found
 		if (!v:IsMarkedForDeletion()) then
 			data[#data + 1] = {v:GetPos(), v:GetAngles(), v:GetAllStock()}
@@ -60,7 +60,7 @@ end
 function Schema:SaveCombineLocks()
 	local data = {}
 
-	for _, v in ipairs(ents.FindByClass("ix_combinelock")) do
+	for _, v in ipairs(ents.FindByClass("gr_combinelock")) do
 		if (IsValid(v.door)) then
 			data[#data + 1] = {
 				v.door:MapCreationID(),
@@ -77,7 +77,7 @@ end
 function Schema:SaveForceFields()
 	local data = {}
 
-	for _, v in ipairs(ents.FindByClass("ix_forcefield")) do
+	for _, v in ipairs(ents.FindByClass("gr_forcefield")) do
 		-- removal takes effect at the end of the frame, until then the entity can still be found
 		if (!v:IsMarkedForDeletion()) then
 			data[#data + 1] = {v:GetPos(), v:GetAngles(), v:GetMode()}
@@ -92,18 +92,18 @@ function Schema:LoadRationDispensers()
 	local economy = ix.plugin.list.cityeconomy
 
 	for _, v in ipairs(ix.data.Get("rationDispensers") or {}) do
-		local dispenser = ents.Create("ix_rationdispenser")
+		local dispenser = ents.Create("gr_rationdispenser")
 		local invID = tonumber(v[4])
 
 		-- A saved config that no longer validates (an item was removed from the game)
 		-- falls back to the defaults rather than stranding the station; an old save with
 		-- no stock at all is set up fresh by the dispenser's Initialize.
 		if (economy and istable(v[5])) then
-			dispenser.ixRationConfig = economy:ValidateRationConfig(v[5])
+			dispenser.grRationConfig = economy:ValidateRationConfig(v[5])
 		end
 
 		if (invID and invID > 0) then
-			dispenser.ixRestoring = true
+			dispenser.grRestoring = true
 		end
 
 		dispenser:SetPos(v[1])
@@ -111,11 +111,11 @@ function Schema:LoadRationDispensers()
 		dispenser:Spawn()
 		dispenser:SetEnabled(v[3])
 
-		if (dispenser.ixRestoring) then
+		if (dispenser.grRestoring) then
 			local width = economy and economy.rationWidth or 8
 			local height = economy and economy.rationHeight or 6
 
-			ix.inventory.Restore(invID, width, height, function(inventory)
+			gr.inventory.Restore(invID, width, height, function(inventory)
 				inventory.vars.isBag = true
 				inventory.vars.isContainer = true
 				inventory.vars.isRationStation = true
@@ -130,7 +130,7 @@ end
 
 function Schema:LoadVendingMachines()
 	for _, v in ipairs(ix.data.Get("vendingMachines") or {}) do
-		local vendor = ents.Create("ix_vendingmachine")
+		local vendor = ents.Create("gr_vendingmachine")
 
 		vendor:SetPos(v[1])
 		vendor:SetAngles(v[2])
@@ -144,7 +144,7 @@ function Schema:LoadCombineLocks()
 		local door = ents.GetMapCreatedEntity(v[1])
 
 		if (IsValid(door) and door:IsDoor()) then
-			local lock = ents.Create("ix_combinelock")
+			local lock = ents.Create("gr_combinelock")
 
 			lock:SetPos(door:GetPos())
 			lock:Spawn()
@@ -156,7 +156,7 @@ end
 
 function Schema:LoadForceFields()
 	for _, v in ipairs(ix.data.Get("forceFields") or {}) do
-		local field = ents.Create("ix_forcefield")
+		local field = ents.Create("gr_forcefield")
 
 		field:SetPos(v[1])
 		field:SetAngles(v[2])
@@ -265,8 +265,8 @@ function Schema:CreateScanner(client, class)
 end
 
 function Schema:SearchPlayer(client, target, mode)
-	if (ix.datapad and ix.plugin.Get("datapad")) then
-		return ix.datapad.BeginFrisk(client, target, mode)
+	if (gr.datapad and ix.plugin.Get("datapad")) then
+		return gr.datapad.BeginFrisk(client, target, mode)
 	end
 
 	if (!target:GetCharacter() or !target:GetCharacter():GetInventory()) then
@@ -276,7 +276,7 @@ function Schema:SearchPlayer(client, target, mode)
 	local name = hook.Run("GetDisplayedName", target) or target:Name()
 	local inventory = target:GetCharacter():GetInventory()
 
-	ix.storage.Open(client, inventory, {
+	gr.storage.Open(client, inventory, {
 		entity = target,
 		name = name
 	})

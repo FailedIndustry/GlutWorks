@@ -559,7 +559,7 @@ function SKIN:PaintDeathScreenBackground(panel, width, height, progress)
 end
 
 function SKIN:PaintDeathScreen(panel, width, height, progress)
-	ix.bar.DrawAction()
+	gr.bar.DrawAction()
 end
 
 do

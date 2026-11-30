@@ -14,11 +14,11 @@ end
 
 -- The weapons are TFA SWEPs; Helix has its own crosshair, inventory and context menu, so
 -- TFA's are turned off. All of this is inert when TFA is not installed.
-hook.Add("InitializedPlugins", "ixGlutWorksWeaponsTFA", function()
+hook.Add("InitializedPlugins", "grGlutWorksWeaponsTFA", function()
 	hook.Remove("ContextMenuOpen", "TFAContextBlock")
 	hook.Remove("Think", "TFAInspectionMenu")
 end)
 
-hook.Add("TFA_DrawCrosshair", "ixGlutWorksWeaponsTFA", function()
+hook.Add("TFA_DrawCrosshair", "grGlutWorksWeaponsTFA", function()
 	return true
 end)

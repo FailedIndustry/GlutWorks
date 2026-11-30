@@ -1,7 +1,7 @@
 
 local PLUGIN = PLUGIN
 
-util.AddNetworkString("ixCheckMagazine")
+util.AddNetworkString("grCheckMagazine")
 
 -- Seconds between two magazine checks by the same player.
 PLUGIN.magazineCheckDelay = 1
@@ -107,20 +107,20 @@ end
 do
 	local PLAYER = FindMetaTable("Player")
 
-	ix.immersionSetRestricted = ix.immersionSetRestricted or PLAYER.SetRestricted
+	gr.immersionSetRestricted = gr.immersionSetRestricted or PLAYER.SetRestricted
 
 	function PLAYER:SetRestricted(bState, bNoMessage, ...)
 		if (bState) then
-			self.ixRestrictAskedNoMessage = bNoMessage and true or nil
+			self.grRestrictAskedNoMessage = bNoMessage and true or nil
 
 			if (ix.config.Get("immersionHideHUD", true)) then
 				bNoMessage = true
 			end
 		else
-			self.ixRestrictAskedNoMessage = nil
+			self.grRestrictAskedNoMessage = nil
 		end
 
-		return ix.immersionSetRestricted(self, bState, bNoMessage, ...)
+		return gr.immersionSetRestricted(self, bState, bNoMessage, ...)
 	end
 end
 
@@ -130,7 +130,7 @@ function PLUGIN:UpdateRestraintText()
 
 	for _, client in player.Iterator() do
 		if (client:IsRestricted()) then
-			client:SetLocalVar("restrictNoMsg", (bHidden or client.ixRestrictAskedNoMessage) and true or nil)
+			client:SetLocalVar("restrictNoMsg", (bHidden or client.grRestrictAskedNoMessage) and true or nil)
 		end
 	end
 end
@@ -189,11 +189,11 @@ function PLUGIN:CheckMagazine(client, bAsked)
 		return
 	end
 
-	if ((client.ixNextMagazineCheck or 0) > CurTime()) then
+	if ((client.grNextMagazineCheck or 0) > CurTime()) then
 		return
 	end
 
-	client.ixNextMagazineCheck = CurTime() + self.magazineCheckDelay
+	client.grNextMagazineCheck = CurTime() + self.magazineCheckDelay
 
 	local weapon = client:GetActiveWeapon()
 
@@ -211,6 +211,6 @@ function PLUGIN:CheckMagazine(client, bAsked)
 end
 
 -- Walk + Reload on the client (see PlayerBindPress in cl_plugin.lua). Everything is checked here.
-net.Receive("ixCheckMagazine", function(length, client)
+net.Receive("grCheckMagazine", function(length, client)
 	PLUGIN:CheckMagazine(client)
 end)

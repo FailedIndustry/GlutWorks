@@ -17,10 +17,10 @@ return {
 		scene:Give("junk_weapon_components", 2)
 		scene:Watch("box_of_gears", "blowtorch", "nailgun", "makarov", "spectre")
 		craft.SetStamina(client, 100)
-		local bench = scene:Spawn("ix_station_workbench", 70)
-		local machinery = scene:Spawn("ix_station_machinery", 125, -105)
-		scene:Spawn("ix_station_advanced_workbench", 125, 105)
-		ix.stack.Spawn("blowtorch", machinery:GetPos() + Vector(0, 0, 58), 1)
+		local bench = scene:Spawn("gr_station_workbench", 70)
+		local machinery = scene:Spawn("gr_station_machinery", 125, -105)
+		scene:Spawn("gr_station_advanced_workbench", 125, 105)
+		gr.stack.Spawn("blowtorch", machinery:GetPos() + Vector(0, 0, 58), 1)
 		scene:Aim(bench)
 		return function() scene:Cleanup() end
 	end,

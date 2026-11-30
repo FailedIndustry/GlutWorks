@@ -10,7 +10,7 @@ if (SERVER) then
 	-- @realm server
 	-- @string message Message to notify
 	-- @player[opt=nil] recipient Player to be notified
-	function ix.util.Notify(message, recipient)
+	function gr.util.Notify(message, recipient)
 		net.Start("ixNotify")
 		net.WriteString(message)
 
@@ -26,7 +26,7 @@ if (SERVER) then
 	-- @string message Message to notify
 	-- @player[opt=nil] recipient Player to be notified
 	-- @param ... Arguments to pass to the translated message
-	function ix.util.NotifyLocalized(message, recipient, ...)
+	function gr.util.NotifyLocalized(message, recipient, ...)
 		net.Start("ixNotifyLocalized")
 		net.WriteString(message)
 		net.WriteTable({...})
@@ -48,7 +48,7 @@ if (SERVER) then
 		-- @realm shared
 		-- @string message Text to display in the notification
 		function playerMeta:Notify(message)
-			ix.util.Notify(message, self)
+			gr.util.Notify(message, self)
 		end
 
 		--- Displays a notification for this player with the given language phrase.
@@ -59,7 +59,7 @@ if (SERVER) then
 		-- -- displays "The map will restart in 10 seconds!" if the player's language is set to English
 		-- @see ix.lang
 		function playerMeta:NotifyLocalized(message, ...)
-			ix.util.NotifyLocalized(message, self, ...)
+			gr.util.NotifyLocalized(message, self, ...)
 		end
 
 		--- Displays a notification for this player in the chatbox.
@@ -90,7 +90,7 @@ if (SERVER) then
 	end
 else
 	-- Create a notification panel.
-	function ix.util.Notify(message)
+	function gr.util.Notify(message)
 		if (ix.option.Get("chatNotices", false)) then
 			local messageLength = message:utf8len()
 
@@ -109,8 +109,8 @@ else
 	end
 
 	-- Creates a translated notification.
-	function ix.util.NotifyLocalized(message, ...)
-		ix.util.Notify(L(message, ...))
+	function gr.util.NotifyLocalized(message, ...)
+		gr.util.Notify(L(message, ...))
 	end
 
 	-- shortcut notify functions
@@ -119,13 +119,13 @@ else
 
 		function playerMeta:Notify(message)
 			if (self == LocalPlayer()) then
-				ix.util.Notify(message)
+				gr.util.Notify(message)
 			end
 		end
 
 		function playerMeta:NotifyLocalized(message, ...)
 			if (self == LocalPlayer()) then
-				ix.util.NotifyLocalized(message, ...)
+				gr.util.NotifyLocalized(message, ...)
 			end
 		end
 
@@ -154,11 +154,11 @@ else
 
 	-- Receives a notification from the server.
 	net.Receive("ixNotify", function()
-		ix.util.Notify(net.ReadString())
+		gr.util.Notify(net.ReadString())
 	end)
 
 	-- Receives a notification from the server.
 	net.Receive("ixNotifyLocalized", function()
-		ix.util.NotifyLocalized(net.ReadString(), unpack(net.ReadTable()))
+		gr.util.NotifyLocalized(net.ReadString(), unpack(net.ReadTable()))
 	end)
 end

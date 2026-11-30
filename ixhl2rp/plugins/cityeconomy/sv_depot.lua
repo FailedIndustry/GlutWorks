@@ -14,7 +14,7 @@ local PLUGIN = PLUGIN
 -- the sealer's character ID is recorded on it. Server-validated like every interaction choice:
 -- the sealer is alive, has a character, is not restricted, and stands at the crate.
 function PLUGIN:SealCrate(client, crate)
-	if (!IsValid(crate) or crate:GetClass() != "ix_shipping_crate" or crate:GetSealed() or
+	if (!IsValid(crate) or crate:GetClass() != "gr_shipping_crate" or crate:GetSealed() or
 		!IsValid(client) or !client:Alive() or !client:GetCharacter() or client:IsRestricted() or
 		IsValid(client.ixRagdoll) or !self:InReach(client, crate)) then
 		return false
@@ -28,10 +28,10 @@ function PLUGIN:SealCrate(client, crate)
 
 	crate:SetSealed(true)
 	crate:SetInbound(false)
-	crate.ixSealer = client:GetCharacter():GetID()
+	crate.grSealer = client:GetCharacter():GetID()
 
 	-- Anyone still stocking it loses it mid-gesture: sealed means sealed.
-	ix.storage.Close(inventory)
+	gr.storage.Close(inventory)
 	crate:EmitSound("doors/door_latch3.wav")
 	self:QueueSave()
 
@@ -42,7 +42,7 @@ end
 -- repacked or raided). Same reach and character validation as SealCrate; clears Inbound so
 -- the emptied crate can later be re-stocked and sealed for export.
 function PLUGIN:UnsealCrate(client, crate)
-	if (!IsValid(crate) or crate:GetClass() != "ix_shipping_crate" or !crate:GetSealed() or
+	if (!IsValid(crate) or crate:GetClass() != "gr_shipping_crate" or !crate:GetSealed() or
 		!IsValid(client) or !client:Alive() or !client:GetCharacter() or client:IsRestricted() or
 		IsValid(client.ixRagdoll) or !self:InReach(client, crate)) then
 		return false
@@ -50,7 +50,7 @@ function PLUGIN:UnsealCrate(client, crate)
 
 	crate:SetSealed(false)
 	crate:SetInbound(false)
-	crate.ixSealer = nil
+	crate.grSealer = nil
 	crate:EmitSound("doors/door_latch1.wav")
 	self:QueueSave()
 
@@ -58,21 +58,21 @@ function PLUGIN:UnsealCrate(client, crate)
 end
 
 --- Puts an arriving import's goods into its crate and marks it sealed and inbound. The crate's
--- inventory is made through the database, so the goods wait on the entity (ixPendingContents)
+-- inventory is made through the database, so the goods wait on the entity (grPendingContents)
 -- until SetInventory runs, whichever way the inventory arrives.
 function PLUGIN:FillArrivalCrate(crate)
 	local inventory = crate:GetInventory()
-	local contents = crate.ixPendingContents
+	local contents = crate.grPendingContents
 
 	if (!inventory or !istable(contents)) then
 		return false
 	end
 
-	crate.ixPendingContents = nil
+	crate.grPendingContents = nil
 
 	for uniqueID, amount in pairs(contents) do
 		if (ix.item.list[uniqueID] and amount > 0) then
-			ix.stack.Give(inventory, uniqueID, amount)
+			gr.stack.Give(inventory, uniqueID, amount)
 		end
 	end
 
@@ -87,14 +87,14 @@ end
 -- after a departure's exports have cleared and flagged Inbound so later departures never
 -- re-export it while it waits to be hauled away and unsealed.
 function PLUGIN:SpawnArrivalCrate(pad, uniqueID, amount)
-	local crate = ents.Create("ix_shipping_crate")
+	local crate = ents.Create("gr_shipping_crate")
 
 	if (!IsValid(crate)) then
 		return
 	end
 
-	crate.ixPendingContents = {[uniqueID] = amount}
-	crate.ixSealer = 0
+	crate.grPendingContents = {[uniqueID] = amount}
+	crate.grSealer = 0
 	crate:SetPos(pad:GetPos() + Vector(0, 0, 16))
 	crate:SetAngles(pad:GetAngles())
 	crate:Spawn()
@@ -107,7 +107,7 @@ function PLUGIN:SpawnArrivalCrate(pad, uniqueID, amount)
 	return crate
 end
 
---- What a crate's contents are worth shipped: ITEM.price x quantity (ix.stack quantities, so
+--- What a crate's contents are worth shipped: ITEM.price x quantity (gr.stack quantities, so
 -- a resource counts by the kg its price is per), goods with no price worth 0.
 function PLUGIN:GetCrateValue(crate)
 	local inventory = crate:GetInventory()
@@ -122,7 +122,7 @@ function PLUGIN:GetCrateValue(crate)
 		local itemTable = ix.item.list[item.uniqueID]
 		local price = itemTable and tonumber(itemTable.price) or 0
 
-		total = total + price * ix.stack.GetQuantity(item)
+		total = total + price * gr.stack.GetQuantity(item)
 	end
 
 	return total
@@ -156,7 +156,7 @@ function PLUGIN:PayToCity(position, amount)
 	local safe = self:GetNearestSafe(position)
 
 	if (safe) then
-		local bSuccess, leftover = ix.stack.Give(safe.inventory, "token", amount)
+		local bSuccess, leftover = gr.stack.Give(safe.inventory, "token", amount)
 
 		if (bSuccess) then
 			return amount
@@ -166,7 +166,7 @@ function PLUGIN:PayToCity(position, amount)
 	end
 
 	if (amount > 0) then
-		ix.stack.Spawn("token", position + Vector(0, 0, 8), amount)
+		gr.stack.Spawn("token", position + Vector(0, 0, 8), amount)
 	end
 
 	return amount
@@ -177,7 +177,7 @@ end
 -- queue arrives as sealed crates on the pad. Exports are gathered before anything arrives, so
 -- a just-arrived crate never leaves on the departure that brought it.
 function PLUGIN:RunDeparture(pad, now)
-	if (!IsValid(pad) or pad:GetClass() != "ix_depot_pad") then
+	if (!IsValid(pad) or pad:GetClass() != "gr_depot_pad") then
 		return 0
 	end
 
@@ -186,12 +186,12 @@ function PLUGIN:RunDeparture(pad, now)
 	local interval = math.max(math.floor(tonumber(ix.config.Get("depotInterval", 1800)) or 1800), 1)
 	local levy = math.Clamp(tonumber(ix.config.Get("depotLevy", 0.3)) or 0.3, 0, 1)
 
-	pad.ixNextDeparture = now + interval
+	pad.grNextDeparture = now + interval
 
 	local crates = {}
 
 	for _, entity in ipairs(ents.FindInSphere(pad:GetPos(), self.depotRadius)) do
-		if (entity:GetClass() == "ix_shipping_crate" and entity:GetSealed() and !entity:GetInbound() and
+		if (entity:GetClass() == "gr_shipping_crate" and entity:GetSealed() and !entity:GetInbound() and
 			!entity:IsMarkedForDeletion()) then
 			crates[#crates + 1] = entity
 		end
@@ -205,7 +205,7 @@ function PLUGIN:RunDeparture(pad, now)
 		local inventory = crate:GetInventory()
 
 		if (inventory) then
-			ix.storage.Close(inventory)
+			gr.storage.Close(inventory)
 
 			for _, item in pairs(inventory:GetItems()) do
 				item:Remove()
@@ -214,14 +214,14 @@ function PLUGIN:RunDeparture(pad, now)
 			ix.item.inventories[inventory:GetID()] = nil
 		end
 
-		crate.ixExported = true
+		crate.grExported = true
 		crate:Remove()
 	end
 
 	self:PayToCity(pad:GetPos(), proceeds)
 
-	local queue = pad.ixImportQueue or {}
-	pad.ixImportQueue = {}
+	local queue = pad.grImportQueue or {}
+	pad.grImportQueue = {}
 
 	for _, order in ipairs(queue) do
 		if (isstring(order.uniqueID) and ix.item.list[order.uniqueID]) then
@@ -239,8 +239,8 @@ end
 function PLUGIN:CheckDepartures(now)
 	now = now or os.time()
 
-	for _, pad in ipairs(ents.FindByClass("ix_depot_pad")) do
-		if (!pad:IsMarkedForDeletion() and (pad.ixNextDeparture or 0) <= now) then
+	for _, pad in ipairs(ents.FindByClass("gr_depot_pad")) do
+		if (!pad:IsMarkedForDeletion() and (pad.grNextDeparture or 0) <= now) then
 			self:RunDeparture(pad, now)
 		end
 	end
@@ -276,7 +276,7 @@ end
 -- orderer's own tokens are never touched, and an order the safe cannot cover is refused whole.
 -- A paid order queues on the pad (saved with it) and arrives at its next departure.
 function PLUGIN:OrderImport(client, pad, uniqueID)
-	if (!IsValid(pad) or pad:GetClass() != "ix_depot_pad" or !isstring(uniqueID) or
+	if (!IsValid(pad) or pad:GetClass() != "gr_depot_pad" or !isstring(uniqueID) or
 		!self:IsOperator(client) or !self:InReach(client, pad)) then
 		return false
 	end
@@ -289,12 +289,12 @@ function PLUGIN:OrderImport(client, pad, uniqueID)
 
 	local safe = self:GetNearestStockedSafe(pad:GetPos())
 
-	if (!safe or safe.tokens < price or !ix.stack.Take(safe.inventory, "token", price)) then
+	if (!safe or safe.tokens < price or !gr.stack.Take(safe.inventory, "token", price)) then
 		return false
 	end
 
-	pad.ixImportQueue = pad.ixImportQueue or {}
-	pad.ixImportQueue[#pad.ixImportQueue + 1] = {uniqueID = uniqueID, amount = quantity}
+	pad.grImportQueue = pad.grImportQueue or {}
+	pad.grImportQueue[#pad.grImportQueue + 1] = {uniqueID = uniqueID, amount = quantity}
 	self:QueueSave()
 
 	return true
@@ -302,7 +302,7 @@ end
 
 --- Sends the import list to an operator at the pad, for the worldui panel beside it.
 function PLUGIN:OpenDepot(client, pad)
-	if (!IsValid(pad) or pad:GetClass() != "ix_depot_pad" or !self:IsOperator(client) or
+	if (!IsValid(pad) or pad:GetClass() != "gr_depot_pad" or !self:IsOperator(client) or
 		!self:InReach(client, pad)) then
 		return false
 	end
@@ -317,29 +317,29 @@ function PLUGIN:OpenDepot(client, pad)
 		end
 	end
 
-	netstream.Start(client, "ixDepotOpen", {
+	netstream.Start(client, "grDepotOpen", {
 		entity = pad,
 		goods = goods,
-		nextDeparture = pad.ixNextDeparture or 0,
-		queued = #(pad.ixImportQueue or {})
+		nextDeparture = pad.grNextDeparture or 0,
+		queued = #(pad.grImportQueue or {})
 	})
 
 	return true
 end
 
-netstream.Hook("ixDepotRequest", function(client, pad)
+netstream.Hook("grDepotRequest", function(client, pad)
 	PLUGIN:OpenDepot(client, pad)
 end)
 
-netstream.Hook("ixDepotOrder", function(client, data)
+netstream.Hook("grDepotOrder", function(client, data)
 	if (!istable(data)) then
 		return
 	end
 
 	if (PLUGIN:OrderImport(client, data.entity, data.uniqueID)) then
-		netstream.Start(client, "ixDepotResult", true, "")
+		netstream.Start(client, "grDepotResult", true, "")
 		PLUGIN:OpenDepot(client, data.entity)
 	elseif (IsValid(data.entity) and PLUGIN:IsOperator(client) and PLUGIN:InReach(client, data.entity)) then
-		netstream.Start(client, "ixDepotResult", false, "The nearest city safe cannot cover that order.")
+		netstream.Start(client, "grDepotResult", false, "The nearest city safe cannot cover that order.")
 	end
 end)

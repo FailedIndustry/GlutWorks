@@ -4,6 +4,7 @@ Item manipulation and helper functions.
 -- @module ix.item
 
 ix.item = ix.item or {}
+gr.item = gr.item or {}
 ix.item.list = ix.item.list or {}
 ix.item.base = ix.item.base or {}
 ix.item.instances = ix.item.instances or {}
@@ -325,8 +326,8 @@ do
 	end
 
 	function ix.item.RestoreInv(invID, width, height, callback)
-		ErrorNoHalt("ix.item.RestoreInv is deprecated. Use ix.inventory.Restore instead!\n")
-		return ix.inventory.Restore(invID, width, height, callback)
+		ErrorNoHalt("ix.item.RestoreInv is deprecated. Use gr.inventory.Restore instead!\n")
+		return gr.inventory.Restore(invID, width, height, callback)
 	end
 
 	if (CLIENT) then
@@ -453,7 +454,7 @@ do
 			end
 		end)
 
-		net.Receive("ixInventoryMove", function()
+		net.Receive("grInventoryMove", function()
 			local invID = net.ReadUInt(32)
 			local inventory = ix.item.inventories[invID]
 
@@ -541,10 +542,10 @@ do
 	else
 		util.AddNetworkString("ixInventorySync")
 		util.AddNetworkString("ixInventorySet")
-		util.AddNetworkString("ixInventoryMove")
+		util.AddNetworkString("grInventoryMove")
 		util.AddNetworkString("ixInventoryRemove")
 		util.AddNetworkString("ixInventoryData")
-		util.AddNetworkString("ixInventoryAction")
+		util.AddNetworkString("grInventoryAction")
 
 		function ix.item.LoadItemByID(itemIndex, recipientFilter)
 			local query = mysql:Select("ix_items")
@@ -589,7 +590,7 @@ do
 		-- @param item The item: an instance, its ID, or its entity in the world
 		-- @param[opt] data What the client sent with it
 		-- @treturn bool Whether or not the action may go ahead
-		function ix.item.CanInteract(client, action, item, data)
+		function gr.item.CanInteract(client, action, item, data)
 			local character = IsValid(client) and client:GetCharacter()
 
 			if (!character or !client:Alive() or client:IsRestricted()) then
@@ -632,7 +633,7 @@ do
 			return hook.Run("CanPlayerInteractItem", client, action, item, data) != false
 		end
 
-		function ix.item.PerformInventoryAction(client, action, item, invID, data)
+		function gr.item.PerformInventoryAction(client, action, item, invID, data)
 			local character = client:GetCharacter()
 
 			if (!character) then
@@ -645,7 +646,7 @@ do
 				return
 			end
 
-			if (!ix.item.CanInteract(client, action, item, data)) then
+			if (!gr.item.CanInteract(client, action, item, data)) then
 				return
 			end
 
@@ -751,7 +752,7 @@ do
 		end
 
 		local function NetworkInventoryMove(receiver, invID, itemID, oldX, oldY, x, y)
-			net.Start("ixInventoryMove")
+			net.Start("grInventoryMove")
 				net.WriteUInt(invID, 32)
 				net.WriteUInt(itemID, 32)
 				net.WriteUInt(oldX, 6)
@@ -763,27 +764,27 @@ do
 
 		--- How many inventory messages (moves and item actions) a player may send at once, and how many a second after
 		-- that. Each move writes to the database, so a client can't flood it; a person dragging items never gets near.
-		ix.item.netBurst = 10
-		ix.item.netPerSecond = 20
+		gr.item.netBurst = 10
+		gr.item.netPerSecond = 20
 
-		--- Takes one of the player's inventory messages from their allowance, refilled at `ix.item.netPerSecond` up to
-		-- `ix.item.netBurst`.
+		--- Takes one of the player's inventory messages from their allowance, refilled at `gr.item.netPerSecond` up to
+		-- `gr.item.netBurst`.
 		-- @realm server
 		-- @internal
 		-- @player client Player sending a message
 		-- @treturn bool Whether or not the message may be handled
-		function ix.item.AllowNet(client)
+		function gr.item.AllowNet(client)
 			local now = CurTime()
-			local tokens = math.min(ix.item.netBurst,
-				(client.ixItemNetTokens or ix.item.netBurst) + (now - (client.ixItemNetTime or now)) * ix.item.netPerSecond)
+			local tokens = math.min(gr.item.netBurst,
+				(client.grItemNetTokens or gr.item.netBurst) + (now - (client.grItemNetTime or now)) * gr.item.netPerSecond)
 
-			client.ixItemNetTime = now
-			client.ixItemNetTokens = math.max(tokens - 1, 0)
+			client.grItemNetTime = now
+			client.grItemNetTokens = math.max(tokens - 1, 0)
 
 			return tokens >= 1
 		end
 
-		net.Receive("ixInventoryMove", function(length, client)
+		net.Receive("grInventoryMove", function(length, client)
 			local oldX, oldY, x, y = net.ReadUInt(6), net.ReadUInt(6), net.ReadUInt(6), net.ReadUInt(6)
 			local invID, newInvID = net.ReadUInt(32), net.ReadUInt(32)
 
@@ -796,7 +797,7 @@ do
 					return
 				end
 
-				if (!ix.item.AllowNet(client)) then
+				if (!gr.item.AllowNet(client)) then
 					-- put the client's copy of the item back where the server has it
 					local item = inventory.GetItemAt and inventory:GetItemAt(oldX, oldY)
 
@@ -901,16 +902,16 @@ do
 			end
 		end)
 
-		net.Receive("ixInventoryAction", function(length, client)
-			if (!ix.item.AllowNet(client)) then
+		net.Receive("grInventoryAction", function(length, client)
+			if (!gr.item.AllowNet(client)) then
 				return
 			end
 
 			local action, itemID, invID = net.ReadString(), net.ReadUInt(32), net.ReadUInt(32)
-			local data, bPlain = ix.util.ReadClientTable()
+			local data, bPlain = gr.util.ReadClientTable()
 
 			if (bPlain) then
-				ix.item.PerformInventoryAction(client, action, itemID, invID, data)
+				gr.item.PerformInventoryAction(client, action, itemID, invID, data)
 			end
 		end)
 	end
@@ -940,7 +941,7 @@ end
 -- @function GetInventory
 -- @realm shared
 -- @treturn Inventory This character's inventory
-ix.char.RegisterVar("Inventory", {
+gr.char.RegisterVar("Inventory", {
 	bNoNetworking = true,
 	bNoDisplay = true,
 	OnGet = function(character, index)

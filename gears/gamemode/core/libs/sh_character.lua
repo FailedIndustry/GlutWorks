@@ -8,6 +8,7 @@ character data using these functions!
 -- @module ix.char
 
 ix.char = ix.char or {}
+gr.char = gr.char or {}
 
 --- Characters that are currently loaded into memory. This is **not** a table of characters that players are currently using.
 -- Characters are automatically loaded when a player joins the server. Entries are not cleared once the player disconnects, as
@@ -21,7 +22,7 @@ ix.char = ix.char or {}
 -- > character[1]
 ix.char.loaded = ix.char.loaded or {}
 
---- Variables that are stored on characters. This table is populated automatically by `ix.char.RegisterVar`.
+--- Variables that are stored on characters. This table is populated automatically by `gr.char.RegisterVar`.
 -- @realm shared
 -- @table ix.char.vars
 -- @usage print(ix.char.vars["name"])
@@ -177,7 +178,7 @@ if (SERVER) then
 										end
 									end
 
-									ix.inventory.Restore(inventories, nil, nil, function(inventory)
+									gr.inventory.Restore(inventories, nil, nil, function(inventory)
 										local inventoryType = inventories[inventory:GetID()][3]
 
 										if (inventoryType) then
@@ -321,7 +322,7 @@ do
 	-- @realm shared
 	-- @treturn string This character's current name
 	-- @function GetName
-	ix.char.RegisterVar("name", {
+	gr.char.RegisterVar("name", {
 		field = "name",
 		fieldType = ix.type.string,
 		default = "John Doe",
@@ -374,7 +375,7 @@ do
 	-- @realm shared
 	-- @treturn string This character's current description
 	-- @function GetDescription
-	ix.char.RegisterVar("description", {
+	gr.char.RegisterVar("description", {
 		field = "description",
 		fieldType = ix.type.text,
 		default = "",
@@ -414,7 +415,7 @@ do
 	-- @realm shared
 	-- @treturn string This character's current model
 	-- @function GetModel
-	ix.char.RegisterVar("model", {
+	gr.char.RegisterVar("model", {
 		field = "model",
 		fieldType = ix.type.string,
 		default = "models/error.mdl",
@@ -527,7 +528,7 @@ do
 	-- @realm shared
 	-- @treturn number Index of the class this character is in
 	-- @function GetClass
-	ix.char.RegisterVar("class", {
+	gr.char.RegisterVar("class", {
 		bNoDisplay = true,
 	})
 
@@ -541,7 +542,7 @@ do
 	-- @realm shared
 	-- @treturn number Index of the faction this character is currently in
 	-- @function GetFaction
-	ix.char.RegisterVar("faction", {
+	gr.char.RegisterVar("faction", {
 		field = "faction",
 		fieldType = ix.type.string,
 		default = "Citizen",
@@ -593,7 +594,7 @@ do
 	})
 
 	-- attribute manipulation should be done with methods from the ix.attributes library
-	ix.char.RegisterVar("attributes", {
+	gr.char.RegisterVar("attributes", {
 		field = "attributes",
 		fieldType = ix.type.text,
 		default = {},
@@ -687,7 +688,7 @@ do
 	-- @realm shared
 	-- @treturn number Current money of this character
 	-- @function GetMoney
-	ix.char.RegisterVar("money", {
+	gr.char.RegisterVar("money", {
 		field = "money",
 		fieldType = ix.type.number,
 		default = 0,
@@ -697,7 +698,7 @@ do
 
 	--- Sets a data field on this character. This is useful for storing small bits of data that you need persisted on this
 	-- character. This is networked only to the owning client. If you are going to be accessing this data field frequently with
-	-- a getter/setter, consider using `ix.char.RegisterVar` instead.
+	-- a getter/setter, consider using `gr.char.RegisterVar` instead.
 	-- @realm server
 	-- @string key Name of the field that holds the data
 	-- @param value Any value to store in the field, as long as it's supported by GMod's JSON parser
@@ -711,7 +712,7 @@ do
 	-- @return[1] Data stored in the field
 	-- @treturn[2] nil If the data doesn't exist, or is `nil`
 	-- @function GetData
-	ix.char.RegisterVar("data", {
+	gr.char.RegisterVar("data", {
 		default = {},
 		isLocal = true,
 		bNoDisplay = true,
@@ -750,7 +751,7 @@ do
 		end
 	})
 
-	ix.char.RegisterVar("var", {
+	gr.char.RegisterVar("var", {
 		default = {},
 		bNoDisplay = true,
 		OnSet = function(character, key, value, noReplication, receiver)
@@ -799,7 +800,7 @@ do
 	-- @realm server
 	-- @treturn number Unix timestamp of when this character was created
 	-- @function GetCreateTime
-	ix.char.RegisterVar("createTime", {
+	gr.char.RegisterVar("createTime", {
 		field = "create_time",
 		fieldType = ix.type.number,
 		bNoDisplay = true,
@@ -811,7 +812,7 @@ do
 	-- @realm server
 	-- @treturn number Unix timestamp of when this character was last used
 	-- @function GetLastJoinTime
-	ix.char.RegisterVar("lastJoinTime", {
+	gr.char.RegisterVar("lastJoinTime", {
 		field = "last_join_time",
 		fieldType = ix.type.number,
 		bNoDisplay = true,
@@ -825,7 +826,7 @@ do
 	-- @realm server
 	-- @treturn string Schema this character belongs to
 	-- @function GetSchema
-	ix.char.RegisterVar("schema", {
+	gr.char.RegisterVar("schema", {
 		field = "schema",
 		fieldType = ix.type.string,
 		bNoDisplay = true,
@@ -838,7 +839,7 @@ do
 	-- @realm server
 	-- @treturn string Owning player's Steam ID
 	-- @function GetSteamID
-	ix.char.RegisterVar("steamID", {
+	gr.char.RegisterVar("steamID", {
 		field = "steamid",
 		fieldType = ix.type.steamid,
 		bNoDisplay = true,
@@ -853,7 +854,7 @@ do
 	if (SERVER) then
 		util.AddNetworkString("ixCharacterMenu")
 		util.AddNetworkString("ixCharacterChoose")
-		util.AddNetworkString("ixCharacterCreate")
+		util.AddNetworkString("grCharacterCreate")
 		util.AddNetworkString("ixCharacterDelete")
 		util.AddNetworkString("ixCharacterLoaded")
 		util.AddNetworkString("ixCharacterLoadFailure")
@@ -863,7 +864,7 @@ do
 
 		util.AddNetworkString("ixCharacterInfo")
 		util.AddNetworkString("ixCharacterData")
-		util.AddNetworkString("ixCharacterKick")
+		util.AddNetworkString("grCharacterKick")
 		util.AddNetworkString("ixCharacterSet")
 		util.AddNetworkString("ixCharacterVar")
 		util.AddNetworkString("ixCharacterVarChanged")
@@ -916,7 +917,7 @@ do
 			end
 		end)
 
-		net.Receive("ixCharacterCreate", function(length, client)
+		net.Receive("grCharacterCreate", function(length, client)
 			if ((client.ixNextCharacterCreate or 0) > RealTime()) then
 				return
 			end
@@ -946,7 +947,7 @@ do
 
 			for _ = 1, indicies do
 				local key = net.ReadString()
-				local value, bPlain = ix.util.ReadClientType()
+				local value, bPlain = gr.util.ReadClientType()
 
 				if (!bPlain) then
 					return
@@ -1137,7 +1138,7 @@ do
 				ix.characters = charList
 			end
 
-			vgui.Create("ixCharMenu")
+			vgui.Create("grCharMenu")
 		end)
 
 		net.Receive("ixCharacterLoadFailure", function()
@@ -1152,7 +1153,7 @@ do
 			if (IsValid(ix.gui.characterMenu)) then
 				ix.gui.characterMenu:OnCharacterLoadFailed(message)
 			else
-				ix.util.Notify(message)
+				gr.util.Notify(message)
 			end
 		end)
 
@@ -1186,11 +1187,11 @@ do
 			end
 
 			if (isCurrentChar and !IsValid(ix.gui.characterMenu)) then
-				vgui.Create("ixCharMenu")
+				vgui.Create("grCharMenu")
 			end
 		end)
 
-		net.Receive("ixCharacterKick", function()
+		net.Receive("grCharacterKick", function()
 			local isCurrentChar = net.ReadBool()
 
 			if (ix.gui.menu and ix.gui.menu:IsVisible()) then
@@ -1198,10 +1199,10 @@ do
 			end
 
 			if (!IsValid(ix.gui.characterMenu)) then
-				vgui.Create("ixCharMenu")
+				vgui.Create("grCharMenu")
 			elseif (ix.gui.characterMenu:IsClosing()) then
 				ix.gui.characterMenu:Remove()
-				vgui.Create("ixCharMenu")
+				vgui.Create("grCharMenu")
 			end
 
 			if (isCurrentChar) then

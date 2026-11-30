@@ -3,6 +3,7 @@
 -- @module ix.config
 
 ix.config = ix.config or {}
+gr.config = gr.config or {}
 ix.config.stored = ix.config.stored or {}
 
 if (SERVER) then
@@ -14,18 +15,18 @@ if (SERVER) then
 
 	-- A server set up while the engine was called Helix keeps its settings in gamemodes/helix/helix.yml, which git
 	-- leaves behind when the folder is renamed, being ignored. It is read until it is moved.
-	ix.config.server = ix.yaml.Read("gamemodes/gears/gears.yml")
+	gr.config.server = ix.yaml.Read("gamemodes/gears/gears.yml")
 
-	if (!ix.config.server) then
-		ix.config.server = ix.yaml.Read("gamemodes/helix/helix.yml")
+	if (!gr.config.server) then
+		gr.config.server = ix.yaml.Read("gamemodes/helix/helix.yml")
 
-		if (ix.config.server) then
+		if (gr.config.server) then
 			MsgC(Color(255, 200, 0), "[Gears] reading the settings from gamemodes/helix/helix.yml: " ..
 				"move it to gamemodes/gears/gears.yml\n")
 		end
 	end
 
-	ix.config.server = ix.config.server or {}
+	gr.config.server = gr.config.server or {}
 end
 
 CAMI.RegisterPrivilege({
@@ -254,7 +255,7 @@ if (SERVER) then
 				value = string.format("[%s]", tostring(value))
 			end
 
-			ix.util.NotifyLocalized("cfgSet", nil, client:Name(), key, tostring(value))
+			gr.util.NotifyLocalized("cfgSet", nil, client:Name(), key, tostring(value))
 			ix.log.Add(client, "cfgSet", key, value)
 		end
 	end)
@@ -281,7 +282,7 @@ if (SERVER) then
 		if ((bShouldEnable and bUnloaded) or (!bShouldEnable and !bUnloaded)) then
 			ix.plugin.SetUnloaded(uniqueID, !bShouldEnable) -- flip bool since we're setting unloaded, not enabled
 
-			ix.util.NotifyLocalized(bShouldEnable and "pluginLoaded" or "pluginUnloaded", nil, client:GetName(), uniqueID)
+			gr.util.NotifyLocalized(bShouldEnable and "pluginLoaded" or "pluginUnloaded", nil, client:GetName(), uniqueID)
 			ix.log.Add(client, bShouldEnable and "pluginLoaded" or "pluginUnloaded", uniqueID)
 
 			net.Start("ixConfigPluginToggle")

@@ -1,7 +1,8 @@
 
 ix.hud = {}
+gr.hud = gr.hud or {}
 
-function ix.hud.DrawItemPickup()
+function gr.hud.DrawItemPickup()
 	local pickupTime = ix.config.Get("itemPickupTime", 0.5)
 
 	if (pickupTime == 0) then
@@ -84,5 +85,5 @@ function ix.hud.PopulatePlayerTooltip(tooltip, client)
 end
 
 function ix.hud.DrawAll()
-	ix.hud.DrawItemPickup()
+	gr.hud.DrawItemPickup()
 end

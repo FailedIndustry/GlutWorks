@@ -98,4 +98,4 @@ function PANEL:Populate(items)
 	end
 end
 
-vgui.Register("ixItemSpawnerManager", PANEL, "DFrame")
+vgui.Register("grItemSpawnerManager", PANEL, "DFrame")

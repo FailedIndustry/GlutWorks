@@ -39,7 +39,7 @@ function PANEL:Init()
 	self.button:SetText(L("save"))
 	self.button:Dock(BOTTOM)
 	self.button.DoClick = function(this)
-		net.Start("ixEditMyNotes")
+		net.Start("grEditMyNotes")
 			net.WriteString(self.textEntry:GetValue():sub(1, PLUGIN.maxLength))
 		net.SendToServer()
 	end
@@ -54,4 +54,4 @@ function PANEL:Populate(text)
 	self.textEntry:SetText(text)
 end
 
-vgui.Register("ixMyNotes", PANEL, "DFrame")
+vgui.Register("grMyNotes", PANEL, "DFrame")

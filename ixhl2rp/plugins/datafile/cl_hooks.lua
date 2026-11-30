@@ -9,7 +9,7 @@ net.Receive("CreateRestrictedDatafile", function()
 
 	Datafile.characterIDs[target] = net.ReadUInt(32)
 
-	PLUGIN.Datafile = vgui.Create("ixRestrictedDatafile")
+	PLUGIN.Datafile = vgui.Create("grRestrictedDatafile")
 	PLUGIN.Datafile:PopulateDatafile(target, datafile)
 	PLUGIN.Datafile:PopulateGenericData(target, datafile, GenericData)
 end)
@@ -22,7 +22,7 @@ net.Receive("CreateFullDatafile", function()
 
 	Datafile.characterIDs[target] = net.ReadUInt(32)
 
-	PLUGIN.Datafile = vgui.Create("ixFullDatafile")
+	PLUGIN.Datafile = vgui.Create("grFullDatafile")
 	PLUGIN.Datafile:PopulateDatafile(target, datafile)
 	PLUGIN.Datafile:PopulateGenericData(target, datafile, GenericData)
 end)
@@ -34,6 +34,6 @@ net.Receive("CreateManagementPanel", function()
 
 	Datafile.characterIDs[target] = net.ReadUInt(32)
 
-	PLUGIN.Managefile = vgui.Create("ixDfManageFile");
+	PLUGIN.Managefile = vgui.Create("grDfManageFile");
 	PLUGIN.Managefile:PopulateEntries(target, datafile);
 end)

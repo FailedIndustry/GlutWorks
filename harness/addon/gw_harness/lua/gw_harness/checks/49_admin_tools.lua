@@ -89,7 +89,7 @@ GWH.Check("hygiene: bodygroup and item spawn receivers", function(fail)
 		defer(function() character:SetData("groups", groups) end)
 		character:SetData("groups", nil)
 
-		local setGroups = net.Receivers.ixbodygrouptableset
+		local setGroups = net.Receivers.grbodygrouptableset
 		local spawnItem = net.Receivers.spawnmenuspawnitem
 		local before = ItemEntities()
 		defer(function()

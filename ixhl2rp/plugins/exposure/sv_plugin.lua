@@ -11,13 +11,13 @@ local PLUGIN = PLUGIN
 --   ApplyEffects(client, character, temperature, wetness, dt, moving) -> what the body suffered this tick
 -- ExposureTick runs them in that order; the timer at the bottom feeds it.
 
-local tuning = ix.exposure.tuning
+local tuning = gr.exposure.tuning
 
 -- Anything on fire that has no heat source entry of its own.
-ix.exposure.ON_FIRE = {radius = 200, heat = 15}
+gr.exposure.ON_FIRE = {radius = 200, heat = 15}
 
 --- The heat (°C) one source gives at `distance` units: its full heat at the centre, nothing at its radius.
-function ix.exposure.HeatFrom(source, distance)
+function gr.exposure.HeatFrom(source, distance)
 	if (!source or distance >= source.radius) then
 		return 0
 	end
@@ -26,9 +26,9 @@ function ix.exposure.HeatFrom(source, distance)
 end
 
 local function MaxRadius()
-	local radius = ix.exposure.ON_FIRE.radius
+	local radius = gr.exposure.ON_FIRE.radius
 
-	for _, source in pairs(ix.exposure.heatSources) do
+	for _, source in pairs(gr.exposure.heatSources) do
 		radius = math.max(radius, source.radius)
 	end
 
@@ -52,23 +52,23 @@ end
 
 --- The heat (°C) that every active source near pos adds, capped at tuning.heatMax. `ignore` is skipped (the
 -- player being warmed).
-function ix.exposure.GetHeatAt(pos, ignore)
+function gr.exposure.GetHeatAt(pos, ignore)
 	local total = 0
 
 	for _, entity in ipairs(ents.FindInSphere(pos, MaxRadius())) do
 		if (entity != ignore and IsValid(entity)) then
-			local source = ix.exposure.heatSources[entity:GetClass()]
+			local source = gr.exposure.heatSources[entity:GetClass()]
 
 			if (source and !IsActive(source, entity)) then
 				source = nil
 			end
 
 			if (!source and !entity:IsPlayer() and entity:IsOnFire()) then
-				source = ix.exposure.ON_FIRE
+				source = gr.exposure.ON_FIRE
 			end
 
 			if (source) then
-				total = total + ix.exposure.HeatFrom(source, pos:Distance(entity:WorldSpaceCenter()))
+				total = total + gr.exposure.HeatFrom(source, pos:Distance(entity:WorldSpaceCenter()))
 			end
 		end
 	end
@@ -80,16 +80,16 @@ end
 function PLUGIN:GetEnvironment(client)
 	local env = {air = 15, outdoors = false, precipitation = 0, wind = 0}
 
-	if (ix.weather) then
-		local exposure = ix.weather.GetExposure(client)
+	if (gr.weather) then
+		local exposure = gr.weather.GetExposure(client)
 
 		env.outdoors = exposure.outdoors
 		env.precipitation = exposure.precipitation
 		env.wind = exposure.wind
-		env.air = ix.weather.GetTemperatureAt(client:EyePos(), exposure.outdoors)
+		env.air = gr.weather.GetTemperatureAt(client:EyePos(), exposure.outdoors)
 	end
 
-	env.heat = ix.exposure.GetHeatAt(client:WorldSpaceCenter(), client)
+	env.heat = gr.exposure.GetHeatAt(client:WorldSpaceCenter(), client)
 	env.sprinting = client:IsSprinting() and client:GetVelocity():Length2D() > client:GetWalkSpeed() + 10
 	env.water = client:WaterLevel()
 
@@ -100,22 +100,22 @@ end
 -- worn item, each scaled by its condition. Rain protection is the best of the faction, outer and body garments,
 -- with a little more from a head item.
 function PLUGIN:GetClothing(client)
-	local faction = ix.exposure.GetFaction(client)
+	local faction = gr.exposure.GetFaction(client)
 	local warmth = faction and tonumber(faction.warmth) or 0
 	local best = faction and tonumber(faction.waterproof) or 0
 	local head = 0
 
-	if (ix.wear) then
-		for _, item in ipairs(ix.wear.GetWorn(client)) do
-			local effectiveness = ix.wear.GetEffectiveness(item)
+	if (gr.wear) then
+		for _, item in ipairs(gr.wear.GetWorn(client)) do
+			local effectiveness = gr.wear.GetEffectiveness(item)
 			local waterproof = (tonumber(item.waterproof) or 0) * effectiveness
 
 			warmth = warmth + (tonumber(item.warmth) or 0) * effectiveness
 
-			if (ix.body) then
-				if (ix.body.CoversRegion(item, "chest")) then
+			if (gr.body) then
+				if (gr.body.CoversRegion(item, "chest")) then
 					best = math.max(best, waterproof)
-				elseif (ix.body.CoversRegion(item, "head")) then
+				elseif (gr.body.CoversRegion(item, "head")) then
 					head = math.max(head, waterproof)
 				end
 			elseif (item.wearPart == "outer" or item.wearPart == "body") then
@@ -250,10 +250,10 @@ end
 
 --- Forgets the last level and soaked state, so the next tick notes them again without telling.
 function PLUGIN:ResetTracking(client)
-	client.ixExposureLevel = nil
-	client.ixExposureSoaked = nil
-	client.ixExposureColdTime = 0
-	client.ixExposureNextCough = nil
+	client.grExposureLevel = nil
+	client.grExposureSoaked = nil
+	client.grExposureColdTime = 0
+	client.grExposureNextCough = nil
 end
 
 --- The phrase for moving from one signed level to another, or nil.
@@ -276,10 +276,10 @@ end
 --- Tells the player when their temperature crosses into another level, and when they get soaked or dry off.
 -- The first call after a reset only records.
 function PLUGIN:UpdateLines(client, temperature, wetness)
-	local level = ix.exposure.GetLevel(temperature)
-	local old = client.ixExposureLevel
+	local level = gr.exposure.GetLevel(temperature)
+	local old = client.grExposureLevel
 
-	client.ixExposureLevel = level
+	client.grExposureLevel = level
 
 	if (old != nil and old != level) then
 		local phrase = self:GetLevelPhrase(old, level)
@@ -289,7 +289,7 @@ function PLUGIN:UpdateLines(client, temperature, wetness)
 		end
 	end
 
-	local bWasSoaked = client.ixExposureSoaked
+	local bWasSoaked = client.grExposureSoaked
 	local bSoaked = bWasSoaked
 
 	if (wetness >= tuning.soaked) then
@@ -298,7 +298,7 @@ function PLUGIN:UpdateLines(client, temperature, wetness)
 		bSoaked = false
 	end
 
-	client.ixExposureSoaked = bSoaked
+	client.grExposureSoaked = bSoaked
 
 	if (bWasSoaked != nil and bSoaked != bWasSoaked) then
 		self:Tell(client, bSoaked and "exposureSoaked" or "exposureDried")
@@ -342,7 +342,7 @@ end
 
 --- Plays a cough from the player that everyone nearby hears.
 function PLUGIN:Cough(client)
-	local sounds = ix.exposure.coughSounds
+	local sounds = gr.exposure.coughSounds
 
 	client:EmitSound(sounds[math.random(#sounds)], 70, math.random(94, 106), 0.7)
 end
@@ -352,7 +352,7 @@ end
 -- {thirst, stamina, damage, coughed, worn}. `bMoving` defaults to whether the player is moving now.
 function PLUGIN:ApplyEffects(client, character, temperature, wetness, delta, bMoving)
 	local result = {thirst = 0, stamina = 0, damage = 0, coughed = false, worn = 0}
-	local level = ix.exposure.GetLevel(temperature)
+	local level = gr.exposure.GetLevel(temperature)
 
 	-- heat: thirst
 	local thirstShare = level > 0 and tuning.heatThirst[level]
@@ -384,7 +384,7 @@ function PLUGIN:ApplyEffects(client, character, temperature, wetness, delta, bMo
 	end
 
 	-- the worst level hurts
-	if (math.abs(level) >= #ix.exposure.LEVELS) then
+	if (math.abs(level) >= #gr.exposure.LEVELS) then
 		result.damage = self:ExposureDamage(client, level)
 
 		if (!client:Alive()) then
@@ -394,28 +394,28 @@ function PLUGIN:ApplyEffects(client, character, temperature, wetness, delta, bMo
 
 	-- coughing others can hear, once cold for a while
 	if (level <= -2) then
-		client.ixExposureColdTime = (client.ixExposureColdTime or 0) + delta
+		client.grExposureColdTime = (client.grExposureColdTime or 0) + delta
 
 		local now = CurTime()
 
-		if (client.ixExposureColdTime >= tuning.coughAfter and now >= (client.ixExposureNextCough or 0)) then
+		if (client.grExposureColdTime >= tuning.coughAfter and now >= (client.grExposureNextCough or 0)) then
 			self:Cough(client)
-			client.ixExposureNextCough = now + math.Rand(tuning.coughInterval[1], tuning.coughInterval[2])
+			client.grExposureNextCough = now + math.Rand(tuning.coughInterval[1], tuning.coughInterval[2])
 			result.coughed = true
 		end
 	else
-		client.ixExposureColdTime = 0
+		client.grExposureColdTime = 0
 	end
 
 	-- soaked clothes whose effective rain protection is below the threshold wear faster
-	if (wetness >= tuning.soaked and ix.wear) then
+	if (wetness >= tuning.soaked and gr.wear) then
 		local amount = tuning.soakedWearPerHour * delta / 3600
 
-		for _, item in ipairs(ix.wear.GetWorn(client)) do
-			local effectiveWaterproof = (tonumber(item.waterproof) or 0) * ix.wear.GetEffectiveness(item)
+		for _, item in ipairs(gr.wear.GetWorn(client)) do
+			local effectiveWaterproof = (tonumber(item.waterproof) or 0) * gr.wear.GetEffectiveness(item)
 
 			if (effectiveWaterproof < tuning.soakedWearUntil) then
-				result.worn = result.worn + ix.wear.Damage(item, amount, "soaked", client)
+				result.worn = result.worn + gr.wear.Damage(item, amount, "soaked", client)
 			end
 		end
 	end
@@ -427,26 +427,26 @@ end
 local function SetSoakedNetVar(client, bSoaked)
 	local value = bSoaked or nil
 
-	if (client:GetNetVar("ixSoaked") != value) then
-		client:SetNetVar("ixSoaked", value)
+	if (client:GetNetVar("grSoaked") != value) then
+		client:SetNetVar("grSoaked", value)
 	end
 end
 
 local function SetShiveringNetVar(client, bShivering)
 	local value = bShivering or nil
 
-	if (client:GetNetVar("ixShivering") != value) then
-		client:SetNetVar("ixShivering", value)
+	if (client:GetNetVar("grShivering") != value) then
+		client:SetNetVar("grShivering", value)
 	end
 end
 
---- Syncs external exposure cues (`ixSoaked`, `ixShivering`) visible to nearby players.
+--- Syncs external exposure cues (`grSoaked`, `grShivering`) visible to nearby players.
 function PLUGIN:SyncExternalState(client, temperature, wetness)
 	if (!IsValid(client)) then
 		return
 	end
 
-	if (!ix.exposure.Applies(client)) then
+	if (!gr.exposure.Applies(client)) then
 		SetSoakedNetVar(client, false)
 		SetShiveringNetVar(client, false)
 		return
@@ -463,13 +463,13 @@ function PLUGIN:SyncExternalState(client, temperature, wetness)
 	end
 
 	SetSoakedNetVar(client, wetness >= tuning.soaked)
-	SetShiveringNetVar(client, ix.exposure.GetLevel(temperature) <= -2)
+	SetShiveringNetVar(client, gr.exposure.GetLevel(temperature) <= -2)
 end
 
---- One step of the body for `delta` seconds. Does nothing where ix.exposure.Applies is false. Returns the
+--- One step of the body for `delta` seconds. Does nothing where gr.exposure.Applies is false. Returns the
 -- environment, clothing, felt temperature, target and effects, for checks.
 function PLUGIN:ExposureTick(client, character, delta)
-	if (!ix.exposure.Applies(client) or client:GetCharacter() != character) then
+	if (!gr.exposure.Applies(client) or client:GetCharacter() != character) then
 		return
 	end
 
@@ -518,12 +518,12 @@ end
 function PLUGIN:DescribeExposure(client)
 	local character = IsValid(client) and client:GetCharacter()
 
-	if (!character or !ix.exposure.Applies(client)) then
+	if (!character or !gr.exposure.Applies(client)) then
 		return
 	end
 
 	local sentences = {}
-	local level = ix.exposure.GetLevel(character:GetTemperature())
+	local level = gr.exposure.GetLevel(character:GetTemperature())
 
 	if (level < 0) then
 		sentences[#sentences + 1] = L("feelExposureCold" .. -level, client)
@@ -568,7 +568,7 @@ function PLUGIN:WrapImmersion()
 		return false
 	end
 
-	if (immersion.DescribeCondition == immersion.ixExposureWrapper) then
+	if (immersion.DescribeCondition == immersion.grExposureWrapper) then
 		return false
 	end
 
@@ -584,8 +584,8 @@ function PLUGIN:WrapImmersion()
 		return exposure:AppendDescription(client, text)
 	end
 
-	immersion.ixExposureOriginal = original
-	immersion.ixExposureWrapper = wrapper
+	immersion.grExposureOriginal = original
+	immersion.grExposureWrapper = wrapper
 	immersion.DescribeCondition = wrapper
 
 	return true
@@ -602,11 +602,11 @@ function PLUGIN:RegisterSmelters()
 
 	for id, station in pairs(stations) do
 		if (istable(station) and station.smelting) then
-			ix.exposure.RegisterHeatSource("ix_station_" .. id, {
+			gr.exposure.RegisterHeatSource("gr_station_" .. id, {
 				radius = station.exposureRadius or 160,
 				heat = station.exposureHeat or 18,
 				IsActive = function(entity)
-					return ix.smelting != nil and entity.ixSmelting != nil and ix.smelting.CanRun(entity)
+					return gr.smelting != nil and entity.grSmelting != nil and gr.smelting.CanRun(entity)
 				end
 			})
 		end
@@ -614,25 +614,25 @@ function PLUGIN:RegisterSmelters()
 end
 
 local function BootsInRain(client, item, cause, amount)
-	if (cause != "walk" or !IsValid(client) or !ix.weather or !ix.exposure.Applies(client)) then
+	if (cause != "walk" or !IsValid(client) or !gr.weather or !gr.exposure.Applies(client)) then
 		return
 	end
 
-	local precipitation = ix.weather.GetExposure(client).precipitation
+	local precipitation = gr.weather.GetExposure(client).precipitation
 
 	if (precipitation > 0) then
 		return amount * (1 + precipitation * tuning.rainBootWear)
 	end
 end
 
-ix.exposure.BootsInRain = BootsInRain
+gr.exposure.BootsInRain = BootsInRain
 
 function PLUGIN:InitializedPlugins()
 	self:RegisterSmelters()
 	self:WrapImmersion()
 
-	if (ix.wear) then
-		ix.wear.AddModifier("exposure", BootsInRain)
+	if (gr.wear) then
+		gr.wear.AddModifier("exposure", BootsInRain)
 	end
 
 	self:StartTimer()
@@ -641,7 +641,7 @@ end
 function PLUGIN:StartTimer()
 	local delay = ix.config.Get("exposureTickTime", 5)
 
-	timer.Create("ixExposure", delay, 0, function()
+	timer.Create("grExposure", delay, 0, function()
 		if (!ix.config.Get("exposureEnabled", true)) then
 			return
 		end
@@ -679,6 +679,6 @@ function PLUGIN:PlayerDeath(client)
 end
 
 -- A Lua refresh keeps the timer; restart it with this load's functions.
-if (timer.Exists("ixExposure")) then
+if (timer.Exists("grExposure")) then
 	PLUGIN:StartTimer()
 end

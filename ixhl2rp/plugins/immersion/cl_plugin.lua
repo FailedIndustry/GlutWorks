@@ -95,12 +95,12 @@ local function Envelope(start, length, now)
 end
 
 -- Kept on ix so a Lua refresh can stop the sounds the previous load started.
-ix.immersionSounds = ix.immersionSounds or {}
+gr.immersionSounds = gr.immersionSounds or {}
 
 local function StopSounds()
-	for k, v in pairs(ix.immersionSounds) do
+	for k, v in pairs(gr.immersionSounds) do
 		v:Stop()
-		ix.immersionSounds[k] = nil
+		gr.immersionSounds[k] = nil
 	end
 end
 
@@ -212,7 +212,7 @@ local function PlayOnce(path, volume, pitch)
 end
 
 local function UpdateBreath(client, severity, bExhausted)
-	local breath = ix.immersionSounds.breath
+	local breath = gr.immersionSounds.breath
 
 	if (severity <= 0.01) then
 		if (breath and breath:IsPlaying()) then
@@ -231,7 +231,7 @@ local function UpdateBreath(client, severity, bExhausted)
 
 	if (!breath) then
 		breath = CreateSound(client, tuning.sounds.breath)
-		ix.immersionSounds.breath = breath
+		gr.immersionSounds.breath = breath
 	end
 
 	if (!breath:IsPlaying()) then
@@ -288,7 +288,7 @@ function PLUGIN:Think()
 	concentration.value = math.Approach(concentration.value, concentration.target, RealFrameTime() * concentration.speed)
 
 	if (!self:CanFeelBody(client)) then
-		if (state.character or next(ix.immersionSounds)) then
+		if (state.character or next(gr.immersionSounds)) then
 			StopSounds()
 			ResetState()
 		end
@@ -544,7 +544,7 @@ function PLUGIN:PlayerBindPress(client, bind, bPressed)
 		return
 	end
 
-	net.Start("ixCheckMagazine")
+	net.Start("grCheckMagazine")
 	net.SendToServer()
 
 	return true
@@ -597,9 +597,9 @@ end
 -- TFA's hit markers are queued by these messages and drawn from a HUDPaint hook that has no
 -- way to be told not to. While the HUD is hidden the messages are dropped, so nothing queues.
 local function WrapHitmarkers()
-	ix.immersionHitmarkers = ix.immersionHitmarkers or {}
+	gr.immersionHitmarkers = gr.immersionHitmarkers or {}
 
-	local wrapped = ix.immersionHitmarkers
+	local wrapped = gr.immersionHitmarkers
 
 	for _, name in ipairs({"tfahitmarker", "tfahitmarker3d"}) do
 		local receiver = net.Receivers[name]

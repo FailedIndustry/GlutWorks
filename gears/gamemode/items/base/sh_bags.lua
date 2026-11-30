@@ -27,7 +27,7 @@ ITEM.functions.View = {
 			end
 
 			if (inventory and inventory.slots) then
-				panel = vgui.Create("ixInventory", IsValid(parent) and parent or nil)
+				panel = vgui.Create("grInventory", IsValid(parent) and parent or nil)
 				panel:SetInventory(inventory)
 				panel:ShowCloseButton(true)
 				panel:SetTitle(item.GetName and item:GetName() or L(item.name))
@@ -131,7 +131,7 @@ function ITEM:OnSendData()
 		else
 			local owner = self.player:GetCharacter():GetID()
 
-			ix.inventory.Restore(self:GetData("id"), self.invWidth, self.invHeight, function(inv)
+			gr.inventory.Restore(self:GetData("id"), self.invWidth, self.invHeight, function(inv)
 				inv.vars.isBag = self.uniqueID
 				inv:SetOwner(owner, true)
 

@@ -14,7 +14,7 @@ return {
 		scene:Give("metal_scrap", 6)
 		scene:Watch("box_of_gears")
 		craft.SetStamina(client, 5)
-		local bench = scene:Spawn("ix_station_workbench", 70)
+		local bench = scene:Spawn("gr_station_workbench", 70)
 		scene:Aim(bench)
 		return function() scene:Cleanup() end
 	end,

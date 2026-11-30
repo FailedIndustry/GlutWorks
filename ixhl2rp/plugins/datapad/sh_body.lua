@@ -1,4 +1,4 @@
-local pad = ix.datapad
+local pad = gr.datapad
 
 local function HealthWord(hp, hasOpenWound, hasAnyWound)
 	if (hp < 0.20) then
@@ -57,7 +57,7 @@ end
 -- Reads only what the viewer could actually tell about `client`:
 -- - Ordinary self-inspection: qualitative self-felt impressions and dressing location.
 -- - Frisking an ordinary subject: externally observable signs only (no hidden hunger/thirst/HP).
--- - Sealed Combine suit (`ix.body.HasBiomonitor`): real biomedical telemetry, for the wearer
+-- - Sealed Combine suit (`gr.body.HasBiomonitor`): real biomedical telemetry, for the wearer
 --   and for other sealed suits that can read the feed. An unsealed viewer of a sealed subject
 --   still only gets observable signs, and a caller that names no viewer gets no self view.
 function pad.ReadBody(client, viewer)
@@ -72,9 +72,9 @@ function pad.ReadBody(client, viewer)
 	end
 
 	local isSelf = (IsValid(viewer) and viewer == client)
-	local hasMonitor = ix.body and isfunction(ix.body.HasBiomonitor)
-	local subjectMonitor = hasMonitor and ix.body.HasBiomonitor(client) or false
-	local viewerMonitor = isSelf or (hasMonitor and IsValid(viewer) and ix.body.HasBiomonitor(viewer)) or false
+	local hasMonitor = gr.body and isfunction(gr.body.HasBiomonitor)
+	local subjectMonitor = hasMonitor and gr.body.HasBiomonitor(client) or false
+	local viewerMonitor = isSelf or (hasMonitor and IsValid(viewer) and gr.body.HasBiomonitor(viewer)) or false
 	local biomonitor = subjectMonitor and viewerMonitor or false
 	local observableOnly = (!isSelf and !biomonitor)
 
@@ -85,12 +85,12 @@ function pad.ReadBody(client, viewer)
 	local speed = client:GetVelocity():Length2D()
 
 	local wetnessRaw = char.GetWetness and char:GetWetness() or client:WaterLevel() * 33
-	local soakedAt = ix.exposure and ix.exposure.tuning and ix.exposure.tuning.soaked or 60
-	local dampAt = ix.exposure and ix.exposure.tuning and ix.exposure.tuning.damp or 25
+	local soakedAt = gr.exposure and gr.exposure.tuning and gr.exposure.tuning.soaked or 60
+	local dampAt = gr.exposure and gr.exposure.tuning and gr.exposure.tuning.damp or 25
 	local clothingWord = wetnessRaw >= soakedAt and "Soaked" or wetnessRaw >= dampAt and "Damp" or "Dry"
 	local coarseWetness = clothingWord == "Soaked" and 80 or (clothingWord == "Damp" and 35 or 0)
 
-	local rawWounds = ix.body and ix.body.GetWounds and ix.body.GetWounds(client) or {}
+	local rawWounds = gr.body and gr.body.GetWounds and gr.body.GetWounds(client) or {}
 	local wounds = {}
 	local hasOpenWound, hasAnyWound = false, false
 	local openWoundCount = 0
@@ -108,7 +108,7 @@ function pad.ReadBody(client, viewer)
 				kind = w.kind,
 				region = region,
 				state = w.state,
-				severityWord = ix.body and ix.body.GetWoundSeverityWord and ix.body.GetWoundSeverityWord(w.severity) or "minor",
+				severityWord = gr.body and gr.body.GetWoundSeverityWord and gr.body.GetWoundSeverityWord(w.severity) or "minor",
 				severity = biomonitor and math.Round(tonumber(w.severity) or 0) or nil
 			}
 		end
@@ -117,7 +117,7 @@ function pad.ReadBody(client, viewer)
 	local effects = client:GetNetVar("bodyWoundEffects")
 	local limping = istable(effects) and isnumber(effects.legs) and effects.legs > 0 or false
 	local armInjured = istable(effects) and isnumber(effects.arms) and effects.arms > 0 or false
-	local shivering = client:GetNetVar("ixShivering") == true
+	local shivering = client:GetNetVar("grShivering") == true
 	local mark = hp < 1 and client:GetLocalVar("datapadHit") or nil
 	-- Where on the body each region was last struck (pad.StruckPoint): as plain to see as the wound.
 	local points = client:GetNetVar("datapadPoints") or {}
@@ -144,8 +144,8 @@ function pad.ReadBody(client, viewer)
 
 	local dressingInfo
 
-	if (isSelf and ix.body and isfunction(ix.body.FindDressing)) then
-		local dressing = ix.body.FindDressing(client)
+	if (isSelf and gr.body and isfunction(gr.body.FindDressing)) then
+		local dressing = gr.body.FindDressing(client)
 
 		if (dressing) then
 			dressingInfo = {
@@ -171,9 +171,9 @@ function pad.ReadBody(client, viewer)
 		dressing = dressingInfo
 	}
 
-	if (ix.exposure and char.GetTemperature) then
-		local level = ix.exposure.GetLevel(char:GetTemperature())
-		local tempWord = ix.exposure.GetLevelWord(level)
+	if (gr.exposure and char.GetTemperature) then
+		local level = gr.exposure.GetLevel(char:GetTemperature())
+		local tempWord = gr.exposure.GetLevelWord(level)
 
 		body.temperature = tempWord
 		body.temperatureWord = tempWord

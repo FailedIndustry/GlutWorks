@@ -20,7 +20,7 @@ project's plugins (`ixhl2rp/`).
 
 The UI rule: nothing is drawn in screen space for players during play. State is shown in the world, felt
 (full-screen post effects, sound) or said in one private chat line (notices already are; see `immersion`);
-short lists of choices go on `ix.worldui` as text, with no icons or glyphs. Nothing floats, nothing pops up. Exceptions: staff
+short lists of choices go on `gr.worldui` as text, with no icons or glyphs. Nothing floats, nothing pops up. Exceptions: staff
 tools, the line and keys at `arriving`'s mirror (which replaced the character menu), the Tab menu, the handheld
 inventory datapad, reading and typed-prompt windows, Combine terminals and the Combine visor; while the Tab menu is up
 (it hides the chat), a notice is Helix's corner notice. `immersionHideHUD` turns the hidden stock HUD back on
@@ -30,7 +30,7 @@ for comparison; the chat's look, the typing indicator and pruned notices do not 
 The rules that are easiest to break:
 
 - A stackable item (`ITEM.stackLimit`) is one instance holding `data.quantity`. Count, give,
-  take and spawn through `ix.stack` (`ixhl2rp/plugins/stacking`), not `HasItem`,
+  take and spawn through `gr.stack` (`ixhl2rp/plugins/stacking`), not `HasItem`,
   `GetItemCount`, `Remove` or `ix.item.Spawn`.
 - Crafting is two plugins: `ixcraft` has the engine, the station panel, the recipes and the station
   definitions; `glutcraft` has the materials, station items, smelting and placement.

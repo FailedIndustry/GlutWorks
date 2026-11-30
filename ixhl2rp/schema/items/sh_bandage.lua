@@ -10,10 +10,10 @@ ITEM.functions.Apply = {
 	OnRun = function(itemTable, data)
 		local client = itemTable.player
 
-		if (ix.body and ix.config.Get("bodyWoundsEnabled", true) and ix.body.HasOpenWound(client)) then
-			local region = istable(data) and isstring(data.region) and ix.body.IsRegion(data.region) and data.region or nil
+		if (gr.body and ix.config.Get("bodyWoundsEnabled", true) and gr.body.HasOpenWound(client)) then
+			local region = istable(data) and isstring(data.region) and gr.body.IsRegion(data.region) and data.region or nil
 
-			ix.body.StartTreatWound(client, itemTable, region)
+			gr.body.StartTreatWound(client, itemTable, region)
 			return false
 		end
 

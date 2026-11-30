@@ -248,7 +248,7 @@ function PANEL:Init()
 		.."}\n"
 
         SetClipboardText(str)
-        ix.util.Notify(L("iconEditorCopied"))
+        gr.util.Notify(L("iconEditorCopied"))
     end
 end
 

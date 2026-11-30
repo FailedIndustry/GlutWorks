@@ -661,7 +661,7 @@ function GM:PostDrawHUD()
 		ix.hud.DrawAll()
 
 		if (!IsValid(ix.gui.deathScreen) and (!IsValid(ix.gui.characterMenu) or ix.gui.characterMenu:IsClosing())) then
-			ix.bar.DrawAction()
+			gr.bar.DrawAction()
 		end
 	cam.End2D()
 end
@@ -734,7 +734,7 @@ function GM:KeyRelease(client, key)
 	end
 
 	if (key == IN_USE) then
-		if (!ix.menu.IsOpen()) then
+		if (!gr.menu.IsOpen()) then
 			local data = {}
 			data.start = client:GetShootPos()
 			data.endpos = data.start + client:GetAimVector() * 96
@@ -767,7 +767,7 @@ function GM:PlayerBindPress(client, bind, pressed)
 				data.filter = client
 			local entity = util.TraceLine(data).Entity
 
-			if (IsValid(entity) and entity.ShowPlayerInteraction and !ix.menu.IsOpen()) then
+			if (IsValid(entity) and entity.ShowPlayerInteraction and !gr.menu.IsOpen()) then
 				client.ixInteractionTarget = entity
 				client.ixInteractionStartTime = SysTime()
 
@@ -805,7 +805,7 @@ function GM:ShowEntityMenu(entity)
 	local options = entity:GetEntityMenu(LocalPlayer())
 
 	if (istable(options) and !table.IsEmpty(options)) then
-		ix.menu.Open(options, entity)
+		gr.menu.Open(options, entity)
 	end
 end
 

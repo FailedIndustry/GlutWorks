@@ -111,8 +111,8 @@ function Schema:GiveLoadout(character, loadout)
 			local bSuccess, err
 
 			-- the stacking plugin owns quantities for stackable items
-			if (ix.stack and !data and ix.stack.IsStackable(ix.item.list[uniqueID])) then
-				bSuccess, err = ix.stack.Give(inventory, uniqueID, quantity)
+			if (gr.stack and !data and gr.stack.IsStackable(ix.item.list[uniqueID])) then
+				bSuccess, err = gr.stack.Give(inventory, uniqueID, quantity)
 			else
 				bSuccess, err = inventory:Add(uniqueID, quantity, data)
 			end

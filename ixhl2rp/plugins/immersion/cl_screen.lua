@@ -34,14 +34,14 @@ PLUGIN.hiddenElements = {
 
 -- Notices ---------------------------------------------------------------------------------------------------
 
--- Helix's client ix.util.Notify (its NotifyLocalized only calls it), kept across a Lua refresh of this file alone:
+-- Helix's client gr.util.Notify (its NotifyLocalized only calls it), kept across a Lua refresh of this file alone:
 -- a refresh of the whole gamemode defines it again first.
-ix.immersionNotify = ix.immersionNotify or {own = setmetatable({}, {__mode = "k"})}
+gr.immersionNotify = gr.immersionNotify or {own = setmetatable({}, {__mode = "k"})}
 
-local notices = ix.immersionNotify
+local notices = gr.immersionNotify
 
-if (!notices.own[ix.util.Notify]) then
-	notices.Notify = ix.util.Notify
+if (!notices.own[gr.util.Notify]) then
+	notices.Notify = gr.util.Notify
 end
 
 local function PlayRefusal()
@@ -106,11 +106,11 @@ end
 function PLUGIN:WrapNoticeClass()
 	local class = ix.chat.classes.notice
 
-	if (!class or class.ixImmersionOnChatAdd) then
+	if (!class or class.grImmersionOnChatAdd) then
 		return class
 	end
 
-	class.ixImmersionOnChatAdd = class.OnChatAdd
+	class.grImmersionOnChatAdd = class.OnChatAdd
 
 	function class:OnChatAdd(speaker, text, bAnonymous, data)
 		if (PLUGIN:IsHUDHidden(LocalPlayer())) then
@@ -118,7 +118,7 @@ function PLUGIN:WrapNoticeClass()
 			return
 		end
 
-		return self:ixImmersionOnChatAdd(speaker, text, bAnonymous, data)
+		return self:grImmersionOnChatAdd(speaker, text, bAnonymous, data)
 	end
 
 	return class
@@ -160,8 +160,8 @@ notices.own[Notify] = true
 notices.own[NotifyLocalized] = true
 
 -- Player:Notify, Player:NotifyLocalized and Helix's ixNotify/ixNotifyLocalized receivers all call these.
-ix.util.Notify = Notify
-ix.util.NotifyLocalized = NotifyLocalized
+gr.util.Notify = Notify
+gr.util.NotifyLocalized = NotifyLocalized
 
 -- The chat --------------------------------------------------------------------------------------------------
 
@@ -185,11 +185,11 @@ end
 function PLUGIN:QuietChatSkin()
 	local skin = derma.GetNamedSkin("gears")
 
-	if (!skin or skin.ixImmersionChat) then
+	if (!skin or skin.grImmersionChat) then
 		return
 	end
 
-	skin.ixImmersionChat = true
+	skin.grImmersionChat = true
 
 	function skin:PaintChatboxBackground(panel, width, height)
 	end
@@ -204,8 +204,8 @@ function PLUGIN:QuietChatSkin()
 			color = panel:GetActive() and TAB_ACTIVE or (panel:GetUnread() and TAB_UNREAD or TAB_INACTIVE)
 		end
 
-		if (panel.ixImmersionColor != color) then
-			panel.ixImmersionColor = color
+		if (panel.grImmersionColor != color) then
+			panel.grImmersionColor = color
 			panel:SetTextColor(color)
 		end
 	end
@@ -225,11 +225,11 @@ PLUGIN:QuietChatSkin()
 function PLUGIN:TrimAutocomplete()
 	local PANEL = vgui.GetControlTable("ixChatboxAutocomplete")
 
-	if (!PANEL or PANEL.ixImmersionPaint) then
+	if (!PANEL or PANEL.grImmersionPaint) then
 		return
 	end
 
-	PANEL.ixImmersionPaint = PANEL.Paint
+	PANEL.grImmersionPaint = PANEL.Paint
 
 	function PANEL:Paint(width, height)
 		local used = math.min(height, self:GetCanvas():GetTall())
@@ -260,15 +260,15 @@ end
 function PLUGIN:QuietDeathScreen()
 	local PANEL = vgui.GetControlTable("ixDeathScreen")
 
-	if (!PANEL or PANEL.ixImmersionPaint) then
+	if (!PANEL or PANEL.grImmersionPaint) then
 		return
 	end
 
-	PANEL.ixImmersionPaint = PANEL.Paint
+	PANEL.grImmersionPaint = PANEL.Paint
 
 	function PANEL:Paint(width, height)
 		if (!PLUGIN:IsHUDHidden(LocalPlayer())) then
-			return self:ixImmersionPaint(width, height)
+			return self:grImmersionPaint(width, height)
 		end
 
 		derma.SkinFunc("PaintDeathScreenBackground", self, width, height, self.progress)
@@ -297,7 +297,7 @@ function PLUGIN:OpenRecognition()
 		rows[#rows + 1] = {label = L(v.phrase), level = v.level}
 	end
 
-	return ix.worldui.Open({
+	return gr.worldui.Open({
 		held = true,
 		name = "recognize",
 		rows = rows,
@@ -318,7 +318,7 @@ function PLUGIN:WrapRecognition()
 
 	self.stockRecognize = current
 	self.recognizeReceiver = function(...)
-		if (ix.worldui and PLUGIN:IsHUDHidden(LocalPlayer())) then
+		if (gr.worldui and PLUGIN:IsHUDHidden(LocalPlayer())) then
 			PLUGIN:OpenRecognition()
 			return
 		end
@@ -376,17 +376,17 @@ function PLUGIN:InitializedConfig(data)
 end
 
 -- The wrappers this file has made, so a Lua refresh of it wraps the gamemode's own AddHint and not an old wrapper.
-ix.immersionHintWrappers = ix.immersionHintWrappers or setmetatable({}, {__mode = "k"})
+gr.immersionHintWrappers = gr.immersionHintWrappers or setmetatable({}, {__mode = "k"})
 
 local function AddHint(self, name, delay)
 	if (ix.config.Get("immersionHideHUD", true)) then
 		return
 	end
 
-	return self:ixImmersionAddHint(name, delay)
+	return self:grImmersionAddHint(name, delay)
 end
 
-ix.immersionHintWrappers[AddHint] = true
+gr.immersionHintWrappers[AddHint] = true
 
 function PLUGIN:WrapHints()
 	-- GM while the gamemode loads or reloads (registering it afterwards copies GM over GAMEMODE), GAMEMODE after
@@ -396,8 +396,8 @@ function PLUGIN:WrapHints()
 		return
 	end
 
-	if (!ix.immersionHintWrappers[gamemode.AddHint]) then
-		gamemode.ixImmersionAddHint = gamemode.AddHint
+	if (!gr.immersionHintWrappers[gamemode.AddHint]) then
+		gamemode.grImmersionAddHint = gamemode.AddHint
 	end
 
 	gamemode.AddHint = AddHint

@@ -13,7 +13,7 @@ ix.command.Add("ItemSpawnerAdd", {
 		location.z = location.z + 10
 
 		PLUGIN:AddSpawner(client, location, title)
-		net.Start("ixItemSpawnerEdit")
+		net.Start("grItemSpawnerEdit")
 			net.WriteTable(PLUGIN.spawner.positions)
 		net.Send(client)
 	end
@@ -28,7 +28,7 @@ ix.command.Add("ItemSpawnerRemove", {
 	},
 	OnRun = function(self, client, title)
 		remove = PLUGIN:RemoveSpawner(client, title)
-		net.Start("ixItemSpawnerEdit")
+		net.Start("grItemSpawnerEdit")
 			net.WriteTable(PLUGIN.spawner.positions)
 		net.Send(client)
 		return remove and "@cmdRemoved" or "@cmdNoRemoved"
@@ -43,7 +43,7 @@ ix.command.Add("ItemSpawnerList", {
 		if (#PLUGIN.spawner.positions == 0) then
 			return "@cmdNoSpawnPoints"
 		end
-		net.Start("ixItemSpawnerManager")
+		net.Start("grItemSpawnerManager")
 			net.WriteTable(PLUGIN.spawner.positions)
 		net.Send(client)
 	end

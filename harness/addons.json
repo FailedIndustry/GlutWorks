@@ -176,12 +176,12 @@
       "models/ore_verysmall.mdl"
     ],
     "used_by": [
-      "ixhl2rp/plugins/mining/entities/base/ix_orenode.lua",
-      "ixhl2rp/plugins/mining/entities/entities/ix_orenode_coal.lua",
-      "ixhl2rp/plugins/mining/entities/entities/ix_orenode_copper.lua",
-      "ixhl2rp/plugins/mining/entities/entities/ix_orenode_gold.lua",
-      "ixhl2rp/plugins/mining/entities/entities/ix_orenode_iron.lua",
-      "ixhl2rp/plugins/mining/entities/entities/ix_orenode_tin.lua",
+      "ixhl2rp/plugins/mining/entities/base/gr_orenode.lua",
+      "ixhl2rp/plugins/mining/entities/entities/gr_orenode_coal.lua",
+      "ixhl2rp/plugins/mining/entities/entities/gr_orenode_copper.lua",
+      "ixhl2rp/plugins/mining/entities/entities/gr_orenode_gold.lua",
+      "ixhl2rp/plugins/mining/entities/entities/gr_orenode_iron.lua",
+      "ixhl2rp/plugins/mining/entities/entities/gr_orenode_tin.lua",
       "ixhl2rp/plugins/mining/items/ore/sh_coal_ore.lua",
       "ixhl2rp/plugins/mining/items/ore/sh_copper_ore.lua",
       "ixhl2rp/plugins/mining/items/ore/sh_gold_ore.lua",

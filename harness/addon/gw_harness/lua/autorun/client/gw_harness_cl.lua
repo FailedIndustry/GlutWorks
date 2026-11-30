@@ -125,9 +125,9 @@ local function Inventory(character)
 	return out
 end
 
--- The open world panel (ix.worldui): what it is beside, its title and rows, and the aimed row.
+-- The open world panel (gr.worldui): what it is beside, its title and rows, and the aimed row.
 local function WorldPanel()
-	local panel = ix and ix.worldui and ix.worldui.GetOpen()
+	local panel = ix and gr.worldui and gr.worldui.GetOpen()
 
 	if (!panel) then return nil end
 
@@ -447,7 +447,7 @@ end
 GWH.Op("look", function(request)
 	local client = LocalPlayer()
 	-- from the camera in third person, so the thing ends up where the player is looking
-	local origin = (ix and ix.worldui) and ix.worldui.GetView(client) or client:EyePos()
+	local origin = (ix and gr.worldui) and gr.worldui.GetView(client) or client:EyePos()
 	local angles
 
 	if (request.ent) then
@@ -471,7 +471,7 @@ end)
 -- waits for the panel to see it aimed at, then confirms it through panel:Select(), the code a
 -- left click or releasing a held Use runs. Matches the label case-insensitively, exact first.
 GWH.Op("choose", function(request, reply)
-	local panel = ix and ix.worldui and ix.worldui.GetOpen()
+	local panel = ix and gr.worldui and gr.worldui.GetOpen()
 
 	if (!panel) then error("no world panel is open (hold e on something, or tap e on a station)", 0) end
 
@@ -498,7 +498,7 @@ GWH.Op("choose", function(request, reply)
 
 	-- in third person turning the camera also moves it, so the aim is set again until it settles
 	local function Turn(attempt)
-		local angles = (panel:GetRowPos(index) - ix.worldui.GetView(client)):Angle()
+		local angles = (panel:GetRowPos(index) - gr.worldui.GetView(client)):Angle()
 
 		angles:Normalize()
 		SetView(client, angles)

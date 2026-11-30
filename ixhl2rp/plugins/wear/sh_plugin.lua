@@ -11,15 +11,15 @@ covering a hit by the damage taken, everything worn a little per hour and more w
 outfits that replace the model (`outfitCategory == "model"`, the uniforms) count as "body" without opting
 in. New clothing uses `base_wearable` from this plugin.
 
-The API is `ix.wear` (libs/sh_wear.lua, libs/sv_wear.lua). Other plugins scale wear with
-`ix.wear.AddModifier(id, fn)`, not with a hook, and read `ITEM.warmth` / `ITEM.waterproof` scaled by
-`ix.wear.GetEffectiveness(item)`. `OnItemConditionLevelChanged` fires when a level boundary is crossed.
+The API is `gr.wear` (libs/sh_wear.lua, libs/sv_wear.lua). Other plugins scale wear with
+`gr.wear.AddModifier(id, fn)`, not with a hook, and read `ITEM.warmth` / `ITEM.waterproof` scaled by
+`gr.wear.GetEffectiveness(item)`. `OnItemConditionLevelChanged` fires when a level boundary is crossed.
 
 Definition fields: `wearPart`, `durability` (wear is divided by it), `warmth` (degrees C), `waterproof`
 (0..1), `repairMaterial`, `repairQuantity`, `repairAmount`, `repairTool`, `bPlural` (the notice says "are"),
 and for armoured clothing `plateMaterial`, `plateQuantity`, `plateAmount`, `plateTool`. `base_wearable`
 items may also set `wearBodygroups = {name = value}`, applied while worn. The canonical body fields
-(from the `body` plugin's `ix.body`) are `regions` (the canonical regions the garment covers, outer
+(from the `body` plugin's `gr.body`) are `regions` (the canonical regions the garment covers, outer
 first), `regionWearShare` (per-region share of hit wear, default 1) and `pockets`, a list of
 `{id, name, region, capacity, concealment (0..1, default 0), key}` the datapad files carried items into.
 ]]
@@ -48,11 +48,11 @@ ix.util.Include("cl_hooks.lua", "client")
 
 -- Runs after every plugin and the schema have registered their items, so the uniforms get their defaults.
 function PLUGIN:InitializedPlugins()
-	ix.wear.ApplyToAll()
+	gr.wear.ApplyToAll()
 end
 
 function PLUGIN:OnReloaded()
-	ix.wear.ApplyToAll()
+	gr.wear.ApplyToAll()
 
 	if (SERVER) then
 		self:StartTimers()

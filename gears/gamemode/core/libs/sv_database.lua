@@ -13,7 +13,7 @@ ix.db = ix.db or {
 	}
 }
 
-ix.db.config = ix.config.server.database or {}
+ix.db.config = gr.config.server.database or {}
 
 function ix.db.Connect()
 	ix.db.config.adapter = ix.db.config.adapter or "sqlite"
@@ -76,7 +76,7 @@ function ix.db.LoadTables()
 	query:Execute()
 
 	-- table structure will be populated with more fields when vars
-	-- are registered using ix.char.RegisterVar
+	-- are registered using gr.char.RegisterVar
 	query = mysql:Create("ix_characters")
 		query:Create("id", "INT(11) UNSIGNED NOT NULL AUTO_INCREMENT")
 		query:PrimaryKey("id")

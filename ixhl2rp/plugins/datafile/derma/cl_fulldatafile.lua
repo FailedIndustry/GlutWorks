@@ -164,17 +164,17 @@ function PANEL:PopulateGenericData(target, datafile, GenericData)
     end 
 
     self.uLeftButton.DoClick = function()
-        local entryPanel = vgui.Create("ixDfNoteEntry") 
+        local entryPanel = vgui.Create("grDfNoteEntry") 
         entryPanel:SendInformation(target) 
     end 
 
     self.uMiddleButton.DoClick = function()
-        local entryPanel = vgui.Create("ixDfCivilEntry") 
+        local entryPanel = vgui.Create("grDfCivilEntry") 
         entryPanel:SendInformation(target) 
     end 
 
     self.uRightButton.DoClick = function()
-        local entryPanel = vgui.Create("ixDfMedicalEntry") 
+        local entryPanel = vgui.Create("grDfMedicalEntry") 
         entryPanel:SendInformation(target) 
     end 
 
@@ -252,7 +252,7 @@ function PANEL:Paint(w, h)
     surface.DrawOutlinedRect(0, 0, w, h) 
 end 
 
-vgui.Register("ixFullDatafile", PANEL, "DFrame") 
+vgui.Register("grFullDatafile", PANEL, "DFrame") 
 
 
 -- Top panel/darker panel.

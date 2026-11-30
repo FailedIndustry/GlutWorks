@@ -17,12 +17,12 @@ PLUGIN.items.rare = {
 	"alloy1_junk", "alloy2_junk", "iron4_junk", "steel2_junk"
 }
 
-util.AddNetworkString("ixItemSpawnerManager")
+util.AddNetworkString("grItemSpawnerManager")
 util.AddNetworkString("ixItemSpawnerDelete")
-util.AddNetworkString("ixItemSpawnerEdit")
+util.AddNetworkString("grItemSpawnerEdit")
 util.AddNetworkString("ixItemSpawnerGoto")
 util.AddNetworkString("ixItemSpawnerSpawn")
-util.AddNetworkString("ixItemSpawnerChanges")
+util.AddNetworkString("grItemSpawnerChanges")
 
 function PLUGIN:LoadData()
 	PLUGIN.spawner.positions = self:GetData() or {}
@@ -113,7 +113,7 @@ net.Receive("ixItemSpawnerSpawn", function(length, client)
 	PLUGIN:ForceSpawn(client, item)
 end)
 
-net.Receive("ixItemSpawnerChanges", function(length, client)
+net.Receive("grItemSpawnerChanges", function(length, client)
 	if !(CAMI.PlayerHasAccess(client, "Helix - Item Spawner", nil)) then return end
 
 	local changes = net.ReadTable()
@@ -126,7 +126,7 @@ net.Receive("ixItemSpawnerChanges", function(length, client)
 		end
 	end
 
-	net.Start("ixItemSpawnerEdit")
+	net.Start("grItemSpawnerEdit")
 		net.WriteTable(PLUGIN.spawner.positions)
 	net.Send(client)
 end)

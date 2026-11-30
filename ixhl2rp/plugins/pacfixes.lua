@@ -61,7 +61,7 @@ function PLUGIN:OnCharacterFallover(client, ragdoll, bFallenOver)
 		return
 	end
 
-	ragdoll:CallOnRemove("ixPACRestore", function(entity)
+	ragdoll:CallOnRemove("grPACRestore", function(entity)
 		-- Removed for a respawn or a death (ixIgnoreDelete), or kept as a corpse (no ixPlayer):
 		-- nothing is handed back, and loading or dying deals with the parts.
 		if (entity.ixIgnoreDelete or entity.ixPlayer != client) then

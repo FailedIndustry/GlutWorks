@@ -9,7 +9,7 @@ interval, and during specific events (e.g when the owning player switches away f
 
 They contain all information that is not persistent with the player; names, descriptions, model, currency, etc. For the most
 part, you'll want to keep all information stored on the character since it will probably be different or change if the
-player switches to another character. An easy way to do this is to use `ix.char.RegisterVar` to easily create accessor functions
+player switches to another character. An easy way to do this is to use `gr.char.RegisterVar` to easily create accessor functions
 for variables that automatically save to the character object.
 ]]
 -- @classmod Character
@@ -66,9 +66,9 @@ if (SERVER) then
 
 		-- Let plugins/schema determine if the character should be saved. What they set here (position, ammo, health,
 		-- stamina) is written by this save, so it doesn't queue another (CHAR:SaveSoon).
-		self.ixSaving = true
+		self.grSaving = true
 		local bPreSaved, shouldSave = xpcall(hook.Run, debug.traceback, "CharacterPreSave", self)
-		self.ixSaving = nil
+		self.grSaving = nil
 
 		if (!bPreSaved) then
 			ErrorNoHalt("[Helix] CharacterPreSave failed for character " .. tostring(self:GetID()) .. ": " ..
@@ -100,16 +100,16 @@ if (SERVER) then
 		end
 	end
 
-	--- Saves this character at the end of the tick (`ix.data.SaveSoon`), with whatever else changed in it. Every setter of
+	--- Saves this character at the end of the tick (`gr.data.SaveSoon`), with whatever else changed in it. Every setter of
 	-- a saved character var calls this, so a change is in the database a tick after it's made, not at the next
 	-- `saveInterval`.
 	-- @realm server
 	function CHAR:SaveSoon()
-		if (self.isBot or self.ixSaving) then
+		if (self.isBot or self.grSaving) then
 			return
 		end
 
-		ix.data.SaveSoon("character " .. self:GetID(), function()
+		gr.data.SaveSoon("character " .. self:GetID(), function()
 			self:Save()
 		end)
 	end
@@ -225,7 +225,7 @@ if (SERVER) then
 
 		-- Return the player to the character menu.
 		if (self and self.steamID == steamID) then
-			net.Start("ixCharacterKick")
+			net.Start("grCharacterKick")
 				net.WriteBool(isCurrentChar)
 			net.Send(client)
 
@@ -284,7 +284,7 @@ function CHAR:GetPlayer()
 end
 
 -- Sets up a new character variable.
-function ix.char.RegisterVar(key, data)
+function gr.char.RegisterVar(key, data)
 	-- Store information for the variable.
 	ix.char.vars[key] = data
 	data.index = data.index or table.Count(ix.char.vars)

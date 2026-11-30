@@ -538,11 +538,11 @@ function PANEL:OnRemove()
 	end
 end
 
-vgui.Register("ixCharMenu", PANEL, "EditablePanel")
+vgui.Register("grCharMenu", PANEL, "EditablePanel")
 
 if (IsValid(ix.gui.characterMenu)) then
 	ix.gui.characterMenu:Remove()
 
 	--TODO: REMOVE ME
-	ix.gui.characterMenu = vgui.Create("ixCharMenu")
+	ix.gui.characterMenu = vgui.Create("grCharMenu")
 end

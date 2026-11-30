@@ -25,7 +25,7 @@ local function RenderNewIcon(panel, itemTable)
 end
 
 local function InventoryAction(action, itemID, invID, data)
-	net.Start("ixInventoryAction")
+	net.Start("grInventoryAction")
 		net.WriteString(action)
 		net.WriteUInt(itemID, 32)
 		net.WriteUInt(invID, 32)
@@ -610,7 +610,7 @@ function PANEL:OnTransfer(oldX, oldY, x, y, oldInventory, noSend)
 	end
 
 	if (!noSend) then
-		net.Start("ixInventoryMove")
+		net.Start("grInventoryMove")
 			net.WriteUInt(oldX, 6)
 			net.WriteUInt(oldY, 6)
 			net.WriteUInt(x, 6)
@@ -737,9 +737,9 @@ function PANEL:ReceiveDrop(panels, bDropped, menuIndex, x, y)
 	end
 end
 
-vgui.Register("ixInventory", PANEL, "DFrame")
+vgui.Register("grInventory", PANEL, "DFrame")
 
-hook.Add("CreateMenuButtons", "ixInventory", function(tabs)
+hook.Add("CreateMenuButtons", "grInventory", function(tabs)
 	if (hook.Run("CanPlayerViewInventory") == false) then
 		return
 	end
@@ -757,7 +757,7 @@ hook.Add("CreateMenuButtons", "ixInventory", function(tabs)
 
 			ix.gui.menuInventoryContainer = canvas
 
-			local panel = canvas:Add("ixInventory")
+			local panel = canvas:Add("grInventory")
 			panel:SetPos(0, 0)
 			panel:SetDraggable(false)
 			panel:SetSizable(false)

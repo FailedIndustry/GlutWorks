@@ -1,6 +1,6 @@
 
 -- Base for stackable items. Definitions that set ITEM.stackLimit receive these members through
--- ix.stack.ApplyBase even when they use another base (resources, components, ores).
+-- gr.stack.ApplyBase even when they use another base (resources, components, ores).
 ITEM.name = "Stackable"
 ITEM.description = "A stack of items."
 ITEM.category = "Stackables"
@@ -13,7 +13,7 @@ if (CLIENT) then
 	-- Called by the inventory icon as itemTable.PaintOver(panel, itemTable, width, height).
 	function ITEM.PaintOver(panel, item, width, height)
 		draw.SimpleText(
-			ix.stack.Format(item, ix.stack.GetQuantity(item)), "DermaDefault", width - 5, height - 5,
+			gr.stack.Format(item, gr.stack.GetQuantity(item)), "DermaDefault", width - 5, height - 5,
 			color_white, TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM, 1, color_black
 		)
 	end
@@ -26,8 +26,8 @@ if (CLIENT) then
 		end
 
 		local quantity = tooltip:AddRow("quantity")
-		quantity:SetText(L("stackQuantity", ix.stack.Format(self, ix.stack.GetQuantity(self)),
-			ix.stack.Format(self, self.stackLimit)))
+		quantity:SetText(L("stackQuantity", gr.stack.Format(self, gr.stack.GetQuantity(self)),
+			gr.stack.Format(self, self.stackLimit)))
 		quantity:SetTextColor(Color(184, 184, 184))
 		quantity:SizeToContents()
 	end
@@ -44,7 +44,7 @@ ITEM.functions.take = {
 	icon = "icon16/box.png",
 	OnRun = function(item)
 		local client = item.player
-		local bSuccess, result, taken = ix.stack.Pickup(client, item)
+		local bSuccess, result, taken = gr.stack.Pickup(client, item)
 
 		if (bSuccess or (taken or 0) > 0) then
 			client:EmitSound("npc/zombie/foot_slide" .. math.random(1, 3) .. ".wav", 75, math.random(90, 120), 1)
@@ -52,7 +52,7 @@ ITEM.functions.take = {
 
 		if (!bSuccess) then
 			if ((taken or 0) > 0) then
-				client:NotifyLocalized("stackPartialPickup", ix.stack.Format(item, taken))
+				client:NotifyLocalized("stackPartialPickup", gr.stack.Format(item, taken))
 			else
 				client:NotifyLocalized(result or "unknownError")
 			end
@@ -74,7 +74,7 @@ ITEM.functions.combine = {
 	name = "stackCombine",
 	icon = "icon16/arrow_join.png",
 	OnRun = function(item, data)
-		local bSuccess, reason = ix.stack.Combine(item.player, item, istable(data) and data[1] or nil)
+		local bSuccess, reason = gr.stack.Combine(item.player, item, istable(data) and data[1] or nil)
 
 		if (!bSuccess and reason) then
 			item.player:NotifyLocalized(reason)
@@ -87,21 +87,21 @@ ITEM.functions.combine = {
 			return false
 		end
 
-		return ix.stack.CanCombine(item, ix.item.instances[data[1]]) == true
+		return gr.stack.CanCombine(item, ix.item.instances[data[1]]) == true
 	end
 }
 
--- The prompt opens on the client and its answer goes to the ixStackSplit receiver (sv_hooks.lua) with the stack's
+-- The prompt opens on the client and its answer goes to the grStackSplit receiver (sv_hooks.lua) with the stack's
 -- ID, so two prompts open at once cannot answer each other. The server re-checks everything when the answer arrives.
 ITEM.functions.split = {
 	name = "stackSplit",
 	icon = "icon16/arrow_divide.png",
 	OnClick = function(item)
 		local itemID = item:GetID()
-		local default = tostring(ix.stack.FromUnits(item, math.floor(ix.stack.GetUnits(item) / 2)))
+		local default = tostring(gr.stack.FromUnits(item, math.floor(gr.stack.GetUnits(item) / 2)))
 
 		Derma_StringRequest(L("stackSplitTitle"), L("stackSplitPrompt"), default, function(text)
-			net.Start("ixStackSplit")
+			net.Start("grStackSplit")
 				net.WriteUInt(itemID, 32)
 				net.WriteString(text)
 			net.SendToServer()
@@ -113,6 +113,6 @@ ITEM.functions.split = {
 		return false
 	end,
 	OnCanRun = function(item)
-		return !IsValid(item.entity) and ix.stack.GetUnits(item) > 1
+		return !IsValid(item.entity) and gr.stack.GetUnits(item) > 1
 	end
 }

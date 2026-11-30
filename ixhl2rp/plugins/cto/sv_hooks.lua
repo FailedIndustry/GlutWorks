@@ -125,9 +125,9 @@ end
 -- biosignal announcement, with one that names the unit.
 function PLUGIN:PlayerDeath(client, inflictor, attacker)
 	-- remembered for CanHearCombineDeath, which runs after the biosignal is gone
-	client.ixDiedWithBiosignal = client:IsCombine() and !client:GetNetVar("IsBiosignalGone")
+	client.grDiedWithBiosignal = client:IsCombine() and !client:GetNetVar("IsBiosignalGone")
 
-	if (client.ixDiedWithBiosignal) then
+	if (client.grDiedWithBiosignal) then
 		self:DoPostBiosignalLoss(client)
 	end
 end
@@ -139,7 +139,7 @@ end
 -- The schema picks the death sound (including the scanner ones) and plays it to the
 -- Combine; units without a biosignal neither send nor receive it.
 function PLUGIN:CanHearCombineDeath(listener, client)
-	if (!client.ixDiedWithBiosignal or (listener != client and listener:GetNetVar("IsBiosignalGone"))) then
+	if (!client.grDiedWithBiosignal or (listener != client and listener:GetNetVar("IsBiosignalGone"))) then
 		return false
 	end
 end

@@ -5,7 +5,7 @@ PLUGIN.name = "Survival Additions"
 PLUGIN.author = "firehellrain, Oebelysk"
 PLUGIN.description = "Hunger and thirst, and the food and drink that restore them."
 
-ix.char.RegisterVar("hunger", {
+gr.char.RegisterVar("hunger", {
 	field = "hunger",
 	fieldType = ix.type.number,
 	default = 100,
@@ -13,7 +13,7 @@ ix.char.RegisterVar("hunger", {
 	bNoDisplay = true
 })
 
-ix.char.RegisterVar("thirst", {
+gr.char.RegisterVar("thirst", {
 	field = "thirst",
 	fieldType = ix.type.number,
 	default = 100,
@@ -133,7 +133,7 @@ end
 -- Shared so the client's stamina prediction matches the server.
 -- Defers to the body plugin when loaded so survival and exposure penalties compose cleanly.
 function PLUGIN:AdjustStaminaOffset(client, offset)
-	if (ix.body or offset <= 0) then
+	if (gr.body or offset <= 0) then
 		return
 	end
 

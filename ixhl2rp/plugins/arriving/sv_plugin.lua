@@ -1,10 +1,10 @@
 local PLUGIN = PLUGIN
 
-util.AddNetworkString("ixArrivingReady")
-util.AddNetworkString("ixArrivingMirror")
-util.AddNetworkString("ixArrivingDepart")
-util.AddNetworkString("ixArrivingWho")
-util.AddNetworkString("ixArrivingChoose")
+util.AddNetworkString("grArrivingReady")
+util.AddNetworkString("grArrivingMirror")
+util.AddNetworkString("grArrivingDepart")
+util.AddNetworkString("grArrivingWho")
+util.AddNetworkString("grArrivingChoose")
 
 local states = PLUGIN.states
 local layout = PLUGIN.layout
@@ -169,7 +169,7 @@ function PLUGIN:TearDown()
 end
 
 local function SpawnPiece(train, piece)
-	local entity = ents.Create("ix_arriving_piece")
+	local entity = ents.Create("gr_arriving_piece")
 
 	entity:SetPos(train.place.origin)
 	entity:SetAngles(Angle(0, train.place.yaw, 0))
@@ -207,7 +207,7 @@ function PLUGIN:Build()
 
 		for _, prop in ipairs(layout.Props()) do
 			local pos, yaw = self:ToWorld(place, prop.pos, prop.yaw)
-			local entity = ents.Create("ix_arriving_piece")
+			local entity = ents.Create("gr_arriving_piece")
 
 			entity:SetPos(pos)
 			entity:SetAngles(Angle(0, yaw, 0))
@@ -219,7 +219,7 @@ function PLUGIN:Build()
 
 		for i = 1, layout.cabins do
 			local pos, yaw = self:ToWorld(place, layout.Mirror(i))
-			local mirror = ents.Create("ix_arriving_mirror")
+			local mirror = ents.Create("gr_arriving_mirror")
 
 			mirror:SetPos(pos)
 			mirror:SetAngles(Angle(0, yaw, 0))
@@ -241,7 +241,7 @@ function PLUGIN:Build()
 	local desk = self:GetPlace("desk")
 
 	if (desk) then
-		local clerk = ents.Create("ix_intake_clerk")
+		local clerk = ents.Create("gr_intake_clerk")
 
 		clerk:SetPos(desk.origin)
 		clerk:SetAngles(Angle(0, desk.yaw, 0))
@@ -276,7 +276,7 @@ function PLUGIN:Build()
 		}
 	end
 
-	local departures = ents.Create("ix_departures")
+	local departures = ents.Create("gr_departures")
 
 	departures:SetPos(gate.origin)
 	departures:SetAngles(Angle(0, gate.yaw, 0))
@@ -348,17 +348,17 @@ end
 
 -- ------------------------------------------------------------------ joining
 
-net.Receive("ixArrivingReady", function(length, client)
-	if (!client.ixLoaded or client:GetCharacter() or client.ixArriving) then
+net.Receive("grArrivingReady", function(length, client)
+	if (!client.ixLoaded or client:GetCharacter() or client.grArriving) then
 		return
 	end
 
-	if ((client.ixNextArrive or 0) > RealTime()) then
+	if ((client.grNextArrive or 0) > RealTime()) then
 		return
 	end
 
-	client.ixNextArrive = RealTime() + 2
-	client.ixArriving = true
+	client.grNextArrive = RealTime() + 2
+	client.grArriving = true
 
 	-- Helix kills a joining player a second after they join (they have no character yet), and the set is
 	-- built as the map starts: arrive after both.
@@ -374,7 +374,7 @@ net.Receive("ixArrivingReady", function(length, client)
 			return
 		end
 
-		client.ixArriving = nil
+		client.grArriving = nil
 
 		if (!client:GetCharacter()) then
 			PLUGIN:Arrive(client)
@@ -386,9 +386,9 @@ end)
 
 -- Whether a character may be loaded for its player now, as Helix's own checks (and the plugins') say.
 function PLUGIN:MayUse(client, character)
-	client.ixArrivingLoading = character:GetID()
+	client.grArrivingLoading = character:GetID()
 	local status = hook.Run("CanPlayerUseCharacter", client, character)
-	client.ixArrivingLoading = nil
+	client.grArrivingLoading = nil
 
 	return status != false
 end
@@ -449,12 +449,12 @@ function PLUGIN:Load(client, character)
 		end
 	end
 
-	client.ixArrivingLoading = character:GetID()
+	client.grArrivingLoading = character:GetID()
 	hook.Run("PrePlayerLoadedCharacter", client, character, current)
 	character:Setup()
 	client:Spawn()
 	hook.Run("PlayerLoadedCharacter", client, character, current)
-	client.ixArrivingLoading = nil
+	client.grArrivingLoading = nil
 end
 
 -- A nameless citizen in the blue suit, made for a player with no character to come back as, who wakes on
@@ -471,7 +471,7 @@ function PLUGIN:MakeNewcomer(client)
 	local model = bodies[math.random(#bodies)]
 	local steamID = client:SteamID64()
 
-	client.ixArriving = true
+	client.grArriving = true
 	-- (Helix's Create adds the new character to the player's cache, which Restore made on joining)
 	ix.char.cache[steamID] = ix.char.cache[steamID] or {}
 
@@ -487,7 +487,7 @@ function PLUGIN:MakeNewcomer(client)
 			return
 		end
 
-		client.ixArriving = nil
+		client.grArriving = nil
 
 		local character = ix.char.loaded[id]
 
@@ -508,7 +508,7 @@ function PLUGIN:CanPlayerCreateCharacter(client, payload)
 end
 
 function PLUGIN:CanPlayerUseCharacter(client, character)
-	if (client.ixArrivingLoading != character:GetID()) then
+	if (client.grArrivingLoading != character:GetID()) then
 		return false, "@unknownError"
 	end
 end
@@ -704,11 +704,11 @@ end
 
 -- Steps someone off the train onto the platform, through a fade.
 function PLUGIN:Disembark(client)
-	if (client.ixDisembarking) then
+	if (client.grDisembarking) then
 		return
 	end
 
-	client.ixDisembarking = true
+	client.grDisembarking = true
 	client:ScreenFade(SCREENFADE.OUT, color_black, self.fadeTime, self.fadeTime)
 
 	timer.Simple(self.fadeTime, function()
@@ -716,7 +716,7 @@ function PLUGIN:Disembark(client)
 			return
 		end
 
-		client.ixDisembarking = nil
+		client.grDisembarking = nil
 
 		local character = client:GetCharacter()
 
@@ -832,7 +832,7 @@ end
 
 PLUGIN.mirrorActions = {"bodyBack", "bodyNext", "taller", "shorter", "older", "keep"}
 
-net.Receive("ixArrivingMirror", function(length, client)
+net.Receive("grArrivingMirror", function(length, client)
 	local action = PLUGIN.mirrorActions[net.ReadUInt(3)]
 	local mirror = PLUGIN:GetMirror(client)
 	local character = client:GetCharacter()
@@ -841,11 +841,11 @@ net.Receive("ixArrivingMirror", function(length, client)
 		return
 	end
 
-	if ((client.ixNextMirror or 0) > RealTime()) then
+	if ((client.grNextMirror or 0) > RealTime()) then
 		return
 	end
 
-	client.ixNextMirror = RealTime() + 0.08
+	client.grNextMirror = RealTime() + 0.08
 	PLUGIN:Choose(client, character, mirror, action)
 end)
 
@@ -928,7 +928,7 @@ function PLUGIN:GetPlacedMirrors()
 end
 
 function PLUGIN:SpawnPlacedMirror(placed)
-	local mirror = ents.Create("ix_arriving_mirror")
+	local mirror = ents.Create("gr_arriving_mirror")
 
 	mirror:SetPos(placed.origin)
 	mirror:SetAngles(Angle(0, placed.yaw, 0))
@@ -952,7 +952,7 @@ function PLUGIN:MirrorSpotFor(client)
 		return nil
 	end
 
-	if (IsValid(trace.Entity) and trace.Entity:GetClass() == "ix_arriving_mirror") then
+	if (IsValid(trace.Entity) and trace.Entity:GetClass() == "gr_arriving_mirror") then
 		return nil, "mirror"
 	end
 
@@ -991,7 +991,7 @@ end
 
 -- ------------------------------------------------------------------ leaving the city
 
--- The station is a safe place to leave from (ix.logoff): within reach of the platform or the desk.
+-- The station is a safe place to leave from (gr.logoff): within reach of the platform or the desk.
 -- Reach is measured flat, within 200 units of their height. On a map with rooms or tunnels over or under
 -- the station, that would count them as the station too: draw those as `dangerous` areas (dangerous wins),
 -- or make this test a box of its own.
@@ -1012,32 +1012,32 @@ end
 -- Whether a player may leave the city from where they are: somewhere safe to leave from, with nothing holding
 -- them (a fight just now, or being wanted). Returns false and what they're told when not.
 function PLUGIN:MayLeaveFromHere(client)
-	if (!ix.logoff) then
+	if (!gr.logoff) then
 		return true
 	end
 
-	if (!ix.logoff.IsSafe(client)) then
+	if (!gr.logoff.IsSafe(client)) then
 		return false, "This is no place to leave from."
 	end
 
-	if (ix.logoff.MustStay(client)) then
+	if (gr.logoff.MustStay(client)) then
 		return false, "Not now: not with a fight this fresh, or with someone after you."
 	end
 
 	return true
 end
 
-net.Receive("ixArrivingDepart", function(length, client)
+net.Receive("grArrivingDepart", function(length, client)
 	local gate = net.ReadEntity()
 	local character = client:GetCharacter()
 
-	if ((client.ixNextDepart or 0) > RealTime()) then
+	if ((client.grNextDepart or 0) > RealTime()) then
 		return
 	end
 
-	client.ixNextDepart = RealTime() + 2
+	client.grNextDepart = RealTime() + 2
 
-	if (!IsValid(gate) or gate:GetClass() != "ix_departures" or !character or !client:Alive()
+	if (!IsValid(gate) or gate:GetClass() != "gr_departures" or !character or !client:Alive()
 		or client:IsRestricted() or client:GetPos():Distance(gate:GetPos()) > 180) then
 		return
 	end
@@ -1106,7 +1106,7 @@ function PLUGIN:AskWhoComesIn(client)
 		choices[#choices + 1] = {id = character:GetID(), label = name != "" and name or character:GetDescription()}
 	end
 
-	net.Start("ixArrivingWho")
+	net.Start("grArrivingWho")
 		net.WriteUInt(#choices, 8)
 
 		for _, choice in ipairs(choices) do
@@ -1118,14 +1118,14 @@ function PLUGIN:AskWhoComesIn(client)
 	net.Send(client)
 end
 
-net.Receive("ixArrivingChoose", function(length, client)
+net.Receive("grArrivingChoose", function(length, client)
 	local id = net.ReadUInt(32)
 
-	if ((client.ixNextChoose or 0) > RealTime()) then
+	if ((client.grNextChoose or 0) > RealTime()) then
 		return
 	end
 
-	client.ixNextChoose = RealTime() + 1
+	client.grNextChoose = RealTime() + 1
 	PLUGIN:ChooseWhoComesIn(client, id)
 end)
 
@@ -1224,15 +1224,15 @@ function PLUGIN:ThinkDesk()
 		local away = Vector(flat.x, flat.y, front.z):Distance(front)
 		local near = math.abs(flat.z - front.z) < 96
 
-		if (!client.ixIntakeAsked) then
+		if (!client.grIntakeAsked) then
 			if (character and client:Alive() and self:IsNameless(character) and !self:IsAboard(client)
-				and near and away <= self.askedWithin and (client.ixIntakeNext or 0) <= CurTime()) then
-				client.ixIntakeAsked = true
+				and near and away <= self.askedWithin and (client.grIntakeNext or 0) <= CurTime()) then
+				client.grIntakeAsked = true
 				self:ClerkSays("Name? First and last.")
 			end
 		elseif (!character or !self:IsNameless(character) or !near or away > self.leftBeyond) then
-			client.ixIntakeAsked = nil
-			client.ixIntakeNext = CurTime() + 3
+			client.grIntakeAsked = nil
+			client.grIntakeNext = CurTime() + 3
 		end
 	end
 end
@@ -1293,7 +1293,7 @@ end
 -- What someone asked at the desk says next is their answer: refused, the clerk says why; taken, they're
 -- given their name and a number, and handed their papers.
 function PLUGIN:PostPlayerSay(client, chatType, message)
-	if (chatType != "ic" or !client.ixIntakeAsked or client.ixIntakeBusy) then
+	if (chatType != "ic" or !client.grIntakeAsked or client.grIntakeBusy) then
 		return
 	end
 
@@ -1315,12 +1315,12 @@ function PLUGIN:PostPlayerSay(client, chatType, message)
 		return
 	end
 
-	client.ixIntakeBusy = true
+	client.grIntakeBusy = true
 	self.pendingNames = self.pendingNames or {}
 	self.pendingNames[name:utf8lower()] = true
 
 	local function Done()
-		client.ixIntakeBusy = nil
+		client.grIntakeBusy = nil
 		self.pendingNames[name:utf8lower()] = nil
 	end
 
@@ -1360,7 +1360,7 @@ function PLUGIN:Register(client, character, name, number)
 	character:SetName(name)
 	character:SetData("cid", number)
 	self:SetState(client, character, nil)
-	client.ixIntakeAsked = nil
+	client.grIntakeAsked = nil
 
 	-- the papers are theirs at once (in their pockets, or at their feet when those are full); the clerk's
 	-- words and the handing over follow
@@ -1491,7 +1491,7 @@ do
 			local trace = client:GetEyeTraceNoCursor()
 			local mirror = trace.Entity
 
-			if (!IsValid(mirror) or mirror:GetClass() != "ix_arriving_mirror" or mirror:GetOnTrain()
+			if (!IsValid(mirror) or mirror:GetClass() != "gr_arriving_mirror" or mirror:GetOnTrain()
 				or trace.HitPos:Distance(client:EyePos()) > 200) then
 				return "Look at a mirror put up on this map."
 			end

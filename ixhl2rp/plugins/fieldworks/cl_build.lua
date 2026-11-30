@@ -7,7 +7,7 @@ local function Stop()
 end
 
 local function LowerDatapad()
-	if (ix.datapad and ix.datapad.screen) then ix.datapad.Close() end
+	if (gr.datapad and gr.datapad.screen) then gr.datapad.Close() end
 	if (IsValid(ix.gui.menu)) then ix.gui.menu:Remove() end
 end
 
@@ -25,9 +25,9 @@ function PLUGIN:OpenTools(item)
 		rows[#rows + 1] = {label = "Cut " .. stock.name:lower(), kind = key}
 	end
 	rows[#rows + 1] = {label = "Craft workbench kit (2 kg wood, 2 kg metal)", kind = "kit"}
-	ix.worldui.Open({held = true, title = item.name, rows = rows, OnSelect = function(_, row)
+	gr.worldui.Open({held = true, title = item.name, rows = rows, OnSelect = function(_, row)
 		if (row.kind == "kit") then
-			net.Start("ixCraftRecipe")
+			net.Start("grCraftRecipe")
 				net.WriteString("pack_workbench")
 			net.SendToServer()
 		else
@@ -57,12 +57,12 @@ function PLUGIN:StartPlacement(item, kind)
 		turn = math.Round(client:EyeAngles().y / 90) % 4}
 	if (kind == "workbench") then
 		local ghost = ClientsideModel(ix.item.list.workbench.model, RENDERGROUP_TRANSLUCENT)
-		if (!IsValid(ghost)) then Stop() ix.util.Notify("The workbench preview could not be loaded.") return end
+		if (!IsValid(ghost)) then Stop() gr.util.Notify("The workbench preview could not be loaded.") return end
 		ghost:SetNoDraw(true)
 		placing.ghost = ghost
-		ix.util.Notify("Aim at level floor. Reload turns the bench. Hold Walk to pin. Primary places, secondary cancels.")
+		gr.util.Notify("Aim at level floor. Reload turns the bench. Hold Walk to pin. Primary places, secondary cancels.")
 	else
-		ix.util.Notify("Primary marks the first corner. Reload changes the cutting plane. Hold Walk to snap to a cut edge.")
+		gr.util.Notify("Primary marks the first corner. Reload changes the cutting plane. Hold Walk to snap to a cut edge.")
 	end
 end
 
@@ -83,7 +83,7 @@ local function Update()
 	local p, client = placing, LocalPlayer()
 	if (!p) then return end
 	if (!PLUGIN:CanWork(client) or client:GetCharacter() != p.char or !HasTools(p.item)
-		or gui.IsGameUIVisible() or vgui.CursorVisible() or (ix.datapad and ix.datapad.screen)) then Stop() return end
+		or gui.IsGameUIVisible() or vgui.CursorVisible() or (gr.datapad and gr.datapad.screen)) then Stop() return end
 	local eyes, aim = client:GetShootPos(), client:GetAimVector()
 	if (p.kind != "workbench" or !client:KeyDown(IN_WALK) or !p.trace) then
 		p.trace = util.TraceLine({start = eyes, endpos = eyes + aim * PLUGIN.cutReach, filter = client, mask = MASK_SOLID})
@@ -161,7 +161,7 @@ local function send(p)
 		data.edge, data.width = coords(p.edge), coords(p.width)
 		data.cost = PLUGIN:StockCost(p.kind, p.pose.size)
 	end
-	net.Start("ixInventoryAction")
+	net.Start("grInventoryAction")
 		net.WriteString(bench and "place" or "build")
 		net.WriteUInt(p.item.id, 32)
 		net.WriteUInt(p.item.invID, 32)
@@ -192,32 +192,32 @@ function PLUGIN:PlayerBindPress(_, bind, pressed)
 				p.plane = self:PlaneNormal(p.mode, p.normal, p.yaw)
 				p.edge, p.width = nil, nil
 			end
-			ix.util.Notify(hints[p.mode])
+			gr.util.Notify(hints[p.mode])
 		end
 	elseif (p.reason) then
-		ix.util.Notify(p.reason)
+		gr.util.Notify(p.reason)
 	elseif (p.kind == "workbench" or p.width) then
 		send(p)
 	elseif (!p.anchor) then
 		p.anchor, p.hit, p.target, p.normal = p.point, p.trace.HitPos, p.trace.Entity:EntIndex(), p.trace.HitNormal
 		p.snap, p.yaw = LocalPlayer():KeyDown(IN_WALK), LocalPlayer():EyeAngles().y
 		p.plane = self:PlaneNormal(p.mode, p.normal, p.yaw)
-		ix.util.Notify(hints[p.mode] .. " Mark the far end of the first edge. Secondary undoes a mark.")
+		gr.util.Notify(hints[p.mode] .. " Mark the far end of the first edge. Secondary undoes a mark.")
 	elseif (!p.edge) then
 		p.edge = p.point
-		ix.util.Notify("Move across the edge to set the width, then mark it.")
+		gr.util.Notify("Move across the edge to set the width, then mark it.")
 	elseif (p.pose) then
 		p.width = p.point
-		ix.util.Notify(string.format("%.1f kg of %s. Primary fastens this cut, secondary adjusts it.",
+		gr.util.Notify(string.format("%.1f kg of %s. Primary fastens this cut, secondary adjusts it.",
 			self:StockCost(p.kind, p.pose.size), ix.item.list[self.stock[p.kind].item].name:lower()))
 	end
 	return true
 end
 
-net.Receive("ixFieldPlaced", function()
+net.Receive("grFieldPlaced", function()
 	local id = net.ReadUInt(32)
 	if (!placing or placing.item.id != id) then return end
 	if (placing.kind == "workbench") then Stop() return end
 	resetCut(placing)
-	ix.util.Notify("Fastened. Mark another corner or use secondary to change material.")
+	gr.util.Notify("Fastened. Mark another corner or use secondary to change material.")
 end)

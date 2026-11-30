@@ -25,7 +25,7 @@ end
 
 --- The armour points the item can hold now: maxArmor while in good condition, less as it wears.
 function ITEM:GetArmorCapacity()
-	local effectiveness = ix.wear and ix.wear.GetEffectiveness(self) or 1
+	local effectiveness = gr.wear and gr.wear.GetEffectiveness(self) or 1
 
 	return math.floor(self.maxArmor * effectiveness)
 end
@@ -91,7 +91,7 @@ function ITEM:Repair(amount)
 	return new - old
 end
 
--- Called by ix.wear.SetCondition: a worn garment cannot hold more than its condition allows.
+-- Called by gr.wear.SetCondition: a worn garment cannot hold more than its condition allows.
 function ITEM:OnConditionChanged(old, new, client)
 	local capacity = self:GetArmorCapacity()
 	local wearer = self:GetArmorWearer()

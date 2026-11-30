@@ -124,7 +124,7 @@ function PLUGIN:CalcView(client, origin)
 	return view
 end
 
-net.Receive("ixActEnter", function()
+net.Receive("grActEnter", function()
 	PLUGIN.bIdle = net.ReadBool()
 	PLUGIN.forward = LocalPlayer():GetNetVar("actEnterAngle"):Forward()
 	PLUGIN.cameraTween = ix.tween.new(animationTime, PLUGIN, {

@@ -5,17 +5,17 @@ local PLUGIN = PLUGIN
 -- its screen (datapad/cl_display.lua): a hand-painted amber field-terminal display with its own
 -- hit areas, not Derma controls. Only an operator the server sent it to ever sees it, and every
 -- value it sends back is validated again server-side (sv_ration.lua). The depot's imports are
--- a short list of choices, so they go on ix.worldui beside the pad like any other list.
+-- a short list of choices, so they go on gr.worldui beside the pad like any other list.
 
 local W, H = 1024, 610
-local colors = ix.body and ix.body.COLORS or {}
+local colors = gr.body and gr.body.COLORS or {}
 local amber = colors.amber or Color(240, 179, 89)
 local bright, faint = Color(255, 218, 148), Color(177, 145, 92)
 local ink, grid, glaze = Color(22, 22, 17), Color(83, 70, 43), Color(55, 48, 32)
 local harm = colors.harm or Color(255, 111, 92)
 
 for id, size in pairs({tiny = 15, mono = 19, row = 21, title = 36}) do
-	surface.CreateFont("ixRationTerm" .. id, {font = id == "title" and "Roboto" or "DejaVu Sans Mono",
+	surface.CreateFont("grRationTerm" .. id, {font = id == "title" and "Roboto" or "DejaVu Sans Mono",
 		size = size, weight = id == "title" and 800 or 550, antialias = true, extended = true})
 end
 
@@ -30,11 +30,11 @@ local function line(x, y, x2, y2, c)
 end
 
 local function txt(text, x, y, font, color, align)
-	draw.SimpleText(text, "ixRationTerm" .. (font or "mono"), x, y, color or amber, align or TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+	draw.SimpleText(text, "grRationTerm" .. (font or "mono"), x, y, color or amber, align or TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 end
 
 local function fit(text, px, font)
-	surface.SetFont("ixRationTerm" .. (font or "mono"))
+	surface.SetFont("grRationTerm" .. (font or "mono"))
 	if (surface.GetTextSize(text) <= px) then return text end
 	local n = text:utf8len()
 	while (n > 0 and surface.GetTextSize(text:utf8sub(1, n) .. "...") > px) do n = n - 1 end
@@ -186,7 +186,7 @@ local function AddGood(s, uniqueID)
 end
 
 local function Save(s)
-	netstream.Start("ixRationTerminalSet", {
+	netstream.Start("grRationTerminalSet", {
 		entity = s.entity,
 		enabled = s.enabled,
 		contents = s.contents,
@@ -203,7 +203,7 @@ local function DrawScreen(s)
 	txt("Operator Terminal", 24, 71, "title", bright)
 	txt("UNIT 17-C    /    TOKEN FLOAT " .. tostring(s.tokens), W - 27, 33, "tiny", faint, TEXT_ALIGN_RIGHT)
 	button(s, "Open stock", 672, 57, 106, function()
-		netstream.Start("ixRationTerminalStock", s.entity)
+		netstream.Start("grRationTerminalStock", s.entity)
 		Close(s)
 	end)
 	button(s, "Save", 785, 57, 106, function() Save(s) end, s.dirty)
@@ -382,7 +382,7 @@ local function HitAt(s)
 	end
 end
 
-netstream.Hook("ixRationTerminalOpen", function(data)
+netstream.Hook("grRationTerminalOpen", function(data)
 	if (!istable(data) or !IsValid(data.entity) or !istable(data.config)) then
 		return
 	end
@@ -494,8 +494,8 @@ end)
 
 -- Depot imports: the server sends what can be ordered and what it costs (recomputed there from
 -- prices and the markup -- the client only shows it), one worldui row per good.
-netstream.Hook("ixDepotOpen", function(data)
-	if (!istable(data) or !IsValid(data.entity) or !istable(data.goods) or !ix.worldui) then
+netstream.Hook("grDepotOpen", function(data)
+	if (!istable(data) or !IsValid(data.entity) or !istable(data.goods) or !gr.worldui) then
 		return
 	end
 
@@ -517,20 +517,20 @@ netstream.Hook("ixDepotOpen", function(data)
 		rows[#rows + 1] = {label = "Nothing can be imported.", enabled = false}
 	end
 
-	ix.worldui.Open({
+	gr.worldui.Open({
 		anchor = pad,
 		title = "Depot Imports",
 		rows = rows,
 		name = "depotImports",
 		OnSelect = function(_, row)
 			if (row.uniqueID) then
-				netstream.Start("ixDepotOrder", {entity = pad, uniqueID = row.uniqueID})
+				netstream.Start("grDepotOrder", {entity = pad, uniqueID = row.uniqueID})
 			end
 		end
 	})
 end)
 
-netstream.Hook("ixDepotResult", function(bSuccess, text)
+netstream.Hook("grDepotResult", function(bSuccess, text)
 	local interaction = ix.plugin.list.interaction
 
 	if (interaction and interaction.PlayFeedbackSound) then
@@ -540,7 +540,7 @@ netstream.Hook("ixDepotResult", function(bSuccess, text)
 	end
 
 	if (isstring(text) and text != "") then
-		ix.util.Notify(text)
+		gr.util.Notify(text)
 	end
 end)
 
@@ -561,19 +561,19 @@ local function SortedKeys(tbl)
 end
 
 local function TradeUnit(uniqueID)
-	return ix.stack and ix.stack.IsStackable(uniqueID) and ix.stack.GetTradeAmount(uniqueID) or 1
+	return gr.stack and gr.stack.IsStackable(uniqueID) and gr.stack.GetTradeAmount(uniqueID) or 1
 end
 
 local function TradeLabel(uniqueID)
 	local itemTable = ix.item.list[uniqueID]
 	local name = ItemName(uniqueID)
 
-	if (!itemTable or !ix.stack or !ix.stack.IsStackable(itemTable)) then
+	if (!itemTable or !gr.stack or !gr.stack.IsStackable(itemTable)) then
 		return name
 	end
 
-	local unit = ix.stack.GetTradeAmount(uniqueID)
-	local label = ix.stack.Format(itemTable, unit)
+	local unit = gr.stack.GetTradeAmount(uniqueID)
+	local label = gr.stack.Format(itemTable, unit)
 
 	return name .. " (" .. label .. ")"
 end
@@ -607,7 +607,7 @@ function PLUGIN:BuildTraderRows()
 
 	for _, uniqueID in ipairs(SortedKeys(self.traderBuy)) do
 		local unit = TradeUnit(uniqueID)
-		local held = inventory and ix.stack and ix.stack.Count(inventory, uniqueID) or 0
+		local held = inventory and gr.stack and gr.stack.Count(inventory, uniqueID) or 0
 
 		if (!ix.item.list[uniqueID] or held < unit) then
 			continue
@@ -668,19 +668,19 @@ function PLUGIN:ChooseTrader(row)
 
 	self.nextTraderTrade = RealTime() + self.traderRequestInterval
 
-	netstream.Start(row.action == "traderSell" and "ixTraderSell" or "ixTraderBuy", {
+	netstream.Start(row.action == "traderSell" and "grTraderSell" or "grTraderBuy", {
 		entity = panel.traderCache,
 		uniqueID = row.uniqueID
 	})
 end
 
 function PLUGIN:OpenTraderPanel(cache)
-	if (!IsValid(cache) or !ix.worldui) then
+	if (!IsValid(cache) or !gr.worldui) then
 		return
 	end
 
 	local rows = self:BuildTraderRows()
-	local panel = ix.worldui.Open({
+	local panel = gr.worldui.Open({
 		anchor = cache,
 		title = "Trade Cache",
 		rows = rows,
@@ -727,7 +727,7 @@ function PLUGIN:Think()
 	end
 end
 
-netstream.Hook("ixTraderOpen", function(data)
+netstream.Hook("grTraderOpen", function(data)
 	if (!istable(data) or !IsValid(data.entity)) then
 		return
 	end
@@ -736,7 +736,7 @@ netstream.Hook("ixTraderOpen", function(data)
 	PLUGIN:OpenTraderPanel(data.entity)
 end)
 
-netstream.Hook("ixTraderState", function(data)
+netstream.Hook("grTraderState", function(data)
 	if (!istable(data)) then
 		return
 	end
@@ -745,7 +745,7 @@ netstream.Hook("ixTraderState", function(data)
 	PLUGIN:RefreshTraderPanel(true)
 end)
 
-netstream.Hook("ixTraderResult", function(bSuccess, text)
+netstream.Hook("grTraderResult", function(bSuccess, text)
 	local interaction = ix.plugin.list.interaction
 
 	if (interaction and interaction.PlayFeedbackSound) then
@@ -755,7 +755,7 @@ netstream.Hook("ixTraderResult", function(bSuccess, text)
 	end
 
 	if (isstring(text) and text != "") then
-		ix.util.Notify(text)
+		gr.util.Notify(text)
 	end
 end)
 
@@ -769,7 +769,7 @@ function PLUGIN:PopulateInteractionOptions(entity, client, options)
 
 	local class = entity:GetClass()
 
-	if (class == "ix_shipping_crate") then
+	if (class == "gr_shipping_crate") then
 		if (entity:GetSealed()) then
 			options["Unseal Crate"] = function()
 				return {action = "unseal"}
@@ -779,7 +779,7 @@ function PLUGIN:PopulateInteractionOptions(entity, client, options)
 				return {action = "seal"}
 			end
 		end
-	elseif (class == "ix_trade_cache" and IsValid(client) and client:IsAdmin()) then
+	elseif (class == "gr_trade_cache" and IsValid(client) and client:IsAdmin()) then
 		options["Open Stock"] = function()
 			return {action = "stock"}
 		end

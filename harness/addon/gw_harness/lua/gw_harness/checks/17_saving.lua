@@ -1,7 +1,7 @@
--- Saving (ix.data.SaveSoon, CHAR:SaveSoon and the storage money handlers, our changes to Helix in UPSTREAM.md): a
+-- Saving (gr.data.SaveSoon, CHAR:SaveSoon and the storage money handlers, our changes to Helix in UPSTREAM.md): a
 -- saved character var, and the container on the other side of a money transfer, are saved at the end of the tick
 -- they change in, once however often they change, and a character's own save doesn't queue another. The checks run
--- the end-of-tick queue themselves (ix.data.SaveQueued), with the saves replaced by counters.
+-- the end-of-tick queue themselves (gr.data.SaveQueued), with the saves replaced by counters.
 
 local Lib = GWH.Lib
 local Scoped, Replace, ReceiveReads, Expect = Lib.Scoped, Lib.Replace, Lib.ReceiveReads, Lib.Expect
@@ -26,18 +26,18 @@ GWH.Check("saving: the end-of-tick queue runs each save once, in order, past an 
 		local ran, errors = {}, {}
 
 		Replace(defer, _G, "ErrorNoHalt", function(text) errors[#errors + 1] = text end)
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 
-		ix.data.SaveSoon("gwh first", function() ran[#ran + 1] = "first, early" end)
-		ix.data.SaveSoon("gwh broken", function() error("a broken save") end)
-		ix.data.SaveSoon("gwh second", function() ran[#ran + 1] = "second" end)
-		ix.data.SaveSoon("gwh first", function() ran[#ran + 1] = "first" end)
-		ix.data.SaveQueued()
+		gr.data.SaveSoon("gwh first", function() ran[#ran + 1] = "first, early" end)
+		gr.data.SaveSoon("gwh broken", function() error("a broken save") end)
+		gr.data.SaveSoon("gwh second", function() ran[#ran + 1] = "second" end)
+		gr.data.SaveSoon("gwh first", function() ran[#ran + 1] = "first" end)
+		gr.data.SaveQueued()
 
 		Expect(fail, "saves run", table.concat(ran, ", "), "first, second")
 		Expect(fail, "errors reported", #errors, 1)
 
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 		Expect(fail, "saves run by a second flush", #ran, 2)
 	end)
 end)
@@ -48,7 +48,7 @@ GWH.Check("saving: a character's saved vars are saved in the tick they change, o
 
 	Scoped(function(defer)
 		ResetBot(bot)
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 
 		local character, saves = Counted(defer, bot)
 
@@ -56,7 +56,7 @@ GWH.Check("saving: a character's saved vars are saved in the tick they change, o
 		-- items now (cityeconomy), saved as item data, so it no longer writes the character row.
 		character:SetDescription("gwh 77")
 		Expect(fail, "saves before the tick ends", saves(), 0)
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 		Expect(fail, "saves after a saved var changes", saves(), 1)
 
 		for i = 1, 50 do
@@ -64,18 +64,18 @@ GWH.Check("saving: a character's saved vars are saved in the tick they change, o
 			character:SetData("gwhSaving", i)
 		end
 
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 		Expect(fail, "saves after 100 changes in one tick", saves(), 2)
 
 		-- a var with no database field (CHAR:SetVar) isn't saved for
 		character:SetVar("gwhSaving", 1)
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 		Expect(fail, "saves after a var that isn't kept", saves(), 2)
 
 		-- a bot's character is never saved
 		character.isBot = true
 		character:SetDescription("gwh bot")
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 		Expect(fail, "saves of a bot's character", saves(), 2)
 	end)
 end)
@@ -86,7 +86,7 @@ GWH.Check("saving: what a character's own save sets doesn't queue another", func
 
 	Scoped(function(defer)
 		ResetBot(bot)
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 
 		-- the real Save, of a stand-in with no database row: its CharacterPreSave hooks set position, health,
 		-- stamina and ammo
@@ -95,9 +95,9 @@ GWH.Check("saving: what a character's own save sets doesn't queue another", func
 		defer(function() ix.char.loaded[character:GetID()] = nil end)
 
 		local queued = 0
-		local saveSoon = ix.data.SaveSoon
+		local saveSoon = gr.data.SaveSoon
 
-		Replace(defer, ix.data, "SaveSoon", function(key, callback)
+		Replace(defer, gr.data, "SaveSoon", function(key, callback)
 			if (key == "character " .. character:GetID()) then queued = queued + 1 end
 			return saveSoon(key, callback)
 		end)
@@ -117,13 +117,13 @@ GWH.Check("saving: a container's money is saved in the tick a player moves it", 
 
 	Scoped(function(defer)
 		ResetBot(bot)
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 
 		local saves = 0
 		Replace(defer, plugin, "SaveContainer", function() saves = saves + 1 end)
 
 		local inventory = ix.inventory.Create(4, 4, 2100400001)
-		local container = ents.Create("ix_container")
+		local container = ents.Create("gr_container")
 		container:SetModel("models/props_junk/wood_crate001a.mdl")
 		container:SetPos(bot:GetPos() + Vector(50, 0, 10))
 		container:Spawn()
@@ -131,7 +131,7 @@ GWH.Check("saving: a container's money is saved in the tick a player moves it", 
 		container:SetMoney(100)
 
 		defer(function()
-			if (inventory.storageInfo) then ix.storage.Close(inventory) end
+			if (inventory.storageInfo) then gr.storage.Close(inventory) end
 
 			-- ixIsSafe: removed without its OnRemove deleting any inventory rows
 			if (IsValid(container)) then
@@ -145,24 +145,24 @@ GWH.Check("saving: a container's money is saved in the tick a player moves it", 
 		local money = bot:GetCharacter():GetMoney()
 		defer(function() bot:GetCharacter():SetMoney(money) end)
 
-		ix.storage.Open(bot, inventory, {entity = container, name = "crate", searchTime = 0})
+		gr.storage.Open(bot, inventory, {entity = container, name = "crate", searchTime = 0})
 
 		bot.ixStorageMoneyTimer = nil
-		ReceiveReads("ixStorageMoneyTake", bot, {ReadUInt = {inventory:GetID(), 30}})
+		ReceiveReads("grStorageMoneyTake", bot, {ReadUInt = {inventory:GetID(), 30}})
 		Expect(fail, "the container's money after taking 30", container:GetMoney(), 70)
 
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 		Expect(fail, "container saves at the end of the tick", saves, 1)
 
 		bot.ixStorageMoneyTimer = nil
-		ReceiveReads("ixStorageMoneyGive", bot, {ReadUInt = {inventory:GetID(), 10}})
-		ix.data.SaveQueued()
+		ReceiveReads("grStorageMoneyGive", bot, {ReadUInt = {inventory:GetID(), 10}})
+		gr.data.SaveQueued()
 		Expect(fail, "container saves after paying 10 back in", saves, 2)
 	end)
 end)
 
 -- The engine's rename (Helix to Gears, UPSTREAM.md): what it saved under data/helix is copied to data/gears once, at
--- load (ix.data.CarryOver). Tried on folders of its own under data/gw_harness/carryover, removed before and after.
+-- load (gr.data.CarryOver). Tried on folders of its own under data/gw_harness/carryover, removed before and after.
 GWH.Check("saving: data saved under the engine's old name is carried over once, keeping what is there", function(fail)
 	local from, to = "gw_harness/carryover/helix", "gw_harness/carryover/gears"
 	local files = {
@@ -195,7 +195,7 @@ GWH.Check("saving: data saved under the engine's old name is carried over once, 
 		Write(from .. "/logs/01-01-26.txt", "a log")
 		Write(to .. "/ixhl2rp/config.txt", "newer")
 
-		local copied, failed = ix.data.CarryOver(from, to, {logs = true})
+		local copied, failed = gr.data.CarryOver(from, to, {logs = true})
 
 		Expect(fail, "files copied", copied, 2)
 		Expect(fail, "files that could not be written", failed and #failed, 0)
@@ -206,7 +206,7 @@ GWH.Check("saving: data saved under the engine's old name is carried over once, 
 		Expect(fail, "the source", file.Read(from .. "/ixhl2rp/config.txt", "DATA"), "older")
 
 		Write(from .. "/later.txt", "later")
-		Expect(fail, "a second carry-over", ix.data.CarryOver(from, to, {logs = true}), nil)
+		Expect(fail, "a second carry-over", gr.data.CarryOver(from, to, {logs = true}), nil)
 		Expect(fail, "a file saved after it copied", file.Exists(to .. "/later.txt", "DATA"), false)
 	end)
 end)

@@ -3,13 +3,13 @@ local PLUGIN = PLUGIN
 
 PLUGIN.positions = {}
 
-net.Receive("ixItemSpawnerManager", function()
+net.Receive("grItemSpawnerManager", function()
 	local data = net.ReadTable()
-	vgui.Create("ixItemSpawnerManager"):Populate(data)
+	vgui.Create("grItemSpawnerManager"):Populate(data)
 	PLUGIN.positions = data
 end)
 
-net.Receive("ixItemSpawnerEdit", function()
+net.Receive("grItemSpawnerEdit", function()
 	PLUGIN.positions = net.ReadTable()
 end)
 

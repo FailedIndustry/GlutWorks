@@ -88,7 +88,7 @@ end
 ix.anim.SetModelClass("models/police_nemez.mdl", "metrocop")
 
 -- The extended citizens have every citizen sequence, so they get the same acts.
-hook.Add("SetupActs", "ixEnhancedAnims", function()
+hook.Add("SetupActs", "grEnhancedAnims", function()
 	for _, classes in pairs(ix.act.stored) do
 		classes.citizen_male_enhanced = classes.citizen_male_enhanced or classes.citizen_male
 		classes.citizen_female_enhanced = classes.citizen_female_enhanced or classes.citizen_female
@@ -96,9 +96,9 @@ hook.Add("SetupActs", "ixEnhancedAnims", function()
 end)
 
 if (CLIENT) then
-	-- The bundled receiver indexes actEnterAngle unguarded, but ixActEnter is sent when the enter
+	-- The bundled receiver indexes actEnterAngle unguarded, but grActEnter is sent when the enter
 	-- sequence finishes, by which time the player may already have left the act.
-	net.Receive("ixActEnter", function()
+	net.Receive("grActEnter", function()
 		local act = ix.plugin.Get("act")
 		local angle = LocalPlayer():GetNetVar("actEnterAngle")
 

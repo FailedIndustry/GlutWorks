@@ -49,11 +49,11 @@ GWH.Check("survival: a knockdown does not leave permanent half damage", function
 
 	local ragdoll = bot.ixRagdoll
 
-	if (!IsValid(ragdoll) or !ragdoll.ixKnockout) then
+	if (!IsValid(ragdoll) or !ragdoll.grKnockout) then
 		fail("a hit leaving 15 health did not knock the character out")
 	else
 		-- while downed, damage is halved (past the brief grace window)
-		bot.ixKnockoutGrace = 0
+		bot.grKnockoutGrace = 0
 		bot:SetHealth(100)
 		Damage(bot, 20)
 
@@ -110,7 +110,7 @@ GWH.Check("survival: disconnecting while unconscious resumes on rejoin", functio
 	ResetBot(bot)
 	plugin:ResumeKnockout(bot, character)
 
-	if (!IsValid(bot.ixRagdoll) or !bot.ixRagdoll.ixKnockout) then
+	if (!IsValid(bot.ixRagdoll) or !bot.ixRagdoll.grKnockout) then
 		fail("loading the character did not resume the knockout")
 	end
 
@@ -142,7 +142,7 @@ GWH.Check("survival: death runs its hooks and drops equipped weapons", function(
 		local item = inventory:HasItem(uniqueID)
 
 		if (item) then
-			ix.item.PerformInventoryAction(bot, "Equip", item:GetID(), inventory:GetID())
+			gr.item.PerformInventoryAction(bot, "Equip", item:GetID(), inventory:GetID())
 		end
 
 		return item
@@ -323,7 +323,7 @@ GWH.Check("world review: knockout is decided from the health the hit left", func
 
 		if (bot:Health() >= threshold) then
 			fail("an unarmoured 85 point hit left " .. bot:Health() .. " health")
-		elseif (!Downed(bot) or !bot.ixRagdoll.ixKnockout) then
+		elseif (!Downed(bot) or !bot.ixRagdoll.grKnockout) then
 			fail("a hit leaving " .. bot:Health() .. " health did not knock the character out")
 		end
 
@@ -333,7 +333,7 @@ GWH.Check("world review: knockout is decided from the health the hit left", func
 
 		if (!Downed(bot)) then
 			fail("30 fall damage did not make the character fall over")
-		elseif (bot.ixRagdoll.ixKnockout) then
+		elseif (bot.ixRagdoll.grKnockout) then
 			fail("falling at 70 health counted as a knockout")
 		end
 
@@ -347,7 +347,7 @@ GWH.Check("world review: knockout is decided from the health the hit left", func
 	return detail
 end)
 
--- Item actions (eat, drink, fill, place a station) go through Helix's ix.item.CanInteract,
+-- Item actions (eat, drink, fill, place a station) go through Helix's gr.item.CanInteract,
 -- which already refuses these states; this confirms nothing in the schema overrides that.
 GWH.Check("world review: item actions refuse a downed, dead or tied player", function(fail)
 	local bot = GWH.Bot()
@@ -366,7 +366,7 @@ GWH.Check("world review: item actions refuse a downed, dead or tied player", fun
 			inventory:Add("workbench")
 
 			local water, workbench = inventory:HasItem("water"), inventory:HasItem("workbench")
-			local stations = #Live("ix_station_workbench")
+			local stations = #Live("gr_station_workbench")
 
 			if (state == "downed") then
 				bot:SetRagdolled(true)
@@ -376,11 +376,11 @@ GWH.Check("world review: item actions refuse a downed, dead or tied player", fun
 				bot:Kill()
 			end
 
-			ix.item.PerformInventoryAction(bot, "Drink", water:GetID(), inventory:GetID())
-			ix.item.PerformInventoryAction(bot, "place", workbench:GetID(), inventory:GetID())
+			gr.item.PerformInventoryAction(bot, "Drink", water:GetID(), inventory:GetID())
+			gr.item.PerformInventoryAction(bot, "place", workbench:GetID(), inventory:GetID())
 
 			if (!inventory:GetItemByID(water:GetID())) then fail("a " .. state .. " player could drink") end
-			if (!inventory:GetItemByID(workbench:GetID()) or #Live("ix_station_workbench") != stations) then
+			if (!inventory:GetItemByID(workbench:GetID()) or #Live("gr_station_workbench") != stations) then
 				fail("a " .. state .. " player could place a station")
 			end
 		end

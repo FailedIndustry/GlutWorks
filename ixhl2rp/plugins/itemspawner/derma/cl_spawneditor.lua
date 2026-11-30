@@ -78,7 +78,7 @@ function PANEL:Setup(item)
 			self.delay.input:GetValue(),
 			self.rare.input:GetValue()
 		}
-		net.Start("ixItemSpawnerChanges")
+		net.Start("grItemSpawnerChanges")
 			net.WriteTable(changes)
 		net.SendToServer()
 	end

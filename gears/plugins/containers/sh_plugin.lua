@@ -33,7 +33,7 @@ if (SERVER) then
 		if (data) then
 			if (hook.Run("CanPlayerSpawnContainer", client, model, entity) == false) then return end
 
-			local container = ents.Create("ix_container")
+			local container = ents.Create("gr_container")
 			container:SetPos(entity:GetPos())
 			container:SetAngles(entity:GetAngles())
 			container:SetModel(model)
@@ -61,7 +61,7 @@ if (SERVER) then
 	function PLUGIN:SaveContainer()
 		local data = {}
 
-		for _, v in ipairs(ents.FindByClass("ix_container")) do
+		for _, v in ipairs(ents.FindByClass("gr_container")) do
 			if (hook.Run("CanSaveContainer", v, v:GetInventory()) != false) then
 				local inventory = v:GetInventory()
 
@@ -125,7 +125,7 @@ if (SERVER) then
 						continue
 					end
 
-					local entity = ents.Create("ix_container")
+					local entity = ents.Create("gr_container")
 					entity:SetPos(v[1])
 					entity:SetAngles(v[2])
 					entity:SetModel(v[4])
@@ -148,7 +148,7 @@ if (SERVER) then
 						entity:SetMoney(v[7])
 					end
 
-					ix.inventory.Restore(inventoryID, data2.width, data2.height, function(inventory)
+					gr.inventory.Restore(inventoryID, data2.width, data2.height, function(inventory)
 						inventory.vars.isBag = true
 						inventory.vars.isContainer = true
 
@@ -174,7 +174,7 @@ if (SERVER) then
 
 		local entity = net.ReadEntity()
 
-		if (!IsValid(entity) or entity:GetClass() != "ix_container" or !entity:GetLocked()) then
+		if (!IsValid(entity) or entity:GetClass() != "gr_container" or !entity:GetLocked()) then
 			return
 		end
 
@@ -269,7 +269,7 @@ properties.Add("container_setpassword", {
 	MenuIcon = "icon16/lock_edit.png",
 
 	Filter = function(self, entity, client)
-		if (entity:GetClass() != "ix_container") then return false end
+		if (entity:GetClass() != "gr_container") then return false end
 		if (!gamemode.Call("CanProperty", client, "container_setpassword", entity)) then return false end
 
 		return true
@@ -320,7 +320,7 @@ properties.Add("container_setname", {
 	MenuIcon = "icon16/tag_blue_edit.png",
 
 	Filter = function(self, entity, client)
-		if (entity:GetClass() != "ix_container") then return false end
+		if (entity:GetClass() != "gr_container") then return false end
 		if (!gamemode.Call("CanProperty", client, "container_setname", entity)) then return false end
 
 		return true
