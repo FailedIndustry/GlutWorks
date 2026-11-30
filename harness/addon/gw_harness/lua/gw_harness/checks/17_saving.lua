@@ -211,6 +211,201 @@ GWH.Check("saving: data saved under the engine's old name is carried over once, 
 	end)
 end)
 
+-- A class's name in saves made before we took it over, and the name an upstream class would have if we did. They are
+-- written as the substitution the migration makes: a literal old name is one harness/names.py would move with the code.
+local function Before(name) return (name:gsub("^gr_", "ix_")) end
+local function Taken(name) return (name:gsub("^ix_", "gr_")) end
+
+-- A class we took over moves from ix_ to gr_ (AGENTS.md), and saves made before then still name it ix_: at every start,
+-- gr.data.CarryClasses rewrites a JSON string that is exactly such a class, and nothing else. Tried on a folder of its
+-- own under data/gw_harness/classes, removed before and after; gr_barrel stands for a class that moved, ix_item for
+-- one upstream still has.
+GWH.Check("saving: a save naming a class we took over loads as its gr_ class, and nothing else changes", function(fail)
+	local root = "gw_harness/classes/"
+	local saves = root .. "ixhl2rp/gm_construct/plugins/gwh_classes.txt"
+	local lookalikes = root .. "ixhl2rp/gwh_lookalikes.txt"
+	local log = root .. "logs/01-01-26.txt"
+	local files = {saves, lookalikes, log}
+	local folders = {root .. "ixhl2rp/gm_construct/plugins", root .. "ixhl2rp/gm_construct", root .. "ixhl2rp",
+		root .. "logs", root:sub(1, -2)}
+	local moved, old = "gr_barrel", Before("gr_barrel")
+
+	if (!scripted_ents.GetStored(moved) or scripted_ents.GetStored(old) or !scripted_ents.GetStored("ix_item")
+		or scripted_ents.GetStored(Taken("ix_item"))) then
+		return fail("the classes this check stands on changed: " .. moved .. " and ix_item should be registered, " ..
+			old .. " and " .. Taken("ix_item") .. " not")
+	end
+
+	local function Clear()
+		for _, path in ipairs(files) do file.Delete(path) end
+		for _, path in ipairs(folders) do file.Delete(path) end
+	end
+
+	local function Write(path, value)
+		file.CreateDir(string.GetPathFromFilename(path))
+		file.Write(path, util.TableToJSON({value}))
+	end
+
+	local function Read(path)
+		return (util.JSONToTable(file.Read(path, "DATA") or "") or {})[1] or {}
+	end
+
+	Scoped(function(defer)
+		Clear()
+		defer(Clear)
+		defer(function() ix.data.stored["plugins/gwh_classes"] = nil end)
+
+		Write(saves, {
+			{class = old, pos = Vector(1, 2, 3), damage = 2},
+			{class = "ix_item", pos = Vector(4, 5, 6)}
+		})
+		Write(lookalikes, {
+			sentence = "an " .. old .. " stood here",
+			quoted = "the label said \"" .. old .. "\"",
+			ending = "it read \"" .. old,
+			longer = old .. "_old",
+			upper = old:upper(),
+			counts = {[old] = 3}
+		})
+		Write(log, {old})
+		ix.data.stored["plugins/gwh_classes"] = {{class = old}}
+
+		local rewritten, changed = gr.data.CarryClasses(root)
+
+		Expect(fail, "files rewritten", rewritten, 2)
+		Expect(fail, "names carried", changed, 2)
+
+		local records = Read(saves)
+		Expect(fail, "the moved class", records[1] and records[1].class, moved)
+		Expect(fail, "what else the record held", records[1] and records[1].damage, 2)
+		Expect(fail, "a class upstream still has", records[2] and records[2].class, "ix_item")
+		Expect(fail, "the cached value read before it carried", ix.data.stored["plugins/gwh_classes"], nil)
+
+		local text = Read(lookalikes)
+		Expect(fail, "a sentence naming the class", text.sentence, "an " .. old .. " stood here")
+		Expect(fail, "the class quoted inside a string", text.quoted, "the label said \"" .. old .. "\"")
+		Expect(fail, "a string ending in a quoted class", text.ending, "it read \"" .. old)
+		Expect(fail, "a longer name", text.longer, old .. "_old")
+		Expect(fail, "another spelling", text.upper, old:upper())
+		Expect(fail, "a key that is the class", text.counts and text.counts[moved], 3)
+		Expect(fail, "the logs", Read(log)[1], old)
+
+		Expect(fail, "a second run's rewrites", gr.data.CarryClasses(root), 0)
+
+		-- a save older code writes after a start had carried the rest
+		Write(saves, {{class = old}})
+		gr.data.CarryClasses(root)
+		Expect(fail, "a save written after an earlier run", Read(saves)[1] and Read(saves)[1].class, moved)
+	end)
+end)
+
+-- What gr.data.CarryClasses costs at a start: the server's own data/gears as this run left it, and 200 files of 70
+-- records each (about 1 MB, more than a live server's saves) with a moved class in half of them, carried and then read
+-- again as every later start reads them. Measured 2026-11-30: 10 ms to carry them, 2.4 ms at each later start.
+GWH.Check("saving: carrying classes at a start costs little", function(fail)
+	local root = "gw_harness/classload/"
+	local count, detail = 200, {}
+	local old = Before("gr_barrel")
+
+	local function Clear()
+		for i = 1, count do file.Delete(root .. "f" .. i .. ".txt") end
+		file.Delete(root:sub(1, -2))
+	end
+
+	Scoped(function(defer)
+		Clear()
+		defer(Clear)
+
+		local start = SysTime()
+		local _, _, read = gr.data.CarryClasses()
+		detail.ownFiles, detail.ownMs = read, math.Round((SysTime() - start) * 1000, 2)
+
+		file.CreateDir(root)
+
+		for i = 1, count do
+			local records = {}
+
+			for j = 1, 70 do
+				records[j] = {class = (i % 2 == 0 and j == 1) and old or "gr_station_smelter",
+					pos = Vector(i, j, 0), ang = angle_zero, stage = j}
+			end
+
+			file.Write(root .. "f" .. i .. ".txt", util.TableToJSON({records}))
+		end
+
+		start = SysTime()
+		local rewritten = gr.data.CarryClasses(root)
+		detail.firstMs = math.Round((SysTime() - start) * 1000, 2)
+
+		start = SysTime()
+		local again, _, read2 = gr.data.CarryClasses(root)
+		detail.laterMs = math.Round((SysTime() - start) * 1000, 2)
+
+		local bytes = 0
+		for i = 1, count do bytes = bytes + file.Size(root .. "f" .. i .. ".txt", "DATA") end
+		detail.files, detail.kilobytes = read2, math.Round(bytes / 1024)
+
+		Expect(fail, "files carried", rewritten, count / 2)
+		Expect(fail, "files carried at a later start", again, 0)
+
+		if (detail.laterMs > 100) then
+			fail("reading " .. detail.kilobytes .. " KB of saves took " .. detail.laterMs .. " ms")
+		end
+	end)
+
+	return detail
+end)
+
+-- A table we took over moves from ix_ to gr_ too: mysql:Create("gr_<name>") renames ix_<name> first when it exists and
+-- gr_<name> doesn't, so its rows come along. Tried on gwh_ tables of its own, dropped before and after.
+GWH.Check("saving: a table we took over keeps its rows when it moves to gr_", function(fail)
+	if (mysql.module != "sqlite") then
+		return fail("this check runs on SQLite; the database here is " .. tostring(mysql.module))
+	end
+
+	local new = "gr_gwh_carry"
+	local old = Before(new)
+
+	local function Drop()
+		sql.Query("DROP TABLE IF EXISTS " .. old)
+		sql.Query("DROP TABLE IF EXISTS " .. new)
+	end
+
+	local function Create()
+		local query = mysql:Create(new)
+			query:Create("id", "INTEGER")
+			query:Create("note", "TEXT")
+		query:Execute()
+	end
+
+	local function Count(name)
+		return tonumber(sql.QueryValue("SELECT COUNT(*) FROM " .. name))
+	end
+
+	Scoped(function(defer)
+		Drop()
+		defer(Drop)
+
+		sql.Query("CREATE TABLE " .. old .. " (id INTEGER, note TEXT)")
+		sql.Query("INSERT INTO " .. old .. " VALUES (1, 'kept'), (2, 'kept too')")
+
+		Create()
+		Expect(fail, "the old table", sql.TableExists(old), false)
+		Expect(fail, "rows in the new table", Count(new), 2)
+		Expect(fail, "a row's text", sql.QueryValue("SELECT note FROM " .. new .. " WHERE id = 2"), "kept too")
+
+		Create()
+		Expect(fail, "rows after a second start", Count(new), 2)
+
+		-- an old table made again beside the new one (older code run after the move) is left for a person
+		sql.Query("CREATE TABLE " .. old .. " (id INTEGER, note TEXT)")
+		sql.Query("INSERT INTO " .. old .. " VALUES (3, 'older code')")
+		Create()
+		Expect(fail, "the new table when both exist", Count(new), 2)
+		Expect(fail, "the old table when both exist", Count(old), 1)
+	end)
+end)
+
 GWH.Check("saving: the engine saves under data/gears", function(fail)
 	Scoped(function(defer)
 		defer(function() ix.data.Delete("gwh_probe", true, true) end)

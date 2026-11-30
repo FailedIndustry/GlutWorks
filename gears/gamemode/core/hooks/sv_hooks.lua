@@ -912,5 +912,14 @@ function GM:DatabaseConnected()
 		mysql:Think()
 	end)
 
+	-- saves that name a class by the name it had before we took it over load as the class it is now
+	local start = SysTime()
+	local rewritten, changed = gr.data.CarryClasses()
+
+	if (rewritten > 0) then
+		MsgC(Color(0, 255, 100), string.format("[Gears] carried %d saved class names in %d files to their gr_ classes (%.1f ms)\n",
+			changed, rewritten, (SysTime() - start) * 1000))
+	end
+
 	ix.plugin.RunLoadData()
 end
