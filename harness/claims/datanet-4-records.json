@@ -33,7 +33,7 @@
       ]
     },
     {
-      "tour": false,
+      "tour": "civilrecords-retired-commands",
       "title": "The datafile and /ViewData are taken over and removed",
       "statement": "The third-party datafile plugin and the schema's /ViewData are gone (no /ViewData, /Datafile or the datafile's other commands); on the first start with civilrecords, ix_datafile's civil status, BOL and running standing and /ViewData's notes are moved into the records once, recorded in ix.data civilRecordsMigrated.",
       "paths": [
