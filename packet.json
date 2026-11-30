@@ -1,0 +1,232 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "claude/focused-lovelace-2d4weo-1-fabric",
+  "base": "main",
+  "pullRequest": 82
+ },
+ "revision": {
+  "base": "8397073d4f9a9f76b402f160bef8032bcc1dc84f",
+  "head": "8c57adca6f3c5ae9295e9b14ceab24e6f600a819",
+  "recordedAt": "2026-11-30T02:04:23Z"
+ },
+ "summary": "Datanet 1/5, the fabric: terminals, junction boxes and radio relays as devices with node IDs; cables laid by hand from cable_spool in meters, bending round what they're carried past and clipped where you tap E, pulled back or shot through; relays linking by radio; lamps that show the link; consoles drawn on the terminal's glass with the NETWORK and THIS NODE apps; unbolting and placing a device keeps its node.",
+ "status": {
+  "verdict": "fail",
+  "checks": {
+   "passed": 268,
+   "newFailures": 1,
+   "knownFailures": 1
+  },
+  "playtest": {
+   "by": "agent",
+   "model": "gpt-6.1-terra"
+  }
+ },
+ "claims": [
+  {
+   "id": "datanet-cable-run",
+   "title": "Lay a cable by hand between two devices",
+   "statement": "Holding E on a terminal and choosing Run cable from here plugs the cable in there and pays it out to your hand as you walk, drawn for everyone. Carried round behind a concrete barrier, it bends round the barrier's ends and does not pass through it. Tapping E on the floor clips it there, and tapping the same spot again unclips it. Holding E on a junction box then offers Connect cable with the length of the route it was laid along (more than a straight run), which takes that many meters from the spools. The cable stays where it was laid, both lamps turn from slow red to steady amber, and the terminal's screen says SEGMENT 2 NODES.",
+   "result": "seen",
+   "playable": true,
+   "observed": "I carried cable around the barrier, clipped it, and connected it for 5.3 m; the terminal then showed SEGMENT 2 NODES.",
+   "evidence": [
+    {
+     "id": "datanet-cable-run-clip",
+     "kind": "clip",
+     "media": "sha256:5546114ed0ce1c712fac0e8b604289e0d7ed7bee2cd2bd2715c3700c776e8190",
+     "recording": "sha256:1f3d15abbd6e1803a44eb69047ff72ad20a9b9c3e6bc28c5d6ad142c432aa188",
+     "startMs": 215727,
+     "endMs": 230007
+    },
+    {
+     "id": "datanet-cable-run-shot",
+     "kind": "image",
+     "media": "sha256:e00ab52c30282b0ad8d618e24ba3312893082598ed3ebd7c0cff3852d35fc5e7"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datanet/sv_links.lua",
+    "ixhl2rp/plugins/datanet/cl_devices.lua",
+    "ixhl2rp/plugins/datanet/libs/sh_datanet.lua",
+    "ixhl2rp/plugins/datanet/sv_console.lua",
+    "ixhl2rp/plugins/datanet/sh_kinds.lua",
+    "ixhl2rp/plugins/datanet/entities/entities/ix_dnet_device.lua"
+   ]
+  },
+  {
+   "id": "datanet-network-app",
+   "title": "The NETWORK and THIS NODE apps",
+   "statement": "A terminal cabled to a junction box cabled to a relay, with a second relay in sight across open floor: its NETWORK app lists all four nodes with how each is reached (THIS NODE, CABLE, 2 HOPS, 3 HOPS); Enter on the near relay lists its CABLE and RADIO links with their meters; THIS NODE lists the terminal's cable with its meters and PORTS 1 OF 2 IN USE.",
+   "result": "seen",
+   "playable": true,
+   "observed": "NETWORK listed four nodes with THIS NODE, CABLE, 2 HOPS and 3 HOPS routes.",
+   "evidence": [
+    {
+     "id": "datanet-network-app-shot",
+     "kind": "image",
+     "media": "sha256:1b1711c91edf55b32ee3fedd02a18218a8b6506d019051afb98c6c961a51ef52"
+    },
+    {
+     "id": "datanet-network-app-clip",
+     "kind": "clip",
+     "media": "sha256:83a407df36295d7025a3639f29cf5c836f2a9dc655c00200db67f87f09a6c91c",
+     "recording": "sha256:1f3d15abbd6e1803a44eb69047ff72ad20a9b9c3e6bc28c5d6ad142c432aa188",
+     "startMs": 52531,
+     "endMs": 58867
+    },
+    {
+     "id": "datanet-network-app-shot-2",
+     "kind": "image",
+     "media": "sha256:ab359e807d7778a7ebbe20650aa83146ce2ec2a3f7f435efa5fd528c368c9441"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datanet/sv_pages.lua",
+    "ixhl2rp/plugins/datanet/sv_console.lua",
+    "ixhl2rp/plugins/datanet/cl_console.lua",
+    "ixhl2rp/plugins/datanet/sv_links.lua",
+    "ixhl2rp/plugins/datanet/libs/sh_graph.lua",
+    "ixhl2rp/plugins/datanet/libs/sh_grid.lua"
+   ]
+  },
+  {
+   "id": "datanet-pull-and-shoot",
+   "title": "Pull a cable back, shoot one through",
+   "statement": "Pull cable to a node from a junction box takes the cable out and gives most of its meters back as a cable spool; a pistol shot through another cable's middle cuts it with a spark and nothing comes back. Devices left with no link blink slow red again.",
+   "result": "seen",
+   "playable": true,
+   "observed": "Pulling the terminal cable returned 2.6 m to a spool; shooting the other cable removed it without increasing the spool.",
+   "evidence": [
+    {
+     "id": "datanet-pull-and-shoot-clip",
+     "kind": "clip",
+     "media": "sha256:b9850ef6fb46220f394302d3beef7c9bbdd7dc1246d01d54aea2bb15d4dfa3b2",
+     "recording": "sha256:1f3d15abbd6e1803a44eb69047ff72ad20a9b9c3e6bc28c5d6ad142c432aa188",
+     "startMs": 166324,
+     "endMs": 172709
+    },
+    {
+     "id": "datanet-pull-and-shoot-shot",
+     "kind": "image",
+     "media": "sha256:fceb5bb66da1a709ae52d8d4c394e28d8f865a0aa7e3f33b44434ea6a17bf82f"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datanet/sv_links.lua",
+    "ixhl2rp/plugins/datanet/cl_devices.lua"
+   ]
+  },
+  {
+   "id": "datanet-unbolt-place",
+   "title": "Unbolt a device and place it again",
+   "statement": "Unbolt on a terminal takes about ten seconds and puts a Terminal item in your inventory whose description names the same plate (node ID) that Examine read on it, its cable left behind; Place on the floor puts it back with the same plate, its lamp blinking red.",
+   "result": "seen",
+   "playable": true,
+   "observed": "I unbolted terminal T-X8KN and placed it again; Examine reported the same plate and a blinking red lamp.",
+   "evidence": [
+    {
+     "id": "datanet-unbolt-place-clip",
+     "kind": "clip",
+     "media": "sha256:fa27f494d094dd6531e526d8dde0140b3f0dac2f4cb7a8e0331de2fd18b2fd47",
+     "recording": "sha256:1f3d15abbd6e1803a44eb69047ff72ad20a9b9c3e6bc28c5d6ad142c432aa188",
+     "startMs": 69669,
+     "endMs": 137304
+    },
+    {
+     "id": "datanet-unbolt-place-shot",
+     "kind": "image",
+     "media": "sha256:0651939fb2fd89287363535ab351004692e4a6ac57b2f3dfc9fa95258fecbd91"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datanet/sv_devices.lua",
+    "ixhl2rp/plugins/datanet/items/base/sh_dnet_device.lua",
+    "ixhl2rp/plugins/datanet/cl_devices.lua",
+    "ixhl2rp/plugins/datanet/entities/entities/ix_dnet_device.lua"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [],
+ "media": [
+  {
+   "id": "sha256:5546114ed0ce1c712fac0e8b604289e0d7ed7bee2cd2bd2715c3700c776e8190",
+   "file": "media/5546114ed0ce1c712fac0e8b604289e0d7ed7bee2cd2bd2715c3700c776e8190.mp4",
+   "type": "video/mp4",
+   "bytes": 1518084,
+   "durationMs": 14300,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:e00ab52c30282b0ad8d618e24ba3312893082598ed3ebd7c0cff3852d35fc5e7",
+   "file": "media/e00ab52c30282b0ad8d618e24ba3312893082598ed3ebd7c0cff3852d35fc5e7.jpg",
+   "type": "image/jpeg",
+   "bytes": 121748,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:1b1711c91edf55b32ee3fedd02a18218a8b6506d019051afb98c6c961a51ef52",
+   "file": "media/1b1711c91edf55b32ee3fedd02a18218a8b6506d019051afb98c6c961a51ef52.jpg",
+   "type": "image/jpeg",
+   "bytes": 142555,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:83a407df36295d7025a3639f29cf5c836f2a9dc655c00200db67f87f09a6c91c",
+   "file": "media/83a407df36295d7025a3639f29cf5c836f2a9dc655c00200db67f87f09a6c91c.mp4",
+   "type": "video/mp4",
+   "bytes": 278372,
+   "durationMs": 6367,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:ab359e807d7778a7ebbe20650aa83146ce2ec2a3f7f435efa5fd528c368c9441",
+   "file": "media/ab359e807d7778a7ebbe20650aa83146ce2ec2a3f7f435efa5fd528c368c9441.jpg",
+   "type": "image/jpeg",
+   "bytes": 144790,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:b9850ef6fb46220f394302d3beef7c9bbdd7dc1246d01d54aea2bb15d4dfa3b2",
+   "file": "media/b9850ef6fb46220f394302d3beef7c9bbdd7dc1246d01d54aea2bb15d4dfa3b2.mp4",
+   "type": "video/mp4",
+   "bytes": 519675,
+   "durationMs": 6400,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:fceb5bb66da1a709ae52d8d4c394e28d8f865a0aa7e3f33b44434ea6a17bf82f",
+   "file": "media/fceb5bb66da1a709ae52d8d4c394e28d8f865a0aa7e3f33b44434ea6a17bf82f.jpg",
+   "type": "image/jpeg",
+   "bytes": 356668,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:fa27f494d094dd6531e526d8dde0140b3f0dac2f4cb7a8e0331de2fd18b2fd47",
+   "file": "media/fa27f494d094dd6531e526d8dde0140b3f0dac2f4cb7a8e0331de2fd18b2fd47.mp4",
+   "type": "video/mp4",
+   "bytes": 4538116,
+   "durationMs": 67667,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:0651939fb2fd89287363535ab351004692e4a6ac57b2f3dfc9fa95258fecbd91",
+   "file": "media/0651939fb2fd89287363535ab351004692e4a6ac57b2f3dfc9fa95258fecbd91.jpg",
+   "type": "image/jpeg",
+   "bytes": 325049,
+   "width": 1280,
+   "height": 720
+  }
+ ]
+}
