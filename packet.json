@@ -1,0 +1,271 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "claude/focused-lovelace-2d4weo",
+  "base": "claude/focused-lovelace-2d4weo-4-records",
+  "pullRequest": 86
+ },
+ "revision": {
+  "base": "322161c29225fdf20f717e998456ba9df5ea9da2",
+  "head": "bea5e6e57e6d79ce3692f021701453011100609b",
+  "recordedAt": "2026-11-30T02:57:51Z"
+ },
+ "summary": "Datanet 5/5, sabotage and the city: devices break under damage and are mended with a toolkit and electronics; a jammer silences the relays near it; a line tap clipped to a cable port copies its segment's traffic and reads like a stick; rotating a root at KEYS kills the old cards wherever the signed update is heard, live or on a stick; the city safe, ration stations and depot pads read the cards carried, and report what they hold to CITY STORES.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 296,
+   "newFailures": 0,
+   "knownFailures": 1
+  },
+  "playtest": {
+   "by": "agent",
+   "model": "gpt-6.1-terra"
+  }
+ },
+ "claims": [
+  {
+   "id": "datanet-jam-and-tap",
+   "title": "A jammer silences relays; a tap hears a segment",
+   "statement": "Tapping Use on a jammer sets its lamp blinking red and turns two relays' amber lamps to a red blink; tapping it again puts it dark and the relays back to amber. A Line Tap clipped onto a junction box's cable port (shown only by Examine: Something small is clipped onto its cable port.) copies a notice posted at a terminal on its segment; unclipped and plugged into a lone terminal's stick port, DATA STICK lists NOTICES and [R] shows NOTICES ON THE STICK with the poster and the text.",
+   "result": "seen",
+   "playable": true,
+   "observed": "I clipped a tap to a junction, posted “Meet at nine,” and read the copied author and text at an unconnected terminal.",
+   "evidence": [
+    {
+     "id": "datanet-jam-and-tap-shot",
+     "kind": "image",
+     "media": "sha256:39816656cbe3da57fff6cbac241b07b7050990631c5ed6b5a6412aed93ac7093"
+    },
+    {
+     "id": "datanet-jam-and-tap-shot-2",
+     "kind": "image",
+     "media": "sha256:7bf9fa783b1dc795bad6c969dbd1504d762dafe431fd732f4bc58efb3c6ecb5c"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datanet/sv_sabotage.lua",
+    "ixhl2rp/plugins/datanet/entities/entities/ix_dnet_jammer.lua",
+    "ixhl2rp/plugins/datanet/items/sh_dnet_tap.lua",
+    "ixhl2rp/plugins/datanet/sv_datapages.lua",
+    "ixhl2rp/plugins/datanet/sv_slots.lua",
+    "ixhl2rp/plugins/datanet/cl_data.lua",
+    "harness/addon/gw_harness/lua/gw_harness/tours/datanet-jam-and-tap.lua"
+   ]
+  },
+  {
+   "id": "datanet-break-and-repair",
+   "title": "Shoot a device until it breaks, then repair it",
+   "statement": "A junction box shot about eight times sparks and goes dark, Examine says It is smashed and dead., and the terminal and relay cabled through it blink red. Holding Use on it with a toolkit and choosing Repair it, then looking at it for fifteen seconds, lights it amber again with the others, using two of three lots of Electronic Components and keeping the toolkit.",
+   "result": "seen",
+   "playable": true,
+   "observed": "I shot the junction until Examine called it smashed, then repaired it; its lamp returned to amber, two component lots were consumed, and the toolkit remained.",
+   "evidence": [
+    {
+     "id": "datanet-break-and-repair-clip",
+     "kind": "clip",
+     "media": "sha256:5b0187cc89ffefc2af79b198acbf751ec3e5756917dfdf3abfd322d9f6cb256b",
+     "recording": "sha256:33dfd66404b827fea514238b4e4919b3bc7ed9dc3b4fd97615d2556445c521d3",
+     "startMs": 312562,
+     "endMs": 369292
+    },
+    {
+     "id": "datanet-break-and-repair-shot",
+     "kind": "image",
+     "media": "sha256:deb0146a7a1ac7e6a36127b2fb369af1a4dffff42b0aaf4ce039b80228608379"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datanet/sv_sabotage.lua",
+    "ixhl2rp/plugins/datanet/sv_links.lua",
+    "ixhl2rp/plugins/datanet/sv_data.lua",
+    "ixhl2rp/plugins/datanet/cl_data.lua",
+    "harness/addon/gw_harness/lua/gw_harness/tours/datanet-break-and-repair.lua"
+   ]
+  },
+  {
+   "id": "datanet-city-safe-card",
+   "title": "The city safe reads a card, not a uniform",
+   "statement": "In Civil Protection's uniform with only a CITIZEN card, tapping Use on a hub-cabled city safe gives the locked sound and opens nothing; with a UNIT card picked up it opens, holding its tokens. A terminal on the same hub, logged in with the UNIT card, lists on CITY STORES the safe's node, SAFE and its token count, read from the HUB.",
+   "result": "seen",
+   "playable": true,
+   "observed": "The safe stayed closed with a CITIZEN card in Civil Protection uniform, then opened with a UNIT card and showed 120 tokens.",
+   "evidence": [
+    {
+     "id": "datanet-city-safe-card-clip",
+     "kind": "clip",
+     "media": "sha256:0d11595ede47454dc6bbad3ea3aa672073083c3555f76f285b1f616243f94f5b",
+     "recording": "sha256:33dfd66404b827fea514238b4e4919b3bc7ed9dc3b4fd97615d2556445c521d3",
+     "startMs": 175932,
+     "endMs": 198985
+    },
+    {
+     "id": "datanet-city-safe-card-shot",
+     "kind": "image",
+     "media": "sha256:5ce85c21cb7d260921114acc6ffc373ad8f83cb62c4462f48b65e3cde3ab2452"
+    },
+    {
+     "id": "datanet-city-safe-card-shot-2",
+     "kind": "image",
+     "media": "sha256:e85cebdeaadb2e2b54b13b46cc4dd252e1f6ddde10698b0318c09d314b2913d7"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/cityeconomy/sv_hooks.lua",
+    "ixhl2rp/plugins/cityeconomy/sv_ration.lua",
+    "ixhl2rp/plugins/cityeconomy/sv_stores.lua",
+    "ixhl2rp/plugins/cityeconomy/entities/entities/ix_city_safe.lua",
+    "ixhl2rp/plugins/datanet/sh_kinds.lua",
+    "harness/addon/gw_harness/lua/gw_harness/tours/datanet-city-safe-card.lua"
+   ]
+  },
+  {
+   "id": "datanet-rotate-root",
+   "title": "Rotate the regime's root",
+   "statement": "As ADMINISTRATION at the terminal CIVIL AUTHORITY is sealed in, KEYS then O asks [O] AGAIN and a second O says CIVIL AUTHORITY ROTATED: NOW K-... ISSUE CARDS AGAIN. The next key logs the old card out, presenting it again is REFUSED: NOT AN AUTHORITY THIS NODE TRUSTS., and the lock on the same hub flashes red for it, while a lock no cable reaches still works for it. A card issued under the new root copies TRUST UPDATES onto a stick at the terminal; inserted into the far lock, the lock takes the new card and refuses the old one.",
+   "result": "seen",
+   "playable": true,
+   "observed": "I rotated CIVIL AUTHORITY at KEYS, and the terminal refused the old administration card afterward.",
+   "evidence": [
+    {
+     "id": "datanet-rotate-root-clip",
+     "kind": "clip",
+     "media": "sha256:e8a33aebb0557cf1db6f827a6529cbf80ab43687f4cfd6b58ae36f84d77dcff4",
+     "recording": "sha256:33dfd66404b827fea514238b4e4919b3bc7ed9dc3b4fd97615d2556445c521d3",
+     "startMs": 283724,
+     "endMs": 289236
+    },
+    {
+     "id": "datanet-rotate-root-shot",
+     "kind": "image",
+     "media": "sha256:ddc1aa1614123396d69f1529f9a6d500a9fb42bb41ce7b6df549724003e28095"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datanet/sv_rotation.lua",
+    "ixhl2rp/plugins/datanet/sv_authpages.lua",
+    "ixhl2rp/plugins/datanet/sv_authority.lua",
+    "ixhl2rp/plugins/datanet/sv_slots.lua",
+    "ixhl2rp/plugins/datanet/sv_data.lua",
+    "harness/addon/gw_harness/lua/gw_harness/tours/datanet-rotate-root.lua"
+   ]
+  },
+  {
+   "id": "datanet-station-operator",
+   "title": "Ration stations and depot pads read cards; postings come again after a rotation",
+   "statement": "Who operates a ration station or a depot pad is decided by the cards carried (econ.ration, econ.depot) with the machine's fallback, never the uniform; a posting's card is issued again under the new root at the character's next load after a rotation.",
+   "result": "seen",
+   "playable": true,
+   "observed": "In civilian clothes, I picked up a UNIT card and opened the depot imports and ration operator terminals.",
+   "evidence": [
+    {
+     "id": "datanet-station-operator-shot",
+     "kind": "image",
+     "media": "sha256:a25d8547efaa2e836e0a9d6e3a8abe95e5d8da7900ad9e54b19f3d3ab8ef9fbd"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/entities/entities/ix_rationdispenser.lua",
+    "ixhl2rp/plugins/cityeconomy/sv_ration.lua",
+    "ixhl2rp/plugins/cityeconomy/sv_depot.lua",
+    "ixhl2rp/entities/entities/ix_rationdispenser.lua",
+    "ixhl2rp/plugins/cityeconomy/entities/entities/ix_depot_pad.lua",
+    "ixhl2rp/plugins/datanet/sv_authority.lua",
+    "harness/addon/gw_harness/lua/gw_harness/checks/59_datanet_sabotage.lua"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [
+  {
+   "text": "The first repair and tap-fitting attempts were interrupted when my aim moved off the device; both succeeded when I returned my aim promptly.",
+   "evidence": []
+  }
+ ],
+ "media": [
+  {
+   "id": "sha256:39816656cbe3da57fff6cbac241b07b7050990631c5ed6b5a6412aed93ac7093",
+   "file": "media/39816656cbe3da57fff6cbac241b07b7050990631c5ed6b5a6412aed93ac7093.jpg",
+   "type": "image/jpeg",
+   "bytes": 125556,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:5b0187cc89ffefc2af79b198acbf751ec3e5756917dfdf3abfd322d9f6cb256b",
+   "file": "media/5b0187cc89ffefc2af79b198acbf751ec3e5756917dfdf3abfd322d9f6cb256b.mp4",
+   "type": "video/mp4",
+   "bytes": 2806264,
+   "durationMs": 56733,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:deb0146a7a1ac7e6a36127b2fb369af1a4dffff42b0aaf4ce039b80228608379",
+   "file": "media/deb0146a7a1ac7e6a36127b2fb369af1a4dffff42b0aaf4ce039b80228608379.jpg",
+   "type": "image/jpeg",
+   "bytes": 380445,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:0d11595ede47454dc6bbad3ea3aa672073083c3555f76f285b1f616243f94f5b",
+   "file": "media/0d11595ede47454dc6bbad3ea3aa672073083c3555f76f285b1f616243f94f5b.mp4",
+   "type": "video/mp4",
+   "bytes": 1780990,
+   "durationMs": 23067,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:5ce85c21cb7d260921114acc6ffc373ad8f83cb62c4462f48b65e3cde3ab2452",
+   "file": "media/5ce85c21cb7d260921114acc6ffc373ad8f83cb62c4462f48b65e3cde3ab2452.jpg",
+   "type": "image/jpeg",
+   "bytes": 226466,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:e85cebdeaadb2e2b54b13b46cc4dd252e1f6ddde10698b0318c09d314b2913d7",
+   "file": "media/e85cebdeaadb2e2b54b13b46cc4dd252e1f6ddde10698b0318c09d314b2913d7.jpg",
+   "type": "image/jpeg",
+   "bytes": 138083,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:e8a33aebb0557cf1db6f827a6529cbf80ab43687f4cfd6b58ae36f84d77dcff4",
+   "file": "media/e8a33aebb0557cf1db6f827a6529cbf80ab43687f4cfd6b58ae36f84d77dcff4.mp4",
+   "type": "video/mp4",
+   "bytes": 246366,
+   "durationMs": 5533,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:ddc1aa1614123396d69f1529f9a6d500a9fb42bb41ce7b6df549724003e28095",
+   "file": "media/ddc1aa1614123396d69f1529f9a6d500a9fb42bb41ce7b6df549724003e28095.jpg",
+   "type": "image/jpeg",
+   "bytes": 148625,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:a25d8547efaa2e836e0a9d6e3a8abe95e5d8da7900ad9e54b19f3d3ab8ef9fbd",
+   "file": "media/a25d8547efaa2e836e0a9d6e3a8abe95e5d8da7900ad9e54b19f3d3ab8ef9fbd.jpg",
+   "type": "image/jpeg",
+   "bytes": 159689,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:7bf9fa783b1dc795bad6c969dbd1504d762dafe431fd732f4bc58efb3c6ecb5c",
+   "file": "media/7bf9fa783b1dc795bad6c969dbd1504d762dafe431fd732f4bc58efb3c6ecb5c.jpg",
+   "type": "image/jpeg",
+   "bytes": 362999,
+   "width": 1280,
+   "height": 720
+  }
+ ]
+}
