@@ -1525,36 +1525,41 @@ class GitTrees:
 
 
 def rewrite(repo, branches, onto, manifest, log=print):
-    """Rewrites each branch's commits (first parent, from where it leaves onto's history) through
-    `rename`, onto `onto`: commit C becomes rename(merge of rename(C's parent) -> rename(C) into
-    the rewritten parent). Shared commits are rewritten once, so a stack keeps its shape. Returns
-    {branch: new tip} and {branch: conflicts}; nothing is moved."""
+    """Rewrites each branch's commits (every commit it has that onto lacks, merges included, parents
+    first) through `rename`, onto `onto`: commit C becomes rename(merge of rename(C's first parent) ->
+    rename(C) into the rewritten first parent, or onto when onto has that parent). C's other parents
+    become their rewritten copies; one onto already has is dropped. So a stack kept by merging each
+    layer into the one above keeps that shape, and a commit several branches share is rewritten once.
+    Returns {branch: new tip} and {branch: conflicts}; nothing is moved."""
     trees = GitTrees(repo, manifest)
     g = trees.git
     onto = g("rev-parse", "--verify", f"{onto}^{{commit}}")
-    done, tips, problems = {}, {}, {}
+    done, failed, tips, problems = {}, {}, {}, {}
     for branch in branches:
         tip = g("rev-parse", "--verify", f"{branch}^{{commit}}")
-        base = g("merge-base", tip, onto)
-        commits = g("rev-list", "--reverse", "--first-parent", f"{base}..{tip}").split()
-        prev_src, prev_new = base, onto
-        for c in commits:
-            if c in done:
-                prev_src, prev_new = c, done[c]
+        rows = [row.split() for row in g("rev-list", "--topo-order", "--reverse", "--parents", f"{onto}..{tip}").split("\n") if row]
+        for c, *parents in rows:
+            if c in done or c in failed:
                 continue
-            r_prev, _ = trees.rename(prev_src)
+            blocked = next((failed[p] for p in parents if p in failed), None)
+            if blocked:
+                failed[c] = blocked
+                continue
+            first = parents[0]
+            new_parents = [done.get(first, onto)] + [done[p] for p in parents[1:] if p in done]
+            new_parents = list(dict.fromkeys(new_parents))
+            r_prev, _ = trees.rename(first)
             r_c, conflicts = trees.rename(c)
             merged = subprocess.run(["git", "merge-tree", "--write-tree", "--name-only", "--no-messages",
-                                     f"--merge-base={r_prev}", prev_new, _commit_of(trees, r_c)],
+                                     f"--merge-base={r_prev}", new_parents[0], _commit_of(trees, r_c)],
                                     cwd=repo, capture_output=True, text=True)
             lines = merged.stdout.split("\n")
             if merged.returncode not in (0, 1):
                 raise RuntimeError(f"merge-tree for {c[:10]}: {merged.stderr.strip()}")
             if merged.returncode == 1:
                 files = [l for l in lines[1:] if l]
-                problems[branch] = [f"{c[:10]} {g('log', '-1', '--format=%s', c)}: conflicts in " + ", ".join(files)]
-                log(f"{branch}: stopped at {c[:10]}, conflicts in {', '.join(files)}")
-                break
+                failed[c] = f"{c[:10]} {g('log', '-1', '--format=%s', c)}: conflicts in " + ", ".join(files)
+                continue
             final, more = trees.rename(lines[0])
             if conflicts or more:
                 problems.setdefault(branch, []).extend(f"{c[:10]}: {x}" for x in conflicts + more)
@@ -1562,13 +1567,17 @@ def rewrite(repo, branches, onto, manifest, log=print):
             fmt = g("log", "-1", "--format=%an%x00%ae%x00%aI", c).split("\0")
             env.update(GIT_AUTHOR_NAME=fmt[0], GIT_AUTHOR_EMAIL=fmt[1], GIT_AUTHOR_DATE=fmt[2])
             message = git("log", "-1", "--format=%B", c, cwd=repo)
-            new = subprocess.run(["git", "commit-tree", final, "-p", prev_new], cwd=repo, env=env, check=True,
-                                 capture_output=True, input=message.encode()).stdout.decode().strip()
-            done[c] = new
-            prev_src, prev_new = c, new
+            args = ["git", "commit-tree", final] + [x for p in new_parents for x in ("-p", p)]
+            done[c] = subprocess.run(args, cwd=repo, env=env, check=True, capture_output=True,
+                                     input=message.encode()).stdout.decode().strip()
+        if tip in done:
+            tips[branch] = done[tip]
+            merges = sum(len(parents) > 1 for _, *parents in rows)
+            log(f"{branch}: {len(rows)} commit(s)" + (f", {merges} of them merges," if merges else "")
+                + f" -> {done[tip][:10]}")
         else:
-            tips[branch] = prev_new
-            log(f"{branch}: {len(commits)} commit(s) -> {prev_new[:10]}")
+            problems.setdefault(branch, []).append(failed.get(tip, "not rewritten"))
+            log(f"{branch}: stopped at {failed.get(tip, 'not rewritten')}")
     return tips, problems
 
 

@@ -44,6 +44,6 @@ return {
 	end,
 	steps = {
 		"Tap Tab to raise the datapad. In Carry, select Breen's Water and choose Drink: the can is gone and an empty can takes its place. Press B for Body and select the arms: the open cut shows. Press Tab to lower the datapad.",
-		"Two doors stand ahead. Press E on the left one: it swings open. The right one has a Combine lock with a blue light, and E on the door does nothing. Press E on the lock: it beeps, its light turns green and the door opens with E. Press E on the lock again to lock it. /Tour next to finish."
+		"Two doors stand ahead. Press E on the left one: it swings open. The right one has a Combine lock with a blue light, and the door stays shut. Aim at the lock and press E: it beeps, its light turns green and the door now opens. Press E on the lock again: its light turns blue and the door is locked again. /Tour next to finish."
 	}
 }
