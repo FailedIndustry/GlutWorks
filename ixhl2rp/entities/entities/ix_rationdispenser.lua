@@ -158,7 +158,12 @@ if (SERVER) then
 			return
 		end
 
-		if (client:Team() == FACTION_CITIZEN) then
+		local economy = ix.plugin.list.cityeconomy
+
+		if (economy and economy:OpenRationTerminal(client, self)) then
+			self:EmitSound("buttons/combine_button1.wav")
+			self.nextUseTime = CurTime() + 2
+		elseif (client:Team() == FACTION_CITIZEN) then
 			if (!self:GetEnabled()) then
 				self:DisplayError(6)
 				return
@@ -166,7 +171,6 @@ if (SERVER) then
 
 			-- An unstocked station sits OFFLINE (its display stays there until a draw
 			-- succeeds) and turns the citizen away without touching their card.
-			local economy = ix.plugin.list.cityeconomy
 
 			if (economy and !economy:CanDispenseRation(self)) then
 				self:SetDisplay(6)
@@ -224,22 +228,11 @@ if (SERVER) then
 					self:DisplayError(4)
 				end
 			end)
-		else
-			-- An operator's Use opens the station's terminal (cityeconomy), where the old
-			-- enable toggle now lives; citizens above keep the draw flow.
-			local economy = ix.plugin.list.cityeconomy
-
-			if (economy and economy:IsOperator(client, self)) then
-				economy:OpenRationTerminal(client, self)
-				self:EmitSound("buttons/combine_button1.wav")
-				self.nextUseTime = CurTime() + 2
-			elseif (!economy and client:IsCombine()) then
-				self:SetEnabled(!self:GetEnabled())
-				self:EmitSound(self:GetEnabled() and "buttons/combine_button1.wav" or "buttons/combine_button2.wav")
-
-				Schema:SaveRationDispensers()
-				self.nextUseTime = CurTime() + 2
-			end
+		elseif (!economy and client:IsCombine()) then
+			self:SetEnabled(!self:GetEnabled())
+			self:EmitSound(self:GetEnabled() and "buttons/combine_button1.wav" or "buttons/combine_button2.wav")
+			Schema:SaveRationDispensers()
+			self.nextUseTime = CurTime() + 2
 		end
 	end
 

@@ -54,10 +54,11 @@
       ]
     },
     {
-      "tour": false,
+      "tour": "datanet-station-operator",
       "title": "Ration stations and depot pads read cards; postings come again after a rotation",
       "statement": "Who operates a ration station or a depot pad is decided by the cards carried (econ.ration, econ.depot) with the machine's fallback, never the uniform; a posting's card is issued again under the new root at the character's next load after a rotation.",
       "paths": [
+        "ixhl2rp/entities/entities/ix_rationdispenser.lua",
         "ixhl2rp/plugins/cityeconomy/sv_ration.lua",
         "ixhl2rp/plugins/cityeconomy/sv_depot.lua",
         "ixhl2rp/entities/entities/ix_rationdispenser.lua",
