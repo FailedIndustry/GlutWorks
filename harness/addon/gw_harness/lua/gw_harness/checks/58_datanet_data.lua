@@ -713,7 +713,7 @@ GWH.Check("datanet data: a replica is saved to the database, read back as it was
 		end
 
 		local function Stored(row)
-			local stored = util.JSONToTable(row and row.data or "") or {}
+			local stored = util.JSONToTable(row and row.data or "", false, true) or {}
 
 			return istable(stored.sets) and istable(stored.sets.notices) and stored.sets.notices.rows or {}
 		end
