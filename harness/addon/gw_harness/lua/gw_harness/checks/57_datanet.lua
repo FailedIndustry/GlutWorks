@@ -488,7 +488,7 @@ GWH.Check("datanet: a device packs into its item as the same node, cables off, a
 		if (datanet.devices[id]) then return fail("a packed device is still registered once its entity went") end
 
 		-- the floor ahead, between where the two stood: a junction box goes on a wall, not there
-		bot:SetEyeAngles(Angle(60, yaw, 0))
+		bot:SetEyeAngles(Angle(45, yaw, 0))
 
 		if (inventory:Add("dnet_junction")) then
 			local box = inventory:GetItemsByUniqueID("dnet_junction")[1]
