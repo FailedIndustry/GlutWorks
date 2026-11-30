@@ -154,7 +154,7 @@ hook.Add("DatanetBeforeKey", "ixDatanetLogin", function(session)
 
 	if (!ok and reason != "low") then
 		datanet.LogOut(session, "CARD " .. string.upper(reason))
-		datanet.Say(session, "THIS CARD IS NO LONGER GOOD HERE: " .. datanet.CARD_REASONS[reason] .. ".", ALERT)
+		datanet.Say(session, "CARD NO GOOD HERE: " .. datanet.CARD_REASONS[reason] .. ".", ALERT)
 		return false
 	end
 end)

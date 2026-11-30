@@ -294,7 +294,7 @@ Test("a card revoked while logged in ends the session at the next key", function
 	datanet.Revoke(terminal, datanet.CardOf(card).cert.serial, "card", "", "", "")
 	h.Press(unit, terminal, datanet.KEY_DOWN)
 	ExpectTrue("out", not datanet.GetSession(terminal).cert)
-	ExpectTrue("says why", h.ScreenHas(terminal, "NO LONGER GOOD HERE"))
+	ExpectTrue("says why", h.ScreenHas(terminal, "CARD NO GOOD HERE"))
 	datanet.StepAway(datanet.GetSession(terminal))
 end)
 
