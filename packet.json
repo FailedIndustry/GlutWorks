@@ -1,0 +1,261 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "claude/focused-lovelace-2d4weo-2-data",
+  "base": "claude/focused-lovelace-2d4weo-1-fabric",
+  "pullRequest": 83
+ },
+ "revision": {
+  "base": "25375d0da9f3395db5143a6696c4e98db0ccc725",
+  "head": "bf3ed954de07c746a95107f9415c80f3820438e8",
+  "recordedAt": "2026-11-30T00:52:22Z"
+ },
+ "summary": "Datanet 2/5, data: datasets live in replicas held by hubs (answering for their whole segment, lamps blue), data modules fitted to a device (answering for it alone, with no network) and data sticks; writes reach every replica online on the segment, a cut cable splits the data and a mended one merges it, a device's source setting decides where it reads, and NOTICES, DATA and DATA STICK show it on the screen.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 276,
+   "newFailures": 0,
+   "knownFailures": 1
+  },
+  "playtest": {
+   "by": "agent",
+   "model": "gpt-6.1-terra"
+  }
+ },
+ "claims": [
+  {
+   "id": "datanet-hub-notices",
+   "title": "A hub answers for its segment",
+   "statement": "A hub cabled to two terminals turns all three lamps a steady blue. At one terminal, 1 NOTICES reads HUB and the hub's node ID; P, a typed notice and Enter say POSTED. and list it with the time, the poster's name and its text; the other terminal's NOTICES lists the same notice.",
+   "result": "seen",
+   "playable": true,
+   "observed": "I posted a notice at one terminal and read the same signed, timed notice at the other terminal on the hub.",
+   "evidence": [
+    {
+     "id": "datanet-hub-notices-clip",
+     "kind": "clip",
+     "media": "sha256:28201f4a328242e0e6ad93de2605d7247c30578db2bb09d2e1487c91f577a854",
+     "recording": "sha256:a998462bf5342cf5b46f2a755c3c8cb2875dcb5c45b2f9dc320aa7b76ea6e34c",
+     "startMs": 137861,
+     "endMs": 157291
+    },
+    {
+     "id": "datanet-hub-notices-shot",
+     "kind": "image",
+     "media": "sha256:6e6264e35a303aab5ce8523f4457109d13042b894d3e8e0721d382bda3d6963e"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datanet/sv_data.lua",
+    "ixhl2rp/plugins/datanet/sv_datapages.lua",
+    "ixhl2rp/plugins/datanet/libs/sh_replica.lua",
+    "ixhl2rp/plugins/datanet/entities/entities/ix_dnet_hub.lua",
+    "ixhl2rp/plugins/datanet/items/dnet_device/sh_dnet_hub.lua",
+    "ixhl2rp/plugins/datanet/sv_links.lua",
+    "ixhl2rp/plugins/datanet/sh_kinds.lua"
+   ]
+  },
+  {
+   "id": "datanet-cut-and-merge",
+   "title": "A cut cable splits the data; a mended one merges it",
+   "statement": "A terminal with a data module keeps reading when its cable to the hub is pulled: THIS NODE says NO HUB ANSWERS and shows its MODULE with its rows and HUB SYNC, and NOTICES reads LOCAL, SYNCED with the hub's notices. A notice posted there says POSTED HERE. IT GOES OUT WHEN THIS NODE NEXT MEETS A HUB. and does not appear at a second terminal still on the hub until the cable is run again, when it does.",
+   "result": "seen",
+   "playable": true,
+   "observed": "After I pulled the cable and posted locally, the other terminal lacked the notice until I reconnected the cable, when it appeared.",
+   "evidence": [
+    {
+     "id": "datanet-cut-and-merge-clip",
+     "kind": "clip",
+     "media": "sha256:415d98575f41ecba1a8fb064f3eebb7fff7f67448610f9f1517c3ef4e2200d26",
+     "recording": "sha256:a998462bf5342cf5b46f2a755c3c8cb2875dcb5c45b2f9dc320aa7b76ea6e34c",
+     "startMs": 204334,
+     "endMs": 229814
+    },
+    {
+     "id": "datanet-cut-and-merge-shot",
+     "kind": "image",
+     "media": "sha256:d167c7d7dc018df7167db14089bf62095e851d3d956c0008818a008cee798d1f"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datanet/sv_data.lua",
+    "ixhl2rp/plugins/datanet/sv_slots.lua",
+    "ixhl2rp/plugins/datanet/sv_datapages.lua",
+    "ixhl2rp/plugins/datanet/libs/sh_replica.lua",
+    "ixhl2rp/plugins/datanet/items/sh_dnet_module.lua",
+    "ixhl2rp/plugins/datanet/cl_data.lua",
+    "ixhl2rp/plugins/datanet/cl_devices.lua",
+    "ixhl2rp/plugins/datanet/sv_pages.lua"
+   ]
+  },
+  {
+   "id": "datanet-stick-sneakernet",
+   "title": "A data stick carries data where no cable goes",
+   "statement": "Insert data stick at a terminal a hub serves adds 3 DATA STICK to its menu; [C] there says 2 ROWS COPIED TO THE STICK. Taken out and inserted at a terminal standing alone with a data module, whose board read LOCAL, SYNCED NEVER and NOTHING POSTED, [S] says 2 ROWS SENT FROM THE STICK and that terminal's NOTICES then lists the hub's two notices, read LOCAL.",
+   "result": "seen",
+   "playable": true,
+   "observed": "I copied two hub notices to a stick, carried it to an isolated terminal, and sent both to its module.",
+   "evidence": [
+    {
+     "id": "datanet-stick-sneakernet-clip",
+     "kind": "clip",
+     "media": "sha256:b3efe703facd3c5ca7d9f3daa4677c3557506390f6c6c9a12fe1d4eb9aa61c11",
+     "recording": "sha256:a998462bf5342cf5b46f2a755c3c8cb2875dcb5c45b2f9dc320aa7b76ea6e34c",
+     "startMs": 278948,
+     "endMs": 292919
+    },
+    {
+     "id": "datanet-stick-sneakernet-shot",
+     "kind": "image",
+     "media": "sha256:f7d1e4cf06e41db2693f67943b1b54943d51ed4e187aee9ba380d9dab869f80b"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datanet/sv_datapages.lua",
+    "ixhl2rp/plugins/datanet/sv_slots.lua",
+    "ixhl2rp/plugins/datanet/items/sh_dnet_stick.lua",
+    "ixhl2rp/plugins/datanet/items/sh_dnet_module.lua",
+    "ixhl2rp/plugins/datanet/cl_data.lua",
+    "ixhl2rp/plugins/datanet/libs/sh_replica.lua"
+   ]
+  },
+  {
+   "id": "datanet-source-setting",
+   "title": "Where a device reads is a setting",
+   "statement": "[S] on a terminal's THIS NODE turns READS FROM HUB, ELSE LOCAL to HUB to LOCAL and round again, saying NOW READS FROM each. Set to LOCAL, NOTICES reads LOCAL even with the hub cabled; with the cable pulled, HUB shows NO SOURCE and NOTHING ANSWERS FOR THE BOARD HERE, while LOCAL and HUB, ELSE LOCAL list the module's notices.",
+   "result": "seen",
+   "playable": true,
+   "observed": "I selected HUB with the cable pulled and saw NO SOURCE, then restored HUB, ELSE LOCAL and saw the module’s notices.",
+   "evidence": [
+    {
+     "id": "datanet-source-setting-clip",
+     "kind": "clip",
+     "media": "sha256:7920f3ed472aa42c47442aa64f2869d7c2dee1b03f5a71a11e4dc3db21ee8438",
+     "recording": "sha256:a998462bf5342cf5b46f2a755c3c8cb2875dcb5c45b2f9dc320aa7b76ea6e34c",
+     "startMs": 358379,
+     "endMs": 387891
+    },
+    {
+     "id": "datanet-source-setting-shot",
+     "kind": "image",
+     "media": "sha256:0bb39d5b03792d134e14231b0dd6f288b1a7a14bd4f2d7a36c8373442912594c"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datanet/sv_datapages.lua",
+    "ixhl2rp/plugins/datanet/sv_pages.lua",
+    "ixhl2rp/plugins/datanet/sv_data.lua"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [
+  {
+   "text": "Browse dataset rows: DATA showed the local NOTICES dataset and its two rows.",
+   "evidence": [
+    {
+     "id": "browse-dataset-rows-clip",
+     "kind": "clip",
+     "media": "sha256:01f50b69516a3d15f8695afe0e2f58ba886e94c6a0e4361db9ec7671364d2b47",
+     "recording": "sha256:a998462bf5342cf5b46f2a755c3c8cb2875dcb5c45b2f9dc320aa7b76ea6e34c",
+     "startMs": 400697,
+     "endMs": 405448
+    },
+    {
+     "id": "browse-dataset-rows-shot",
+     "kind": "image",
+     "media": "sha256:4673839bb51ae3e1a2d4415286c71d508b9aad413a86f0ba2e9dbb1689a87451"
+    }
+   ]
+  }
+ ],
+ "media": [
+  {
+   "id": "sha256:28201f4a328242e0e6ad93de2605d7247c30578db2bb09d2e1487c91f577a854",
+   "file": "media/28201f4a328242e0e6ad93de2605d7247c30578db2bb09d2e1487c91f577a854.mp4",
+   "type": "video/mp4",
+   "bytes": 1677795,
+   "durationMs": 19433,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:6e6264e35a303aab5ce8523f4457109d13042b894d3e8e0721d382bda3d6963e",
+   "file": "media/6e6264e35a303aab5ce8523f4457109d13042b894d3e8e0721d382bda3d6963e.jpg",
+   "type": "image/jpeg",
+   "bytes": 119988,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:415d98575f41ecba1a8fb064f3eebb7fff7f67448610f9f1517c3ef4e2200d26",
+   "file": "media/415d98575f41ecba1a8fb064f3eebb7fff7f67448610f9f1517c3ef4e2200d26.mp4",
+   "type": "video/mp4",
+   "bytes": 3050349,
+   "durationMs": 25500,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:d167c7d7dc018df7167db14089bf62095e851d3d956c0008818a008cee798d1f",
+   "file": "media/d167c7d7dc018df7167db14089bf62095e851d3d956c0008818a008cee798d1f.jpg",
+   "type": "image/jpeg",
+   "bytes": 139034,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:b3efe703facd3c5ca7d9f3daa4677c3557506390f6c6c9a12fe1d4eb9aa61c11",
+   "file": "media/b3efe703facd3c5ca7d9f3daa4677c3557506390f6c6c9a12fe1d4eb9aa61c11.mp4",
+   "type": "video/mp4",
+   "bytes": 640215,
+   "durationMs": 14000,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:f7d1e4cf06e41db2693f67943b1b54943d51ed4e187aee9ba380d9dab869f80b",
+   "file": "media/f7d1e4cf06e41db2693f67943b1b54943d51ed4e187aee9ba380d9dab869f80b.jpg",
+   "type": "image/jpeg",
+   "bytes": 136235,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:7920f3ed472aa42c47442aa64f2869d7c2dee1b03f5a71a11e4dc3db21ee8438",
+   "file": "media/7920f3ed472aa42c47442aa64f2869d7c2dee1b03f5a71a11e4dc3db21ee8438.mp4",
+   "type": "video/mp4",
+   "bytes": 798588,
+   "durationMs": 29533,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:0bb39d5b03792d134e14231b0dd6f288b1a7a14bd4f2d7a36c8373442912594c",
+   "file": "media/0bb39d5b03792d134e14231b0dd6f288b1a7a14bd4f2d7a36c8373442912594c.jpg",
+   "type": "image/jpeg",
+   "bytes": 141958,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:01f50b69516a3d15f8695afe0e2f58ba886e94c6a0e4361db9ec7671364d2b47",
+   "file": "media/01f50b69516a3d15f8695afe0e2f58ba886e94c6a0e4361db9ec7671364d2b47.mp4",
+   "type": "video/mp4",
+   "bytes": 160445,
+   "durationMs": 4767,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:4673839bb51ae3e1a2d4415286c71d508b9aad413a86f0ba2e9dbb1689a87451",
+   "file": "media/4673839bb51ae3e1a2d4415286c71d508b9aad413a86f0ba2e9dbb1689a87451.jpg",
+   "type": "image/jpeg",
+   "bytes": 135134,
+   "width": 1280,
+   "height": 720
+  }
+ ]
+}
