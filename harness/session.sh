@@ -124,10 +124,15 @@ if [ -n "${GW_RECORD:-}" ]; then
 	# Recording time is wall time minus this: the recorder captures from its first moment, and
 	# `gw mark` places marks with it. (The file's first bytes are no clock: the muxer holds
 	# its first five seconds back.)
-	date +%s.%N > "$OUT/recording.start"
-	tool wf-recorder -y -f "$OUT/session.mkv" -r "${GW_FPS:-30}" -c libx264 -x yuv420p \
-		-p preset=veryfast -p crf=24 > "$OUT/recorder.log" 2>&1 &
-	RECORDER=$!
+	# A streamed session encodes on the GPU Selkies uses: software x264 took about a third of a
+	# core, which the stream's own sender and a local viewer's decoder were short of.
+	record() { date +%s.%N > "$OUT/recording.start"; tool wf-recorder -y -f "$OUT/session.mkv" -r "${GW_FPS:-30}" "$@" >> "$OUT/recorder.log" 2>&1 & RECORDER=$!; }
+	if [ -n "$DRI" ]; then
+		record -c h264_vaapi -d "$DRI" -p rc_mode=CQP -p qp=24
+		sleep 1
+		kill -0 "$RECORDER" 2>/dev/null || RECORDER=
+	fi
+	[ -n "$RECORDER" ] || record -c libx264 -x yuv420p -p preset=veryfast -p crf=24
 fi
 
 if [ -n "${GW_STEAM_PORT:-}" ]; then
