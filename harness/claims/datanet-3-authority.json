@@ -24,7 +24,6 @@
         "ixhl2rp/plugins/datanet/sv_readers.lua",
         "ixhl2rp/plugins/datanet/sv_authpages.lua",
         "ixhl2rp/plugins/datanet/sv_login.lua",
-        "ixhl2rp/plugins/datanet/sv_datapages.lua",
         "ixhl2rp/entities/entities/ix_combinelock.lua"
       ]
     },
