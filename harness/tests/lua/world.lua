@@ -189,6 +189,7 @@ function ENTITY:IsMarkedForDeletion() return not self.valid end
 function ENTITY:GetClass() return self.class end
 function ENTITY:EntIndex() return self.index end
 function ENTITY:IsPlayer() return false end
+function ENTITY:IsMarkedForDeletion() return not self.valid end
 function ENTITY:IsWorld() return false end
 function ENTITY:IsRagdoll() return false end
 function ENTITY:IsDormant() return false end
@@ -219,6 +220,7 @@ function ENTITY:GetPhysicsObject() return {IsValid = function() return true end,
 function ENTITY:SetNW2String(key, value) self.nw[key] = value end
 function ENTITY:GetNW2String(key, default) local v = self.nw[key] if (v == nil) then return default end return v end
 ENTITY.SetNW2Int, ENTITY.GetNW2Int = ENTITY.SetNW2String, ENTITY.GetNW2String
+ENTITY.SetNWInt, ENTITY.GetNWInt = ENTITY.SetNW2Int, ENTITY.GetNW2Int
 ENTITY.SetNW2Bool, ENTITY.GetNW2Bool = ENTITY.SetNW2String, ENTITY.GetNW2String
 ENTITY.SetNWEntity, ENTITY.GetNWEntity = ENTITY.SetNW2String, ENTITY.GetNW2String
 ENTITY.SetNetVar, ENTITY.GetNetVar = ENTITY.SetNW2String, ENTITY.GetNW2String

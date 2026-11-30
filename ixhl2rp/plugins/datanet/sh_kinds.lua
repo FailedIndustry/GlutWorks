@@ -35,7 +35,7 @@ end
 
 --- What a device's lamp says (datanet.LAMP_*), on either side.
 function datanet.Lamp(entity)
-	return IsValid(entity) and entity:GetNW2Int("ixDnetLamp", datanet.LAMP_ALONE) or datanet.LAMP_OFF
+	return IsValid(entity) and entity:GetNWInt("ixDnetLamp", datanet.LAMP_ALONE) or datanet.LAMP_OFF
 end
 
 --- Where cables leave a device, in the world: its kind's port, or the middle of its back near the bottom.

@@ -91,7 +91,17 @@ function datanet.CablePoints(from, to, segments)
 	for i = 0, segments do
 		local t = i / segments
 
-		points[#points + 1] = from + (to - from) * t - Vector(0, 0, sag * 4 * t * (1 - t))
+		local straight = from + (to - from) * t
+		local point = straight - Vector(0, 0, sag * 4 * t * (1 - t))
+
+		if (i > 0 and i < segments) then
+			local floor = util.TraceLine({start = straight, endpos = point - Vector(0, 0, 1), mask = MASK_SOLID_BRUSHONLY})
+			if (floor.Hit and !floor.StartSolid and floor.HitNormal.z > 0) then
+				point.z = math.min(straight.z, floor.HitPos.z + 1)
+			end
+		end
+
+		points[#points + 1] = point
 	end
 
 	return points
