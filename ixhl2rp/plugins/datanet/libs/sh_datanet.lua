@@ -64,7 +64,12 @@ datanet.cableTie = 0.5
 -- What pulling a cable out gives back of it (the ends are cut off).
 datanet.cableKept = 0.8
 -- How long a run started at one device waits for its other end, in seconds.
-datanet.runTimeout = 180
+datanet.runTimeout = 600
+-- A cable being laid: how many points it may be clipped or wrapped at, how near the hand a clip must be (units),
+-- and how far past the spool's end the hand may pull before the cable comes out of the port it started at (m).
+datanet.runPointsMax = 48
+datanet.clipReach = 96
+datanet.runSnap = 1.5
 
 -- What a device's lamp says.
 datanet.LAMP_OFF = 0     -- off or broken: dark
@@ -72,9 +77,57 @@ datanet.LAMP_ALONE = 1   -- no link: slow red
 datanet.LAMP_LINKED = 2  -- linked, nothing answers for it: amber
 datanet.LAMP_SERVED = 3  -- a hub of its realm answers for it: steady blue
 
---- Meters of cable a run between two points takes.
+--- How long a route is, in units: the points it passes through, one after another.
+function datanet.RouteLength(route)
+	local length = 0
+
+	for i = 2, #route do
+		length = length + route[i - 1]:Distance(route[i])
+	end
+
+	return length
+end
+
+--- Meters of cable a route takes: its length along the points it was laid through, what it sags beyond that, and
+--- what is tied off at both ends.
+function datanet.RouteMeters(route)
+	return math.ceil((datanet.RouteLength(route) / datanet.UNITS_PER_METER * datanet.cableSag + datanet.cableTie) * 10) / 10
+end
+
+--- Meters of cable a straight run between two points takes.
 function datanet.CableMeters(a, b)
-	return math.ceil((a:Distance(b) / datanet.UNITS_PER_METER * datanet.cableSag + datanet.cableTie) * 10) / 10
+	return datanet.RouteMeters({a, b})
+end
+
+--- A cable's route: from one port, through the points it was laid through, to the other port.
+function datanet.Route(from, points, to)
+	local route = {from}
+
+	for _, point in ipairs(points or {}) do
+		route[#route + 1] = point
+	end
+
+	route[#route + 1] = to
+
+	return route
+end
+
+--- The points a whole route hangs through: each stretch between two of its points sags on its own (CablePoints),
+--- in pieces about two feet long, at least two and at most `most` (14) to a stretch.
+function datanet.RoutePoints(route, most)
+	local points = {route[1]}
+
+	for i = 2, #route do
+		local from, to = route[i - 1], route[i]
+		local pieces = math.Clamp(math.ceil(from:Distance(to) / 24), 2, most or 14)
+		local stretch = datanet.CablePoints(from, to, pieces)
+
+		for j = 2, #stretch do
+			points[#points + 1] = stretch[j]
+		end
+	end
+
+	return points
 end
 
 --- How far a cable's middle hangs below the straight line between its ends.

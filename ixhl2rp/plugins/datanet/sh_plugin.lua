@@ -13,9 +13,10 @@ The city's computers as things in the world (`docs/datanet.md` has the whole des
   entity standing where they were saved. A packed device is an item of base `base_dnet_device` carrying its
   state; Place puts the same node back. Anyone can unbolt a device (hold Use, several seconds); its cables
   come off.
-- **Links** (`sv_links.lua`): cables, run with `cable_spool` (counted in meters through `ix.stack`) from one
-  device to another, drawn sagging between their ports; pulled out at either end (most of it comes back) or
-  cut by gunfire (lost). Radio relays link to every relay in range they can see. Segments are recomputed at
+- **Links** (`sv_links.lua`): cables, laid by hand with `cable_spool` (counted in meters through `ix.stack`)
+  from one device to another: the cable pays out to the layer's hand, bends round what it is carried past,
+  is clipped to surfaces by tapping Use, goes taut at the spool's end and is laid along that route, each
+  stretch sagging on its own; pulled out at either end (most of it comes back) or cut by gunfire (lost). Radio relays link to every relay in range they can see. Segments are recomputed at
   the end of any tick that changed a link; `DatanetCanLink` can forbid a link and `DatanetTopologyChanged`
   says whose segment changed.
 - **Lamps** (`cl_devices.lua`): placed from each device's bounding box. Dark: off. Slow red: no link. Amber:

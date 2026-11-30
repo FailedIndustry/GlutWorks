@@ -212,6 +212,32 @@ function scene.Place(ctx, class, forward, right, up, yaw)
 	return entity
 end
 
+--- Stands a frozen prop of `model` `forward` units ahead of where the player stood and `right` to their right, on
+-- the floor there, turned `yaw` from the way they face. It's taken away by the cleanup.
+function scene.Prop(ctx, model, forward, right, yaw)
+	local heading = Angle(0, ctx.yaw, 0)
+	local spot = ctx.origin + heading:Forward() * forward + heading:Right() * right
+	local floor = util.TraceLine({start = spot + Vector(0, 0, 40), endpos = spot - Vector(0, 0, 160), mask = MASK_SOLID_BRUSHONLY})
+	local ground = (floor.Hit and !floor.StartSolid) and floor.HitPos or spot
+	local entity = ents.Create("prop_physics")
+
+	entity:SetModel(model)
+	entity:SetPos(ground)
+	entity:SetAngles(Angle(0, ctx.yaw + (yaw or 0), 0))
+	entity:Spawn()
+	entity:SetPos(ground + Vector(0, 0, -entity:OBBMins().z))
+
+	local physics = entity:GetPhysicsObject()
+
+	if (IsValid(physics)) then
+		physics:EnableMotion(false)
+	end
+
+	ctx.placed[#ctx.placed + 1] = entity
+
+	return entity
+end
+
 --- Puts `meters` of cable in the player's pockets.
 function scene.Spools(ctx, meters)
 	local inventory = ctx.client:GetCharacter():GetInventory()

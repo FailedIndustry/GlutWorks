@@ -67,9 +67,21 @@ is how you learn a door is cut off.
 ### Links
 
 - **Cable.** Carry `cable_spool` (it is sold and counted in meters through `ix.stack`), hold Use on
-  a device: "Run cable from here", then on another: "Connect cable (12.4 m)". The length is the
-  straight distance plus a sag allowance, taken from your spools. A device has a few ports; a hub
-  many. Cables are drawn sagging between the devices' ports for everyone.
+  a device: "Run cable from here". The cable is now plugged in at that end and pays out from the
+  spool in your hand as you walk, drawn for everyone from the port to your hand:
+  - Carried past a corner, a door frame or a crate, it bends round it (on the floor below the bend
+    when it can lie there) and comes off the bend again if you carry it back.
+  - Tap Use on a wall, the floor or the ceiling within reach to clip it there; tap the clip you just
+    put up to take it off again. A clip is never pulled off by walking on. This is how a cable goes
+    up a wall, along a ceiling or round the edge of a room instead of across the floor.
+  - At the end of what you carry (or of one cable's 30 m) it goes taut and holds you back; pull on
+    past that and it comes out of the port it started at, still all on your spool.
+  - Hold Use on another device: "Connect cable (12.4 m)". The length is the route it was laid
+    along (port, bends and clips, port) plus a sag allowance, taken from your spools. Hold Use on
+    the device you started from to reel it back in.
+
+  A device has a few ports; a hub many. A laid cable keeps the route it was laid along (it is
+  saved with it) and each stretch between two of its points sags on its own.
   - Either end, hold Use: "Pull cable to H-2A10" takes it out and gives you back what's left of it.
   - Shooting a cable cuts it. The meters are lost.
 - **Radio.** A relay links to every other relay within its range that it can see (a world trace

@@ -5,8 +5,10 @@ local datanet = ix.datanet
 -- device offers for them.
 
 util.AddNetworkString("ixDatanetCables")
+util.AddNetworkString("ixDatanetRuns")
 
--- Cables by link key: {a = id, b = id, meters = n}. Saved with the devices.
+-- Cables by link key: {a = id, b = id, meters = n, points = {Vector, ...}}, the points being where it was clipped
+-- or bent round something on its way from a's port to b's. Saved with the devices.
 datanet.cables = datanet.cables or {}
 -- Radio links by link key, worked out from where the relays stand: {a = id, b = id, kind = "radio"}.
 datanet.radio = datanet.radio or {}
@@ -74,8 +76,9 @@ end
 
 -- ------------------------------------------------------------------ cables
 
---- Lays a cable between two devices. Returns whether it did.
-function datanet.Connect(a, b, meters)
+--- Lays a cable between two devices, through `points` (where it was clipped or bent on the way from a to b; none:
+--- straight across). Returns whether it did.
+function datanet.Connect(a, b, meters, points)
 	local idA, idB = datanet.NodeID(a), datanet.NodeID(b)
 	local key = datanet.LinkKey(idA, idB)
 
@@ -84,7 +87,13 @@ function datanet.Connect(a, b, meters)
 		return false
 	end
 
-	datanet.cables[key] = {a = idA, b = idB, meters = meters}
+	local route = {}
+
+	for i, point in ipairs(points or {}) do
+		route[i] = Vector(point.x, point.y, point.z)
+	end
+
+	datanet.cables[key] = {a = idA, b = idB, meters = meters, points = route}
 
 	datanet.SendCables()
 	datanet.MarkTopology()
@@ -128,16 +137,27 @@ function datanet.DropLinks(id)
 	end
 end
 
---- Tells clients where every cable runs: the ports' positions, so a cable whose far end a client hasn't seen is
---- still drawn.
+--- A cable's whole route in the world, port to port, or nil while either end isn't standing.
+function datanet.CableRoute(cable)
+	local a, b = datanet.GetDevice(cable.a), datanet.GetDevice(cable.b)
+
+	if (!a or !b) then
+		return
+	end
+
+	return datanet.Route(datanet.PortPos(a), cable.points, datanet.PortPos(b))
+end
+
+--- Tells clients where every cable runs: its route, port to port, so a cable whose far end a client hasn't seen
+--- is still drawn.
 function datanet.SendCables(receiver)
 	local list = {}
 
 	for key, cable in pairs(datanet.cables) do
-		local a, b = datanet.GetDevice(cable.a), datanet.GetDevice(cable.b)
+		local route = datanet.CableRoute(cable)
 
-		if (a and b) then
-			list[#list + 1] = {key = key, from = datanet.PortPos(a), to = datanet.PortPos(b), meters = cable.meters}
+		if (route) then
+			list[#list + 1] = {key = key, route = route, meters = cable.meters}
 		end
 	end
 
@@ -146,9 +166,12 @@ function datanet.SendCables(receiver)
 
 		for _, cable in ipairs(list) do
 			net.WriteString(cable.key)
-			net.WriteVector(cable.from)
-			net.WriteVector(cable.to)
 			net.WriteFloat(cable.meters)
+			net.WriteUInt(#cable.route, 8)
+
+			for _, point in ipairs(cable.route) do
+				net.WriteVector(point)
+			end
 		end
 
 	if (receiver) then
@@ -162,20 +185,21 @@ function PLUGIN:PlayerInitialSpawn(client)
 	timer.Simple(2, function()
 		if (IsValid(client)) then
 			datanet.SendCables(client)
+			datanet.SendRuns(client)
 		end
 	end)
 end
 
--- A cable hangs through the same points the clients draw it through (CablePoints); a bullet that passes near any
+-- A cable hangs through the same points the clients draw it through (RoutePoints); a bullet that passes near any
 -- piece of it cuts it.
 local function CablePieces(cable)
-	local a, b = datanet.GetDevice(cable.a), datanet.GetDevice(cable.b)
+	local route = datanet.CableRoute(cable)
 
-	if (!a or !b) then
+	if (!route) then
 		return
 	end
 
-	local points = datanet.CablePoints(datanet.PortPos(a), datanet.PortPos(b), 14)
+	local points = datanet.RoutePoints(route)
 	local pieces = {}
 
 	for i = 1, #points - 1 do
@@ -399,18 +423,64 @@ function datanet.MarkTopology()
 	timer.Create("ixDatanetTopology", 0, 1, datanet.RecomputeTopology)
 end
 
--- ------------------------------------------------------------------ the options a device offers
 
--- Who is running a cable from where: {[player] = {from = id, at = CurTime()}}. The player's local var
--- `dnetRun` tells their client, which offers the far end.
+-- ------------------------------------------------------------------ laying a cable
+
+-- Who is laying a cable from where: {[player] = {from = id, at = CurTime(), points = {Vector}, clipped = {bool},
+-- hand = Vector}}. The cable leaves the start's port, passes through `points` (clipped there by hand, or bent
+-- round something it was dragged past) and ends in the layer's hand; the run's length is that route's. The
+-- player's local var `dnetRun` names the start, and every client hears the points (ixDatanetRuns) to draw it.
 datanet.runs = datanet.runs or {}
 
+--- Tells clients every cable being laid: who holds it, where it starts and the points it passes through. Each
+--- client draws the last stretch to the layer's hand itself.
+function datanet.SendRuns(receiver)
+	local list = {}
+
+	for client, run in pairs(datanet.runs) do
+		local from = IsValid(client) and datanet.GetDevice(run.from)
+
+		if (from) then
+			list[#list + 1] = {client = client, port = datanet.PortPos(from), points = run.points or {}}
+		end
+	end
+
+	net.Start("ixDatanetRuns")
+		net.WriteUInt(#list, 8)
+
+		for _, run in ipairs(list) do
+			net.WriteEntity(run.client)
+			net.WriteVector(run.port)
+			net.WriteUInt(#run.points, 8)
+
+			for _, point in ipairs(run.points) do
+				net.WriteVector(point)
+			end
+		end
+
+	if (receiver) then
+		net.Send(receiver)
+	else
+		net.Broadcast()
+	end
+end
+
 local function EndRun(client)
+	if (!datanet.runs[client]) then
+		if (IsValid(client) and client:GetLocalVar("dnetRun")) then
+			client:SetLocalVar("dnetRun", nil)
+		end
+
+		return
+	end
+
 	datanet.runs[client] = nil
 
 	if (IsValid(client)) then
 		client:SetLocalVar("dnetRun", nil)
 	end
+
+	datanet.SendRuns()
 end
 
 datanet.EndRun = EndRun
@@ -420,6 +490,241 @@ local function Spools(client)
 	local inventory = character and character:GetInventory()
 
 	return inventory and ix.stack.Count(inventory, "cable_spool") or 0, inventory
+end
+
+--- Where a layer's hand holds the cable, on the server: a little ahead of them at waist height. Clients draw it
+--- to the hand itself.
+function datanet.RunHand(client)
+	local aim = client:GetAimVector()
+	local flat = Vector(aim.x, aim.y, 0):GetNormalized()
+	local drop = (client.Crouching and client:Crouching()) and 14 or 24
+
+	return client:GetShootPos() - Vector(0, 0, drop) + flat * 10
+end
+
+-- What a cable being laid goes round: the world and whatever solid stands in it (a crate, a locker, a closed
+-- door), not people, loose items or the devices themselves (it leaves from inside one and goes into another).
+local function Obstructs(entity)
+	return !(entity:IsPlayer() or entity:IsNPC() or entity:IsRagdoll() or datanet.IsDevice(entity)
+		or entity:GetClass() == "ix_item")
+end
+
+local function Trace(a, b)
+	return util.TraceLine({start = a, endpos = b, mask = MASK_SOLID, filter = Obstructs})
+end
+
+-- Whether a cable runs straight from one point to another without going through anything.
+local function Clear(a, b)
+	return !Trace(a, b).Hit
+end
+
+datanet.RunClear = Clear
+
+-- Where a cable is taken to leave or enter a device when asking what lies in its way: the device's middle. Its
+-- port can sit at floor level, below an uneven floor's surface; the device itself is never in the way.
+local function Socket(entity)
+	return entity:WorldSpaceCenter()
+end
+
+local function RunPort(run)
+	local from = datanet.GetDevice(run.from)
+
+	run.points, run.clipped = run.points or {}, run.clipped or {}
+
+	return from and datanet.PortPos(from)
+end
+
+--- The route a run would make if it ended at `to` now.
+function datanet.RunRoute(run, to)
+	return datanet.Route(RunPort(run), run.points, to)
+end
+
+-- Where a cable dragged from `last` past something, from a hand that was at `was` and is now at `now`, bends: at
+-- the edge it caught on (found by narrowing down where along the hand's way it stopped running straight, then
+-- stepped just off the face it met there), rested on the floor below when it can lie there without going through
+-- anything. Where no such edge is found, at the last place along the hand's way it still ran straight to.
+local function Corner(last, was, now)
+	local lo, hi = was, now
+
+	for _ = 1, 8 do
+		local middle = (lo + hi) * 0.5
+
+		if (Clear(last, middle)) then
+			lo = middle
+		else
+			hi = middle
+		end
+	end
+
+	local corner = lo
+	local caught = Trace(last, hi)
+
+	if (caught.Hit and !caught.StartSolid) then
+		local edge = caught.HitPos + caught.HitNormal * 2
+
+		if (Clear(last, edge) and Clear(edge, now)) then
+			corner = edge
+		end
+	end
+
+	local floor = Trace(corner, corner - Vector(0, 0, 96))
+
+	if (floor.Hit and !floor.StartSolid) then
+		local resting = floor.HitPos + Vector(0, 0, 1)
+
+		if (Clear(last, resting) and Clear(resting, now)) then
+			return resting
+		end
+	end
+
+	return corner
+end
+
+--- Moves a run's end to where the layer's hand is now: the cable straightens off bends it no longer needs (never
+--- off a clip), bends round whatever it was dragged past, and pulls taut when the spool has no more (unless
+--- `bSettle`: the hand is only being read where it is, to plug the cable in). Returns whether the run still stands.
+function datanet.StepRun(client, hand, bSettle)
+	local run = datanet.runs[client]
+	local port = run and RunPort(run)
+
+	if (!port) then
+		EndRun(client)
+		return false
+	end
+
+	local points, clipped = run.points, run.clipped
+	local bChanged = false
+
+	-- straightened: the bend before the hand is no longer needed when the cable runs straight past it
+	local socket = Socket(datanet.GetDevice(run.from))
+
+	while (#points > 0 and !clipped[#points] and Clear(points[#points - 1] or socket, hand)) do
+		points[#points], clipped[#points] = nil, nil
+		bChanged = true
+	end
+
+	-- bent round something the hand was carried past
+	local last = points[#points] or socket
+
+	if (!Clear(last, hand) and run.hand and Clear(last, run.hand) and #points < datanet.runPointsMax) then
+		local corner = Corner(last, run.hand, hand)
+
+		if (corner:Distance(last) > 4) then
+			points[#points + 1], clipped[#points + 1] = corner, false
+			bChanged = true
+		end
+	end
+
+	run.hand = hand
+
+	-- the spool's end: taut, and past that out of the port it started from
+	local meters = datanet.RouteMeters(datanet.RunRoute(run, hand))
+	local have = Spools(client)
+	local most = math.min(have, datanet.cableMax)
+
+	if (meters > most + datanet.runSnap) then
+		local from = datanet.GetDevice(run.from)
+
+		EndRun(client)
+
+		if (from) then
+			from:EmitSound("physics/plastic/plastic_box_impact_hard" .. math.random(1, 4) .. ".wav", 65)
+		end
+
+		client:Notify(string.format("The cable pulls out of %s.", run.from))
+
+		return false
+	elseif (meters > most and !bSettle) then
+		local back = (points[#points] or port) - hand
+
+		back.z = 0
+		client:SetVelocity(back:GetNormalized() * 90)
+
+		if (!run.taut) then
+			run.taut = true
+			client:EmitSound("physics/plastic/plastic_barrel_strain" .. math.random(1, 3) .. ".wav", 55)
+			client:Notify(have < datanet.cableMax and "The spool is paid out to its end." or "That's as far as one cable runs.")
+		end
+	elseif (run.taut and meters < most - 0.5) then
+		run.taut = nil
+	end
+
+	run.meters = meters
+
+	if (bChanged) then
+		datanet.SendRuns()
+	end
+
+	return true
+end
+
+--- Clips a run's cable to a surface at `position` (a wall, the floor, the ceiling), or unclips it from the clip
+--- just put there when `position` is on that clip. Returns what it did ("clipped", "unclipped") or nil and why.
+function datanet.Clip(client, position, normal)
+	local run = datanet.runs[client]
+
+	if (!run or !RunPort(run)) then
+		return
+	end
+
+	if (client:GetShootPos():Distance(position) > datanet.clipReach) then
+		return nil, "That's out of reach."
+	end
+
+	local points, clipped = run.points, run.clipped
+	local last = points[#points]
+
+	if (last and clipped[#points] and last:Distance(position) < 16) then
+		points[#points], clipped[#points] = nil, nil
+
+		client:EmitSound("physics/plastic/plastic_box_impact_soft" .. math.random(1, 4) .. ".wav", 55)
+		datanet.SendRuns()
+
+		return "unclipped"
+	end
+
+	if (#points >= datanet.runPointsMax) then
+		return nil, "The cable won't take another clip."
+	end
+
+	local point = position + (normal or Vector(0, 0, 1)) * 1.5
+
+	if (!Clear(last or Socket(datanet.GetDevice(run.from)), point)) then
+		return nil, "The cable can't reach there from where it last lies."
+	end
+
+	points[#points + 1], clipped[#points + 1] = point, true
+
+	sound.Play("physics/metal/metal_solid_impact_soft" .. math.random(1, 3) .. ".wav", point, 60, 130)
+	datanet.SendRuns()
+
+	return "clipped"
+end
+
+-- Tapping Use on the world while laying a cable clips it where you look (a device, a door or anything else
+-- with a use of its own is left to that).
+function PLUGIN:KeyPress(client, key)
+	if (key != IN_USE or !datanet.runs[client]) then
+		return
+	end
+
+	local start = client:GetShootPos()
+	local trace = util.TraceLine({
+		start = start,
+		endpos = start + client:GetAimVector() * datanet.clipReach,
+		filter = client,
+		mask = MASK_SOLID,
+	})
+
+	if (!trace.Hit or !trace.HitWorld or trace.HitSky) then
+		return
+	end
+
+	local _, why = datanet.Clip(client, trace.HitPos, trace.HitNormal)
+
+	if (why) then
+		client:Notify(why)
+	end
 end
 
 -- The options, as the client sends them: data {dnet = action, ...}.
@@ -436,9 +741,16 @@ function actions.run(client, entity)
 		return
 	end
 
-	datanet.runs[client] = {from = datanet.NodeID(entity), at = CurTime()}
+	local had = datanet.runs[client] != nil
+
+	datanet.runs[client] = {from = datanet.NodeID(entity), at = CurTime(), points = {}, clipped = {}}
 	client:SetLocalVar("dnetRun", datanet.NodeID(entity))
 	entity:EmitSound("physics/plastic/plastic_box_impact_soft" .. math.random(1, 4) .. ".wav", 60)
+	datanet.SendRuns()
+
+	if (!had) then
+		client:Notify("The cable pays out from the spool as you walk. Tap E on a wall or the floor to clip it there.")
+	end
 end
 
 function actions.stoprun(client)
@@ -454,8 +766,33 @@ function actions.connect(client, entity)
 		return
 	end
 
+	-- where the hand brought the cable to, then into the port: bent at the hand when it can't go straight in
+	datanet.StepRun(client, datanet.RunHand(client), true)
+
+	if (!datanet.runs[client]) then
+		return
+	end
+
 	local id = datanet.NodeID(entity)
-	local meters = datanet.CableMeters(datanet.PortPos(from), datanet.PortPos(entity))
+	local port = datanet.PortPos(entity)
+	local points = {}
+
+	for i, point in ipairs(run.points) do
+		points[i] = point
+	end
+
+	local last, socket = points[#points] or Socket(from), Socket(entity)
+
+	if (!Clear(last, socket)) then
+		if (run.hand and Clear(last, run.hand) and Clear(run.hand, socket)) then
+			points[#points + 1] = run.hand
+		else
+			client:Notify("The cable won't reach its port from where it lies.")
+			return
+		end
+	end
+
+	local meters = datanet.RouteMeters(datanet.Route(datanet.PortPos(from), points, port))
 	local have, inventory = Spools(client)
 
 	if (meters > datanet.cableMax) then
@@ -478,7 +815,7 @@ function actions.connect(client, entity)
 		return
 	end
 
-	if (!datanet.Connect(from, entity, meters)) then
+	if (!datanet.Connect(from, entity, meters, points)) then
 		ix.stack.GiveOrDrop(client, "cable_spool", meters)
 		client:Notify("The cable won't take.")
 		return
@@ -529,15 +866,29 @@ function PLUGIN:PlayerInteractEntity(client, entity, option, data)
 	action(client, entity, data)
 end
 
--- A run left waiting too long, or whose start went, is dropped.
+-- Ten times a second, each cable being laid follows its layer's hand.
+timer.Create("ixDatanetRunStep", 0.1, 0, function()
+	for client in pairs(datanet.runs) do
+		if (IsValid(client) and client:Alive()) then
+			datanet.StepRun(client, datanet.RunHand(client))
+		end
+	end
+end)
+
+-- A run left waiting too long, whose layer went or died, or whose start went, is dropped.
 timer.Create("ixDatanetRuns", 5, 0, function()
 	for client, run in pairs(datanet.runs) do
-		if (!IsValid(client) or CurTime() - run.at > datanet.runTimeout or !datanet.GetDevice(run.from)) then
+		if (!IsValid(client) or !client:Alive() or CurTime() - run.at > datanet.runTimeout
+			or !datanet.GetDevice(run.from)) then
 			EndRun(client)
 		end
 	end
 end)
 
 function PLUGIN:PlayerLoadedCharacter(client)
+	EndRun(client)
+end
+
+function PLUGIN:PlayerDisconnected(client)
 	EndRun(client)
 end
