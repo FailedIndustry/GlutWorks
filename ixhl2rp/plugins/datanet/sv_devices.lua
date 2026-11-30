@@ -457,7 +457,7 @@ function datanet.PlaceFromItem(client, item)
 	local shrink = Vector(1, 1, 1)
 
 	for _, other in ipairs(ents.FindInBox(low + shrink, high - shrink)) do
-		if (other != entity and (other:IsPlayer() or datanet.IsDevice(other) or other:GetClass() == "prop_physics")) then
+		if (other != entity and !other:IsMarkedForDeletion() and (other:IsPlayer() or datanet.IsDevice(other) or other:GetClass() == "prop_physics")) then
 			-- it goes back to being the item, which stays where it was
 			entity.ixDnetPacked = true
 			entity:Remove()
