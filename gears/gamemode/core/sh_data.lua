@@ -224,4 +224,101 @@ if (SERVER) then
 			end
 		end
 	end
+
+	-- The classes no scripted entity or weapon has any more, each with the class that took its place: `ix_<name>` for
+	-- every `gr_<name>` registered while `ix_<name>` is not.
+	local function MovedClasses()
+		local moved, classes = {}, {}
+
+		for class in pairs(scripted_ents.GetList()) do
+			classes[#classes + 1] = class
+		end
+
+		for _, weapon in ipairs(weapons.GetList()) do
+			classes[#classes + 1] = weapon.ClassName
+		end
+
+		for _, class in ipairs(classes) do
+			if (isstring(class) and class:sub(1, 3) == "gr_") then
+				local old = class:gsub("^gr_", "ix_")
+
+				if (!scripted_ents.GetStored(old) and !weapons.GetStored(old)) then
+					moved[old] = class
+				end
+			end
+		end
+
+		return moved
+	end
+
+	--- Carries saved files over to the classes that replaced the ones they name. What we wrote or changed is named `gr`
+	-- and what we haven't touched from upstream `ix` (AGENTS.md), so a class moves to `gr_` when we take it over, and a
+	-- save made before then (a persisted prop, an ore node, a scavenging prop) still names it `ix_`. In every `.txt`
+	-- file under `root` but its `logs`, a JSON string that is exactly `ix_<name>` becomes `gr_<name>` when no scripted
+	-- entity or weapon is `ix_<name>` and one is `gr_<name>`; a string that only contains such a name is left as it is.
+	-- It runs at every start, so a class that moves later is carried too, and so is a save that older code wrote
+	-- after it last ran.
+	-- @realm server
+	-- @internal
+	-- @string[opt="gears/"] root Folder in `data/` to carry over, ending in `/`
+	-- @treturn number How many files were rewritten
+	-- @treturn number How many strings were changed
+	-- @treturn number How many files were read
+	function gr.data.CarryClasses(root)
+		root = root or "gears/"
+
+		local moved = MovedClasses()
+
+		if (!next(moved)) then
+			return 0, 0, 0
+		end
+
+		local rewritten, changed, read = 0, 0, 0
+
+		local function Carry(path)
+			local files, folders = file.Find(path .. "*", "DATA")
+
+			for _, name in ipairs(files or {}) do
+				if (name:sub(-4) == ".txt") then
+					local contents = file.Read(path .. name, "DATA")
+					read = read + 1
+
+					if (contents and contents:find("\"ix_", 1, true)) then
+						local count = 0
+
+						-- a quote with a backslash before it is inside a string: the name is only part of that string
+						local result = contents:gsub("()\"(ix_[%w_]+)\"", function(at, class)
+							if (moved[class] and contents:sub(at - 1, at - 1) != "\\") then
+								count = count + 1
+								return "\"" .. moved[class] .. "\""
+							end
+						end)
+
+						if (count > 0) then
+							file.Write(path .. name, result)
+							rewritten, changed = rewritten + 1, changed + count
+
+							-- the cache holds what Get read before: drop it under every key this file could have
+							local key = (path .. name):sub(#root + 1, -5)
+
+							while (key) do
+								ix.data.stored[key] = nil
+								key = key:match("^[^/]+/(.+)$")
+							end
+						end
+					end
+				end
+			end
+
+			for _, name in ipairs(folders or {}) do
+				if (path != root or name != "logs") then
+					Carry(path .. name .. "/")
+				end
+			end
+		end
+
+		Carry(root)
+
+		return rewritten, changed, read
+	end
 end
