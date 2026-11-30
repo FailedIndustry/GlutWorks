@@ -1,6 +1,6 @@
 -- Datanet (datanet), layer 1: the three device kinds, their entities and node IDs; a cable run through the
 -- device's options (the same PlayerInteractEntity path a held-Use choice takes) and paid for from the spools in
--- meters, with what it refuses; segments and lamps; pulling a cable back; bullets cutting cables (and the
+-- meters, with what it refuses; a cable clipped to the floor by tapping Use (KeyPress) and laid through the clip; segments and lamps; pulling a cable back; bullets cutting cables (and the
 -- segment-distance maths behind it); radio between relays in range and in sight, and DatanetCanLink forbidding
 -- it; packing a device into its item and placing it back as the same node; the console's main menu, NETWORK and
 -- THIS NODE driven key by key through the ixDatanetKey receiver as the operator's client sends them; and what the
@@ -221,6 +221,66 @@ GWH.Check("datanet: a cable is run through the options, paid for from the spools
 		if (datanet.cables[datanet.LinkKey(datanet.NodeID(lone), idT)]) then fail("a cable was laid into a device with every port taken") end
 		if (!HasNotice(notices, "port")) then fail("a cable into a full device said: " .. table.concat(notices, " | ")) end
 		if (!Near(ix.stack.Count(inventory, SPOOL), left)) then fail("a refused cable into a full device took cable") end
+	end)
+end)
+
+GWH.Check("datanet: a cable being laid is clipped by tapping Use on the floor, follows the hand, and is laid through its clip", function(fail)
+	if (Missing()) then return {skipped = "datanet is not loaded"} end
+	if (!ix.stack) then return {skipped = "stacking is not loaded"} end
+
+	local datanet = ix.datanet
+	local bot = GWH.Bot()
+	if (!bot) then return fail("no bot") end
+
+	Scoped(function(defer)
+		Tidy(defer)
+
+		local yaw = Ready(defer, bot)
+		local inventory = Inventory(bot)
+		local terminal = Place(defer, bot, yaw, "ix_dnet_terminal", 50, -38)
+		local junction = Place(defer, bot, yaw, "ix_dnet_junction", 50, 38)
+		local idT, idJ = datanet.NodeID(terminal), datanet.NodeID(junction)
+
+		ix.stack.Give(inventory, SPOOL, 20)
+
+		local notices = Choose(bot, terminal, "Run cable from here", {dnet = "run"})
+
+		if (!datanet.runs[bot]) then return fail("Run cable from here started no run") end
+		if (!HasNotice(notices, "Tap E")) then fail("starting a run did not say how to clip it: " .. table.concat(notices, " | ")) end
+
+		-- the Use key pressed looking at the floor at the bot's feet, a little ahead
+		bot:SetEyeAngles(Angle(70, yaw, 0))
+
+		local start = bot:GetShootPos()
+		local floor = util.TraceLine({start = start, endpos = start + bot:GetAimVector() * datanet.clipReach, filter = bot, mask = MASK_SOLID})
+
+		if (!floor.Hit or !floor.HitWorld) then return fail("the bot does not see the floor within reach to clip to") end
+
+		hook.Run("KeyPress", bot, IN_USE)
+
+		local run = datanet.runs[bot]
+
+		if (#run.points != 1 or !run.clipped[1]) then return fail("tapping Use on the floor left " .. #run.points .. " points on the run, not one clip") end
+		if (run.points[1]:Distance(floor.HitPos) > 4) then fail("the clip is " .. run.points[1]:Distance(floor.HitPos) .. " units from where the bot looked") end
+
+		-- the hand moves on; the clip stays
+		bot:SetEyeAngles(Angle(0, yaw, 0))
+		datanet.StepRun(bot, datanet.RunHand(bot))
+
+		if (#run.points != 1) then fail("following the hand changed the clips: " .. #run.points .. " points") end
+
+		Choose(bot, junction, "Connect cable", {dnet = "connect"})
+
+		local cable = datanet.cables[datanet.LinkKey(idT, idJ)]
+
+		if (!cable) then return fail("Connect cable laid no cable after a clip") end
+		if (#cable.points < 1 or cable.points[1]:Distance(floor.HitPos) > 4) then fail("the laid cable does not pass through its clip") end
+
+		local route = datanet.Route(datanet.PortPos(terminal), cable.points, datanet.PortPos(junction))
+
+		if (!Near(cable.meters, datanet.RouteMeters(route))) then
+			fail(string.format("the cable is %.1f m, its route through the clip %.1f m", cable.meters, datanet.RouteMeters(route)))
+		end
 	end)
 end)
 

@@ -163,7 +163,7 @@ function PLUGIN:SaveDevices()
 	local cables = {}
 
 	for _, cable in pairs(datanet.cables) do
-		cables[#cables + 1] = {a = cable.a, b = cable.b, meters = cable.meters}
+		cables[#cables + 1] = {a = cable.a, b = cable.b, meters = cable.meters, points = cable.points}
 	end
 
 	local ids = {}
@@ -220,7 +220,16 @@ function PLUGIN:LoadData()
 
 	for _, cable in ipairs(data.cables or {}) do
 		if (cable.a and cable.b) then
-			datanet.cables[datanet.LinkKey(cable.a, cable.b)] = {a = cable.a, b = cable.b, meters = cable.meters or 0}
+			local points = {}
+
+			for _, point in ipairs(istable(cable.points) and cable.points or {}) do
+				if (isvector(point)) then
+					points[#points + 1] = point
+				end
+			end
+
+			datanet.cables[datanet.LinkKey(cable.a, cable.b)] = {a = cable.a, b = cable.b, meters = cable.meters or 0,
+				points = points}
 		end
 	end
 
