@@ -1,0 +1,211 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "door-press-to-door",
+  "base": "main",
+  "pullRequest": 88
+ },
+ "revision": {
+  "base": "8397073d4f9a9f76b402f160bef8032bcc1dc84f",
+  "head": "f8ebd39920037a635338e46d73ee73c493ac8fc2",
+  "recordedAt": "2026-11-30T00:58:26Z"
+ },
+ "summary": "A press of E aimed at a door with a Combine lock by its handle reaches the door, not the lock. Source hands a press to the usable thing nearest the crosshair, and from past the door's edge on the handle side that was the lock: a press at the door unlocked a locked door, and with the lock open the door never opened. The tour makes you a Civil Protection unit (the lock lets a unit work it), stands you on that spot looking at the door's face toward its hinge, with the lock locked, and turns you back to that spot and aim a second after you unlock the lock. Press E with a short hold (about 0.12 s); the lock rests two seconds between presses.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 261,
+   "newFailures": 0,
+   "knownFailures": 1
+  },
+  "playtest": {
+   "by": "agent",
+   "model": "claude-opus-5-5"
+  }
+ },
+ "claims": [
+  {
+   "id": "combine-lock-door-press",
+   "title": "A press aimed at a door reaches the door, not the Combine lock by its handle",
+   "statement": "From past a door's edge on its handle side, where the Combine lock by the handle is nearer the crosshair than the door, E aimed at the door's face works the door and leaves the lock alone: with the lock locked (blue) the door stays shut and the lock stays blue, and with the lock open (green) the door swings open and the lock stays green. E aimed at the lock still works the lock.",
+   "result": "seen",
+   "playable": true,
+   "observed": "With the lock open (green) and the crosshair on the door's face just past the lock, E swung the door open and the lock stayed green; the press went to the lock first and was passed on to the door.",
+   "evidence": [
+    {
+     "id": "combine-lock-door-press-clip",
+     "kind": "clip",
+     "media": "sha256:4f20bf7eab7d28c97f0ed5ac8cf17fdad005277fcebc23c0aada9fba4e714995",
+     "recording": "sha256:625bef0c9e0b580c187a660f5d9935b3cdf14bd7945459e789ba723481c5bebe",
+     "startMs": 62411,
+     "endMs": 70405
+    },
+    {
+     "id": "combine-lock-door-press-shot",
+     "kind": "image",
+     "media": "sha256:b688e74a925377d2133b427e11f8ea9737b9ffb0b0317e7e85ccd3b2caa3ea53"
+    },
+    {
+     "id": "combine-lock-door-press-clip-2",
+     "kind": "clip",
+     "media": "sha256:bd16796b1a0f60de9abce9f57582a0284754d6b22e6d117b675b447c3834294e",
+     "recording": "sha256:625bef0c9e0b580c187a660f5d9935b3cdf14bd7945459e789ba723481c5bebe",
+     "startMs": 27032,
+     "endMs": 37656
+    },
+    {
+     "id": "combine-lock-door-press-shot-2",
+     "kind": "image",
+     "media": "sha256:c54804fc27d8558965f6515e54465a26eb3a40665e2182c0c2c6bdd5322d3fc3"
+    },
+    {
+     "id": "combine-lock-door-press-clip-3",
+     "kind": "clip",
+     "media": "sha256:1ada55f3309ff4e238b5938e751e6569420f7ca888d8e369d92244682a44d29a",
+     "recording": "sha256:625bef0c9e0b580c187a660f5d9935b3cdf14bd7945459e789ba723481c5bebe",
+     "startMs": 52752,
+     "endMs": 60455
+    },
+    {
+     "id": "combine-lock-door-press-shot-3",
+     "kind": "image",
+     "media": "sha256:0dbb488762816c3c57f86fbfb30597a0641f147ac532dc55922dbc2d82b280d8"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/entities/entities/ix_combinelock.lua"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [
+  {
+   "text": "Citizen opens unlocked door: As a Citizen, with the lock open, E at the door's face opened the door with no red refusal from the lock.",
+   "evidence": [
+    {
+     "id": "citizen-opens-unlocked-door-clip",
+     "kind": "clip",
+     "media": "sha256:fd5c6e9a51cc2cd784815330c56dfa192148aada44415b72040304f13f9cda59",
+     "recording": "sha256:625bef0c9e0b580c187a660f5d9935b3cdf14bd7945459e789ba723481c5bebe",
+     "startMs": 101711,
+     "endMs": 110636
+    },
+    {
+     "id": "citizen-opens-unlocked-door-shot",
+     "kind": "image",
+     "media": "sha256:b766d39f61a5aa8524db0e879e575fed424b0335ad8ed7c96115411c412dcfeb"
+    }
+   ]
+  },
+  {
+   "text": "Open door shuts, lock untouched: Stepping up to the open door and pressing E closed it, and the lock stayed unlocked instead of relocking.",
+   "evidence": [
+    {
+     "id": "open-door-shuts-lock-untouched-clip",
+     "kind": "clip",
+     "media": "sha256:2f44046844b877fce4bf0f266def92997017ac88d8eca59304fd6cac1432780c",
+     "recording": "sha256:625bef0c9e0b580c187a660f5d9935b3cdf14bd7945459e789ba723481c5bebe",
+     "startMs": 86323,
+     "endMs": 92010
+    },
+    {
+     "id": "open-door-shuts-lock-untouched-shot",
+     "kind": "image",
+     "media": "sha256:3efe528f5dafb7b419eee25d450b3fccaba8abdb2d23a1fee7234949c7800507"
+    }
+   ]
+  },
+  {
+   "text": "Once the door swings open, the tour's standing spot is out of reach of the door (111 units), so a second E from there does nothing; you have to step closer to shut it.",
+   "evidence": []
+  }
+ ],
+ "media": [
+  {
+   "id": "sha256:4f20bf7eab7d28c97f0ed5ac8cf17fdad005277fcebc23c0aada9fba4e714995",
+   "file": "media/4f20bf7eab7d28c97f0ed5ac8cf17fdad005277fcebc23c0aada9fba4e714995.mp4",
+   "type": "video/mp4",
+   "bytes": 229817,
+   "durationMs": 8000,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:b688e74a925377d2133b427e11f8ea9737b9ffb0b0317e7e85ccd3b2caa3ea53",
+   "file": "media/b688e74a925377d2133b427e11f8ea9737b9ffb0b0317e7e85ccd3b2caa3ea53.jpg",
+   "type": "image/jpeg",
+   "bytes": 313700,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:bd16796b1a0f60de9abce9f57582a0284754d6b22e6d117b675b447c3834294e",
+   "file": "media/bd16796b1a0f60de9abce9f57582a0284754d6b22e6d117b675b447c3834294e.mp4",
+   "type": "video/mp4",
+   "bytes": 356434,
+   "durationMs": 10633,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:c54804fc27d8558965f6515e54465a26eb3a40665e2182c0c2c6bdd5322d3fc3",
+   "file": "media/c54804fc27d8558965f6515e54465a26eb3a40665e2182c0c2c6bdd5322d3fc3.jpg",
+   "type": "image/jpeg",
+   "bytes": 315441,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:1ada55f3309ff4e238b5938e751e6569420f7ca888d8e369d92244682a44d29a",
+   "file": "media/1ada55f3309ff4e238b5938e751e6569420f7ca888d8e369d92244682a44d29a.mp4",
+   "type": "video/mp4",
+   "bytes": 429773,
+   "durationMs": 7733,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:0dbb488762816c3c57f86fbfb30597a0641f147ac532dc55922dbc2d82b280d8",
+   "file": "media/0dbb488762816c3c57f86fbfb30597a0641f147ac532dc55922dbc2d82b280d8.jpg",
+   "type": "image/jpeg",
+   "bytes": 346781,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:fd5c6e9a51cc2cd784815330c56dfa192148aada44415b72040304f13f9cda59",
+   "file": "media/fd5c6e9a51cc2cd784815330c56dfa192148aada44415b72040304f13f9cda59.mp4",
+   "type": "video/mp4",
+   "bytes": 522338,
+   "durationMs": 8933,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:b766d39f61a5aa8524db0e879e575fed424b0335ad8ed7c96115411c412dcfeb",
+   "file": "media/b766d39f61a5aa8524db0e879e575fed424b0335ad8ed7c96115411c412dcfeb.jpg",
+   "type": "image/jpeg",
+   "bytes": 229146,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:2f44046844b877fce4bf0f266def92997017ac88d8eca59304fd6cac1432780c",
+   "file": "media/2f44046844b877fce4bf0f266def92997017ac88d8eca59304fd6cac1432780c.mp4",
+   "type": "video/mp4",
+   "bytes": 361576,
+   "durationMs": 5700,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:3efe528f5dafb7b419eee25d450b3fccaba8abdb2d23a1fee7234949c7800507",
+   "file": "media/3efe528f5dafb7b419eee25d450b3fccaba8abdb2d23a1fee7234949c7800507.jpg",
+   "type": "image/jpeg",
+   "bytes": 230058,
+   "width": 1280,
+   "height": 720
+  }
+ ]
+}
