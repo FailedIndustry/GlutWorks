@@ -353,8 +353,8 @@ function datanet.UpdateLamps()
 		if (IsValid(entity)) then
 			local lamp = datanet.ComputeLamp(entity)
 
-			if (entity:GetNW2Int("ixDnetLamp", -1) != lamp) then
-				entity:SetNW2Int("ixDnetLamp", lamp)
+			if (entity:GetNWInt("ixDnetLamp", -1) != lamp) then
+				entity:SetNWInt("ixDnetLamp", lamp)
 			end
 		end
 	end
