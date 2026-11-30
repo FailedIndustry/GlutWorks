@@ -186,6 +186,7 @@ function ENTITY:IsValid() return self.valid end
 function ENTITY:GetClass() return self.class end
 function ENTITY:EntIndex() return self.index end
 function ENTITY:IsPlayer() return false end
+function ENTITY:IsNPC() return false end
 function ENTITY:IsMarkedForDeletion() return not self.valid end
 function ENTITY:IsWorld() return false end
 function ENTITY:IsRagdoll() return false end

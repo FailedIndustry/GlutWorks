@@ -492,17 +492,19 @@ function datanet.RunHand(client)
 	return client:GetShootPos() - Vector(0, 0, drop) + flat * 10
 end
 
+-- What a cable passes through rather than bending round: the devices it leaves and enters, and whatever moves
+-- about (people, NPCs, loose items). Everything else solid, props included, it bends round: a bank of lockers is a
+-- prop, which a brush-only trace never sees.
+local function PassesThrough(entity)
+	return datanet.IsDevice(entity) or entity:IsPlayer() or entity:IsNPC() or entity:GetClass() == "ix_item"
+end
+
 -- Whether a cable runs straight from one point to another without going through anything: the world, or
--- whatever solid stands in the way, except the devices themselves (it leaves from inside one, and goes into
--- another).
+-- whatever solid stands in the way, except what PassesThrough names.
 local function Clear(a, b)
-	local devices = {}
-
-	for _, entity in pairs(datanet.devices) do
-		devices[#devices + 1] = entity
-	end
-
-	return !util.TraceLine({start = a, endpos = b, mask = MASK_SOLID_BRUSHONLY, filter = devices}).Hit
+	return !util.TraceLine({start = a, endpos = b, mask = MASK_SOLID, filter = function(entity)
+		return !PassesThrough(entity)
+	end}).Hit
 end
 
 datanet.RunClear = Clear
