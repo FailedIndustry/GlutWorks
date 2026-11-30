@@ -188,11 +188,14 @@ def main():
     if side.startswith("udp-"):
         udp_relay(side, path, port, *args[2:-1])
         return
+    # Use the socket basename for both bind and connect so deep cache paths work.
+    os.chdir(os.path.dirname(path) or ".")
+    name = os.path.basename(path)
     if side == "host":
-        if os.path.exists(path):
-            os.unlink(path)
+        if os.path.exists(name):
+            os.unlink(name)
         listener = socket.socket(socket.AF_UNIX)
-        listener.bind(path)
+        listener.bind(name)
         connect = lambda: nodelay(socket.create_connection(("127.0.0.1", port)))
     else:
         listeners = []
@@ -200,11 +203,6 @@ def main():
             listeners.append(socket.socket(socket.AF_INET6 if ":" in address else socket.AF_INET))
             listeners[-1].setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             listeners[-1].bind((address, port))
-        # A Unix socket path is limited to 108 bytes and the cache folder can be deep, so
-        # the socket is reached by its name from inside its folder.
-        os.chdir(os.path.dirname(path) or ".")
-        name = os.path.basename(path)
-
         def connect():
             upstream = socket.socket(socket.AF_UNIX)
             upstream.connect(name)
