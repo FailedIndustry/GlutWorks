@@ -288,6 +288,12 @@ hook.Add("OnEntityCreated", "ixDatanetAdopt", function(entity)
 			-- before the first match, an entity coming up with the map may be one of the saved ones
 			if (IsValid(entity) and !entity.dnet and datanet.bMatched) then
 				datanet.Adopt(entity)
+
+				-- what only staff place (a forcefield, the city's machines) is the regime's from the start; a lock a
+				-- player fits to a door pairs with the first good card instead
+				if (spec.alwaysRegime and datanet.regime and datanet.regime.root and datanet.Claim) then
+					datanet.Claim(entity, datanet.regime.root)
+				end
 			end
 		end)
 	end
