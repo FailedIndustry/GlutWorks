@@ -6,13 +6,21 @@ local datanet = ix.datanet
 
 -- ------------------------------------------------------------------ cables
 
--- {[key] = {from, to, meters, points}}: the server sends where each cable's ends are.
+-- {[key] = {meters, route, points, mins, maxs}}: the server sends each cable's route, port to port, through the
+-- points it was laid through; each stretch of it sags on its own.
 datanet.cableShapes = datanet.cableShapes or {}
+-- {[player] = {port, points, hung}}: cables being laid. The last stretch, to the layer's hand, is drawn each frame.
+datanet.liveRuns = datanet.liveRuns or {}
 
-local SEGMENTS = 14
+local function Bounds(points)
+	local mins, maxs = Vector(points[1]), Vector(points[1])
 
-local function Hang(from, to)
-	return datanet.CablePoints(from, to, SEGMENTS)
+	for _, point in ipairs(points) do
+		mins.x, mins.y, mins.z = math.min(mins.x, point.x), math.min(mins.y, point.y), math.min(mins.z, point.z)
+		maxs.x, maxs.y, maxs.z = math.max(maxs.x, point.x), math.max(maxs.y, point.y), math.max(maxs.z, point.z)
+	end
+
+	return mins, maxs
 end
 
 net.Receive("ixDatanetCables", function()
@@ -20,15 +28,42 @@ net.Receive("ixDatanetCables", function()
 
 	for _ = 1, net.ReadUInt(12) do
 		local key = net.ReadString()
-		local from, to = net.ReadVector(), net.ReadVector()
 		local meters = net.ReadFloat()
+		local route = {}
 
-		shapes[key] = {from = from, to = to, meters = meters, points = Hang(from, to),
-			mins = Vector(math.min(from.x, to.x), math.min(from.y, to.y), math.min(from.z, to.z) - datanet.CableSag(from, to)),
-			maxs = Vector(math.max(from.x, to.x), math.max(from.y, to.y), math.max(from.z, to.z))}
+		for i = 1, net.ReadUInt(8) do
+			route[i] = net.ReadVector()
+		end
+
+		if (#route >= 2) then
+			local points = datanet.RoutePoints(route)
+			local mins, maxs = Bounds(points)
+
+			shapes[key] = {meters = meters, route = route, points = points, mins = mins, maxs = maxs}
+		end
 	end
 
 	datanet.cableShapes = shapes
+end)
+
+net.Receive("ixDatanetRuns", function()
+	local runs = {}
+
+	for _ = 1, net.ReadUInt(8) do
+		local client = net.ReadEntity()
+		local port = net.ReadVector()
+		local points = {}
+
+		for i = 1, net.ReadUInt(8) do
+			points[i] = net.ReadVector()
+		end
+
+		if (IsValid(client)) then
+			runs[client] = {port = port, points = points, hung = datanet.RoutePoints(datanet.Route(port, points, nil))}
+		end
+	end
+
+	datanet.liveRuns = runs
 end)
 
 --- The node IDs cabled to one, from what the server sent ({[other] = meters}).
@@ -48,11 +83,48 @@ function datanet.CablesOf(id)
 	return out
 end
 
+--- Where a player holds the cable they're laying: their right hand, or in your own first-person view a little
+--- below and to the right of what you look at, where your hand would be.
+function datanet.HandPos(client)
+	if (client == LocalPlayer() and !client:ShouldDrawLocalPlayer()) then
+		local angles = client:EyeAngles()
+
+		return client:EyePos() + angles:Forward() * 16 + angles:Right() * 7 - angles:Up() * 10
+	end
+
+	local bone = client:LookupBone("ValveBiped.Bip01_R_Hand")
+	local position = bone and client:GetBonePosition(bone)
+
+	if (position and position != client:GetPos()) then
+		return position
+	end
+
+	return client:GetPos() + Vector(0, 0, client:Crouching() and 26 or 40)
+end
+
+--- The cable the local player is laying, as the route it would make if it went into `to` now; nil when they're
+--- laying none.
+function datanet.LocalRunRoute(to)
+	local run = datanet.liveRuns[LocalPlayer()]
+
+	return run and datanet.Route(run.port, run.points, to)
+end
+
 local cableMaterial = Material("cable/cable2")
 local DRAW_RANGE = 3000
 
+local function Beam(points, from)
+	render.StartBeam(#points - from + 1)
+
+	for i = from, #points do
+		render.AddBeam(points[i], 1.1, i / 3, color_white)
+	end
+
+	render.EndBeam()
+end
+
 function PLUGIN:PostDrawOpaqueRenderables(bDepth, bSkybox)
-	if (bSkybox or table.IsEmpty(datanet.cableShapes)) then
+	if (bSkybox or (table.IsEmpty(datanet.cableShapes) and table.IsEmpty(datanet.liveRuns))) then
 		return
 	end
 
@@ -65,13 +137,22 @@ function PLUGIN:PostDrawOpaqueRenderables(bDepth, bSkybox)
 			math.Clamp(eye.z, shape.mins.z, shape.maxs.z))
 
 		if (nearest:DistToSqr(eye) < DRAW_RANGE * DRAW_RANGE) then
-			render.StartBeam(#shape.points)
+			Beam(shape.points, 1)
+		end
+	end
 
-			for i, point in ipairs(shape.points) do
-				render.AddBeam(point, 1.1, i / 3, color_white)
+	-- cables being laid: what lies already, then the stretch to the hand, sagging as it's carried
+	for client, run in pairs(datanet.liveRuns) do
+		if (IsValid(client) and client:Alive() and (!client:IsDormant() or client == LocalPlayer())) then
+			local last = run.points[#run.points] or run.port
+			local hand = datanet.HandPos(client)
+			local stretch = datanet.CablePoints(last, hand, math.Clamp(math.ceil(last:Distance(hand) / 24), 2, 10))
+
+			if (#run.hung >= 2) then
+				Beam(run.hung, 1)
 			end
 
-			render.EndBeam()
+			Beam(stretch, 1)
 		end
 	end
 end
@@ -149,14 +230,6 @@ local function Spools()
 	return inventory and ix.stack and ix.stack.Count(inventory, "cable_spool") or 0
 end
 
-local function FindNode(id)
-	for _, entity in ipairs(datanet.KnownDevices()) do
-		if (datanet.NodeID(entity) == id) then
-			return entity
-		end
-	end
-end
-
 function PLUGIN:PopulateInteractionOptions(entity, client, options)
 	local spec = datanet.KindOf(entity)
 	local id = datanet.NodeID(entity)
@@ -170,18 +243,16 @@ function PLUGIN:PopulateInteractionOptions(entity, client, options)
 	local running = client:GetLocalVar("dnetRun")
 
 	if (running == id) then
-		options["Stop running cable"] = function()
+		options["Reel the cable back in"] = function()
 			return {dnet = "stoprun"}
 		end
 	elseif (running and cables[running] == nil) then
-		local from = FindNode(running)
-
 		if (used < spec.ports) then
 			local label = "Connect cable"
+			local route = datanet.LocalRunRoute(datanet.PortPos(entity))
 
-			if (IsValid(from)) then
-				label = string.format("Connect cable (%.1f m)", datanet.CableMeters(datanet.PortPos(from),
-					datanet.PortPos(entity)))
+			if (route) then
+				label = string.format("Connect cable (%.1f m)", datanet.RouteMeters(route))
 			end
 
 			options[label] = function()
