@@ -73,7 +73,7 @@ function datanet.Adopt(entity, state)
 	datanet.givenIDs[state.id] = true
 	entity.dnet = state
 	entity:SetNW2String("ixDnetID", state.id)
-	entity:SetNW2Int("ixDnetLamp", datanet.LAMP_ALONE)
+	entity:SetNWInt("ixDnetLamp", datanet.LAMP_ALONE)
 	datanet.devices[state.id] = entity
 	entity.ixDnetPlace = datanet.PlaceOf(entity:GetPos())
 
