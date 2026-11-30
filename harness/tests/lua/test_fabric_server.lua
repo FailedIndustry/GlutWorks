@@ -127,18 +127,21 @@ Test("too little cable, a cable too long and full ports are refused", function()
 	Choose(a, {dnet = "run"})
 	Expect("no run on almost nothing", client:GetLocalVar("dnetRun"), nil)
 
-	Spools(1)
+	-- three meters carried, a little more than that walked: the hand holds it taut, the port won't take it short
+	Spools(3)
 	Choose(a, {dnet = "run"})
 	client:SetPos(Vector(40, 3 * M - 30, 0))
 	Choose(b, {dnet = "connect"})
 	ExpectTrue("refused for length of spool", client:LastNotice():find("meters of cable"))
+	ExpectTrue("still laying", datanet.runs[client])
 
-	local far = world.Spawn("ix_dnet_junction", Vector(40, 40 * M, 0))
-
-	Spools(100)
-	client:SetPos(Vector(40, 40 * M - 30, 0))
-	Choose(far, {dnet = "connect"})
-	ExpectTrue("refused for distance", client:LastNotice():find("further"))
+	-- carried much further than the spool goes: the cable comes out of the port it started at
+	client:SetPos(Vector(40, 12 * M, 0))
+	datanet.StepRun(client, datanet.RunHand(client))
+	ExpectTrue("pulled out", client:LastNotice():find("pulls out of"))
+	Expect("the run is over", datanet.runs[client], nil)
+	Expect("nothing laid", table.Count(datanet.cables), 0)
+	client:SetPos(Vector(0, 0, 0))
 
 	-- a terminal takes two cables, no more
 	client:SetPos(Vector(0, 0, 0))
@@ -428,4 +431,257 @@ Test("a shot along the drawn curve of a long cable cuts it", function()
 	local quarter = points[2]
 
 	Expect("cut", datanet.ShootCables(quarter + Vector(-100, 0, 0), quarter + Vector(100, 0, 0)), 1)
+end)
+
+-- ------------------------------------------------------------------ laying a cable by hand
+
+-- The world as boxes ({mins, maxs}): a trace stops where it first enters one, with that face's normal.
+local function Solids(boxes)
+	world.traceHit = function(start, endpos)
+		local best, normal
+
+		for _, box in ipairs(boxes) do
+			local enter, exit, face = 0, 1, nil
+			local inside = true
+
+			for _, axis in ipairs({"x", "y", "z"}) do
+				local s, d = start[axis], endpos[axis] - start[axis]
+				local low, high = box[1][axis], box[2][axis]
+
+				if (s <= low or s >= high) then
+					inside = false
+				end
+
+				if (math.abs(d) < 1e-9) then
+					if (s <= low or s >= high) then
+						enter = 2
+					end
+				else
+					local t1, t2 = (low - s) / d, (high - s) / d
+					local n = Vector()
+
+					n[axis] = d > 0 and -1 or 1
+
+					if (t1 > t2) then
+						t1, t2 = t2, t1
+					end
+
+					if (t1 > enter) then
+						enter, face = t1, n
+					end
+
+					exit = math.min(exit, t2)
+				end
+			end
+
+			if (inside) then
+				return {Hit = true, StartSolid = true, HitPos = start, Fraction = 0}
+			end
+
+			if (enter <= exit and enter < 1 and face and (not best or enter < best)) then
+				best, normal = enter, face
+			end
+		end
+
+		if (best) then
+			return {Hit = true, HitPos = start + (endpos - start) * best, HitNormal = normal, Fraction = best}
+		end
+
+		return {Hit = false}
+	end
+end
+
+-- A floor at z 0 and a wall along x 100 from far south up to y 150: the way from x 40 to x 160 is round its end.
+local FLOOR = {Vector(-5000, -5000, -100), Vector(5000, 5000, 0)}
+local WALL = {Vector(95, -2000, 0), Vector(105, 150, 300)}
+
+local function Walk(path)
+	for _, spot in ipairs(path) do
+		client:SetPos(spot)
+		datanet.StepRun(client, datanet.RunHand(client))
+	end
+end
+
+-- The hand's way from beside the terminal (x 40) round the wall's end (y 150) to beside the junction (x 160).
+local function RoundTheWall()
+	local path = {}
+
+	for y = 0, 200, 25 do path[#path + 1] = Vector(20, y, 0) end
+	for x = 45, 200, 25 do path[#path + 1] = Vector(x, 200, 0) end
+	for y = 175, 30, -25 do path[#path + 1] = Vector(200, y, 0) end
+
+	return path
+end
+
+Test("a cable carried round a wall bends at its end, and is as long as the way it went", function()
+	Fresh()
+	Solids({FLOOR, WALL})
+
+	local terminal = world.Spawn("ix_dnet_terminal", Vector(40, 0, 0))
+	local junction = world.Spawn("ix_dnet_junction", Vector(160, 0, 0), 180)
+
+	Spools(20)
+	client:SetPos(Vector(20, 0, 0))
+	Choose(terminal, {dnet = "run"})
+	world.TakeSent("ixDatanetRuns")
+	Walk(RoundTheWall())
+
+	local run = datanet.runs[client]
+
+	ExpectTrue("still laying", run)
+	ExpectTrue("bent somewhere", #run.points >= 1)
+
+	for _, point in ipairs(run.points) do
+		ExpectTrue("bent past the wall's end, not through it (" .. tostring(point) .. ")", point.y > 150)
+	end
+
+	ExpectTrue("clients hear the bend", #world.TakeSent("ixDatanetRuns") > 0)
+
+	client:SetPos(Vector(200, 20, 0))
+	Choose(junction, {dnet = "connect"})
+
+	local cable = datanet.cables[datanet.LinkKey(datanet.NodeID(terminal), datanet.NodeID(junction))]
+	local straight = datanet.CableMeters(datanet.PortPos(terminal), datanet.PortPos(junction))
+
+	world.traceHit = nil
+	ExpectTrue("laid", cable)
+	ExpectTrue("kept its bends", #cable.points >= 1)
+	ExpectTrue("longer than straight through the wall", cable.meters > straight + 2)
+	Expect("as long as its route", cable.meters,
+		datanet.RouteMeters(datanet.Route(datanet.PortPos(terminal), cable.points, datanet.PortPos(junction))))
+	Expect("paid for", ix.stack.Count(client:GetCharacter():GetInventory(), "cable_spool"),
+		math.floor((20 - cable.meters) * 10 + 0.5) / 10)
+	client:SetPos(Vector(0, 0, 0))
+end)
+
+Test("carried back the way it came, the cable comes off the bend", function()
+	Fresh()
+	Solids({FLOOR, WALL})
+
+	local terminal = world.Spawn("ix_dnet_terminal", Vector(40, 0, 0))
+
+	Spools(20)
+	client:SetPos(Vector(20, 0, 0))
+	Choose(terminal, {dnet = "run"})
+	Walk(RoundTheWall())
+	ExpectTrue("bent", #datanet.runs[client].points >= 1)
+
+	local back = RoundTheWall()
+	local reversed = {}
+
+	for i = #back, 1, -1 do reversed[#reversed + 1] = back[i] end
+
+	Walk(reversed)
+	world.traceHit = nil
+	Expect("straight again", #datanet.runs[client].points, 0)
+	datanet.EndRun(client)
+	client:SetPos(Vector(0, 0, 0))
+end)
+
+Test("a clip holds the cable where it was put, and tapping it again takes it off", function()
+	Fresh()
+	Solids({FLOOR})
+
+	local terminal = world.Spawn("ix_dnet_terminal", Vector(40, 0, 0))
+	local junction = world.Spawn("ix_dnet_junction", Vector(40, 300, 0))
+
+	Spools(20)
+	client:SetPos(Vector(0, 0, 0))
+	Choose(terminal, {dnet = "run"})
+	client:SetPos(Vector(0, 140, 0))
+	datanet.StepRun(client, datanet.RunHand(client))
+
+	-- up on a wall beside the hand
+	world.TakeSent("ixDatanetRuns")
+	Expect("clipped", (datanet.Clip(client, Vector(-30, 150, 60), Vector(1, 0, 0))), "clipped")
+	ExpectTrue("clients hear the clip", #world.TakeSent("ixDatanetRuns") > 0)
+
+	local _, why = datanet.Clip(client, Vector(-30, 900, 60), Vector(1, 0, 0))
+
+	ExpectTrue("out of reach", why and why:find("reach"))
+
+	-- walked on in the open: a clip is never straightened off
+	Walk({Vector(0, 200, 0), Vector(0, 260, 0)})
+	Expect("one clip", #datanet.runs[client].points, 1)
+	Expect("held", datanet.runs[client].points[1], Vector(-28.5, 150, 60))
+
+	-- a second, then off again
+	Expect("second", (datanet.Clip(client, Vector(-30, 250, 30), Vector(1, 0, 0))), "clipped")
+	Expect("off again", (datanet.Clip(client, Vector(-30, 252, 30), Vector(1, 0, 0))), "unclipped")
+	Expect("back to one", #datanet.runs[client].points, 1)
+
+	Choose(junction, {dnet = "connect"})
+
+	local cable = datanet.cables[datanet.LinkKey(datanet.NodeID(terminal), datanet.NodeID(junction))]
+
+	world.traceHit = nil
+	ExpectTrue("laid", cable)
+	Expect("through its clip", cable.points[1], Vector(-28.5, 150, 60))
+	client:SetPos(Vector(0, 0, 0))
+end)
+
+Test("at the spool's end the cable holds the hand back, and further on pulls out of its port", function()
+	Fresh()
+
+	local terminal = world.Spawn("ix_dnet_terminal", Vector(40, 0, 0))
+
+	Spools(3)
+	client:SetPos(Vector(20, 0, 0))
+	Choose(terminal, {dnet = "run"})
+
+	client.pushed = nil
+	client:SetPos(Vector(20, 1 * M, 0))
+	datanet.StepRun(client, datanet.RunHand(client))
+	Expect("slack", client.pushed, nil)
+
+	client:SetPos(Vector(20, 3.2 * M, 0))
+	datanet.StepRun(client, datanet.RunHand(client))
+	ExpectTrue("held back", client.pushed and client.pushed.y < 0)
+	ExpectTrue("said once", client:LastNotice():find("paid out"))
+	ExpectTrue("still laying", datanet.runs[client])
+
+	client:SetPos(Vector(20, 6 * M, 0))
+	datanet.StepRun(client, datanet.RunHand(client))
+	Expect("out of its port", datanet.runs[client], nil)
+	Expect("the client is told", client:GetLocalVar("dnetRun"), nil)
+	Expect("the spools keep what they had", ix.stack.Count(client:GetCharacter():GetInventory(), "cable_spool"), 3)
+	client:SetPos(Vector(0, 0, 0))
+end)
+
+Test("a shot cuts a cable where it was laid, not where a straight one would be", function()
+	Fresh()
+
+	local a = world.Spawn("ix_dnet_junction", Vector(0, 0, 0))
+	local b = world.Spawn("ix_dnet_junction", Vector(400, 0, 0))
+
+	-- laid up over a high clip in the middle
+	datanet.Connect(a, b, 12, {Vector(200, 0, 200)})
+
+	ExpectTrue("not where a straight cable would sag", datanet.ShootCables(Vector(200, -100, 5), Vector(200, 100, 5)) == 0)
+	Expect("at the clip", datanet.ShootCables(Vector(200, -100, 199), Vector(200, 100, 199)), 1)
+end)
+
+Test("the save keeps the way a cable was laid", function()
+	Fresh()
+
+	local terminal = world.Spawn("ix_dnet_terminal", Vector(40, 0, 0))
+	local junction = world.Spawn("ix_dnet_junction", Vector(40, 300, 0))
+	local idT, idJ = datanet.NodeID(terminal), datanet.NodeID(junction)
+
+	datanet.Connect(terminal, junction, 9, {Vector(-20, 150, 60), Vector(-20, 250, 1)})
+	plugin:SaveDevices()
+
+	ix.shuttingDown = true
+	Fresh()
+	ix.shuttingDown = nil
+	datanet.cables = {}
+
+	plugin:LoadData()
+	world.Tick()
+
+	local cable = datanet.cables[datanet.LinkKey(idT, idJ)]
+
+	ExpectTrue("back", cable)
+	Expect("both points", #cable.points, 2)
+	Expect("where they were", cable.points[2], Vector(-20, 250, 1))
 end)

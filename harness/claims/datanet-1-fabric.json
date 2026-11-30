@@ -1,13 +1,14 @@
 {
-  "summary": "Datanet 1/5, the fabric: terminals, junction boxes and radio relays as devices with node IDs; cables run from cable_spool in meters, pulled back or shot through; relays linking by radio; lamps that show the link; consoles drawn on the terminal's glass with the NETWORK and THIS NODE apps; unbolting and placing a device keeps its node.",
+  "summary": "Datanet 1/5, the fabric: terminals, junction boxes and radio relays as devices with node IDs; cables laid by hand from cable_spool in meters, bending round what they're carried past and clipped where you tap E, pulled back or shot through; relays linking by radio; lamps that show the link; consoles drawn on the terminal's glass with the NETWORK and THIS NODE apps; unbolting and placing a device keeps its node.",
   "claims": [
     {
       "tour": "datanet-cable-run",
-      "title": "Run a cable between two devices",
-      "statement": "Holding E on a terminal offers Run cable from here; holding E on a junction box then offers Connect cable with the run's length in meters, which takes that many meters from the spools. A cable is drawn sagging between the two, both lamps turn from slow red to steady amber, and the terminal's screen says SEGMENT 2 NODES.",
+      "title": "Lay a cable by hand between two devices",
+      "statement": "Holding E on a terminal and choosing Run cable from here plugs the cable in there and pays it out to your hand as you walk, drawn for everyone. Carried round a bank of lockers, it bends round their corner and does not pass through them. Tapping E on the floor clips it there, and tapping the same spot again unclips it. Holding E on a junction box then offers Connect cable with the length of the route it was laid along (more than the straight distance), which takes that many meters from the spools. The cable stays where it was laid, both lamps turn from slow red to steady amber, and the terminal's screen says SEGMENT 2 NODES.",
       "paths": [
         "ixhl2rp/plugins/datanet/sv_links.lua",
         "ixhl2rp/plugins/datanet/cl_devices.lua",
+        "ixhl2rp/plugins/datanet/libs/sh_datanet.lua",
         "ixhl2rp/plugins/datanet/sv_console.lua",
         "ixhl2rp/plugins/datanet/sh_kinds.lua",
         "ixhl2rp/plugins/datanet/entities/entities/ix_dnet_device.lua"
