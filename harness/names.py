@@ -1145,8 +1145,9 @@ def _line_findings(path, number, old, new, severity):
             continue
         seen.add(m.group(0))
         word = m.group(0)
+        said = '"ix" (the table or the console command)' if word == "ix" else word
         found.append({"path": path, "line": number, "severity": severity,
-                      "message": f"{word} is spelled ix: every name is gr, so {to_gr(word) if word != 'ix' else 'gr'}"
+                      "message": f"{said} is spelled ix: every name is gr, so {to_gr(word) if word != 'ix' else 'gr'}"
                                  " (harness/names.py rename)"})
     return found or [{"path": path, "line": number, "severity": severity,
                       "message": "names here aren't spelled gr (harness/names.py rename moves them)"}]
