@@ -62,6 +62,9 @@ FOLDER_MOVES = (
 )
 # Helix's manual tells people to install upstream's schema, which keeps its folder.
 FOLDERS_KEEP = ("gears/docs/",)
+# The schema says what its saves were keyed by before (Schema.formerFolder, Schema.formerPlugins), for the carry
+# that moves them: a line assigning one keeps the old names.
+FORMER_LINE = re.compile(r"^[ \t]*(?:Schema|SCHEMA)\.former\w*[ \t]*=.*$", re.M)
 
 # Where our code lives, relative to a checkout (the schema's old folder for a tree from before it
 # moved). Documentation Lua (stubs for ldoc) is not code.
@@ -1043,12 +1046,13 @@ def lowered_ix(word):
     return bool(m) and m.group(1) == "ix" and m.group(2) in LOWERED
 
 
-def rename_string(body, concat):
+def rename_string(body, concat, folders=True):
     """A Lua string's content with every name at gr. "ix" alone is the engine's table (luacheck's
     globals), its console command or a name's start; so is the start of any string a name or a
     command line is built from ("ix_station_" .. id, "ix " .. arguments), and a word the string
     ends in that the next part finishes ("sbox_persist ix_" .. folder). A lowercased name
-    (ixvendoropen) is renamed when it is the whole string."""
+    (ixvendoropen) is renamed when it is the whole string. With `folders`, the old folder names
+    move too."""
     if body == "ix":
         return "gr"
     if concat and CONCAT_START.match(body):
@@ -1057,7 +1061,7 @@ def rename_string(body, concat):
         body = CONCAT_END.sub("gr_", body)
     if lowered_ix(body):
         return "gr" + body[2:]
-    return rename_text(body)
+    return rename_text(body, folders)
 
 
 def rename_lua(path, src):
@@ -1066,16 +1070,18 @@ def rename_lua(path, src):
     code = Code(path, src)
     ed = Edits(src)
     toks = code.toks
+    kept = [(m.start(), m.end()) for m in FORMER_LINE.finditer(src)]
     for i, t in enumerate(toks):
+        folders = not any(a <= t.s < b for a, b in kept)
         if t.kind == "name":
             if t.text == "ix" or t.text[:2] in ("ix", "IX") and STRING_NAME.fullmatch(t.text) \
                     or code.is_op(i - 1, ".") and lowered_ix(t.text):
                 ed.replace(t.s, t.s + 2, "GR" if t.text[0] == "I" else "gr")
-            elif t.text in FOLDER_WORDS:
+            elif t.text in FOLDER_WORDS and folders:
                 ed.replace(t.s, t.e, FOLDER_WORDS[t.text])
         elif t.kind == "str":
             off, body = string_body(t)
-            new = rename_string(body, code.is_op(i + 1, ".."))
+            new = rename_string(body, code.is_op(i + 1, ".."), folders)
             if new != body:
                 ed.replace(t.s + off, t.s + off + len(body), new)
     for t in code.comments:

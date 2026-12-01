@@ -507,3 +507,285 @@ GWH.Check("saving: the engine saves under data/gears", function(fail)
 		Expect(fail, "the saved file", file.Exists("gears/gwh_probe.txt", "DATA"), true)
 	end)
 end)
+
+-- The schema took the server's name (2026-11-30), and what it saved under its former folder moves to the folder it has
+-- now at every start (gr.data.CarryFolder): a file the new folder lacks moves, one it has a copy of at least as new is
+-- dropped, a file deleted after it moved stays deleted, and one saved under the old folder later (a rollback) moves at
+-- the next start. Tried on folders of its own under data/gw_harness/carryfolder, removed before and after; a file older
+-- than its copy can't be made here, so the db-copy proof (the package) tries that.
+GWH.Check("saving: files saved under the schema's former folder move to its folder, at every start", function(fail)
+	local root = "gw_harness/carryfolder"
+	local from, to = root .. "/then", root .. "/now"
+	local files = {"config.txt", "kept.txt", "later.txt", "gm_construct/doors.txt"}
+
+	local function Clear()
+		for _, base in ipairs({from, to}) do
+			for _, name in ipairs(files) do file.Delete(base .. "/" .. name) end
+			file.Delete(base .. "/gm_construct")
+			file.Delete(base)
+		end
+
+		file.Delete(root)
+	end
+
+	local function Write(path, text)
+		file.CreateDir(string.GetPathFromFilename(path))
+		file.Write(path, text)
+	end
+
+	Scoped(function(defer)
+		Clear()
+		defer(Clear)
+
+		Write(from .. "/config.txt", "config")
+		Write(from .. "/gm_construct/doors.txt", "doors")
+		Write(from .. "/kept.txt", "older")
+		Write(to .. "/kept.txt", "newer")
+
+		local moved, failed = gr.data.CarryFolder(from, to)
+
+		Expect(fail, "files moved", moved, 2)
+		Expect(fail, "files that could not be moved", #failed, 0)
+		Expect(fail, "a file", file.Read(to .. "/config.txt", "DATA"), "config")
+		Expect(fail, "a map's file", file.Read(to .. "/gm_construct/doors.txt", "DATA"), "doors")
+		Expect(fail, "a file the folder had as new", file.Read(to .. "/kept.txt", "DATA"), "newer")
+		Expect(fail, "the former folder", file.IsDir(from, "DATA"), false)
+
+		Expect(fail, "files moved at a second start", (gr.data.CarryFolder(from, to)), 0)
+
+		file.Delete(to .. "/config.txt")
+		Write(from .. "/later.txt", "later")
+		Expect(fail, "files moved after a rollback saved one", (gr.data.CarryFolder(from, to)), 1)
+		Expect(fail, "the file saved under the former folder later", file.Read(to .. "/later.txt", "DATA"), "later")
+		Expect(fail, "a file deleted after it moved", file.Exists(to .. "/config.txt", "DATA"), false)
+	end)
+end)
+
+-- Which plugins are unloaded is saved by plugin ID, and crafting's changed with the folder: gr.plugin.CarryIDs moves an
+-- entry to the ID a plugin has now, keeping one the new ID has. The schema's own declaration of what moved must name
+-- its folder before and plugins that load now.
+GWH.Check("saving: a plugin unloaded under its former ID stays unloaded", function(fail)
+	local moves = {gwh_then = "gwh_now", gwh_both_then = "gwh_both_now"}
+	local saved = {gwh_then = true, gwh_kept = true, gwh_both_then = true, gwh_both_now = false}
+
+	Expect(fail, "anything moved", gr.plugin.CarryIDs(saved, moves), true)
+	Expect(fail, "under the new ID", saved.gwh_now, true)
+	Expect(fail, "under the former ID", saved.gwh_then, nil)
+	Expect(fail, "another plugin's", saved.gwh_kept, true)
+	Expect(fail, "the new ID's own entry", saved.gwh_both_now, false)
+	Expect(fail, "anything moved at a second start", gr.plugin.CarryIDs(saved, moves), false)
+
+	Expect(fail, "the schema's former folder is another", isstring(Schema.formerFolder) and Schema.formerFolder != "" and
+		Schema.formerFolder != Schema.folder, true)
+
+	for old, new in SortedPairs(Schema.formerPlugins or {}) do
+		Expect(fail, "plugin " .. new .. " is loaded", gr.plugin.list[new] != nil, true)
+		Expect(fail, "a plugin under the former ID " .. old, gr.plugin.list[old], nil)
+	end
+end)
+
+-- Characters and datafiles say which schema they belong to (they load where it is the schema's folder), and those saved
+-- before the schema took the server's name say its former folder: gr.db.CarryFolder points them at the folder it has
+-- now, and leaves another schema's. Tried on rows of its own, deleted before and after.
+GWH.Check("saving: characters and datafiles saved under the schema's former folder are the schema's", function(fail)
+	local former, folder = Schema.formerFolder, Schema.folder
+	local bDatafile = sql.TableExists("gr_datafile")
+
+	local function Delete()
+		sql.Query("DELETE FROM gr_characters WHERE id IN (990001, 990002)")
+
+		if (bDatafile) then
+			sql.Query("DELETE FROM gr_datafile WHERE SteamID = 'gwh_carry'")
+		end
+	end
+
+	local function CharacterSchema(id)
+		return sql.QueryValue("SELECT `schema` FROM gr_characters WHERE id = " .. id)
+	end
+
+	local function DatafileSchema(id)
+		return sql.QueryValue("SELECT `Schema` FROM gr_datafile WHERE SteamID = 'gwh_carry' AND CharacterID = '" .. id .. "'")
+	end
+
+	local function Carry()
+		gr.db.CarryFolder("gr_characters", "schema")
+
+		if (bDatafile) then
+			gr.db.CarryFolder("gr_datafile", "Schema")
+		end
+	end
+
+	Scoped(function(defer)
+		Delete()
+		defer(Delete)
+
+		for id, schema in pairs({[990001] = former, [990002] = "gwh_other"}) do
+			sql.Query("INSERT INTO gr_characters (id, name, `schema`) VALUES (" .. id .. ", 'gwh', " .. sql.SQLStr(schema) .. ")")
+
+			if (bDatafile) then
+				sql.Query("INSERT INTO gr_datafile (CharacterID, CharacterName, SteamID, `Schema`, GenericData, Datafile) " ..
+					"VALUES ('" .. id .. "', 'gwh', 'gwh_carry', " .. sql.SQLStr(schema) .. ", '{}', '{}')")
+			end
+		end
+
+		Carry()
+		Expect(fail, "a character saved under the former folder", CharacterSchema(990001), folder)
+		Expect(fail, "another schema's character", CharacterSchema(990002), "gwh_other")
+		Expect(fail, "the datafiles' table", bDatafile, true)
+
+		if (bDatafile) then
+			Expect(fail, "a datafile saved under the former folder", DatafileSchema(990001), folder)
+			Expect(fail, "another schema's datafile", DatafileSchema(990002), "gwh_other")
+		end
+
+		Carry()
+		Expect(fail, "the character after a second start", CharacterSchema(990001), folder)
+	end)
+end)
+
+-- A player's whitelists are saved in their data by schema folder, then faction: gr.db.CarryWhitelists moves those under
+-- the former folder to the folder it has now, keeping a faction it has already, and leaves another schema's and the
+-- rest of the player's data. Tried on a row of its own, deleted before and after.
+GWH.Check("saving: whitelists saved under the schema's former folder are the schema's", function(fail)
+	local former, folder = Schema.formerFolder, Schema.folder
+	local steamid = sql.SQLStr("gwh_whitelists")
+
+	local function Delete()
+		sql.Query("DELETE FROM gr_players WHERE steamid = " .. steamid)
+	end
+
+	local function Saved()
+		return util.JSONToTable(sql.QueryValue("SELECT data FROM gr_players WHERE steamid = " .. steamid) or "") or {}
+	end
+
+	local function Check(when)
+		local saved = Saved()
+		local lists = saved.whitelists or {}
+		local now = lists[folder] or {}
+
+		Expect(fail, "a faction whitelisted under the former folder" .. when, now.citizen, true)
+		Expect(fail, "a faction the folder had already" .. when, now.metropolice, false)
+		Expect(fail, "the former folder's" .. when, lists[former], nil)
+		Expect(fail, "another schema's" .. when, lists.gwh_other and lists.gwh_other.citizen, true)
+		Expect(fail, "the rest of the player's data" .. when, saved.gwhNote, 7)
+	end
+
+	Scoped(function(defer)
+		Delete()
+		defer(Delete)
+
+		local data = {
+			whitelists = {[former] = {citizen = true, metropolice = true}, [folder] = {metropolice = false},
+				gwh_other = {citizen = true}},
+			gwhNote = 7
+		}
+
+		sql.Query("INSERT INTO gr_players (steamid, steam_name, data) VALUES (" .. steamid .. ", 'gwh', " ..
+			sql.SQLStr(util.TableToJSON(data)) .. ")")
+
+		gr.db.CarryWhitelists()
+		Check("")
+		gr.db.CarryWhitelists()
+		Check(", after a second start")
+	end)
+end)
+
+-- The schema's persisted entities were saved on a page named for its former folder: gr.data.CarryPersist copies the
+-- newest of those pages' files to the page it persists to now when that has none. Tried on pages of its own, their files
+-- removed before and after.
+GWH.Check("saving: the engine's persisted entities move to the page of the schema's folder", function(fail)
+	local page, then_ = "gr_gwh_persistnow", "gwh_persistthen"
+	local function Path(name) return "persist/" .. game.GetMap() .. "_" .. name .. ".txt" end
+	local olds = {Path("gr_" .. then_), Path(Before("gr_" .. then_))}
+
+	local function Clear()
+		file.Delete(Path(page))
+
+		for _, path in ipairs(olds) do file.Delete(path) end
+	end
+
+	local function Class(path)
+		local saved = util.JSONToTable(file.Read(path, "DATA") or "") or {}
+		local _, entity = next(saved.Entities or {})
+
+		return entity and entity.Class
+	end
+
+	Scoped(function(defer)
+		Clear()
+		defer(Clear)
+
+		file.CreateDir("persist")
+
+		for _, old in ipairs(olds) do
+			Clear()
+			file.Write(old, util.TableToJSON({Entities = {{Class = Before("gr_barrel")}}, Constraints = {}}))
+
+			Expect(fail, "copied from " .. old, gr.data.CarryPersist(page, then_), true)
+			Expect(fail, "the class on the new page, from " .. old, Class(Path(page)), "gr_barrel")
+			Expect(fail, "copied again", gr.data.CarryPersist(page, then_), false)
+		end
+	end)
+end)
+
+-- What carrying the schema's former folder costs at every start once it has been carried: no folder of files left to
+-- move, and the rows already the schema's, with 2,000 characters, players and datafiles of its own (more than a live
+-- server will have for a while) to look through.
+GWH.Check("saving: carrying the schema's former folder costs little", function(fail)
+	local count, detail = 2000, {}
+	local folder = Schema.folder
+	local bDatafile = sql.TableExists("gr_datafile")
+
+	local function Delete()
+		sql.Query("DELETE FROM gr_characters WHERE id > 980000 AND id <= " .. (980000 + count))
+		sql.Query("DELETE FROM gr_players WHERE steamid LIKE 'gwh_cost_%'")
+
+		if (bDatafile) then
+			sql.Query("DELETE FROM gr_datafile WHERE SteamID LIKE 'gwh_cost_%'")
+		end
+	end
+
+	Scoped(function(defer)
+		Delete()
+		defer(Delete)
+
+		local whitelists = sql.SQLStr(util.TableToJSON({whitelists = {[folder] = {citizen = true}}}))
+
+		sql.Begin()
+
+		for i = 1, count do
+			sql.Query("INSERT INTO gr_characters (id, name, `schema`) VALUES (" .. (980000 + i) .. ", 'gwh', " ..
+				sql.SQLStr(folder) .. ")")
+			sql.Query("INSERT INTO gr_players (steamid, steam_name, data) VALUES ('gwh_cost_" .. i .. "', 'gwh', " ..
+				whitelists .. ")")
+
+			if (bDatafile) then
+				sql.Query("INSERT INTO gr_datafile (CharacterID, CharacterName, SteamID, `Schema`, GenericData, Datafile) " ..
+					"VALUES ('" .. i .. "', 'gwh', 'gwh_cost_" .. i .. "', " .. sql.SQLStr(folder) .. ", '{}', '{}')")
+			end
+		end
+
+		sql.Commit()
+
+		local start = SysTime()
+		gr.data.CarryFolder("gears/" .. Schema.formerFolder, "gears/" .. folder)
+		detail.filesMs = math.Round((SysTime() - start) * 1000, 3)
+
+		start = SysTime()
+		gr.db.CarryFolder("gr_characters", "schema")
+		gr.db.CarryWhitelists()
+
+		if (bDatafile) then
+			gr.db.CarryFolder("gr_datafile", "Schema")
+		end
+
+		detail.rowsMs = math.Round((SysTime() - start) * 1000, 2)
+		detail.rows = count
+
+		if (detail.rowsMs > 100) then
+			fail("looking through " .. count .. " rows of each took " .. detail.rowsMs .. " ms")
+		end
+	end)
+
+	return detail
+end)

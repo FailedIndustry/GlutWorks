@@ -251,10 +251,71 @@ function gr.plugin.Initialize()
 	gr.plugin.LoadFromDir("gears/plugins")
 
 	gr.plugin.Load("schema", engine.ActiveGamemode().."/schema")
+	gr.plugin.CarryFormer()
 	hook.Run("InitializedSchema")
 
 	gr.plugin.LoadFromDir(engine.ActiveGamemode().."/plugins")
 	hook.Run("InitializedPlugins")
+end
+
+--- Moves the entries of a table saved by plugin ID (which plugins are unloaded) from each former ID to the one the
+-- plugin has now, keeping an entry the new ID has already.
+-- @realm shared
+-- @internal
+-- @tab saved The saved table, changed in place
+-- @tab formerIDs Each former ID and the plugin's ID now: `{former = "now"}`
+-- @treturn bool Whether anything moved
+function gr.plugin.CarryIDs(saved, formerIDs)
+	local bChanged = false
+
+	for old, new in pairs(formerIDs) do
+		if (saved[old] != nil) then
+			if (saved[new] == nil) then
+				saved[new] = saved[old]
+			end
+
+			saved[old] = nil
+			bChanged = true
+		end
+	end
+
+	return bChanged
+end
+
+--- Carries what was saved under the schema's former folder and plugin IDs (`Schema.formerFolder`,
+-- `Schema.formerPlugins`, from when the schema took the server's name) over to the ones it has now, before anything
+-- reads it: the files under `data/gears/<former folder>/` (gr.data.CarryFolder), and which plugins are unloaded. Runs at
+-- every start, once the schema has loaded. The database's rows are carried as their tables load (gr.db.CarryFolder,
+-- gr.db.CarryWhitelists), and the persisted entities as their page loads (gr.data.CarryPersist).
+-- @realm shared
+-- @internal
+function gr.plugin.CarryFormer()
+	local former = Schema and Schema.formerFolder
+
+	if (isstring(former) and former != "" and former != Schema.folder) then
+		local from, to = "gears/" .. former, "gears/" .. Schema.folder
+		local start = SysTime()
+		local moved, failed = gr.data.CarryFolder(from, to)
+
+		if (moved > 0) then
+			MsgC(Color(0, 255, 100), string.format("[Gears] carried %d saved files over from data/%s to data/%s (%.1f ms)\n",
+				moved, from, to, (SysTime() - start) * 1000))
+		end
+
+		if (#failed > 0) then
+			ErrorNoHalt("[Gears] could not carry " .. table.concat(failed, ", ") .. " over from data/" .. from .. "\n")
+		end
+	end
+
+	if (SERVER and istable(Schema and Schema.formerPlugins)) then
+		local unloaded = gr.data.Get("unloaded", {}, true, true)
+
+		if (gr.plugin.CarryIDs(unloaded, Schema.formerPlugins)) then
+			gr.data.Set("unloaded", unloaded, true, true)
+		end
+
+		gr.plugin.unloaded = unloaded
+	end
 end
 
 function gr.plugin.Get(identifier)
