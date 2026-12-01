@@ -70,11 +70,13 @@ GWH.Check("all gamemode lua compiles", function(fail)
 	return {files = count}
 end)
 
--- The schema took the server's name (2026-11-30): the server browser's Gamemode column says GlutWorks, with nothing of
--- the engine's in front.
-GWH.Check("framework: the server browser shows the server's name", function(fail)
+-- The server browser lists the gamemode as Half-Life 2 Roleplay, what HL2RP players look for (the user, 2026-11-30),
+-- with nothing of the engine's in front, and as the schema's own phrase names it to players, so the two can't drift.
+GWH.Check("framework: the server browser lists the gamemode as Half-Life 2 Roleplay", function(fail)
 	local description = GAMEMODE:GetGameDescription()
+	local phrase = gr.lang.stored.english and gr.lang.stored.english.schemaName
 
-	if (description != "GlutWorks") then fail("the game description is " .. tostring(description)) end
-	if (Schema.name != "GlutWorks") then fail("the schema's name is " .. tostring(Schema.name)) end
+	if (description != "Half-Life 2 Roleplay") then fail("the game description is " .. tostring(description)) end
+	if (description != phrase) then fail("the schema's phrase schemaName is " .. tostring(phrase)) end
+	if (Schema.folder != "glutworks") then fail("the gamemode's folder is " .. tostring(Schema.folder)) end
 end)

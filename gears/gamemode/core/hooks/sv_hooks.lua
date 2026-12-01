@@ -739,7 +739,8 @@ function GM:ShutDown()
 	end
 end
 
--- The server browser's Gamemode column: the schema's name, the server's own (the engine is only the engine).
+-- The server browser's name for the gamemode: the schema's name, with nothing of the engine's in front. The browser
+-- groups servers by gamemode folder and titles the group with this.
 function GM:GetGameDescription()
 	return Schema and Schema.name or "Unknown"
 end
