@@ -52,6 +52,9 @@ function Datafile:Setup()
 		query:Create("Datafile", "TEXT NOT NULL")
 		query:PrimaryKey("id")
 	query:Execute()
+
+	-- a file saved under the schema's former folder is its
+	gr.db.CarryFolder("gr_datafile", "Schema")
 end
 
 function Datafile:Wipe()

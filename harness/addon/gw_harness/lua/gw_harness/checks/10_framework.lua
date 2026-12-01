@@ -69,3 +69,12 @@ GWH.Check("all gamemode lua compiles", function(fail)
 
 	return {files = count}
 end)
+
+-- The schema took the server's name (2026-11-30): the server browser's Gamemode column says GlutWorks, with nothing of
+-- the engine's in front.
+GWH.Check("framework: the server browser shows the server's name", function(fail)
+	local description = GAMEMODE:GetGameDescription()
+
+	if (description != "GlutWorks") then fail("the game description is " .. tostring(description)) end
+	if (Schema.name != "GlutWorks") then fail("the schema's name is " .. tostring(Schema.name)) end
+end)

@@ -81,6 +81,68 @@ function gr.db.CarrySchemaRows(tables)
 	end
 end
 
+--- Points rows saved under the schema's former folder (`Schema.formerFolder`) at its folder now: `column` of
+-- `tableName` names the schema a row belongs to, and rows load where it is the schema's folder (a character, a
+-- datafile). Runs at every start, as the table loads.
+-- @realm server
+-- @internal
+-- @string tableName The table
+-- @string column The column naming a row's schema
+function gr.db.CarryFolder(tableName, column)
+	local former = Schema and Schema.formerFolder
+
+	if (!isstring(former) or former == "" or former == Schema.folder) then
+		return
+	end
+
+	local query = mysql:Update(tableName)
+		query:Update(column, Schema.folder)
+		query:Where(column, former)
+	query:Execute()
+end
+
+--- Moves each player's whitelists saved under the schema's former folder (`Schema.formerFolder`) to its folder now: a
+-- player's data keeps them by schema folder, then faction. A faction the new folder has already keeps its entry. Runs
+-- at every start, as the players' table loads; only rows naming the former folder are read.
+-- @realm server
+-- @internal
+function gr.db.CarryWhitelists()
+	local former = Schema and Schema.formerFolder
+
+	if (!isstring(former) or former == "" or former == Schema.folder) then
+		return
+	end
+
+	local query = mysql:Select("gr_players")
+		query:Select("steamid")
+		query:Select("data")
+		query:WhereLike("data", "\"" .. former .. "\"")
+		query:Callback(function(result)
+			for _, row in ipairs(istable(result) and result or {}) do
+				local data = util.JSONToTable(row.data or "")
+				local lists = istable(data) and data.whitelists
+
+				if (istable(lists) and istable(lists[former])) then
+					local into = istable(lists[Schema.folder]) and lists[Schema.folder] or {}
+
+					for faction, bWhitelisted in pairs(lists[former]) do
+						if (into[faction] == nil) then
+							into[faction] = bWhitelisted
+						end
+					end
+
+					lists[Schema.folder], lists[former] = into, nil
+
+					local update = mysql:Update("gr_players")
+						update:Update("data", util.TableToJSON(data))
+						update:Where("steamid", row.steamid)
+					update:Execute()
+				end
+			end
+		end)
+	query:Execute()
+end
+
 function gr.db.LoadTables()
 	local query
 
@@ -150,6 +212,10 @@ function gr.db.LoadTables()
 				local entry = gr.db.schemaQueue[i]
 				gr.db.InsertSchema(entry[1], entry[2], entry[3])
 			end
+
+			-- characters and whitelists saved under the schema's former folder are its (once its column is there)
+			gr.db.CarryFolder("gr_characters", "schema")
+			gr.db.CarryWhitelists()
 		end)
 	query:Execute()
 end

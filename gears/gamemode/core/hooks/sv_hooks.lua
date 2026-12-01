@@ -761,7 +761,7 @@ end
 
 -- Every class is registered by now, and the engine loads its page only once the map's entities are in.
 function GM:InitializedPlugins()
-	gr.data.CarryPersist("gr_" .. Schema.folder)
+	gr.data.CarryPersist("gr_" .. Schema.folder, Schema.formerFolder)
 end
 
 function GM:PlayerCanHearPlayersVoice(listener, speaker)
