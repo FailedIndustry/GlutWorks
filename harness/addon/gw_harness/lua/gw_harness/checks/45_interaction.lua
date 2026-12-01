@@ -62,7 +62,7 @@ GWH.Check("interaction: plugins, config, command, chat class and phrases exist",
 	if (!plugin) then return end
 	if (!Plugin("worldui", fail)) then return end
 
-	local config = ix.config.stored.interactionHighlight
+	local config = gr.config.stored.interactionHighlight
 
 	if (!config) then
 		fail("config interactionHighlight is not registered")
@@ -71,9 +71,9 @@ GWH.Check("interaction: plugins, config, command, chat class and phrases exist",
 		if (!config.data or config.data.category != "Immersion") then fail("interactionHighlight is not under Immersion") end
 	end
 
-	if (!ix.command.list.examine) then fail("/Examine is not registered") end
+	if (!gr.command.list.examine) then fail("/Examine is not registered") end
 
-	local class = ix.chat.classes.examine
+	local class = gr.chat.classes.examine
 
 	if (!class) then
 		fail("the examine chat class is not registered")
@@ -91,7 +91,7 @@ GWH.Check("interaction: plugins, config, command, chat class and phrases exist",
 		if (!util.NetworkStringToID(v) or util.NetworkStringToID(v) == 0) then fail("net message " .. v .. " is not registered") end
 	end
 
-	local english, spanish = ix.lang.stored.english, ix.lang.stored.spanish
+	local english, spanish = gr.lang.stored.english, gr.lang.stored.spanish
 
 	for _, key in ipairs({"cmdExamine", "interactTake", "interactOpen", "interactTalk", "interactSearch",
 		"interactUntie", "interactUse", "interactExamine", "examineNothing", "examineBody", "examineDeceased",
@@ -103,7 +103,7 @@ end)
 
 GWH.Check("interaction: the tooltip plugins are gone and nothing refers to them", function(fail)
 	for _, v in ipairs({"entity_info", "livetooltips"}) do
-		if (ix.plugin.list[v]) then fail(v .. " is still loaded") end
+		if (gr.plugin.list[v]) then fail(v .. " is still loaded") end
 	end
 
 	-- every Lua file of the schema and its plugins
@@ -116,7 +116,7 @@ GWH.Check("interaction: the tooltip plugins are gone and nothing refers to them"
 			if (v:EndsWith(".lua")) then
 				local text = file.Read(path .. "/" .. v, "GAME") or ""
 
-				for _, word in ipairs({"entity_info", "livetooltips", "GetEntityInfoState", "ix.gui.entityInfo"}) do
+				for _, word in ipairs({"entity_info", "livetooltips", "GetEntityInfoState", "gr.gui.entityInfo"}) do
 					if (Has(text, word)) then
 						found[#found + 1] = path .. "/" .. v .. " mentions " .. word
 					end
@@ -133,7 +133,7 @@ GWH.Check("interaction: the tooltip plugins are gone and nothing refers to them"
 
 	for _, v in ipairs(found) do
 		-- this plugin removes a tooltip left open by a Lua refresh, and says so
-		if (!Has(v, "plugins/interaction/cl_plugin.lua mentions ix.gui.entityInfo")) then
+		if (!Has(v, "plugins/interaction/cl_plugin.lua mentions gr.gui.entityInfo")) then
 			fail(v)
 		end
 	end
@@ -160,7 +160,7 @@ GWH.Check("interaction: a tap uses a thing only for a player who can", function(
 
 			local spawned
 
-			ix.item.Spawn("water", bot:GetShootPos() + bot:GetAimVector() * distance, function(item, entity)
+			gr.item.Spawn("water", bot:GetShootPos() + bot:GetAimVector() * distance, function(item, entity)
 				spawned = {item = item, entity = entity}
 			end, angle_zero)
 
@@ -242,7 +242,7 @@ GWH.Check("interaction: a tap does not reach through a prop or the world", funct
 		local back = -bot:GetForward()
 
 		-- money 88 units behind the bot, facing away, with a crate in between
-		local money = ix.currency.Spawn(eye + back * 88, 25)
+		local money = gr.currency.Spawn(eye + back * 88, 25)
 		if (!IsValid(money)) then return fail("could not spawn money") end
 		defer(function() if (IsValid(money)) then money:Remove() end end)
 		Freeze(money, eye + back * 88)
@@ -285,7 +285,7 @@ GWH.Check("interaction: a tap does not reach through a prop or the world", funct
 
 		local spawned
 
-		ix.item.Spawn("water", below, function(item, entity) spawned = entity end, angle_zero)
+		gr.item.Spawn("water", below, function(item, entity) spawned = entity end, angle_zero)
 		if (!IsValid(spawned)) then return fail("could not spawn water under the floor") end
 		defer(function() if (IsValid(spawned)) then spawned:Remove() end end)
 		Freeze(spawned, below)
@@ -358,7 +358,7 @@ GWH.Check("interaction: options still go through Helix's menu receiver and refus
 			bot.grNextStationAction = 0
 			SetState(bot, state)
 
-			-- what the world panel's "Pick Up" row sends: ix.menu.NetworkChoice(entity, label, data)
+			-- what the world panel's "Pick Up" row sends: gr.menu.NetworkChoice(entity, label, data)
 			Receive("grEntityMenuSelect", bot, {smelter, "Pick Up", {action = "pickup"}})
 
 			return !IsValid(smelter) or smelter:IsMarkedForDeletion()
@@ -383,7 +383,7 @@ GWH.Check("interaction: Examine describes things in words", function(fail)
 	if (!bot) then return fail("no bot") end
 
 	-- the rows Helix's item tooltip and the stack's PopulateTooltip would add, in order
-	local scrap = ix.item.list.metal_scrap
+	local scrap = gr.item.list.metal_scrap
 
 	if (scrap and gr.stack) then
 		local text = plugin:ComposeExamine({
@@ -400,7 +400,7 @@ GWH.Check("interaction: Examine describes things in words", function(fail)
 	end
 
 	-- an item with no rows of its own beyond name and description
-	local water = ix.item.list.water
+	local water = gr.item.list.water
 
 	if (water) then
 		local text = plugin:ComposeExamine({{id = "name", text = water.name}, {id = "description", text = water.description}}, nil, bot)

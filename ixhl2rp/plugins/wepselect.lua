@@ -102,7 +102,7 @@ if (CLIENT) then
 	end
 
 	local function IsHidden()
-		local immersion = ix.plugin.list.immersion
+		local immersion = gr.plugin.list.immersion
 
 		return immersion != nil and immersion:IsHUDHidden(LocalPlayer())
 	end

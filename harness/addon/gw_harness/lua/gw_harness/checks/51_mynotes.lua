@@ -6,11 +6,11 @@ local OtherBot, Scoped, Receive = Lib.OtherBot, Lib.Scoped, Lib.Receive
 GWH.Check("hygiene: notes receivers cope with no character and cooldown", function(fail)
 	return Scoped(function(defer)
 		local client = OtherBot()
-		local plugin = ix.plugin.list.mynotes
+		local plugin = gr.plugin.list.mynotes
 		local id = client:GetNetVar("char")
 		defer(function() client:SetNetVar("char", id) end)
 
-		client.ixNextNotes = nil
+		client.grNextNotes = nil
 		client:SetNetVar("char", nil)
 
 		Receive(net.Receivers.greditmynotes, client, {"nobody"})

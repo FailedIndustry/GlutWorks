@@ -163,7 +163,7 @@ GWH.Check("datafile: tiers, receivers and row ownership", function(fail)
 
 	local function RowCount(characterID)
 		local n = 0
-		local query = mysql:Select("ix_datafile")
+		local query = mysql:Select("gr_datafile")
 			query:Where("CharacterID", characterID)
 			query:Where("SteamID", steamID)
 			query:Callback(function(result) n = istable(result) and #result or 0 end)
@@ -173,7 +173,7 @@ GWH.Check("datafile: tiers, receivers and row ownership", function(fail)
 	end
 
 	for _, id in ipairs({900001, 900002}) do
-		local insert = mysql:Insert("ix_datafile")
+		local insert = mysql:Insert("gr_datafile")
 			insert:Insert("CharacterID", id)
 			insert:Insert("CharacterName", "gwh")
 			insert:Insert("SteamID", steamID)
@@ -193,7 +193,7 @@ GWH.Check("datafile: tiers, receivers and row ownership", function(fail)
 
 	deleted(target, 900002, false)
 
-	local cleanup = mysql:Delete("ix_datafile")
+	local cleanup = mysql:Delete("gr_datafile")
 		cleanup:Where("CharacterID", 900002)
 	cleanup:Execute()
 
@@ -297,7 +297,7 @@ GWH.Check("schema review: a datafile row that does not parse is recreated", func
 
 	local characterID = target:GetCharacter():GetID()
 
-	local update = mysql:Update("ix_datafile")
+	local update = mysql:Update("gr_datafile")
 		update:Where("CharacterID", characterID)
 		update:Where("SteamID", target:SteamID())
 		update:Update("Datafile", "[{\"category\":\"uni")
@@ -310,7 +310,7 @@ GWH.Check("schema review: a datafile row that does not parse is recreated", func
 	else
 		local stored
 
-		local query = mysql:Select("ix_datafile")
+		local query = mysql:Select("gr_datafile")
 			query:Where("CharacterID", characterID)
 			query:Where("SteamID", target:SteamID())
 			query:Callback(function(result) stored = istable(result) and result[1] end)

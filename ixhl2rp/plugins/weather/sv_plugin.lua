@@ -8,8 +8,8 @@ gr.weather.THUNDER_INTERVAL = {8, 35}
 
 --- A random duration for a weather type, in seconds, between weatherMinDuration and weatherMaxDuration.
 function gr.weather.RandomDuration(random)
-	local low = ix.config.Get("weatherMinDuration", 10)
-	local high = math.max(low, ix.config.Get("weatherMaxDuration", 30))
+	local low = gr.config.Get("weatherMinDuration", 10)
+	local high = math.max(low, gr.config.Get("weatherMaxDuration", 30))
 	local roll = (random or math.random)()
 
 	return Lerp(roll, low, high) * 60
@@ -18,7 +18,7 @@ end
 --- Chooses the type to follow `from` by its `next` weights. `random` returns 0..1 (default math.random), so a
 -- check can pick a particular branch. Always "clear" while weatherEnabled is off.
 function gr.weather.PickNext(from, random)
-	if (!ix.config.Get("weatherEnabled", true)) then
+	if (!gr.config.Get("weatherEnabled", true)) then
 		return "clear"
 	end
 
@@ -100,7 +100,7 @@ function gr.weather.Set(id, duration, transition, now)
 		return
 	end
 
-	transition = math.max(0, transition or ix.config.Get("weatherTransitionTime", 90))
+	transition = math.max(0, transition or gr.config.Get("weatherTransitionTime", 90))
 
 	gr.weather.state = {
 		type = id,
@@ -143,7 +143,7 @@ function gr.weather.Tick(now)
 
 	local state = gr.weather.state
 
-	if (!ix.config.Get("weatherEnabled", true)) then
+	if (!gr.config.Get("weatherEnabled", true)) then
 		if (state.type != "clear") then
 			gr.weather.Set("clear", nil, nil, now)
 		end

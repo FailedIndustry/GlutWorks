@@ -55,7 +55,7 @@ gr.wear.OUTFIT_DEFAULTS = {
 
 local function Definition(item)
 	if (isstring(item)) then
-		return ix.item.list[item]
+		return gr.item.list[item]
 	end
 
 	return item
@@ -299,7 +299,7 @@ function gr.wear.NeedsRepair(item, kind)
 end
 
 local function Has(inventory, uniqueID, quantity)
-	if (!ix.item.list[uniqueID]) then
+	if (!gr.item.list[uniqueID]) then
 		return false
 	end
 
@@ -323,7 +323,7 @@ function gr.wear.CanRepair(client, item, kind)
 		return false, "wearCannotRepair"
 	end
 
-	if (!client:Alive() or IsValid(client.ixRagdoll) or client:IsRestricted()) then
+	if (!client:Alive() or IsValid(client.grRagdoll) or client:IsRestricted()) then
 		return false, "wearCannotRepair"
 	end
 
@@ -332,13 +332,13 @@ function gr.wear.CanRepair(client, item, kind)
 	end
 
 	if (spec.tool and !Has(inventory, spec.tool, 1)) then
-		local tool = ix.item.list[spec.tool]
+		local tool = gr.item.list[spec.tool]
 
 		return false, "wearNeedTool", string.lower(tool and tool.name or spec.tool)
 	end
 
 	if (!Has(inventory, spec.material, spec.quantity)) then
-		local material = ix.item.list[spec.material]
+		local material = gr.item.list[spec.material]
 
 		return false, "wearNeedMaterial", material and gr.stack.Format(material, spec.quantity) or tostring(spec.quantity),
 			string.lower(material and material.name or spec.material)
@@ -393,7 +393,7 @@ function gr.wear.Apply(item)
 end
 
 function gr.wear.ApplyToAll()
-	for _, item in pairs(ix.item.list) do
+	for _, item in pairs(gr.item.list) do
 		gr.wear.Apply(item)
 	end
 end

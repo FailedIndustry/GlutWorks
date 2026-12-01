@@ -38,7 +38,7 @@ function PLUGIN:DefaultRationConfig()
 			{uniqueID = "supplements", amount = 1},
 			{uniqueID = "water", amount = 1}
 		},
-		tokensPerRation = math.Clamp(math.floor(tonumber(ix.config.Get("rationTokens", 20)) or 20), 0, 500),
+		tokensPerRation = math.Clamp(math.floor(tonumber(gr.config.Get("rationTokens", 20)) or 20), 0, 500),
 		interval = 0
 	}
 end
@@ -68,7 +68,7 @@ function PLUGIN:ValidateRationConfig(raw)
 		local uniqueID = istable(entry) and (entry.uniqueID or entry[1])
 		local amount = istable(entry) and BoundedInt(entry.amount or entry[2], 1, 50)
 
-		if (!isstring(uniqueID) or !ix.item.list[uniqueID] or !amount or seen[uniqueID]) then
+		if (!isstring(uniqueID) or !gr.item.list[uniqueID] or !amount or seen[uniqueID]) then
 			return
 		end
 
@@ -118,7 +118,7 @@ function PLUGIN:GetRationInterval(entity)
 		return interval
 	end
 
-	return ix.config.Get("rationInterval", 300)
+	return gr.config.Get("rationInterval", 300)
 end
 
 --- The station's stocked inventory, or nil while it has none (being made or restored).
@@ -132,7 +132,7 @@ end
 function PLUGIN:SetupRationDispenser(entity)
 	self:GetRationConfig(entity)
 
-	ix.inventory.New(0, "ration_station", function(inventory)
+	gr.inventory.New(0, "ration_station", function(inventory)
 		inventory.vars.isBag = true
 		inventory.vars.isContainer = true
 		inventory.vars.isRationStation = true
@@ -257,7 +257,7 @@ function PLUGIN:OpenRationStock(client, entity)
 	gr.storage.Open(client, inventory, {
 		name = "Ration Station Stock",
 		entity = entity,
-		searchTime = ix.config.Get("containerOpenTime", 0.7)
+		searchTime = gr.config.Get("containerOpenTime", 0.7)
 	})
 
 	return true

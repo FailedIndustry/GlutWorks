@@ -5,7 +5,7 @@ Entity menu manipulation.
 The `menu` library allows you to open up a context menu of arbitrary options whose callbacks will be ran when they are selected
 from the panel that shows up for the player.
 ]]
--- @module ix.menu
+-- @module gr.menu
 
 --- You'll need to pass a table of options to `gr.menu.Open` to populate the menu. This table consists of strings as its keys
 -- and functions as its values. These correspond to the text displayed in the menu and the callback to run, respectively.
@@ -23,7 +23,6 @@ from the panel that shows up for the player.
 -- @realm client
 -- @table MenuOptionsStructure
 
-ix.menu = ix.menu or {}
 gr.menu = gr.menu or {}
 
 if (CLIENT) then
@@ -33,11 +32,11 @@ if (CLIENT) then
 	-- @entity[opt] entity Entity to send commands to
 	-- @treturn boolean Whether or not the menu opened successfully. It will fail when there is already a menu open.
 	function gr.menu.Open(options, entity)
-		if (IsValid(ix.menu.panel)) then
+		if (IsValid(gr.menu.panel)) then
 			return false
 		end
 
-		local panel = vgui.Create("ixEntityMenu")
+		local panel = vgui.Create("grEntityMenu")
 		panel:SetEntity(entity)
 		panel:SetOptions(options)
 
@@ -48,7 +47,7 @@ if (CLIENT) then
 	-- @realm client
 	-- @treturn boolean Whether or not an entity menu is open
 	function gr.menu.IsOpen()
-		return IsValid(ix.menu.panel)
+		return IsValid(gr.menu.panel)
 	end
 
 	--- Notifies the server of an option that was chosen for the given entity.
@@ -56,7 +55,7 @@ if (CLIENT) then
 	-- @entity entity Entity to call option on
 	-- @string choice Option that was chosen
 	-- @param data Extra data to send to the entity
-	function ix.menu.NetworkChoice(entity, choice, data)
+	function gr.menu.NetworkChoice(entity, choice, data)
 		if (IsValid(entity)) then
 			net.Start("grEntityMenuSelect")
 				net.WriteEntity(entity)

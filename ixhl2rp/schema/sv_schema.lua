@@ -25,7 +25,7 @@ end
 -- data saving
 function Schema:SaveRationDispensers()
 	local data = {}
-	local economy = ix.plugin.list.cityeconomy
+	local economy = gr.plugin.list.cityeconomy
 
 	for _, v in ipairs(ents.FindByClass("gr_rationdispenser")) do
 		-- removal takes effect at the end of the frame, until then the entity can still be found
@@ -41,7 +41,7 @@ function Schema:SaveRationDispensers()
 		end
 	end
 
-	ix.data.Set("rationDispensers", data)
+	gr.data.Set("rationDispensers", data)
 end
 
 function Schema:SaveVendingMachines()
@@ -54,7 +54,7 @@ function Schema:SaveVendingMachines()
 		end
 	end
 
-	ix.data.Set("vendingMachines", data)
+	gr.data.Set("vendingMachines", data)
 end
 
 function Schema:SaveCombineLocks()
@@ -71,7 +71,7 @@ function Schema:SaveCombineLocks()
 		end
 	end
 
-	ix.data.Set("combineLocks", data)
+	gr.data.Set("combineLocks", data)
 end
 
 function Schema:SaveForceFields()
@@ -84,14 +84,14 @@ function Schema:SaveForceFields()
 		end
 	end
 
-	ix.data.Set("forceFields", data)
+	gr.data.Set("forceFields", data)
 end
 
 -- data loading
 function Schema:LoadRationDispensers()
-	local economy = ix.plugin.list.cityeconomy
+	local economy = gr.plugin.list.cityeconomy
 
-	for _, v in ipairs(ix.data.Get("rationDispensers") or {}) do
+	for _, v in ipairs(gr.data.Get("rationDispensers") or {}) do
 		local dispenser = ents.Create("gr_rationdispenser")
 		local invID = tonumber(v[4])
 
@@ -129,7 +129,7 @@ function Schema:LoadRationDispensers()
 end
 
 function Schema:LoadVendingMachines()
-	for _, v in ipairs(ix.data.Get("vendingMachines") or {}) do
+	for _, v in ipairs(gr.data.Get("vendingMachines") or {}) do
 		local vendor = ents.Create("gr_vendingmachine")
 
 		vendor:SetPos(v[1])
@@ -140,7 +140,7 @@ function Schema:LoadVendingMachines()
 end
 
 function Schema:LoadCombineLocks()
-	for _, v in ipairs(ix.data.Get("combineLocks") or {}) do
+	for _, v in ipairs(gr.data.Get("combineLocks") or {}) do
 		local door = ents.GetMapCreatedEntity(v[1])
 
 		if (IsValid(door) and door:IsDoor()) then
@@ -155,7 +155,7 @@ function Schema:LoadCombineLocks()
 end
 
 function Schema:LoadForceFields()
-	for _, v in ipairs(ix.data.Get("forceFields") or {}) do
+	for _, v in ipairs(gr.data.Get("forceFields") or {}) do
 		local field = ents.Create("gr_forcefield")
 
 		field:SetPos(v[1])
@@ -179,7 +179,7 @@ function Schema:CreateScanner(client, class)
 	entity:SetColor(client:GetColor())
 	entity:Spawn()
 	entity:Activate()
-	entity.ixPlayer = client
+	entity.grPlayer = client
 	entity:SetNetVar("player", client) -- Draw the player info when looking at the scanner.
 	entity:CallOnRemove("ScannerRemove", function()
 		if (IsValid(client)) then
@@ -200,9 +200,9 @@ function Schema:CreateScanner(client, class)
 		end
 	end)
 
-	local uniqueID = "ix_Scanner" .. client:UniqueID()
+	local uniqueID = "gr_Scanner" .. client:UniqueID()
 	entity.name = uniqueID
-	entity.ixCharacterID = client:GetCharacter():GetID()
+	entity.grCharacterID = client:GetCharacter():GetID()
 
 	local target = ents.Create("path_track")
 	target:SetPos(entity:GetPos())
@@ -221,7 +221,7 @@ function Schema:CreateScanner(client, class)
 	entity:Fire("setdistanceoverride", "48")
 	entity:SetKeyValue("spawnflags", 8208)
 
-	client.ixScanner = entity
+	client.grScanner = entity
 	client:Spectate(OBS_MODE_CHASE)
 	client:SpectateEntity(entity)
 	entity:CallOnRemove("RemoveThink", function()
@@ -229,7 +229,7 @@ function Schema:CreateScanner(client, class)
 	end)
 
 	timer.Create(uniqueID, 0.33, 0, function()
-		if (!IsValid(client) or !IsValid(entity) or client:GetCharacter():GetID() != entity.ixCharacterID) then
+		if (!IsValid(client) or !IsValid(entity) or client:GetCharacter():GetID() != entity.grCharacterID) then
 			if (IsValid(entity)) then
 				entity:Remove()
 			end
@@ -265,7 +265,7 @@ function Schema:CreateScanner(client, class)
 end
 
 function Schema:SearchPlayer(client, target, mode)
-	if (gr.datapad and ix.plugin.Get("datapad")) then
+	if (gr.datapad and gr.plugin.Get("datapad")) then
 		return gr.datapad.BeginFrisk(client, target, mode)
 	end
 

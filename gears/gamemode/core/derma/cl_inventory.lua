@@ -1,5 +1,5 @@
 
-local RECEIVER_NAME = "ixInventoryItem"
+local RECEIVER_NAME = "grInventoryItem"
 
 -- The queue for the rendered icons.
 ICON_RENDER_QUEUE = ICON_RENDER_QUEUE or {}
@@ -271,7 +271,7 @@ function PANEL:Paint(width, height)
 	self:ExtraPaint(width, height)
 end
 
-vgui.Register("ixItemIcon", PANEL, "SpawnIcon")
+vgui.Register("grItemIcon", PANEL, "SpawnIcon")
 
 PANEL = {}
 DEFINE_BASECLASS("DFrame")
@@ -366,12 +366,12 @@ function PANEL:SetInventory(inventory, bFitParent)
 		local invWidth, invHeight = inventory:GetSize()
 		self.invID = inventory:GetID()
 
-		if (IsValid(ix.gui.inv1) and ix.gui.inv1.childPanels and inventory != LocalPlayer():GetCharacter():GetInventory()) then
-			self:SetIconSize(ix.gui.inv1:GetIconSize())
+		if (IsValid(gr.gui.inv1) and gr.gui.inv1.childPanels and inventory != LocalPlayer():GetCharacter():GetInventory()) then
+			self:SetIconSize(gr.gui.inv1:GetIconSize())
 			self:SetPaintedManually(true)
 			self.bNoBackgroundBlur = true
 
-			ix.gui.inv1.childPanels[#ix.gui.inv1.childPanels + 1] = self
+			gr.gui.inv1.childPanels[#gr.gui.inv1.childPanels + 1] = self
 		elseif (bFitParent) then
 			self:FitParent(invWidth, invHeight)
 		else
@@ -384,7 +384,7 @@ function PANEL:SetInventory(inventory, bFitParent)
 			for y, data in pairs(items) do
 				if (!data.id) then continue end
 
-				local item = ix.item.instances[data.id]
+				local item = gr.item.instances[data.id]
 
 				if (item and !IsValid(self.panels[item.id])) then
 					local icon = self:AddIcon(item:GetModel() or "models/props_junk/popcan01a.mdl",
@@ -392,7 +392,7 @@ function PANEL:SetInventory(inventory, bFitParent)
 
 					if (IsValid(icon)) then
 						icon:SetHelixTooltip(function(tooltip)
-							ix.hud.PopulateItemTooltip(tooltip, item)
+							gr.hud.PopulateItemTooltip(tooltip, item)
 						end)
 
 						self.panels[item.id] = icon
@@ -486,7 +486,7 @@ function PANEL:PaintDragPreview(width, height, mouseX, mouseY, itemPanel)
 	local item = itemPanel:GetItemTable()
 
 	if (item) then
-		local inventory = ix.item.inventories[self.invID]
+		local inventory = gr.item.inventories[self.invID]
 		local dropX = math.ceil((mouseX - 4 - (itemPanel.gridW - 1) * 32) / iconSize)
 		local dropY = math.ceil((mouseY - self:GetPadding(2) - (itemPanel.gridH - 1) * 32) / iconSize)
 
@@ -587,7 +587,7 @@ function PANEL:IsAllEmpty(x, y, width, height, this)
 end
 
 function PANEL:OnTransfer(oldX, oldY, x, y, oldInventory, noSend)
-	local inventories = ix.item.inventories
+	local inventories = gr.item.inventories
 	local inventory = inventories[oldInventory.invID]
 	local inventory2 = inventories[self.invID]
 	local item
@@ -637,7 +637,7 @@ function PANEL:AddIcon(model, x, y, w, h, skin)
 	h = h or 1
 
 	if (self.slots[x] and self.slots[x][y]) then
-		local panel = self:Add("ixItemIcon")
+		local panel = self:Add("grItemIcon")
 		panel:SetSize(w * iconSize, h * iconSize)
 		panel:SetZPos(999)
 		panel:InvalidateLayout(true)
@@ -648,7 +648,7 @@ function PANEL:AddIcon(model, x, y, w, h, skin)
 		panel.gridW = w
 		panel.gridH = h
 
-		local inventory = ix.item.inventories[self.invID]
+		local inventory = gr.item.inventories[self.invID]
 
 		if (!inventory) then
 			return
@@ -720,7 +720,7 @@ function PANEL:ReceiveDrop(panels, bDropped, menuIndex, x, y)
 	end
 
 	if (bDropped) then
-		local inventory = ix.item.inventories[self.invID]
+		local inventory = gr.item.inventories[self.invID]
 
 		if (inventory and panel.OnDrop) then
 			local dropX = math.ceil((x - 4 - (panel.gridW - 1) * 32) / self.iconSize)
@@ -755,7 +755,7 @@ hook.Add("CreateMenuButtons", "grInventory", function(tabs)
 			canvas:SetSpaceY(2)
 			canvas:Dock(FILL)
 
-			ix.gui.menuInventoryContainer = canvas
+			gr.gui.menuInventoryContainer = canvas
 
 			local panel = canvas:Add("grInventory")
 			panel:SetPos(0, 0)
@@ -771,9 +771,9 @@ hook.Add("CreateMenuButtons", "grInventory", function(tabs)
 				panel:SetInventory(inventory)
 			end
 
-			ix.gui.inv1 = panel
+			gr.gui.inv1 = panel
 
-			if (inventory and ix.option.Get("openBags", true)) then
+			if (inventory and gr.option.Get("openBags", true)) then
 				for k, _ in inventory:Iter() do
 					if (!k.isBag) then
 						continue
@@ -789,8 +789,8 @@ hook.Add("CreateMenuButtons", "grInventory", function(tabs)
 	}
 end)
 
-hook.Add("PostRenderVGUI", "ixInvHelper", function()
-	local pnl = ix.gui.inv1
+hook.Add("PostRenderVGUI", "grInvHelper", function()
+	local pnl = gr.gui.inv1
 
 	hook.Run("PostDrawInventory", pnl)
 end)

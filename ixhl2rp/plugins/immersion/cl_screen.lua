@@ -45,7 +45,7 @@ if (!notices.own[gr.util.Notify]) then
 end
 
 local function PlayRefusal()
-	local interaction = ix.plugin.list.interaction
+	local interaction = gr.plugin.list.interaction
 
 	if (interaction and interaction.PlayActionSound) then
 		interaction:PlayActionSound("cancel")
@@ -58,13 +58,13 @@ end
 -- gears/plugins/chatbox/derma/cl_chatbox.lua). They are exceptions to the no-HUD rule, and a notice shown while one
 -- is up is Helix's own corner notice, or it would not be seen at all.
 function PLUGIN:IsChatHidden()
-	return IsValid(ix.gui.menu) or IsValid(ix.gui.characterMenu)
+	return IsValid(gr.gui.menu) or IsValid(gr.gui.characterMenu)
 end
 
 --- Shows a notice as Helix's corner notice (the stock way), whatever the chatNotices option says.
 function PLUGIN:AddNoticeToast(text)
-	if (IsValid(ix.gui.notices)) then
-		ix.gui.notices:AddNotice(text)
+	if (IsValid(gr.gui.notices)) then
+		gr.gui.notices:AddNotice(text)
 	end
 
 	MsgC(Color(0, 255, 255), text .. "\n")
@@ -83,7 +83,7 @@ function PLUGIN:AddNoticeLine(text, bRefusal)
 
 	chat.AddText(self.noticeColor, text)
 
-	local chatbox = ix.gui.chat
+	local chatbox = gr.gui.chat
 	local tab = IsValid(chatbox) and chatbox.tabs and chatbox.tabs:GetActiveTab()
 
 	if (IsValid(tab) and tab:GetFilter()["notice"]) then
@@ -104,7 +104,7 @@ end
 -- library loads (sh_chatbox.lua), before the plugins; registering it again (a Lua refresh of that file) makes a new
 -- table, so this checks again whenever a notice is shown.
 function PLUGIN:WrapNoticeClass()
-	local class = ix.chat.classes.notice
+	local class = gr.chat.classes.notice
 
 	if (!class or class.grImmersionOnChatAdd) then
 		return class
@@ -142,7 +142,7 @@ function PLUGIN:ShowNotice(text, phrase)
 	end
 
 	if (self:WrapNoticeClass()) then
-		ix.chat.Send(client, "notice", text, false, {bError = bRefusal})
+		gr.chat.Send(client, "notice", text, false, {bError = bRefusal})
 	else
 		self:AddNoticeLine(text, bRefusal)
 	end
@@ -159,7 +159,7 @@ end
 notices.own[Notify] = true
 notices.own[NotifyLocalized] = true
 
--- Player:Notify, Player:NotifyLocalized and Helix's ixNotify/ixNotifyLocalized receivers all call these.
+-- Player:Notify, Player:NotifyLocalized and Helix's grNotify/grNotifyLocalized receivers all call these.
 gr.util.Notify = Notify
 gr.util.NotifyLocalized = NotifyLocalized
 
@@ -214,7 +214,7 @@ function PLUGIN:QuietChatSkin()
 		surface.SetDrawColor(0, 0, 0, 110)
 		surface.DrawRect(0, 0, width, height)
 
-		panel:DrawTextEntryText(color_white, ix.config.Get("color"), color_white)
+		panel:DrawTextEntryText(color_white, gr.config.Get("color"), color_white)
 	end
 end
 
@@ -223,7 +223,7 @@ PLUGIN:QuietChatSkin()
 -- The command list under a slash keeps its dark backing, but only behind the commands it lists, not over the
 -- whole chat area.
 function PLUGIN:TrimAutocomplete()
-	local PANEL = vgui.GetControlTable("ixChatboxAutocomplete")
+	local PANEL = vgui.GetControlTable("grChatboxAutocomplete")
 
 	if (!PANEL or PANEL.grImmersionPaint) then
 		return
@@ -255,10 +255,10 @@ end
 
 -- The death screen -------------------------------------------------------------------------------------------
 
--- Dying fades to black and back with the same timing (Helix's ixDeathScreen, driven by spawnTime), without
+-- Dying fades to black and back with the same timing (Helix's grDeathScreen, driven by spawnTime), without
 -- "You are dead" in the middle. The body feedback stops on its own: nothing is felt while dead (CanFeelBody).
 function PLUGIN:QuietDeathScreen()
-	local PANEL = vgui.GetControlTable("ixDeathScreen")
+	local PANEL = vgui.GetControlTable("grDeathScreen")
 
 	if (!PANEL or PANEL.grImmersionPaint) then
 		return
@@ -282,7 +282,7 @@ PLUGIN:QuietDeathScreen()
 
 -- Helix's recognition (F3, gm_showspare1) popped a menu up in the middle of the screen asking whom to introduce
 -- yourself to. While the HUD is hidden the same four choices are held in front of the player on a world panel and
--- sent through Helix's own ixRecognize; with immersionHideHUD off, or without worldui, Helix's menu opens as before.
+-- sent through Helix's own grRecognize; with immersionHideHUD off, or without worldui, Helix's menu opens as before.
 PLUGIN.recognizeRows = {
 	{phrase = "rgnLookingAt", level = 0},
 	{phrase = "rgnWhisper", level = 1},
@@ -302,7 +302,7 @@ function PLUGIN:OpenRecognition()
 		name = "recognize",
 		rows = rows,
 		OnSelect = function(panel, row)
-			net.Start("ixRecognize")
+			net.Start("grRecognize")
 				net.WriteUInt(row.level, 2)
 			net.SendToServer()
 		end
@@ -310,7 +310,7 @@ function PLUGIN:OpenRecognition()
 end
 
 function PLUGIN:WrapRecognition()
-	local current = net.Receivers.ixrecognizemenu
+	local current = net.Receivers.grrecognizemenu
 
 	if (!current or current == self.recognizeReceiver) then
 		return
@@ -326,7 +326,7 @@ function PLUGIN:WrapRecognition()
 		return PLUGIN.stockRecognize(...)
 	end
 
-	net.Receivers.ixrecognizemenu = self.recognizeReceiver
+	net.Receivers.grrecognizemenu = self.recognizeReceiver
 end
 
 PLUGIN:WrapRecognition()
@@ -361,25 +361,25 @@ local function ForQueuedHints(fn)
 	end
 end
 
-if (!ix.immersionHintsSettled) then
+if (!gr.immersionHintsSettled) then
 	ForQueuedHints(timer.Pause)
 end
 
 -- The server's config list arrived (Helix runs this hook with the list; its own load at startup passes nothing).
 function PLUGIN:InitializedConfig(data)
-	if (data == nil or ix.immersionHintsSettled) then
+	if (data == nil or gr.immersionHintsSettled) then
 		return
 	end
 
-	ix.immersionHintsSettled = true
-	ForQueuedHints(ix.config.Get("immersionHideHUD", true) and timer.Remove or timer.UnPause)
+	gr.immersionHintsSettled = true
+	ForQueuedHints(gr.config.Get("immersionHideHUD", true) and timer.Remove or timer.UnPause)
 end
 
 -- The wrappers this file has made, so a Lua refresh of it wraps the gamemode's own AddHint and not an old wrapper.
 gr.immersionHintWrappers = gr.immersionHintWrappers or setmetatable({}, {__mode = "k"})
 
 local function AddHint(self, name, delay)
-	if (ix.config.Get("immersionHideHUD", true)) then
+	if (gr.config.Get("immersionHideHUD", true)) then
 		return
 	end
 

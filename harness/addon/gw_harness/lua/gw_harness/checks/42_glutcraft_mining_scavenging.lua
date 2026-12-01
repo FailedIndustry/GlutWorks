@@ -37,7 +37,7 @@ end
 
 local function RemoveWorldItems(center, radius)
 	for _, entity in ipairs(ents.FindInSphere(center, radius)) do
-		if (entity:GetClass() == "ix_item") then
+		if (entity:GetClass() == "gr_item") then
 			entity:Remove()
 		end
 	end
@@ -107,7 +107,7 @@ local function Coal(inventory)
 end
 
 GWH.Check("stations: every station is a solid, frozen entity with its model", function(fail)
-	local stations = ix.plugin.list.ixcraft.craft.stations
+	local stations = gr.plugin.list.ixcraft.craft.stations
 	local count = 0
 
 	for stationID, station in SortedPairs(stations) do
@@ -374,7 +374,7 @@ GWH.Check("smelter: Examine says its state in words, with no seconds", function(
 	local bot = GWH.Bot()
 	if (!bot or !gr.smelting.DescribeState) then return fail("no bot or gr.smelting.DescribeState") end
 
-	local interaction = ix.plugin.list.interaction
+	local interaction = gr.plugin.list.interaction
 
 	Scoped(function(defer)
 		local smelter = gr.station.Spawn("smelter", bot:GetPos() + Vector(0, 0, 700), angle_zero, 0)
@@ -492,7 +492,7 @@ GWH.Check("ore node: stages give their ore and the node respawns", function(fail
 	if (expected != 9) then fail("a node yields " .. expected .. " kg, expected 9") end
 	if (!node:IsDepleted() or !node:GetNoDraw()) then fail("the node is not depleted after its last stage") end
 
-	local delay = ix.config.Get("oreNodeRespawnTime")
+	local delay = gr.config.Get("oreNodeRespawnTime")
 	if (!node.respawnAt or math.abs(node.respawnAt - (os.time() + delay)) > 2) then fail("respawn time is not the configured delay") end
 
 	Damage(node, 1000, bot)
@@ -592,7 +592,7 @@ GWH.Check("richness: harvests spend it, yields scale with it, the floor depletes
 	node:Think()
 	if (!node:IsDepleted()) then fail("a node below its floor regrew on the respawn timer alone") end
 
-	node.lastHarvest = os.time() - ix.config.Get("oreRichnessRegen", 7200)
+	node.lastHarvest = os.time() - gr.config.Get("oreRichnessRegen", 7200)
 	if (!Near(node:GetRichness(), 1, 0.01)) then fail("a full regen gap gave richness " .. node:GetRichness()) end
 	node:Think()
 	if (node:IsDepleted() or node:GetStage() != 1) then fail("a regrown node did not refill") end
@@ -634,11 +634,11 @@ GWH.Check("richness: harvests spend it, yields scale with it, the floor depletes
 	ClearItems(inventory, {"blowtorch"})
 
 	-- a save record from before richness (no richness keys at all) loads full
-	local mining = ix.plugin.list.mining
+	local mining = gr.plugin.list.mining
 	local saved = mining:GetData()
 	local spot = bot:GetPos() + Vector(0, 0, 900)
 	mining:SetData({{class = "gr_orenode_tin", pos = spot, ang = angle_zero, stage = 1, health = 200}})
-	ix.data.stored.mining = nil
+	gr.data.stored.mining = nil
 	mining:LoadData()
 
 	local loaded
@@ -661,7 +661,7 @@ end)
 GWH.Check("persistence: stations, smelter contents, nodes and props survive save and load", function(fail)
 	local bot = GWH.Bot()
 	local origin = (IsValid(bot) and bot:GetPos() or vector_origin) + Vector(0, 0, 600)
-	local glutcraft, mining, scavenging = ix.plugin.list.glutcraft, ix.plugin.list.mining, ix.plugin.list.scavenging
+	local glutcraft, mining, scavenging = gr.plugin.list.glutcraft, gr.plugin.list.mining, gr.plugin.list.scavenging
 
 	local workbench = gr.station.Spawn("workbench", origin, Angle(0, 90, 0), 1234)
 	local smelter = gr.station.Spawn("smelter", origin + Vector(100, 0, 0), Angle(0, 45, 0), 5678)
@@ -706,7 +706,7 @@ GWH.Check("persistence: stations, smelter contents, nodes and props survive save
 	end
 
 	for _, key in ipairs({"glutcraft", "mining", "scavenging"}) do
-		ix.data.stored[key] = nil
+		gr.data.stored[key] = nil
 	end
 
 	glutcraft:LoadData()
@@ -871,7 +871,7 @@ GWH.Check("world review: stations, ore nodes and props are kept out of Helix per
 
 		local classes = {}
 
-		for stationID in SortedPairs(ix.plugin.list.ixcraft.craft.stations) do
+		for stationID in SortedPairs(gr.plugin.list.ixcraft.craft.stations) do
 			classes[#classes + 1] = "gr_station_" .. stationID
 		end
 
@@ -895,7 +895,7 @@ end)
 
 GWH.Check("world review: spawn-menu stations, nodes and props are saved", function(fail)
 	local bot = GWH.Bot()
-	local mining, scavenging = ix.plugin.list.mining, ix.plugin.list.scavenging
+	local mining, scavenging = gr.plugin.list.mining, gr.plugin.list.scavenging
 	if (!bot or !gr.station or !mining or !scavenging) then return fail("no bot or plugins") end
 
 	local detail = {}
@@ -938,7 +938,7 @@ GWH.Check("world review: spawn-menu stations, nodes and props are saved", functi
 			entity:Remove()
 		end
 
-		ix.data.stored.glutcraft = nil
+		gr.data.stored.glutcraft = nil
 		gr.station.Load()
 
 		local copies = 0
@@ -961,7 +961,7 @@ GWH.Check("world review: spawn-menu stations, nodes and props are saved", functi
 end)
 
 GWH.Check("world review: records that cannot be spawned are kept on save", function(fail)
-	local glutcraft, mining, scavenging = ix.plugin.list.glutcraft, ix.plugin.list.mining, ix.plugin.list.scavenging
+	local glutcraft, mining, scavenging = gr.plugin.list.glutcraft, gr.plugin.list.mining, gr.plugin.list.scavenging
 	if (!glutcraft or !mining or !scavenging or !gr.station) then return fail("no plugins") end
 
 	local function Has(data, key, value)
@@ -991,7 +991,7 @@ GWH.Check("world review: records that cannot be spawned are kept on save", funct
 		end
 
 		-- and again after a second load and save, with its data intact
-		ix.data.stored[case.plugin.uniqueID] = nil
+		gr.data.stored[case.plugin.uniqueID] = nil
 		case.load()
 		case.save()
 		saved = case.plugin:GetData()

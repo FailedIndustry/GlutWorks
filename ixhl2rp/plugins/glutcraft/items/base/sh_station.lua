@@ -1,4 +1,4 @@
--- A station in item form. `entityName` is the ixcraft station ID; "Place" puts ix_station_<entityName>
+-- A station in item form. `entityName` is the ixcraft station ID; "Place" puts gr_station_<entityName>
 -- where the player is looking, and the station's "Pick Up" option turns it back into this item.
 ITEM.name = "Workbench"
 ITEM.description = "A shotty Workbench."
@@ -21,14 +21,14 @@ ITEM.functions.place = {
 	name = "Place",
 	icon = "icon16/arrow_down.png",
 	OnClick = function(item)
-		if (item.entityName == "workbench" and ix.plugin.list.fieldworks) then
-			ix.plugin.list.fieldworks:StartPlacement(item, "workbench")
+		if (item.entityName == "workbench" and gr.plugin.list.fieldworks) then
+			gr.plugin.list.fieldworks:StartPlacement(item, "workbench")
 			return false
 		end
 	end,
 	OnRun = function(item, data)
-		if (istable(data) and data.kind and ix.plugin.list.fieldworks) then
-			return ix.plugin.list.fieldworks:PlaceItem(item, data)
+		if (istable(data) and data.kind and gr.plugin.list.fieldworks) then
+			return gr.plugin.list.fieldworks:PlaceItem(item, data)
 		end
 		local client = item.player
 		local entity, message = gr.station.Place(client, item.entityName, item:GetData("smelter"))

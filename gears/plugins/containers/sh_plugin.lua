@@ -5,30 +5,30 @@ PLUGIN.name = "Containers"
 PLUGIN.author = "Chessnut"
 PLUGIN.description = "Provides the ability to store items."
 
-ix.container = ix.container or {}
-ix.container.stored = ix.container.stored or {}
+gr.container = gr.container or {}
+gr.container.stored = gr.container.stored or {}
 
-ix.config.Add("containerSave", true, "Whether or not containers will save after a server restart.", nil, {
+gr.config.Add("containerSave", true, "Whether or not containers will save after a server restart.", nil, {
 	category = "Containers"
 })
 
-ix.config.Add("containerOpenTime", 0.7, "How long it takes to open a container.", nil, {
+gr.config.Add("containerOpenTime", 0.7, "How long it takes to open a container.", nil, {
 	data = {min = 0, max = 50},
 	category = "Containers"
 })
 
-function ix.container.Register(model, data)
-	ix.container.stored[model:lower()] = data
+function gr.container.Register(model, data)
+	gr.container.stored[model:lower()] = data
 end
 
-ix.util.Include("sh_definitions.lua")
+gr.util.Include("sh_definitions.lua")
 
 if (SERVER) then
-	util.AddNetworkString("ixContainerPassword")
+	util.AddNetworkString("grContainerPassword")
 
 	function PLUGIN:PlayerSpawnedProp(client, model, entity)
 		model = tostring(model):lower()
-		local data = ix.container.stored[model]
+		local data = gr.container.stored[model]
 
 		if (data) then
 			if (hook.Run("CanPlayerSpawnContainer", client, model, entity) == false) then return end
@@ -39,7 +39,7 @@ if (SERVER) then
 			container:SetModel(model)
 			container:Spawn()
 
-			ix.inventory.New(0, "container:" .. model:lower(), function(inventory)
+			gr.inventory.New(0, "container:" .. model:lower(), function(inventory)
 				-- we'll technically call this a bag since we don't want other bags to go inside
 				inventory.vars.isBag = true
 				inventory.vars.isContainer = true
@@ -55,7 +55,7 @@ if (SERVER) then
 	end
 
 	function PLUGIN:CanSaveContainer(entity, inventory)
-		return ix.config.Get("containerSave", true)
+		return gr.config.Get("containerSave", true)
 	end
 
 	function PLUGIN:SaveContainer()
@@ -79,11 +79,11 @@ if (SERVER) then
 			else
 				local index = v:GetID()
 
-				local query = mysql:Delete("ix_items")
+				local query = mysql:Delete("gr_items")
 					query:Where("inventory_id", index)
 				query:Execute()
 
-				query = mysql:Delete("ix_inventories")
+				query = mysql:Delete("gr_inventories")
 					query:Where("inventory_id", index)
 				query:Execute()
 			end
@@ -93,7 +93,7 @@ if (SERVER) then
 	end
 
 	function PLUGIN:SaveData()
-		if (!ix.shuttingDown) then
+		if (!gr.shuttingDown) then
 			self:SaveContainer()
 		end
 	end
@@ -112,7 +112,7 @@ if (SERVER) then
 				end
 
 				local model = isstring(v[4]) and v[4]:lower()
-				local data2 = model and ix.container.stored[model]
+				local data2 = model and gr.container.stored[model]
 
 				if (data2) then
 					local inventoryID = tonumber(v[3])
@@ -167,8 +167,8 @@ if (SERVER) then
 		end
 	end
 
-	net.Receive("ixContainerPassword", function(length, client)
-		if ((client.ixNextContainerPassword or 0) > RealTime()) then
+	net.Receive("grContainerPassword", function(length, client)
+		if ((client.grNextContainerPassword or 0) > RealTime()) then
 			return
 		end
 
@@ -206,15 +206,15 @@ if (SERVER) then
 			end
 		end
 
-		client.ixNextContainerPassword = RealTime() + 1
+		client.grNextContainerPassword = RealTime() + 1
 	end)
 
-	ix.log.AddType("containerPassword", function(client, ...)
+	gr.log.AddType("containerPassword", function(client, ...)
 		local arg = {...}
 		return string.format("%s has %s the password for '%s'.", client:Name(), arg[3] and "set" or "removed", arg[1], arg[2])
 	end)
 
-	ix.log.AddType("containerName", function(client, ...)
+	gr.log.AddType("containerName", function(client, ...)
 		local arg = {...}
 
 		if (arg[3]) then
@@ -224,17 +224,17 @@ if (SERVER) then
 		end
 	end)
 
-	ix.log.AddType("openContainer", function(client, ...)
+	gr.log.AddType("openContainer", function(client, ...)
 		local arg = {...}
 		return string.format("%s opened the '%s' #%d container.", client:Name(), arg[1], arg[2])
 	end, FLAG_NORMAL)
 
-	ix.log.AddType("closeContainer", function(client, ...)
+	gr.log.AddType("closeContainer", function(client, ...)
 		local arg = {...}
 		return string.format("%s closed the '%s' #%d container.", client:Name(), arg[1], arg[2])
 	end, FLAG_NORMAL)
 else
-	net.Receive("ixContainerPassword", function(length)
+	net.Receive("grContainerPassword", function(length)
 		local entity = net.ReadEntity()
 
 		Derma_StringRequest(
@@ -242,7 +242,7 @@ else
 			L("containerPasswordWrite"),
 			"",
 			function(val)
-				net.Start("ixContainerPassword")
+				net.Start("grContainerPassword")
 					net.WriteEntity(entity)
 					net.WriteString(val)
 				net.SendToServer()
@@ -252,12 +252,12 @@ else
 end
 
 function PLUGIN:InitializedPlugins()
-	for k, v in pairs(ix.container.stored) do
+	for k, v in pairs(gr.container.stored) do
 		if (v.name and v.width and v.height) then
-			ix.inventory.Register("container:" .. k:lower(), v.width, v.height)
+			gr.inventory.Register("container:" .. k:lower(), v.width, v.height)
 		else
 			ErrorNoHalt("[Helix] Container for '"..k.."' is missing all inventory information!\n")
-			ix.container.stored[k] = nil
+			gr.container.stored[k] = nil
 		end
 	end
 end
@@ -310,7 +310,7 @@ properties.Add("container_setpassword", {
 		local name = entity:GetDisplayName()
 		local inventory = entity:GetInventory()
 
-		ix.log.Add(client, "containerPassword", name, inventory:GetID(), password:len() != 0)
+		gr.log.Add(client, "containerPassword", name, inventory:GetID(), password:len() != 0)
 	end
 })
 
@@ -348,7 +348,7 @@ properties.Add("container_setname", {
 
 			client:NotifyLocalized("containerName", name)
 		else
-			local definition = ix.container.stored[entity:GetModel():lower()]
+			local definition = gr.container.stored[entity:GetModel():lower()]
 
 			entity:SetDisplayName(definition.name)
 
@@ -357,6 +357,6 @@ properties.Add("container_setname", {
 
 		local inventory = entity:GetInventory()
 
-		ix.log.Add(client, "containerName", name, inventory:GetID(), name:len() != 0)
+		gr.log.Add(client, "containerName", name, inventory:GetID(), name:len() != 0)
 	end
 })

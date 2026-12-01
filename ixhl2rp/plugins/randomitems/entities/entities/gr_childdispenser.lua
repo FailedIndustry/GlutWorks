@@ -82,7 +82,7 @@ if (SERVER) then
 	function ENT:SpawnRation(callback, releaseDelay)
 		releaseDelay = releaseDelay or 1.2
 
-		local itemTable = ix.item.Get("baby")
+		local itemTable = gr.item.Get("baby")
 
 		self.dummy:SetModel(itemTable:GetModel())
 		self.dummy:SetNoDraw(false)
@@ -96,7 +96,7 @@ if (SERVER) then
 				return
 			end
 
-			ix.item.Spawn("baby", self.dummy:GetPos(), function(item, entity)
+			gr.item.Spawn("baby", self.dummy:GetPos(), function(item, entity)
 				if (IsValid(self)) then
 					self.dummy:SetNoDraw(true)
 				end
@@ -180,7 +180,7 @@ if (SERVER) then
 
 				if (cid:GetData("nextRationTime", 0) < os.time()) then
 					-- claimed now, so the same ID cannot start a second dispenser while this one is preparing
-					cid:SetData("nextRationTime", os.time() + ix.config.Get("rationInterval", 1))
+					cid:SetData("nextRationTime", os.time() + gr.config.Get("rationInterval", 1))
 
 					self:SetDisplay(8)
 					self:EmitSound("ambient/machines/combine_terminal_idle3.wav")
@@ -204,7 +204,7 @@ if (SERVER) then
 	end
 
 	function ENT:OnRemove()
-		if (!ix.shuttingDown and !PLUGIN.bCleaningUp) then
+		if (!gr.shuttingDown and !PLUGIN.bCleaningUp) then
 			PLUGIN:SaveChildDispensers()
 		end
 	end

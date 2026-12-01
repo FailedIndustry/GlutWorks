@@ -1,12 +1,12 @@
 
 --- A library representing the server's currency system.
--- @module ix.currency
+-- @module gr.currency
 
-ix.currency = ix.currency or {}
-ix.currency.symbol = ix.currency.symbol or "$"
-ix.currency.singular = ix.currency.singular or "dollar"
-ix.currency.plural = ix.currency.plural or "dollars"
-ix.currency.model = ix.currency.model or "models/props_lab/box01a.mdl"
+gr.currency = gr.currency or {}
+gr.currency.symbol = gr.currency.symbol or "$"
+gr.currency.singular = gr.currency.singular or "dollar"
+gr.currency.plural = gr.currency.plural or "dollars"
+gr.currency.model = gr.currency.model or "models/props_lab/box01a.mdl"
 
 --- Sets the currency type.
 -- @realm shared
@@ -14,22 +14,22 @@ ix.currency.model = ix.currency.model or "models/props_lab/box01a.mdl"
 -- @string singular The name of the currency in it's singular form.
 -- @string plural The name of the currency in it's plural form.
 -- @string model The model of the currency entity.
-function ix.currency.Set(symbol, singular, plural, model)
-	ix.currency.symbol = symbol
-	ix.currency.singular = singular
-	ix.currency.plural = plural
-	ix.currency.model = model
+function gr.currency.Set(symbol, singular, plural, model)
+	gr.currency.symbol = symbol
+	gr.currency.singular = singular
+	gr.currency.plural = plural
+	gr.currency.model = model
 end
 
 --- Returns a formatted string according to the current currency.
 -- @realm shared
 -- @number amount The amount of cash being formatted.
 -- @treturn string The formatted string.
-function ix.currency.Get(amount)
+function gr.currency.Get(amount)
 	if (amount == 1) then
-		return ix.currency.symbol.."1 "..ix.currency.singular
+		return gr.currency.symbol.."1 "..gr.currency.singular
 	else
-		return ix.currency.symbol..amount.." "..ix.currency.plural
+		return gr.currency.symbol..amount.." "..gr.currency.plural
 	end
 end
 
@@ -39,13 +39,13 @@ end
 -- @number amount The amount of cash being spawned.
 -- @angle[opt=angle_zero] angle The angle of the entity being spawned.
 -- @treturn entity The spawned money entity.
-function ix.currency.Spawn(pos, amount, angle)
+function gr.currency.Spawn(pos, amount, angle)
 	if (!amount or amount < 0) then
 		print("[Helix] Can't create currency entity: Invalid Amount of money")
 		return
 	end
 
-	local money = ents.Create("ix_money")
+	local money = ents.Create("gr_money")
 	money:Spawn()
 
 	if (IsValid(pos) and pos:IsPlayer()) then
@@ -75,7 +75,7 @@ function GM:OnPickupMoney(client, moneyEntity)
 end
 
 do
-	local character = ix.meta.character
+	local character = gr.meta.character
 
 	function character:HasMoney(amount)
 		if (amount < 0) then
@@ -89,7 +89,7 @@ do
 		amount = math.abs(amount)
 
 		if (!bNoLog) then
-			ix.log.Add(self:GetPlayer(), "money", amount)
+			gr.log.Add(self:GetPlayer(), "money", amount)
 		end
 
 		self:SetMoney(self:GetMoney() + amount)
@@ -101,7 +101,7 @@ do
 		amount = math.abs(amount)
 
 		if (!bNoLog) then
-			ix.log.Add(self:GetPlayer(), "money", -amount)
+			gr.log.Add(self:GetPlayer(), "money", -amount)
 		end
 
 		self:SetMoney(self:GetMoney() - amount)

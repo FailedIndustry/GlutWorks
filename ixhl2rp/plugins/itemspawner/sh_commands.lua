@@ -1,12 +1,12 @@
 
 local PLUGIN = PLUGIN
 
-ix.command.Add("ItemSpawnerAdd", {
+gr.command.Add("ItemSpawnerAdd", {
 	description = "@cmdItemSpawnerAdd",
 	privilege = "Item Spawner",
 	superAdminOnly = true,
 	arguments = {
-		ix.type.string
+		gr.type.string
 	},
 	OnRun = function(self, client, title)
 		local location = client:GetEyeTrace().HitPos
@@ -19,12 +19,12 @@ ix.command.Add("ItemSpawnerAdd", {
 	end
 })
 
-ix.command.Add("ItemSpawnerRemove", {
+gr.command.Add("ItemSpawnerRemove", {
 	description = "@cmdItemSpawnerRemove",
 	privilege = "Item Spawner",
 	superAdminOnly = true,
 	arguments = {
-		ix.type.string
+		gr.type.string
 	},
 	OnRun = function(self, client, title)
 		remove = PLUGIN:RemoveSpawner(client, title)
@@ -35,7 +35,7 @@ ix.command.Add("ItemSpawnerRemove", {
 	end
 })
 
-ix.command.Add("ItemSpawnerList", {
+gr.command.Add("ItemSpawnerList", {
 	description = "@cmdItemSpawnerList",
 	privilege = "Item Spawner",
 	superAdminOnly = true,

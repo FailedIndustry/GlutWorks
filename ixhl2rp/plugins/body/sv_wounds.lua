@@ -45,7 +45,7 @@ function PLUGIN:Tell(client, phrase, ...)
 		return
 	end
 
-	local immersion = ix.plugin.Get("immersion")
+	local immersion = gr.plugin.Get("immersion")
 
 	if (immersion and isfunction(immersion.SendPrivate)) then
 		immersion:SendPrivate(client, L(phrase, client, ...), PhraseTone(phrase))
@@ -262,7 +262,7 @@ local function FindTreatItem(client, itemID)
 		return nil
 	end
 
-	local item = ix.item.instances[itemID]
+	local item = gr.item.instances[itemID]
 
 	if (!item) then
 		return nil
@@ -275,7 +275,7 @@ local function FindTreatItem(client, itemID)
 		return item
 	end
 
-	local storage = client.ixOpenStorage
+	local storage = client.grOpenStorage
 
 	if (storage and gr.storage.CanAccess(client, storage) and storage:GetItemByID(itemID, false)) then
 		return item
@@ -301,7 +301,7 @@ function gr.body.FinishTreatWound(client, itemOrID, region, expectedCharID)
 
 	client.grBodyTreating = nil
 
-	if (!client:Alive() or client:IsRestricted() or IsValid(client.ixRagdoll)) then
+	if (!client:Alive() or client:IsRestricted() or IsValid(client.grRagdoll)) then
 		return false
 	end
 
@@ -331,7 +331,7 @@ function gr.body.FinishTreatWound(client, itemOrID, region, expectedCharID)
 
 	-- A world item's entity deletes the instance itself unless told the removal is safe.
 	if (IsValid(entity)) then
-		entity.ixIsSafe = true
+		entity.grIsSafe = true
 	end
 
 	item:Remove()
@@ -343,7 +343,7 @@ end
 
 --- Starts a timed action to bind an open wound with `item` (bandage).
 function gr.body.StartTreatWound(client, item, region)
-	if (!IsValid(client) or !client:Alive() or client:IsRestricted() or IsValid(client.ixRagdoll)) then
+	if (!IsValid(client) or !client:Alive() or client:IsRestricted() or IsValid(client.grRagdoll)) then
 		return false
 	end
 
@@ -391,7 +391,7 @@ end
 
 --- Advances dressed wound healing over `delta` seconds.
 function PLUGIN:WoundTick(client, character, delta)
-	if (!ix.config.Get("bodyWoundsEnabled", true) or !IsValid(client) or !client:Alive()) then
+	if (!gr.config.Get("bodyWoundsEnabled", true) or !IsValid(client) or !client:Alive()) then
 		return
 	end
 
@@ -406,7 +406,7 @@ function PLUGIN:WoundTick(client, character, delta)
 	end
 
 	local wounds = CleanWounds(raw)
-	local healTime = math.max(ix.config.Get("bodyWoundHealTime", 180), 1)
+	local healTime = math.max(gr.config.Get("bodyWoundHealTime", 180), 1)
 	local healAmount = (delta / healTime) * 100
 	local bChanged = false
 	local improved, healed = {}, {}
@@ -455,7 +455,7 @@ end
 --- Describes every active wound for `/Feel`, or returns nil when uninjured.
 -- When any wound is open, also says which pocket holds a bandage (or that none is carried).
 function PLUGIN:DescribeWounds(client)
-	if (!ix.config.Get("bodyWoundsEnabled", true) or !IsValid(client) or !client:GetCharacter()) then
+	if (!gr.config.Get("bodyWoundsEnabled", true) or !IsValid(client) or !client:GetCharacter()) then
 		return
 	end
 
@@ -512,7 +512,7 @@ end
 
 --- Wraps immersion's `DescribeCondition` once so `/Feel` reports active wounds.
 function PLUGIN:WrapImmersion()
-	local immersion = ix.plugin.Get("immersion")
+	local immersion = gr.plugin.Get("immersion")
 
 	if (!immersion or !isfunction(immersion.DescribeCondition)) then
 		return false
@@ -530,7 +530,7 @@ function PLUGIN:WrapImmersion()
 	local original = immersion.DescribeCondition
 	local function wrapper(this, client, ...)
 		local text = original(this, client, ...)
-		local body = ix.plugin.Get("body")
+		local body = gr.plugin.Get("body")
 
 		if (!body or !IsValid(client)) then
 			return text
@@ -550,7 +550,7 @@ function PLUGIN:StartWoundTimer()
 	local interval = self.WOUND_TICK_INTERVAL
 
 	timer.Create("grBodyWounds", interval, 0, function()
-		if (!ix.config.Get("bodyWoundsEnabled", true)) then
+		if (!gr.config.Get("bodyWoundsEnabled", true)) then
 			return
 		end
 
@@ -570,7 +570,7 @@ function PLUGIN:InitializedPlugins()
 end
 
 function PLUGIN:PostEntityTakeDamage(target, dmg, bTook)
-	if (!ix.config.Get("bodyWoundsEnabled", true) or !bTook) then
+	if (!gr.config.Get("bodyWoundsEnabled", true) or !bTook) then
 		return
 	end
 
@@ -638,7 +638,7 @@ local LIMP_SCUFF_SOUNDS = {
 }
 
 function PLUGIN:PlayerFootstep(client, _, foot)
-	if (!ix.config.Get("bodyWoundsEnabled", true) or !IsValid(client) or !client:Alive()) then
+	if (!gr.config.Get("bodyWoundsEnabled", true) or !IsValid(client) or !client:Alive()) then
 		return
 	end
 

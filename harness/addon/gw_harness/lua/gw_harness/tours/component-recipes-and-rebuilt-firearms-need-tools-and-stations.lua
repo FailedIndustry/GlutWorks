@@ -2,7 +2,7 @@ return {
 	setup = function(client)
 		local scene = include("gw_harness/economy_tour_scene.lua")(client)
 		local character = client:GetCharacter()
-		local craft = ix.plugin.list.ixcraft.craft
+		local craft = gr.plugin.list.ixcraft.craft
 		local stamina = character:GetData("craftStamina")
 		local spentAt = character:GetData("craftStaminaAt")
 		scene:Restore(function()

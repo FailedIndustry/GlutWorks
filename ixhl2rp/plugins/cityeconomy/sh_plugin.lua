@@ -57,8 +57,8 @@ PLUGIN.traderRequestInterval = 0.25
 PLUGIN.traderPanelRows = 12
 PLUGIN.traderPanelRefresh = 0.5
 
-if (ix.inventory and ix.inventory.Register) then
-	ix.inventory.Register("ration_station", PLUGIN.rationWidth, PLUGIN.rationHeight, true)
+if (gr.inventory and gr.inventory.Register) then
+	gr.inventory.Register("ration_station", PLUGIN.rationWidth, PLUGIN.rationHeight, true)
 end
 
 -- What the depot can import: uniqueID -> quantity in one order (one arriving crate). Only items
@@ -121,30 +121,30 @@ PLUGIN.traderSell = {
 	health_vial = 50
 }
 
-ix.config.Add("cityPayFromSafe", true,
+gr.config.Add("cityPayFromSafe", true,
 	"Pay faction salaries out of the nearest stocked city safe instead of granting tokens from nowhere.", nil, {
 	category = "economy"
 })
 
-ix.config.Add("depotInterval", 1800,
+gr.config.Add("depotInterval", 1800,
 	"Seconds between depot departures: sealed crates near a pad ship out and paid imports arrive.", nil, {
 	data = {min = 60, max = 86400},
 	category = "economy"
 })
 
-ix.config.Add("depotLevy", 0.3,
+gr.config.Add("depotLevy", 0.3,
 	"The share of a shipped crate's value that is burned at departure; the rest arrives as tokens in a city safe.", nil, {
 	data = {min = 0, max = 0.95, decimals = 2},
 	category = "economy"
 })
 
-ix.config.Add("depotImportMarkup", 1.5,
+gr.config.Add("depotImportMarkup", 1.5,
 	"An import order costs this many times its goods' base price, paid in tokens from the nearest stocked city safe.", nil, {
 	data = {min = 0.1, max = 10, decimals = 2},
 	category = "economy"
 })
 
-ix.config.Add("traderFundsSeed", 2000,
+gr.config.Add("traderFundsSeed", 2000,
 	"Physical tokens placed into a newly spawned trade cache's inventory.", nil, {
 	data = {min = 0, max = 1000000},
 	category = "economy"
@@ -153,8 +153,8 @@ ix.config.Add("traderFundsSeed", 2000,
 -- The safe is a Helix container (helix/plugins/containers): registering its model gives its inventory
 -- a type, a name and a description. It also means a prop of this model becomes an ordinary
 -- gr_container anyone can open; only the gr_city_safe entity is Combine-only and pays salaries.
-if (ix.container and ix.container.Register) then
-	ix.container.Register(PLUGIN.safeModel, {
+if (gr.container and gr.container.Register) then
+	gr.container.Register(PLUGIN.safeModel, {
 		name = "City Safe",
 		description = "A heavy strongbox. The city's tokens sit in here, or nowhere.",
 		width = PLUGIN.safeWidth,
@@ -162,18 +162,18 @@ if (ix.container and ix.container.Register) then
 	})
 end
 
-ix.util.Include("sv_hooks.lua")
-ix.util.Include("sv_ration.lua")
-ix.util.Include("sv_depot.lua")
-ix.util.Include("sv_trader.lua")
-ix.util.Include("cl_terminal.lua")
+gr.util.Include("sv_hooks.lua")
+gr.util.Include("sv_ration.lua")
+gr.util.Include("sv_depot.lua")
+gr.util.Include("sv_trader.lua")
+gr.util.Include("cl_terminal.lua")
 
--- Physical money. The character metatable is ix.meta.character; RegisterVar("money") generated its
+-- Physical money. The character metatable is gr.meta.character; RegisterVar("money") generated its
 -- GetMoney (shared) and SetMoney (server), and sh_currency.lua defined HasMoney, GiveMoney and
 -- TakeMoney over them. The originals are kept on the metatable for legacy-var access (migration and
 -- characters whose inventory is not loaded), the same way vendorpanel keeps a vendor's stock methods
 -- on its ENT.
-local CHAR = ix.meta.character
+local CHAR = gr.meta.character
 
 if (!CHAR.grLegacyGetMoney) then
 	CHAR.grLegacyGetMoney = CHAR.GetMoney
@@ -224,14 +224,14 @@ if (!CHAR.grLegacyGetMoney) then
 				self.grCitySalaryPaid = nil
 
 				if (!bNoLog) then
-					ix.log.Add(self:GetPlayer(), "money", amount)
+					gr.log.Add(self:GetPlayer(), "money", amount)
 				end
 
 				return true
 			end
 
 			if (!bNoLog) then
-				ix.log.Add(self:GetPlayer(), "money", amount)
+				gr.log.Add(self:GetPlayer(), "money", amount)
 			end
 
 			if (amount <= 0) then
@@ -270,7 +270,7 @@ if (!CHAR.grLegacyGetMoney) then
 			local taken = math.min(amount, self:GetMoney())
 
 			if (!bNoLog) then
-				ix.log.Add(self:GetPlayer(), "money", -taken)
+				gr.log.Add(self:GetPlayer(), "money", -taken)
 			end
 
 			if (taken > 0) then

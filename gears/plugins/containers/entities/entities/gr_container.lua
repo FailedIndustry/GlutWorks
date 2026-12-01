@@ -19,7 +19,7 @@ if (SERVER) then
 		self.receivers = {}
 
 		local model = self:GetModel()
-		local definition = model and ix.container.stored[model:lower()]
+		local definition = model and gr.container.stored[model:lower()]
 
 		if (definition) then
 			self:SetDisplayName(definition.name)
@@ -52,7 +52,7 @@ if (SERVER) then
 	-- since it also runs while the map's containers are still loading.
 	function ENT:SaveSoon()
 		gr.data.SaveSoon("containers", function()
-			local plugin = ix.plugin.list.containers
+			local plugin = gr.plugin.list.containers
 
 			if (plugin) then
 				plugin:SaveContainer()
@@ -63,17 +63,17 @@ if (SERVER) then
 	function ENT:OnRemove()
 		local index = self:GetID()
 
-		if (!ix.shuttingDown and !self.ixIsSafe and ix.entityDataLoaded and index) then
-			local inventory = ix.item.inventories[index]
+		if (!gr.shuttingDown and !self.grIsSafe and gr.entityDataLoaded and index) then
+			local inventory = gr.item.inventories[index]
 
 			if (inventory) then
-				ix.item.inventories[index] = nil
+				gr.item.inventories[index] = nil
 
-				local query = mysql:Delete("ix_items")
+				local query = mysql:Delete("gr_items")
 					query:Where("inventory_id", index)
 				query:Execute()
 
-				query = mysql:Delete("ix_inventories")
+				query = mysql:Delete("gr_inventories")
 					query:Where("inventory_id", index)
 				query:Execute()
 
@@ -87,12 +87,12 @@ if (SERVER) then
 
 		if (inventory) then
 			local name = self:GetDisplayName()
-			local definition = ix.container.stored[self:GetModel():lower()]
+			local definition = gr.container.stored[self:GetModel():lower()]
 
 			gr.storage.Open(activator, inventory, {
 				name = name,
 				entity = self,
-				searchTime = ix.config.Get("containerOpenTime", 0.7),
+				searchTime = gr.config.Get("containerOpenTime", 0.7),
 				data = {money = self:GetMoney()},
 				OnPlayerOpen = function()
 					if (definition.OnOpen) then
@@ -104,7 +104,7 @@ if (SERVER) then
 						definition.OnClose(self, activator)
 					end
 
-					ix.log.Add(activator, "closeContainer", name, inventory:GetID())
+					gr.log.Add(activator, "closeContainer", name, inventory:GetID())
 				end
 			})
 
@@ -112,24 +112,24 @@ if (SERVER) then
 				self.Sessions[activator:GetCharacter():GetID()] = true
 			end
 
-			ix.log.Add(activator, "openContainer", name, inventory:GetID())
+			gr.log.Add(activator, "openContainer", name, inventory:GetID())
 		end
 	end
 
 	function ENT:Use(activator)
 		local inventory = self:GetInventory()
 
-		if (inventory and (activator.ixNextOpen or 0) < CurTime()) then
+		if (inventory and (activator.grNextOpen or 0) < CurTime()) then
 			local character = activator:GetCharacter()
 
 			if (character) then
-				local definition = ix.container.stored[self:GetModel():lower()]
+				local definition = gr.container.stored[self:GetModel():lower()]
 
 				if (self:GetLocked() and !self.Sessions[character:GetID()]) then
 					self:EmitSound(definition.locksound or "doors/default_locked.wav")
 
 					if (!self.keypad) then
-						net.Start("ixContainerPassword")
+						net.Start("grContainerPassword")
 							net.WriteEntity(self)
 						net.Send(activator)
 					end
@@ -138,7 +138,7 @@ if (SERVER) then
 				end
 			end
 
-			activator.ixNextOpen = CurTime() + 1
+			activator.grNextOpen = CurTime() + 1
 		end
 	end
 else
@@ -148,10 +148,10 @@ else
 	local COLOR_UNLOCKED = Color(135, 211, 124, 200)
 
 	function ENT:OnPopulateEntityInfo(tooltip)
-		local definition = ix.container.stored[self:GetModel():lower()]
+		local definition = gr.container.stored[self:GetModel():lower()]
 		local bLocked = self:GetLocked()
 
-		surface.SetFont("ixIconsSmall")
+		surface.SetFont("grIconsSmall")
 
 		local iconText = bLocked and "P" or "Q"
 		local iconWidth, iconHeight = surface.GetTextSize(iconText)
@@ -159,7 +159,7 @@ else
 		-- minimal tooltips have centered text so we'll draw the icon above the name instead
 		if (tooltip:IsMinimal()) then
 			local icon = tooltip:AddRow("icon")
-			icon:SetFont("ixIconsSmall")
+			icon:SetFont("grIconsSmall")
 			icon:SetTextColor(bLocked and COLOR_LOCKED or COLOR_UNLOCKED)
 			icon:SetText(iconText)
 			icon:SizeToContents()
@@ -168,7 +168,7 @@ else
 		local title = tooltip:AddRow("name")
 		title:SetImportant()
 		title:SetText(self:GetDisplayName())
-		title:SetBackgroundColor(ix.config.Get("color"))
+		title:SetBackgroundColor(gr.config.Get("color"))
 		title:SetTextInset(iconWidth + 8, 0)
 		title:SizeToContents()
 
@@ -176,7 +176,7 @@ else
 			title.Paint = function(panel, width, height)
 				panel:PaintBackground(width, height)
 
-				surface.SetFont("ixIconsSmall")
+				surface.SetFont("grIconsSmall")
 				surface.SetTextColor(bLocked and COLOR_LOCKED or COLOR_UNLOCKED)
 				surface.SetTextPos(4, height * 0.5 - iconHeight * 0.5)
 				surface.DrawText(iconText)
@@ -190,5 +190,5 @@ else
 end
 
 function ENT:GetInventory()
-	return ix.item.inventories[self:GetID()]
+	return gr.item.inventories[self:GetID()]
 end

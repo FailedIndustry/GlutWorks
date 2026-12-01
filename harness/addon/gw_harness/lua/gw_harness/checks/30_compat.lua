@@ -29,7 +29,7 @@ end
 
 GWH.Check("compat: every animation class has every hold type", function(fail)
 	for _, name in ipairs({"citizen_male_enhanced", "citizen_female_enhanced"}) do
-		if (!ix.anim[name]) then fail("animation class " .. name .. " is missing") end
+		if (!gr.anim[name]) then fail("animation class " .. name .. " is missing") end
 	end
 
 	for _, holdType in ipairs({"ar2", "crossbow", "rpg", "fist", "melee2", "knife", "revolver"}) do
@@ -42,7 +42,7 @@ GWH.Check("compat: every animation class has every hold type", function(fail)
 	local classes = {}
 
 	-- "player" animates through its own path; zombie/fastZombie are flat activity maps.
-	for name, class in SortedPairs(ix.anim) do
+	for name, class in SortedPairs(gr.anim) do
 		if (name != "player" and istable(class) and istable(class.normal)) then
 			classes[#classes + 1] = name
 
@@ -57,7 +57,7 @@ GWH.Check("compat: every animation class has every hold type", function(fail)
 	end
 
 	-- Classes without their own tables must animate exactly as stock Helix collapsed them.
-	local male = ix.anim.citizen_male
+	local male = gr.anim.citizen_male
 
 	if (male.ar2 != male.smg or male.knife != male.melee or male.revolver != male.pistol or male.fist != male.normal) then
 		fail("citizen_male's new hold types do not fall back to the stock tables")
@@ -82,15 +82,15 @@ GWH.Check("compat: models map to the intended animation classes", function(fail)
 	}
 
 	for model, class in SortedPairs(expected) do
-		local actual = ix.anim.GetModelClass(model)
+		local actual = gr.anim.GetModelClass(model)
 
 		if (actual != class) then fail(model .. " maps to " .. tostring(actual) .. ", expected " .. class) end
 	end
 
 	-- The zelpa citizens get the citizen acts.
-	if (ix.act) then
+	if (gr.act) then
 		for act, class in pairs({Sit = "citizen_male_enhanced", Stand = "citizen_female_enhanced", Arrest = "citizen_male_enhanced"}) do
-			if (!ix.act.stored[act] or !ix.act.stored[act][class]) then fail("act " .. act .. " is not registered for " .. class) end
+			if (!gr.act.stored[act] or !gr.act.stored[act][class]) then fail("act " .. act .. " is not registered for " .. class) end
 		end
 	end
 
@@ -112,17 +112,17 @@ GWH.Check("compat: a zelpa citizen gets a table for each weapon it holds", funct
 		bot:SetModel(model)
 
 		for _, class in ipairs({"weapon_pistol", "weapon_357", "weapon_smg1", "weapon_ar2", "weapon_shotgun",
-			"weapon_crossbow", "weapon_rpg", "weapon_crowbar", "weapon_stunstick", "weapon_frag", "weapon_slam", "ix_hands"}) do
+			"weapon_crossbow", "weapon_rpg", "weapon_crowbar", "weapon_stunstick", "weapon_frag", "weapon_slam", "gr_hands"}) do
 			local weapon = bot:Give(class, true)
 
 			if (IsValid(weapon)) then
 				hook.Run("PlayerWeaponChanged", bot, weapon)
 
-				local key = bot.ixAnimModelClass .. "/" .. tostring(bot.ixAnimHoldType)
+				local key = bot.grAnimModelClass .. "/" .. tostring(bot.grAnimHoldType)
 				seen[key] = true
 
-				if (!istable(bot.ixAnimTable)) then
-					fail(model .. " holding " .. class .. " (" .. tostring(bot.ixAnimHoldType) .. ") has no animation table")
+				if (!istable(bot.grAnimTable)) then
+					fail(model .. " holding " .. class .. " (" .. tostring(bot.grAnimHoldType) .. ") has no animation table")
 				end
 
 				bot:StripWeapon(class)
@@ -131,8 +131,8 @@ GWH.Check("compat: a zelpa citizen gets a table for each weapon it holds", funct
 	end
 
 	bot:SetModel(oldModel)
-	bot:Give("ix_hands")
-	bot:SelectWeapon("ix_hands")
+	bot:Give("gr_hands")
+	bot:SelectWeapon("gr_hands")
 
 	return {seen = table.GetKeys(seen)}
 end)
@@ -195,7 +195,7 @@ end
 
 -- PAC parts of a weapon item across a get-up: worn again when holstered, not when held.
 local function RunPACScenario(bot, Step, finish)
-	local item = ix.item.list.pistol
+	local item = gr.item.list.pistol
 
 	if (!pace or !item or !weapons.GetStored(item.class)) then
 		scenario.pac = {skipped = "needs PAC3 and the pistol's SWEP"}
@@ -208,11 +208,11 @@ local function RunPACScenario(bot, Step, finish)
 
 	inventory:Add("pistol")
 	local pistol = inventory:HasItem("pistol")
-	local partID = ix.plugin.list.pac:GetItemPartID(bot, pistol)
+	local partID = gr.plugin.list.pac:GetItemPartID(bot, pistol)
 
-	bot:Give("ix_hands")
+	bot:Give("gr_hands")
 	pistol:Equip(bot, true, true)
-	bot:SetActiveWeapon(bot:GetWeapon("ix_hands"))
+	bot:SetActiveWeapon(bot:GetWeapon("gr_hands"))
 
 	-- holstered: what switching away from the pistol leaves on
 	bot:AddPart(partID, pistol)
@@ -231,13 +231,13 @@ local function RunPACScenario(bot, Step, finish)
 		bot:RemovePart(partID)
 
 		bot:SetRagdolled(true, 0.2)
-		PutAtRest(bot.ixRagdoll)
+		PutAtRest(bot.grRagdoll)
 
 		Step(0.5, function()
-			scenario.pac.held = {parts = PartNames(bot), weapon = ActiveClass(bot), equip = pistol:GetData("equip"), down = IsValid(bot.ixRagdoll)}
+			scenario.pac.held = {parts = PartNames(bot), weapon = ActiveClass(bot), equip = pistol:GetData("equip"), down = IsValid(bot.grRagdoll)}
 
 			pistol:Remove()
-			bot:SelectWeapon("ix_hands")
+			bot:SelectWeapon("gr_hands")
 			finish()
 		end)
 	end)
@@ -270,8 +270,8 @@ local function RunScenario(bot)
 
 	Step(0.1, function()
 		if (!IsValid(bot:GetActiveWeapon())) then
-			bot:Give("ix_hands")
-			bot:SelectWeapon("ix_hands")
+			bot:Give("gr_hands")
+			bot:SelectWeapon("gr_hands")
 		end
 
 		scenario.weapon = IsValid(bot:GetActiveWeapon()) and bot:GetActiveWeapon():GetClass()
@@ -280,13 +280,13 @@ local function RunScenario(bot)
 		-- Timed knockdown of a still player: the countdown removes the ragdoll on its first tick.
 		bot:SetLocalVelocity(vector_origin)
 		bot:SetRagdolled(true, 0.2)
-		scenario.timedRagdoll = bot.ixRagdoll
-		PutAtRest(bot.ixRagdoll)
+		scenario.timedRagdoll = bot.grRagdoll
+		PutAtRest(bot.grRagdoll)
 
 		Step(0.6, function()
 			scenario.timed = {
 				log = TakeLog(),
-				ixRagdoll = bot.ixRagdoll,
+				grRagdoll = bot.grRagdoll,
 				noDraw = bot:GetNoDraw(),
 				weapon = IsValid(bot:GetActiveWeapon()) and bot:GetActiveWeapon():GetClass()
 			}
@@ -296,12 +296,12 @@ local function RunScenario(bot)
 			bot:SetRagdolled(false)
 
 			Step(0.15, function()
-				scenario.manual = {log = TakeLog(), ixRagdoll = bot.ixRagdoll}
+				scenario.manual = {log = TakeLog(), grRagdoll = bot.grRagdoll}
 				scenario.recording = false
 
 				bot:SetRagdolled(true, 30)
 
-				local ragdoll = bot.ixRagdoll
+				local ragdoll = bot.grRagdoll
 				bot:Kill()
 
 				scenario.death = {
@@ -351,7 +351,7 @@ GWH.Check("compat: knockdown wake-up hooks and ragdoll state", function(fail)
 		end
 	end
 
-	if (timed.ixRagdoll != nil) then fail("ixRagdoll is " .. tostring(timed.ixRagdoll) .. " after waking up, expected nil") end
+	if (timed.grRagdoll != nil) then fail("grRagdoll is " .. tostring(timed.grRagdoll) .. " after waking up, expected nil") end
 	if (timed.noDraw) then fail("player is still hidden after waking up") end
 	if (timed.weapon != scenario.weapon) then fail("active weapon after waking up is " .. tostring(timed.weapon)) end
 
@@ -363,7 +363,7 @@ GWH.Check("compat: knockdown wake-up hooks and ragdoll state", function(fail)
 		fail("SetRagdolled(false) fired [" .. table.concat(manualOrder, ",") .. "], expected only OnCharacterWakeupWeapon")
 	end
 
-	if (manual.ixRagdoll != nil) then fail("ixRagdoll is " .. tostring(manual.ixRagdoll) .. " after SetRagdolled(false)") end
+	if (manual.grRagdoll != nil) then fail("grRagdoll is " .. tostring(manual.grRagdoll) .. " after SetRagdolled(false)") end
 
 	if (!death.ragdoll) then fail("no ragdoll to kill the bot in") end
 	if (death.alive) then fail("bot survived Kill()") end
@@ -391,7 +391,7 @@ GWH.Check("compat: PAC parts of weapons come back after getting up", function(fa
 
 	if (Has(holstered.down, pac.partID)) then fail("the holstered " .. pac.partID .. " part stayed on while knocked down") end
 	if (!holstered.equip) then fail("the pistol was not equipped again after getting up") end
-	if (holstered.weapon != "ix_hands") then fail("holding " .. tostring(holstered.weapon) .. " after getting up, expected ix_hands") end
+	if (holstered.weapon != "gr_hands") then fail("holding " .. tostring(holstered.weapon) .. " after getting up, expected gr_hands") end
 	if (!Has(holstered.parts, pac.partID)) then
 		fail("the holstered pistol's part " .. pac.partID .. " is gone after getting up (parts: " .. holstered.parts .. ")")
 	end
@@ -405,7 +405,7 @@ GWH.Check("compat: PAC parts of weapons come back after getting up", function(fa
 end)
 
 GWH.Check("compat: PAC override is inert without PAC3", function(fail)
-	local plugin = ix.plugin.list.pac
+	local plugin = gr.plugin.list.pac
 	if (!plugin) then return fail("pac plugin is not loaded") end
 	if (!plugin.GetItemPartID) then fail("the schema pac override did not load") end
 
@@ -413,7 +413,7 @@ GWH.Check("compat: PAC override is inert without PAC3", function(fail)
 		return {skipped = "PAC3 is installed on this server"}
 	end
 
-	if (ix.pac != nil) then fail("ix.pac exists without PAC3") end
+	if (gr.pac != nil) then fail("gr.pac exists without PAC3") end
 
 	for _, name in ipairs({"PlayerLoadedCharacter", "PlayerSwitchWeapon", "OnPlayerObserve", "InitializedPlugins"}) do
 		if (plugin[name]) then fail("pac plugin hooks " .. name .. " without PAC3") end
@@ -456,7 +456,7 @@ GWH.Check("compat: PAC override is inert without PAC3", function(fail)
 end)
 
 GWH.Check("compat: third person and fonts", function(fail)
-	local option = ix.option.stored.thirdpersonEnabled
+	local option = gr.option.stored.thirdpersonEnabled
 
 	if (!option) then
 		fail("thirdpersonEnabled is not registered on the server")
@@ -464,24 +464,24 @@ GWH.Check("compat: third person and fonts", function(fail)
 		fail("thirdpersonEnabled is not networked")
 	end
 
-	if (ix.config.Get("thirdperson") != true) then fail("third person is not allowed by default") end
+	if (gr.config.Get("thirdperson") != true) then fail("third person is not allowed by default") end
 
 	local bot = GWH.Bot()
 
-	if (bot and ix.option.Get(bot, "thirdpersonEnabled", "unset") != false) then
-		fail("ix.option.Get(bot, \"thirdpersonEnabled\") is " .. tostring(ix.option.Get(bot, "thirdpersonEnabled", "unset")))
+	if (bot and gr.option.Get(bot, "thirdpersonEnabled", "unset") != false) then
+		fail("gr.option.Get(bot, \"thirdpersonEnabled\") is " .. tostring(gr.option.Get(bot, "thirdpersonEnabled", "unset")))
 	end
 
-	local font = ix.config.stored.font
+	local font = gr.config.stored.font
 
-	if (!font or font.default != "Times New Roman" or ix.config.Get("font") != "Times New Roman") then
-		fail("title font is " .. tostring(ix.config.Get("font")) .. ", expected Times New Roman")
+	if (!font or font.default != "Times New Roman" or gr.config.Get("font") != "Times New Roman") then
+		fail("title font is " .. tostring(gr.config.Get("font")) .. ", expected Times New Roman")
 	end
 end)
 
 GWH.Check("world review: errors inside Helix's SetRagdolled keep their traceback", function(fail)
 	local bot = GWH.Bot()
-	if (!bot or !ix.plugin.list.ragdollstate) then return fail("no bot or ragdollstate") end
+	if (!bot or !gr.plugin.list.ragdollstate) then return fail("no bot or ragdollstate") end
 
 	local playerMeta = FindMetaTable("Player")
 	local createRagdoll, timerCreate = playerMeta.CreateServerRagdoll, timer.Create

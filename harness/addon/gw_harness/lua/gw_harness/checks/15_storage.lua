@@ -1,4 +1,4 @@
--- Storage (ix.storage and the grInventoryMove receiver, our changes to Helix in UPSTREAM.md): who may act on a
+-- Storage (gr.storage and the grInventoryMove receiver, our changes to Helix in UPSTREAM.md): who may act on a
 -- container, a corpse or a searched player's inventory. Using one takes a finished search and reach to its entity,
 -- the server closes it for whoever loses either, and a moved item has to be reachable at both ends. Each check
 -- sends what a modified client could send, through the net receivers a real client reaches.
@@ -28,7 +28,7 @@ local function Crate(defer, bot)
 
 	nextInventoryID = nextInventoryID + 1
 
-	local inventory = ix.inventory.Create(4, 4, nextInventoryID)
+	local inventory = gr.inventory.Create(4, 4, nextInventoryID)
 
 	defer(function()
 		if (inventory.storageInfo) then
@@ -39,7 +39,7 @@ local function Crate(defer, bot)
 			item:Remove()
 		end
 
-		ix.item.inventories[inventory:GetID()] = nil
+		gr.item.inventories[inventory:GetID()] = nil
 
 		if (IsValid(prop)) then
 			prop:Remove()
@@ -73,8 +73,8 @@ end
 -- Closes whatever storage the bot has open, for the end of a check.
 local function CloseOpen(defer, bot)
 	defer(function()
-		if (bot.ixOpenStorage) then
-			gr.storage.Close(bot.ixOpenStorage, bot)
+		if (bot.grOpenStorage) then
+			gr.storage.Close(bot.grOpenStorage, bot)
 		end
 	end)
 end
@@ -100,9 +100,9 @@ GWH.Check("storage: nothing in a storage can be used before its search finishes"
 		local item = GiveItem(own, FILLER)
 
 		gr.storage.Open(bot, crate, {entity = prop, name = "crate", searchTime = 5})
-		defer(function() timer.Remove("ixStare" .. bot:SteamID64()) end)
+		defer(function() timer.Remove("grStare" .. bot:SteamID64()) end)
 
-		Expect(fail, "the crate is the bot's while it searches", ix.storage.InUseBy(crate, bot), true)
+		Expect(fail, "the crate is the bot's while it searches", gr.storage.InUseBy(crate, bot), true)
 		Expect(fail, "access mid-search", crate:OnCheckAccess(bot), false)
 
 		Move(bot, item, crate, 1, 1)
@@ -133,8 +133,8 @@ GWH.Check("storage: out of reach, a storage can't be used and the server closes 
 		Expect(fail, "an item put in from out of reach stays out", item.invID, own:GetID())
 
 		gr.storage.CloseUnreachable()
-		Expect(fail, "closed by the server", ix.storage.InUseBy(crate, bot), false)
-		Expect(fail, "nothing left open", bot.ixOpenStorage, nil)
+		Expect(fail, "closed by the server", gr.storage.InUseBy(crate, bot), false)
+		Expect(fail, "nothing left open", bot.grOpenStorage, nil)
 	end)
 end)
 
@@ -193,12 +193,12 @@ GWH.Check("storage: a searched player's money can't be taken out of reach", func
 		character:SetMoney(100)
 		CompleteSearch(defer, bot, target)
 
-		bot.ixStorageMoneyTimer = nil
+		bot.grStorageMoneyTimer = nil
 		ReceiveReads("grStorageMoneyTake", bot, {ReadUInt = {invID, 10}})
 		Expect(fail, "money left after taking 10 in reach", character:GetMoney(), 90)
 
 		target:SetPos(target:GetPos() + FAR)
-		bot.ixStorageMoneyTimer = nil
+		bot.grStorageMoneyTimer = nil
 		ReceiveReads("grStorageMoneyTake", bot, {ReadUInt = {invID, 50}})
 		Expect(fail, "money left after trying from out of reach", character:GetMoney(), 90)
 	end)
@@ -252,7 +252,7 @@ GWH.Check("storage: an item can't be moved into an inventory out of the player's
 		if (!x) then return fail("the second bot's inventory is full") end
 
 		local item = GiveItem(own, FILLER)
-		defer(function() if (ix.item.instances[item:GetID()]) then item:Remove() end end)
+		defer(function() if (gr.item.instances[item:GetID()]) then item:Remove() end end)
 
 		Move(bot, item, theirs, x, y)
 		Expect(fail, "an item put in another player's inventory stays out", item.invID, own:GetID())

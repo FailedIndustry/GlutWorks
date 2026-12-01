@@ -15,8 +15,8 @@ end)
 
 function PLUGIN:HUDPaint()
 	local client = LocalPlayer()
-	if (ix.option.Get("observerESP", true) and client:GetMoveType() == MOVETYPE_NOCLIP and !client:InVehicle() and CAMI.PlayerHasAccess(client, "Helix - Observer", nil)) then
-		if (ix.option.Get("observerItemESP", true)) then
+	if (gr.option.Get("observerESP", true) and client:GetMoveType() == MOVETYPE_NOCLIP and !client:InVehicle() and CAMI.PlayerHasAccess(client, "Helix - Observer", nil)) then
+		if (gr.option.Get("observerItemESP", true)) then
 			for k, v in ipairs(PLUGIN.positions) do
 				local screenPosition = v.position:ToScreen()
 				local marginX, marginY = ScrH() * .1, ScrH() * .1
@@ -25,9 +25,9 @@ function PLUGIN:HUDPaint()
 				local factor = 1 - math.Clamp(distance / 1024, 0, 1)
 				local size = math.max(5, 20 * factor)
 				local alpha = math.max(255 * factor, 80)
-				surface.SetFont("ixGenericFont")
-				ix.util.DrawText(L"["..v.title.."]", x, y - size, Color(221, 98, 61), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, nil, alpha)
-				ix.util.DrawText(L"Rare Chance: ["..v.rarity.."]", x, y - size + 20, Color(221, 192, 61), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, nil, alpha)
+				surface.SetFont("grGenericFont")
+				gr.util.DrawText(L"["..v.title.."]", x, y - size, Color(221, 98, 61), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, nil, alpha)
+				gr.util.DrawText(L"Rare Chance: ["..v.rarity.."]", x, y - size + 20, Color(221, 192, 61), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, nil, alpha)
 			end
 		end
 	end

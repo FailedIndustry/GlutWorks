@@ -5,9 +5,9 @@ return {
 		scene:Give("token", 40)
 		local safe = scene:Spawn("gr_city_safe", 65)
 		scene:Aim(safe)
-		local openedAt = client.ixNextOpen
+		local openedAt = client.grNextOpen
 		scene:When(function()
-			return client.ixNextOpen ~= openedAt
+			return client.grNextOpen ~= openedAt
 		end, function()
 			scene:Role(FACTION_MPF)
 			client:Notify("You are now Civil Protection. Try the safe again after a second.")

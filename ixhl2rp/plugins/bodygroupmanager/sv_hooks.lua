@@ -2,12 +2,12 @@
 util.AddNetworkString("grBodygroupView")
 util.AddNetworkString("grBodygroupTableSet")
 
-ix.log.AddType("bodygroupEditor", function(client, target)
+gr.log.AddType("bodygroupEditor", function(client, target)
 	return string.format("%s has changed %s's bodygroups.", client:GetName(), target:GetName())
 end)
 
 net.Receive("grBodygroupTableSet", function(length, client)
-	if (!ix.command.HasAccess(client, "CharEditBodygroup")) then
+	if (!gr.command.HasAccess(client, "CharEditBodygroup")) then
 		return
 	end
 
@@ -33,5 +33,5 @@ net.Receive("grBodygroupTableSet", function(length, client)
 	target:GetCharacter():SetData("groups", groups)
 	target:GetCharacter():Save()
 
-	ix.log.Add(client, "bodygroupEditor", target)
+	gr.log.Add(client, "bodygroupEditor", target)
 end)

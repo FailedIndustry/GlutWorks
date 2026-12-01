@@ -23,8 +23,8 @@ GWH.Check("/SetNickname handles % and multi-word names", function(fail)
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot with a character") end
 
-	local command = ix.command.list.setnickname
-	if (!command or !command.OnRun) then return fail("setnickname is not in ix.command.list") end
+	local command = gr.command.list.setnickname
+	if (!command or !command.OnRun) then return fail("setnickname is not in gr.command.list") end
 
 	local character = bot:GetCharacter()
 	local original = character:GetName()

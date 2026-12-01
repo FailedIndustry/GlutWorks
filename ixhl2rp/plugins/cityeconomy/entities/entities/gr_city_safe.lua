@@ -24,7 +24,7 @@ if (SERVER) then
 		-- Spawned bare (the spawn menu) a safe has no model yet, or the error model; anything that
 		-- is not a registered container model becomes the safe model, whose container definition
 		-- OpenInventory reads. A restored safe keeps the model it was saved with.
-		if (!model or !ix.container.stored[model:lower()]) then
+		if (!model or !gr.container.stored[model:lower()]) then
 			self:SetModel(SAFE_MODEL)
 			model = SAFE_MODEL
 		end
@@ -34,7 +34,7 @@ if (SERVER) then
 		self:SetUseType(SIMPLE_USE)
 		self.receivers = {}
 
-		local definition = ix.container.stored[model:lower()]
+		local definition = gr.container.stored[model:lower()]
 
 		if (definition) then
 			self:SetDisplayName(definition.name)
@@ -49,7 +49,7 @@ if (SERVER) then
 
 		-- A safe restored by the plugin's LoadData gets its old inventory back instead.
 		if (!self.grRestoring) then
-			ix.inventory.New(0, "container:" .. model:lower(), function(inventory)
+			gr.inventory.New(0, "container:" .. model:lower(), function(inventory)
 				inventory.vars.isBag = true
 				inventory.vars.isContainer = true
 				inventory.vars.isCitySafe = true
@@ -57,7 +57,7 @@ if (SERVER) then
 				if (IsValid(self)) then
 					self:SetInventory(inventory)
 
-					local plugin = ix.plugin.list.cityeconomy
+					local plugin = gr.plugin.list.cityeconomy
 
 					if (plugin) then
 						plugin:QueueSave()
@@ -68,13 +68,13 @@ if (SERVER) then
 	end
 
 	function ENT:Use(activator)
-		if (!IsValid(activator) or !activator:IsPlayer() or (activator.ixNextOpen or 0) >= CurTime()) then
+		if (!IsValid(activator) or !activator:IsPlayer() or (activator.grNextOpen or 0) >= CurTime()) then
 			return
 		end
 
-		activator.ixNextOpen = CurTime() + 1
+		activator.grNextOpen = CurTime() + 1
 
-		local plugin = ix.plugin.list.cityeconomy
+		local plugin = gr.plugin.list.cityeconomy
 
 		-- Server-side, before any storage context exists: a non-Combine character never becomes a
 		-- receiver, which is what every later item and money move checks (gr.storage.CanAccess).
@@ -93,23 +93,23 @@ if (SERVER) then
 	function ENT:OnRemove()
 		local index = self:GetID()
 
-		if (!ix.shuttingDown and !self.ixIsSafe and ix.entityDataLoaded and index and index > 0) then
-			local inventory = ix.item.inventories[index]
+		if (!gr.shuttingDown and !self.grIsSafe and gr.entityDataLoaded and index and index > 0) then
+			local inventory = gr.item.inventories[index]
 
 			if (inventory) then
-				ix.item.inventories[index] = nil
+				gr.item.inventories[index] = nil
 
-				local query = mysql:Delete("ix_items")
+				local query = mysql:Delete("gr_items")
 					query:Where("inventory_id", index)
 				query:Execute()
 
-				query = mysql:Delete("ix_inventories")
+				query = mysql:Delete("gr_inventories")
 					query:Where("inventory_id", index)
 				query:Execute()
 			end
 		end
 
-		local plugin = ix.plugin.list.cityeconomy
+		local plugin = gr.plugin.list.cityeconomy
 
 		if (plugin) then
 			plugin:QueueSave()

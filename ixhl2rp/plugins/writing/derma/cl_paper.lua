@@ -23,7 +23,7 @@ function PANEL:Init()
 	self.close:SetText(L("close"))
 	self.close.DoClick = function()
 		if (self.bEditable) then
-			netstream.Start("ixWritingEdit", self.itemID, self.text:GetValue():sub(1, PLUGIN.maxLength))
+			netstream.Start("grWritingEdit", self.itemID, self.text:GetValue():sub(1, PLUGIN.maxLength))
 		end
 
 		self:Close()

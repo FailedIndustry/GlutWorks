@@ -31,7 +31,7 @@ if (SERVER) then
 	function ENT:Initialize()
 		local model = self:GetModel()
 
-		if (!model or !ix.container.stored[model:lower()]) then
+		if (!model or !gr.container.stored[model:lower()]) then
 			self:SetModel(CRATE_MODEL)
 			model = CRATE_MODEL
 		end
@@ -41,7 +41,7 @@ if (SERVER) then
 		self:SetUseType(SIMPLE_USE)
 		self.receivers = {}
 
-		local definition = ix.container.stored[model:lower()]
+		local definition = gr.container.stored[model:lower()]
 
 		if (definition) then
 			self:SetDisplayName("Shipping Crate")
@@ -56,7 +56,7 @@ if (SERVER) then
 
 		-- A crate restored by the plugin's LoadData gets its old inventory back instead.
 		if (!self.grRestoring) then
-			ix.inventory.New(0, "container:" .. model:lower(), function(inventory)
+			gr.inventory.New(0, "container:" .. model:lower(), function(inventory)
 				inventory.vars.isBag = true
 				inventory.vars.isContainer = true
 				inventory.vars.isShippingCrate = true
@@ -64,7 +64,7 @@ if (SERVER) then
 				if (IsValid(self)) then
 					self:SetInventory(inventory)
 
-					local plugin = ix.plugin.list.cityeconomy
+					local plugin = gr.plugin.list.cityeconomy
 
 					if (plugin) then
 						plugin:QueueSave()
@@ -81,7 +81,7 @@ if (SERVER) then
 			self:SetID(inventory:GetID())
 		end
 
-		local plugin = ix.plugin.list.cityeconomy
+		local plugin = gr.plugin.list.cityeconomy
 
 		if (plugin and self.grPendingContents) then
 			plugin:FillArrivalCrate(self)
@@ -89,11 +89,11 @@ if (SERVER) then
 	end
 
 	function ENT:Use(activator)
-		if (!IsValid(activator) or !activator:IsPlayer() or (activator.ixNextOpen or 0) >= CurTime()) then
+		if (!IsValid(activator) or !activator:IsPlayer() or (activator.grNextOpen or 0) >= CurTime()) then
 			return
 		end
 
-		activator.ixNextOpen = CurTime() + 1
+		activator.grNextOpen = CurTime() + 1
 
 		if (self:GetSealed() or !activator:GetCharacter()) then
 			self:EmitSound("doors/default_locked.wav")
@@ -105,7 +105,7 @@ if (SERVER) then
 		end
 	end
 
-	-- The "Seal Crate" and "Unseal Crate" interaction options. ix.menu has already checked the
+	-- The "Seal Crate" and "Unseal Crate" interaction options. gr.menu has already checked the
 	-- player is alive, has a character and is within its reach; SealCrate and UnsealCrate
 	-- validate the rest and apply them.
 	function ENT:OnOptionSelected(client, option, data)
@@ -113,7 +113,7 @@ if (SERVER) then
 			return
 		end
 
-		local plugin = ix.plugin.list.cityeconomy
+		local plugin = gr.plugin.list.cityeconomy
 
 		if (!plugin) then
 			return
@@ -132,23 +132,23 @@ if (SERVER) then
 	function ENT:OnRemove()
 		local index = self:GetID()
 
-		if (!ix.shuttingDown and !self.ixIsSafe and !self.grExported and ix.entityDataLoaded and index and index > 0) then
-			local inventory = ix.item.inventories[index]
+		if (!gr.shuttingDown and !self.grIsSafe and !self.grExported and gr.entityDataLoaded and index and index > 0) then
+			local inventory = gr.item.inventories[index]
 
 			if (inventory) then
-				ix.item.inventories[index] = nil
+				gr.item.inventories[index] = nil
 
-				local query = mysql:Delete("ix_items")
+				local query = mysql:Delete("gr_items")
 					query:Where("inventory_id", index)
 				query:Execute()
 
-				query = mysql:Delete("ix_inventories")
+				query = mysql:Delete("gr_inventories")
 					query:Where("inventory_id", index)
 				query:Execute()
 			end
 		end
 
-		local plugin = ix.plugin.list.cityeconomy
+		local plugin = gr.plugin.list.cityeconomy
 
 		if (plugin) then
 			plugin:QueueSave()

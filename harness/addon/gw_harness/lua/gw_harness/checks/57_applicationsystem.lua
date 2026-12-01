@@ -27,9 +27,9 @@ end
 -- Applications, inserted directly so the test controls their state.
 local function InsertApplication(client, characterID, response, size)
 	local character = client:GetCharacter()
-	local plugin = ix.plugin.list.applicationsystem
+	local plugin = gr.plugin.list.applicationsystem
 
-	local query = mysql:Insert("ix_applications")
+	local query = mysql:Insert("gr_applications")
 		query:Insert("name", character:GetName())
 		query:Insert("cid", "51000")
 
@@ -46,7 +46,7 @@ local function InsertApplication(client, characterID, response, size)
 
 	local appID
 
-	local select = mysql:Select("ix_applications")
+	local select = mysql:Select("gr_applications")
 		select:Select("app_id")
 		select:Where("steamid", client:SteamID64())
 		select:OrderByDesc("app_id")
@@ -60,7 +60,7 @@ end
 local function ApplicationRows(client, characterID)
 	local rows
 
-	local query = mysql:Select("ix_applications")
+	local query = mysql:Select("gr_applications")
 		query:Where("steamid", client:SteamID64())
 
 		if (characterID) then query:Where("char_id", tostring(characterID)) end
@@ -72,7 +72,7 @@ local function ApplicationRows(client, characterID)
 end
 
 local function DeleteApplications(client)
-	local query = mysql:Delete("ix_applications")
+	local query = mysql:Delete("gr_applications")
 		query:Where("steamid", client:SteamID64())
 	query:Execute()
 end
@@ -80,7 +80,7 @@ end
 local function LetterEntities()
 	local result = {}
 
-	for _, v in ipairs(ents.FindByClass("ix_item")) do
+	for _, v in ipairs(ents.FindByClass("gr_item")) do
 		local item = !v:IsMarkedForDeletion() and v.GetItemTable and v:GetItemTable()
 
 		if (item and item.uniqueID == "acceptance_paper") then result[v] = true end
@@ -90,7 +90,7 @@ local function LetterEntities()
 end
 
 GWH.Check("applicationsystem: only reviewers decide, only applicants collect", function(fail)
-	local plugin = ix.plugin.list.applicationsystem
+	local plugin = gr.plugin.list.applicationsystem
 	if (!plugin) then return {skipped = "applicationsystem not loaded"} end
 
 	local bot, other = GWH.Bot(), S.Target()
@@ -103,7 +103,7 @@ GWH.Check("applicationsystem: only reviewers decide, only applicants collect", f
 	local function Rows()
 		local rows
 
-		local query = mysql:Select("ix_applications")
+		local query = mysql:Select("gr_applications")
 			query:Where("char_id", character:GetID())
 			query:Callback(function(result) rows = istable(result) and result or {} end)
 		query:Execute()
@@ -112,7 +112,7 @@ GWH.Check("applicationsystem: only reviewers decide, only applicants collect", f
 	end
 
 	local function Cleanup()
-		local query = mysql:Delete("ix_applications")
+		local query = mysql:Delete("gr_applications")
 			query:Where("char_id", character:GetID())
 		query:Execute()
 
@@ -186,7 +186,7 @@ GWH.Check("applicationsystem: only reviewers decide, only applicants collect", f
 end)
 
 GWH.Check("schema review: an accepted letter that does not fit is dropped", function(fail)
-	local plugin = ix.plugin.list.applicationsystem
+	local plugin = gr.plugin.list.applicationsystem
 	if (!plugin) then return {skipped = "applicationsystem not loaded"} end
 
 	local bot = GWH.Bot()
@@ -245,7 +245,7 @@ GWH.Check("schema review: an accepted letter that does not fit is dropped", func
 end)
 
 GWH.Check("schema review: /ViewApplications with 30 full-length applications", function(fail)
-	local plugin = ix.plugin.list.applicationsystem
+	local plugin = gr.plugin.list.applicationsystem
 	if (!plugin) then return {skipped = "applicationsystem not loaded"} end
 
 	local bot, other = GWH.Bot(), S.ReviewTarget()

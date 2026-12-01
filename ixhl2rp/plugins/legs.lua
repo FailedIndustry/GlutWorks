@@ -14,7 +14,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 For more information, please refer to <http://unlicense.org/>
 ]]
 
-ix.lang.AddTable("english", {
+gr.lang.AddTable("english", {
 	legs = "Legs",
 
 	optLegsEnabled = "Enable legs",
@@ -22,11 +22,11 @@ ix.lang.AddTable("english", {
 })
 
 if (CLIENT) then
-	ix.option.Add("legsEnabled", ix.type.bool, true, {
+	gr.option.Add("legsEnabled", gr.type.bool, true, {
 		category = "legs"
 	})
 
-	ix.option.Add("legsInVehicle", ix.type.bool, true, {
+	gr.option.Add("legsInVehicle", gr.type.bool, true, {
 		category = "legs"
 	})
 
@@ -35,7 +35,7 @@ if (CLIENT) then
 
 	function Legs:CheckDrawVehicle()
 		if (LocalPlayer():InVehicle()) then
-			if (ix.option.Get("legsEnabled", true) and !ix.option.Get("legsInVehicle", true)) then
+			if (gr.option.Get("legsEnabled", true) and !gr.option.Get("legsInVehicle", true)) then
 				return true
 			end
 
@@ -48,7 +48,7 @@ if (CLIENT) then
 			return false
 		end
 
-		if (ix.option.Get("legsEnabled", true)) then
+		if (gr.option.Get("legsEnabled", true)) then
 			local client = LocalPlayer()
 			return  IsValid(Legs.LegEnt) and
 					(client:Alive() or (client.IsGhosted and client:IsGhosted())) and

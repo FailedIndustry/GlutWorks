@@ -48,8 +48,8 @@ end
 net.Receive("grCharacterKick", function()
 	local bCurrent = net.ReadBool()
 
-	if (IsValid(ix.gui.menu)) then
-		ix.gui.menu:Remove()
+	if (IsValid(gr.gui.menu)) then
+		gr.gui.menu:Remove()
 	end
 
 	if (bCurrent) then
@@ -77,7 +77,7 @@ function PLUGIN:OnArrivingMenuCreated(menu)
 end
 
 function PLUGIN:InitializedPlugins()
-	local menu = vgui.GetControlTable("ixMenu")
+	local menu = vgui.GetControlTable("grMenu")
 
 	if (menu and !menu.grArrivingWrapped) then
 		local init = menu.Init
@@ -145,8 +145,8 @@ end)
 
 -- Waking: the black of loading lifts slowly once the character is in.
 function PLUGIN:CharacterLoaded(character)
-	if (IsValid(ix.gui.loading)) then
-		ix.gui.loading:Remove()
+	if (IsValid(gr.gui.loading)) then
+		gr.gui.loading:Remove()
 	end
 
 	if (character and self:IsAboard(LocalPlayer())) then
@@ -751,8 +751,8 @@ function PLUGIN:HUDPaint()
 	end
 	local w, h = ScrW(), ScrH()
 
-	draw.SimpleText(seen, "ixMediumLightFont", w / 2 + 1, h * 0.86 + 1, Color(0, 0, 0, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	draw.SimpleText(seen, "ixMediumLightFont", w / 2, h * 0.86, Color(235, 228, 210), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	draw.SimpleText(keys, "ixSmallFont", w / 2 + 1, h * 0.91 + 1, Color(0, 0, 0, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	draw.SimpleText(keys, "ixSmallFont", w / 2, h * 0.91, Color(190, 185, 170, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText(seen, "grMediumLightFont", w / 2 + 1, h * 0.86 + 1, Color(0, 0, 0, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText(seen, "grMediumLightFont", w / 2, h * 0.86, Color(235, 228, 210), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText(keys, "grSmallFont", w / 2 + 1, h * 0.91 + 1, Color(0, 0, 0, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText(keys, "grSmallFont", w / 2, h * 0.91, Color(190, 185, 170, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 end

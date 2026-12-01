@@ -145,7 +145,7 @@ end
 
 --- Movement speed multiplier from leg/foot wounds: 1 when uninjured, 0.90..0.65 open, 0.95..0.825 dressed.
 function gr.body.GetLegSpeedScale(client)
-	if (!ix.config.Get("bodyWoundsEnabled", true) or !IsValid(client)) then
+	if (!gr.config.Get("bodyWoundsEnabled", true) or !IsValid(client)) then
 		return 1
 	end
 
@@ -167,7 +167,7 @@ end
 
 --- Arm tremor strength (0..1) from arm wounds: 0 when uninjured, 0.15..1.0 open, halved once dressed.
 function gr.body.GetArmShake(client)
-	if (!ix.config.Get("bodyWoundsEnabled", true) or !IsValid(client)) then
+	if (!gr.config.Get("bodyWoundsEnabled", true) or !IsValid(client)) then
 		return 0
 	end
 

@@ -55,7 +55,7 @@ if (SERVER) then
 	-- The crowbar-in-hand test for a break-in. Duplicates scavenging's HasBreakTool crowbar
 	-- branch: the schema must not depend on that plugin. Server-side only.
 	local function HasCrowbar(client)
-		if (!IsValid(client) or !client:IsPlayer() or !client:Alive() or client:IsRestricted() or IsValid(client.ixRagdoll)) then
+		if (!IsValid(client) or !client:IsPlayer() or !client:Alive() or client:IsRestricted() or IsValid(client.grRagdoll)) then
 			return false
 		end
 
@@ -104,7 +104,7 @@ if (SERVER) then
 				end
 			else
 				for _ = 1, count do
-					ix.item.Spawn(itemInfo[2], position)
+					gr.item.Spawn(itemInfo[2], position)
 				end
 			end
 
@@ -212,7 +212,7 @@ if (SERVER) then
 				self:EmitSound("buttons/button2.wav", 50)
 				self.nextUseTime = CurTime() + 1
 
-				client:NotifyLocalized("vendingNeedMoney", ix.currency.Get(price))
+				client:NotifyLocalized("vendingNeedMoney", gr.currency.Get(price))
 				return false
 			end
 
@@ -221,7 +221,7 @@ if (SERVER) then
 				-- between would sell another drink from the same stock and money
 				self.nextUseTime = CurTime() + 1
 
-				ix.item.Spawn(itemInfo[2], self:GetPos() + self:GetForward() * 19 + self:GetRight() * 4 + self:GetUp() * -26, function(item, entity)
+				gr.item.Spawn(itemInfo[2], self:GetPos() + self:GetForward() * 19 + self:GetRight() * 4 + self:GetUp() * -26, function(item, entity)
 					self:EmitSound("buttons/button4.wav", 60)
 
 					-- the drink drops out and the machine is heard; nothing is said
@@ -243,12 +243,12 @@ if (SERVER) then
 	end
 
 	function ENT:OnRemove()
-		if (!ix.shuttingDown and !Schema.bCleaningUp) then
+		if (!gr.shuttingDown and !Schema.bCleaningUp) then
 			Schema:SaveVendingMachines()
 		end
 	end
 else
-	surface.CreateFont("ixVendingMachine", {
+	surface.CreateFont("grVendingMachine", {
 		font = "Default",
 		size = 13,
 		weight = 800,
@@ -308,8 +308,8 @@ else
 				surface.SetDrawColor(color_red)
 
 				if (itemInfo) then
-					draw.SimpleText(itemInfo[1], "ixVendingMachine", x + halfWidth, y + halfHeight - 5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-					draw.SimpleText(ix.currency.Get(itemInfo[3]), "grVendingMachinePrice", x + halfWidth, y + halfHeight + 7, color_price, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+					draw.SimpleText(itemInfo[1], "grVendingMachine", x + halfWidth, y + halfHeight - 5, color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+					draw.SimpleText(gr.currency.Get(itemInfo[3]), "grVendingMachinePrice", x + halfWidth, y + halfHeight + 7, color_price, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 					if (self:GetStock(i) > 0) then
 						surface.SetDrawColor(color_blue)

@@ -21,7 +21,7 @@ function PLUGIN:Tick()
 							data[client] = nil
 						elseif (#data[client] < 1) then
 							local violations = {}
-							local walkSpeed = ix.config.Get("walkSpeed")
+							local walkSpeed = gr.config.Get("walkSpeed")
 							if (client:KeyDown(IN_SPEED) and client:GetVelocity():LengthSqr() >= (walkSpeed * walkSpeed)) then
 								violations[#violations + 1] = self.VIOLATION_RUNNING
 							end
@@ -90,7 +90,7 @@ function PLUGIN:PlayerSpawn(client)
 		self:SendHUDObjectives(client)
 
 		if (client:GetNetVar("IsBiosignalGone")) then
-			if (ix.config.Get("useBiosignalSystem")) then
+			if (gr.config.Get("useBiosignalSystem")) then
 				client:Notify("Note: Your character currently has no biosignal.")
 			else
 				client:SetNetVar("IsBiosignalGone", false)
@@ -161,7 +161,7 @@ function PLUGIN:OnEntityCreated(entity)
 end
 
 function PLUGIN:SetupPlayerVisibility(client)
-	for _, terminal in pairs(ents.FindByClass("ix_ctocameraterminal")) do
+	for _, terminal in pairs(ents.FindByClass("gr_ctocameraterminal")) do
 		local camera = terminal:GetNWEntity("camera")
 
 		if (IsValid(camera) and client:IsLineOfSightClear(terminal)) then

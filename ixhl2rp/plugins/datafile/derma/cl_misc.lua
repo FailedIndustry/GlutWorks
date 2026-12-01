@@ -13,7 +13,7 @@ function PANEL:Init()
 
 	self.Restricted = false 
 
-	self.Entry = vgui.Create("ixDfDTextEntry", self) 
+	self.Entry = vgui.Create("grDfDTextEntry", self) 
 	self.Entry:Dock(FILL) 
 	self.Entry:SetMultiline(true) 
 	self.Entry:DockMargin(0, 0, 0, 2.5) 
@@ -22,7 +22,7 @@ function PANEL:Init()
 	self.Number:Dock(BOTTOM) 
 	self.Number:DockMargin(0, 2.5, 0, 2.5) 
 
-	self.Submit = vgui.Create("ixDfButton", self) 
+	self.Submit = vgui.Create("grDfButton", self) 
 	self.Submit:SetText("Submit")
 	self.Submit:SetZPos(-1)
 	self.Submit:Dock(BOTTOM) 
@@ -71,12 +71,12 @@ function PANEL:Init()
 
 	self.Restricted = false 
 
-	self.Entry = vgui.Create("ixDfDTextEntry", self) 
+	self.Entry = vgui.Create("grDfDTextEntry", self) 
 	self.Entry:Dock(FILL) 
 	self.Entry:SetMultiline(true) 
 	self.Entry:DockMargin(0, 0, 0, 2.5) 
 
-	self.Submit = vgui.Create("ixDfButton", self) 
+	self.Submit = vgui.Create("grDfButton", self) 
 	self.Submit:SetText("Submit")
 	self.Submit:Dock(BOTTOM) 
 	self.Submit:DockMargin(0, 2.5, 0, 2.5) 
@@ -123,12 +123,12 @@ function PANEL:Init()
 
 	self.Restricted = false 
 
-	self.Entry = vgui.Create("ixDfDTextEntry", self) 
+	self.Entry = vgui.Create("grDfDTextEntry", self) 
 	self.Entry:Dock(FILL) 
 	self.Entry:SetMultiline(true) 
 	self.Entry:DockMargin(0, 0, 0, 2.5) 
 
-	self.Submit = vgui.Create("ixDfButton", self) 
+	self.Submit = vgui.Create("grDfButton", self) 
 	self.Submit:SetText("Submit")
 	self.Submit:Dock(BOTTOM) 
 	self.Submit:DockMargin(0, 2.5, 0, 2.5) 
@@ -173,4 +173,4 @@ function PANEL:Paint(w, h)
 	self:DrawTextEntryText(Color(240, 240, 240), Color(255, 100, 100), Color(255, 255, 255)) 
 end 
 
-vgui.Register("ixDfDTextEntry", PANEL, "DTextEntry") 
+vgui.Register("grDfDTextEntry", PANEL, "DTextEntry") 

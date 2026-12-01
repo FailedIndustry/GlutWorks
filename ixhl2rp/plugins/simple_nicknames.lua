@@ -31,7 +31,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <http://unlicense.org/>
 ]]
 
-ix.lang.AddTable("english", {
+gr.lang.AddTable("english", {
 	cmdSetNickname = "Set your nickname.",
 	nicknameEmpty = "The nickname you chose is empty!",
 	nicknameTooLong = "The nickname you chose is too long!",
@@ -39,10 +39,10 @@ ix.lang.AddTable("english", {
 	nicknameCombine = "Combine units cannot take a nickname."
 })
 
-ix.command.Add("SetNickname", {
+gr.command.Add("SetNickname", {
 	description = "@cmdSetNickname",
 	arguments = {
-		bit.bor(ix.type.text, ix.type.optional)
+		bit.bor(gr.type.text, gr.type.optional)
 	},
 	OnRun = function(self, client, nickname)
 		-- Combine authority is read from the rank tokens in the name, so a nickname could forge one

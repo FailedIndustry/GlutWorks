@@ -16,7 +16,7 @@ local function Counted(defer, bot)
 	character.isBot = false
 	character.Save = function() saves = saves + 1 end
 
-	defer(function() ix.char.loaded[character:GetID()] = nil end)
+	defer(function() gr.char.loaded[character:GetID()] = nil end)
 
 	return character, function() return saves end
 end
@@ -92,7 +92,7 @@ GWH.Check("saving: what a character's own save sets doesn't queue another", func
 		-- stamina and ammo
 		local character = NewCharacter(bot)
 		character.isBot = false
-		defer(function() ix.char.loaded[character:GetID()] = nil end)
+		defer(function() gr.char.loaded[character:GetID()] = nil end)
 
 		local queued = 0
 		local saveSoon = gr.data.SaveSoon
@@ -112,7 +112,7 @@ GWH.Check("saving: a container's money is saved in the tick a player moves it", 
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
 
-	local plugin = ix.plugin.list.containers
+	local plugin = gr.plugin.list.containers
 	if (!plugin) then return fail("the containers plugin isn't loaded") end
 
 	Scoped(function(defer)
@@ -122,7 +122,7 @@ GWH.Check("saving: a container's money is saved in the tick a player moves it", 
 		local saves = 0
 		Replace(defer, plugin, "SaveContainer", function() saves = saves + 1 end)
 
-		local inventory = ix.inventory.Create(4, 4, 2100400001)
+		local inventory = gr.inventory.Create(4, 4, 2100400001)
 		local container = ents.Create("gr_container")
 		container:SetModel("models/props_junk/wood_crate001a.mdl")
 		container:SetPos(bot:GetPos() + Vector(50, 0, 10))
@@ -133,13 +133,13 @@ GWH.Check("saving: a container's money is saved in the tick a player moves it", 
 		defer(function()
 			if (inventory.storageInfo) then gr.storage.Close(inventory) end
 
-			-- ixIsSafe: removed without its OnRemove deleting any inventory rows
+			-- grIsSafe: removed without its OnRemove deleting any inventory rows
 			if (IsValid(container)) then
-				container.ixIsSafe = true
+				container.grIsSafe = true
 				container:Remove()
 			end
 
-			ix.item.inventories[inventory:GetID()] = nil
+			gr.item.inventories[inventory:GetID()] = nil
 		end)
 
 		local money = bot:GetCharacter():GetMoney()
@@ -147,14 +147,14 @@ GWH.Check("saving: a container's money is saved in the tick a player moves it", 
 
 		gr.storage.Open(bot, inventory, {entity = container, name = "crate", searchTime = 0})
 
-		bot.ixStorageMoneyTimer = nil
+		bot.grStorageMoneyTimer = nil
 		ReceiveReads("grStorageMoneyTake", bot, {ReadUInt = {inventory:GetID(), 30}})
 		Expect(fail, "the container's money after taking 30", container:GetMoney(), 70)
 
 		gr.data.SaveQueued()
 		Expect(fail, "container saves at the end of the tick", saves, 1)
 
-		bot.ixStorageMoneyTimer = nil
+		bot.grStorageMoneyTimer = nil
 		ReceiveReads("grStorageMoneyGive", bot, {ReadUInt = {inventory:GetID(), 10}})
 		gr.data.SaveQueued()
 		Expect(fail, "container saves after paying 10 back in", saves, 2)
@@ -218,7 +218,7 @@ local function Taken(name) return (name:gsub("^ix_", "gr_")) end
 
 -- A class we took over moves from ix_ to gr_ (AGENTS.md), and saves made before then still name it ix_: at every start,
 -- gr.data.CarryClasses rewrites a JSON string that is exactly such a class, and nothing else. Tried on a folder of its
--- own under data/gw_harness/classes, removed before and after; gr_barrel stands for a class that moved, ix_item for
+-- own under data/gw_harness/classes, removed before and after; gr_barrel stands for a class that moved, gr_item for
 -- one upstream still has.
 GWH.Check("saving: a save naming a class we took over loads as its gr_ class, and nothing else changes", function(fail)
 	local root = "gw_harness/classes/"
@@ -230,10 +230,10 @@ GWH.Check("saving: a save naming a class we took over loads as its gr_ class, an
 		root .. "logs", root:sub(1, -2)}
 	local moved, old = "gr_barrel", Before("gr_barrel")
 
-	if (!scripted_ents.GetStored(moved) or scripted_ents.GetStored(old) or !scripted_ents.GetStored("ix_item")
-		or scripted_ents.GetStored(Taken("ix_item"))) then
-		return fail("the classes this check stands on changed: " .. moved .. " and ix_item should be registered, " ..
-			old .. " and " .. Taken("ix_item") .. " not")
+	if (!scripted_ents.GetStored(moved) or scripted_ents.GetStored(old) or !scripted_ents.GetStored("gr_item")
+		or scripted_ents.GetStored(Taken("gr_item"))) then
+		return fail("the classes this check stands on changed: " .. moved .. " and gr_item should be registered, " ..
+			old .. " and " .. Taken("gr_item") .. " not")
 	end
 
 	local function Clear()
@@ -253,11 +253,11 @@ GWH.Check("saving: a save naming a class we took over loads as its gr_ class, an
 	Scoped(function(defer)
 		Clear()
 		defer(Clear)
-		defer(function() ix.data.stored["plugins/gwh_classes"] = nil end)
+		defer(function() gr.data.stored["plugins/gwh_classes"] = nil end)
 
 		Write(saves, {
 			{class = old, pos = Vector(1, 2, 3), damage = 2},
-			{class = "ix_item", pos = Vector(4, 5, 6)}
+			{class = "gr_item", pos = Vector(4, 5, 6)}
 		})
 		Write(lookalikes, {
 			sentence = "an " .. old .. " stood here",
@@ -268,7 +268,7 @@ GWH.Check("saving: a save naming a class we took over loads as its gr_ class, an
 			counts = {[old] = 3}
 		})
 		Write(log, {old})
-		ix.data.stored["plugins/gwh_classes"] = {{class = old}}
+		gr.data.stored["plugins/gwh_classes"] = {{class = old}}
 
 		local rewritten, changed = gr.data.CarryClasses(root)
 
@@ -278,8 +278,8 @@ GWH.Check("saving: a save naming a class we took over loads as its gr_ class, an
 		local records = Read(saves)
 		Expect(fail, "the moved class", records[1] and records[1].class, moved)
 		Expect(fail, "what else the record held", records[1] and records[1].damage, 2)
-		Expect(fail, "a class upstream still has", records[2] and records[2].class, "ix_item")
-		Expect(fail, "the cached value read before it carried", ix.data.stored["plugins/gwh_classes"], nil)
+		Expect(fail, "a class upstream still has", records[2] and records[2].class, "gr_item")
+		Expect(fail, "the cached value read before it carried", gr.data.stored["plugins/gwh_classes"], nil)
 
 		local text = Read(lookalikes)
 		Expect(fail, "a sentence naming the class", text.sentence, "an " .. old .. " stood here")
@@ -408,9 +408,9 @@ end)
 
 GWH.Check("saving: the engine saves under data/gears", function(fail)
 	Scoped(function(defer)
-		defer(function() ix.data.Delete("gwh_probe", true, true) end)
+		defer(function() gr.data.Delete("gwh_probe", true, true) end)
 
-		Expect(fail, "the folder saved to", ix.data.Set("gwh_probe", true, true, true), "gears/")
+		Expect(fail, "the folder saved to", gr.data.Set("gwh_probe", true, true, true), "gears/")
 		Expect(fail, "the saved file", file.Exists("gears/gwh_probe.txt", "DATA"), true)
 	end)
 end)

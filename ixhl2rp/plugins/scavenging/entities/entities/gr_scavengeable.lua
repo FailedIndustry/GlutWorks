@@ -63,7 +63,7 @@ if (SERVER) then
 			return 1
 		end
 
-		local regen = math.max(tonumber(ix.config.Get("scavengeRichnessRegen", 3600)) or 3600, 1)
+		local regen = math.max(tonumber(gr.config.Get("scavengeRichnessRegen", 3600)) or 3600, 1)
 		local elapsed = math.max(os.time() - (tonumber(self.lastHarvest) or os.time()), 0)
 
 		return math.Clamp(richness + elapsed / regen, 0, 1)
@@ -77,7 +77,7 @@ if (SERVER) then
 	end
 
 	function ENT:GetRichnessFloor()
-		return math.Clamp(tonumber(ix.config.Get("scavengeRichnessFloor", 0.25)) or 0.25, 0, 1)
+		return math.Clamp(tonumber(gr.config.Get("scavengeRichnessFloor", 0.25)) or 0.25, 0, 1)
 	end
 
 	-- Metal from the prop's own yields: mostly metal scrap (the drum), not mostly wood (the bench).
@@ -90,7 +90,7 @@ if (SERVER) then
 	-- Server-side break-in tool test, shared in spirit with the vending machine's (duplicated
 	-- there to avoid schema->plugin coupling): the crowbar in hand, or a blowtorch carried.
 	function ENT:HasBreakTool(client)
-		if (!IsValid(client) or !client:IsPlayer() or !client:Alive() or client:IsRestricted() or IsValid(client.ixRagdoll)) then
+		if (!IsValid(client) or !client:IsPlayer() or !client:Alive() or client:IsRestricted() or IsValid(client.grRagdoll)) then
 			return false
 		end
 
@@ -113,7 +113,7 @@ if (SERVER) then
 
 		local attacker = dmginfo:GetAttacker()
 
-		if (IsValid(attacker) and attacker:IsPlayer() and (!attacker:Alive() or attacker:IsRestricted() or IsValid(attacker.ixRagdoll))) then
+		if (IsValid(attacker) and attacker:IsPlayer() and (!attacker:Alive() or attacker:IsRestricted() or IsValid(attacker.grRagdoll))) then
 			return
 		end
 
@@ -152,7 +152,7 @@ if (SERVER) then
 
 	--- Hides the prop until `respawnAt` (os.time), by default the configured delay from now.
 	function ENT:Deplete(respawnAt)
-		self.respawnAt = respawnAt or os.time() + ix.config.Get("scavengeRespawnTime", 1800)
+		self.respawnAt = respawnAt or os.time() + gr.config.Get("scavengeRespawnTime", 1800)
 		self:SetNoDraw(true)
 		self:SetNotSolid(true)
 		self:DrawShadow(false)

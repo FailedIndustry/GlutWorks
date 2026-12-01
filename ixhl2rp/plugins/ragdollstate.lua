@@ -44,8 +44,8 @@ local function WarnOnce(key, message)
 end
 
 local function MarkDead(client)
-	if (IsValid(client.ixRagdoll)) then
-		client.ixRagdoll:SetNetVar("isDeadPlayer", true)
+	if (IsValid(client.grRagdoll)) then
+		client.grRagdoll:SetNetVar("isDeadPlayer", true)
 	end
 end
 
@@ -56,12 +56,12 @@ local function OnRagdollRemoved(client, entity)
 	end
 
 	-- Helix never clears this, which leaves a NULL entity that is truthy for the rest of the life.
-	if (client.ixRagdoll == entity) then
-		client.ixRagdoll = nil
+	if (client.grRagdoll == entity) then
+		client.grRagdoll = nil
 	end
 
-	if (!entity.ixIgnoreDelete and entity.ixActiveWeapon and client:HasWeapon(entity.ixActiveWeapon)) then
-		hook.Run("OnCharacterWakeupWeapon", client, entity.ixActiveWeapon)
+	if (!entity.grIgnoreDelete and entity.grActiveWeapon and client:HasWeapon(entity.grActiveWeapon)) then
+		hook.Run("OnCharacterWakeupWeapon", client, entity.grActiveWeapon)
 	end
 end
 
@@ -83,9 +83,9 @@ Wrap("SetRagdolled", function(base)
 			return base(self, bState, time, getUpGrace)
 		end
 
-		local timerID = "ixUnRagdoll" .. self:SteamID()
+		local timerID = "grUnRagdoll" .. self:SteamID()
 		local timerCreate = timer.Create
-		local previous = self.ixRagdoll
+		local previous = self.grRagdoll
 		local bCountdown = false
 
 		-- Helix removes the ragdoll from inside this countdown when a timed knockdown runs out.
@@ -93,7 +93,7 @@ Wrap("SetRagdolled", function(base)
 		timer.Create = function(identifier, delay, repetitions, callback)
 			if (identifier == timerID and time) then
 				local countdown = callback
-				local entity = self.ixRagdoll
+				local entity = self.grRagdoll
 				bCountdown = true
 
 				callback = function()
@@ -118,7 +118,7 @@ Wrap("SetRagdolled", function(base)
 			error(result, 0)
 		end
 
-		local entity = self.ixRagdoll
+		local entity = self.grRagdoll
 
 		-- nothing was made (a dead player is not ragdolled)
 		if (!IsValid(entity) or entity == previous) then
@@ -158,5 +158,5 @@ function PLUGIN:PlayerDeath(client)
 
 	-- A body kept on death (ShouldRemoveRagdollOnDeath returned false) stays down. Left running,
 	-- Helix's countdown would delete it later and stand the dead player up in its place.
-	timer.Remove("ixUnRagdoll" .. client:SteamID())
+	timer.Remove("grUnRagdoll" .. client:SteamID())
 end

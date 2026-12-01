@@ -1,6 +1,6 @@
 
-util.AddNetworkString("ixDoorMenu")
-util.AddNetworkString("ixDoorPermission")
+util.AddNetworkString("grDoorMenu")
+util.AddNetworkString("grDoorPermission")
 
 -- Variables for door data.
 local variables = {
@@ -23,16 +23,16 @@ local variables = {
 function PLUGIN:CallOnDoorChildren(entity, callback)
 	local parent
 
-	if (entity.ixChildren) then
+	if (entity.grChildren) then
 		parent = entity
-	elseif (entity.ixParent) then
-		parent = entity.ixParent
+	elseif (entity.grParent) then
+		parent = entity.grParent
 	end
 
 	if (IsValid(parent)) then
 		callback(parent)
 
-		for k, _ in pairs(parent.ixChildren) do
+		for k, _ in pairs(parent.grChildren) do
 			local child = ents.GetMapCreatedEntity(k)
 
 			if (IsValid(child)) then
@@ -43,7 +43,7 @@ function PLUGIN:CallOnDoorChildren(entity, callback)
 end
 
 function PLUGIN:CopyParentDoor(child)
-	local parent = child.ixParent
+	local parent = child.grParent
 
 	if (IsValid(parent)) then
 		for _, v in ipairs(variables) do
@@ -75,19 +75,19 @@ function PLUGIN:LoadData()
 			-- Loop through all of our door variables.
 			for k2, v2 in pairs(v) do
 				if (k2 == "children") then
-					entity.ixChildren = v2
+					entity.grChildren = v2
 
 					for index, _ in pairs(v2) do
 						local door = ents.GetMapCreatedEntity(index)
 
 						if (IsValid(door)) then
-							door.ixParent = entity
+							door.grParent = entity
 						end
 					end
 				elseif (k2 == "faction") then
-					for k3, v3 in pairs(ix.faction.teams) do
+					for k3, v3 in pairs(gr.faction.teams) do
 						if (k3 == v2) then
-							entity.ixFactionID = k3
+							entity.grFactionID = k3
 							entity:SetNetVar("faction", v3.index)
 
 							break
@@ -129,16 +129,16 @@ function PLUGIN:SaveDoorData()
 				end
 			end
 
-			if (v.ixChildren) then
-				doorData.children = v.ixChildren
+			if (v.grChildren) then
+				doorData.children = v.grChildren
 			end
 
-			if (v.ixClassID) then
-				doorData.class = v.ixClassID
+			if (v.grClassID) then
+				doorData.class = v.grClassID
 			end
 
-			if (v.ixFactionID) then
-				doorData.faction = v.ixFactionID
+			if (v.grFactionID) then
+				doorData.faction = v.grFactionID
 			end
 
 			-- Add the door to the door information.
@@ -168,9 +168,9 @@ function PLUGIN:CanPlayerAccessDoor(client, door, access)
 	local class = door:GetNetVar("class")
 
 	-- If the door has a faction set which the client is a member of, allow access.
-	local classData = ix.class.list[class]
+	local classData = gr.class.list[class]
 	local charClass = client:GetCharacter():GetClass()
-	local classData2 = ix.class.list[charClass]
+	local classData2 = gr.class.list[charClass]
 
 	if (class and classData and classData2) then
 		if (classData.team) then
@@ -188,7 +188,7 @@ function PLUGIN:CanPlayerAccessDoor(client, door, access)
 end
 
 function PLUGIN:PostPlayerLoadout(client)
-	client:Give("ix_keys")
+	client:Give("gr_keys")
 end
 
 function PLUGIN:ShowTeam(client)
@@ -203,17 +203,17 @@ function PLUGIN:ShowTeam(client)
 		if (entity:CheckDoorAccess(client, DOOR_TENANT)) then
 			local door = entity
 
-			if (IsValid(door.ixParent)) then
-				door = door.ixParent
+			if (IsValid(door.grParent)) then
+				door = door.grParent
 			end
 
-			net.Start("ixDoorMenu")
+			net.Start("grDoorMenu")
 				net.WriteEntity(door)
-				net.WriteTable(door.ixAccess)
+				net.WriteTable(door.grAccess)
 				net.WriteEntity(entity)
 			net.Send(client)
 		elseif (!IsValid(entity:GetDTEntity(0))) then
-			ix.command.Run(client, "doorbuy")
+			gr.command.Run(client, "doorbuy")
 		else
 			client:NotifyLocalized("notAllowed")
 		end
@@ -252,31 +252,31 @@ function PLUGIN:PlayerDisconnected(client)
 	end
 end
 
-net.Receive("ixDoorPermission", function(length, client)
+net.Receive("grDoorPermission", function(length, client)
 	local door = net.ReadEntity()
 	local target = net.ReadEntity()
 	local access = net.ReadUInt(4)
 
 	if (IsValid(door) and door:IsDoor() and IsValid(target) and target:IsPlayer() and target:GetCharacter()
-		and door.ixAccess and door:GetDTEntity(0) == client and target != client) then
+		and door.grAccess and door:GetDTEntity(0) == client and target != client) then
 		access = math.Clamp(access or 0, DOOR_NONE, DOOR_TENANT)
 
-		if (access == door.ixAccess[target]) then
+		if (access == door.grAccess[target]) then
 			return
 		end
 
-		door.ixAccess[target] = access
+		door.grAccess[target] = access
 
 		local recipient = {}
 
-		for k, v in pairs(door.ixAccess) do
+		for k, v in pairs(door.grAccess) do
 			if (v > DOOR_GUEST) then
 				recipient[#recipient + 1] = k
 			end
 		end
 
 		if (#recipient > 0) then
-			net.Start("ixDoorPermission")
+			net.Start("grDoorPermission")
 				net.WriteEntity(door)
 				net.WriteEntity(target)
 				net.WriteUInt(access, 4)

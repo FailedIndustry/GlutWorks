@@ -4,7 +4,7 @@ local lib = GWH.Lib
 
 GWH.Check("datapad: every bone of a character model counts for the region a hit on it does, feet and sides apart", function(fail)
 	local models = {"models/player/group01/male_07.mdl"}
-	for _, faction in pairs(ix.faction.indices) do
+	for _, faction in pairs(gr.faction.indices) do
 		for _, model in ipairs(faction.models or {}) do
 			model = istable(model) and model[1] or model
 			if (isstring(model) and util.IsValidModel(model)) then models[#models + 1] = model end
@@ -121,7 +121,7 @@ GWH.Check("datapad: a storage take merges only its own quantity and ends at clos
 	lib.Scoped(function(defer)
 		lib.ResetBot(bot)
 		local inv = lib.Fresh(bot)
-		local crate = ix.inventory.Create(3, 3, 2100500001)
+		local crate = gr.inventory.Create(3, 3, 2100500001)
 		local ent = ents.Create("prop_physics")
 		ent:SetModel("models/props_junk/wood_crate001a.mdl")
 		ent:SetPos(bot:GetPos() + Vector(45, 0, 0))
@@ -129,7 +129,7 @@ GWH.Check("datapad: a storage take merges only its own quantity and ends at clos
 		defer(function()
 			gr.storage.Close(crate)
 			for _, item in pairs(crate:GetItems()) do item:Remove() end
-			ix.item.inventories[crate:GetID()] = nil
+			gr.item.inventories[crate:GetID()] = nil
 			ent:Remove()
 			lib.Fresh(bot)
 		end)
@@ -165,7 +165,7 @@ GWH.Check("datapad: stopping a frisk leaves the subject's inventory private", fu
 		lib.Expect(fail, "a frisk begins in reach", gr.datapad.BeginFrisk(bot, subject), true)
 		lib.Expect(fail, "no early access", inv:OnCheckAccess(bot), false)
 		gr.datapad.EndFrisk(bot)
-		lib.Expect(fail, "aborted search opened no storage", bot.ixOpenStorage, nil)
+		lib.Expect(fail, "aborted search opened no storage", bot.grOpenStorage, nil)
 		subject:SetNetVar("restricted", nil)
 		lib.Expect(fail, "free subject cannot be searched", gr.datapad.BeginFrisk(bot, subject), false)
 	end)

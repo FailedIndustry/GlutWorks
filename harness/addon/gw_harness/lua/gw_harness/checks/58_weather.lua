@@ -41,7 +41,7 @@ GWH.Check("weather: every type has its fields and only plausible follow-ons", fu
 	end
 
 	for id, definition in pairs(gr.weather.types) do
-		if (!isstring(definition.name) or !ix.lang.stored.english[definition.name]) then
+		if (!isstring(definition.name) or !gr.lang.stored.english[definition.name]) then
 			fail(id .. " has no language phrase for its name")
 		end
 
@@ -171,11 +171,11 @@ GWH.Check("weather: temperature follows hour, month, weather and config", functi
 				fail("the day curve is not coldest at 05:00 and warmest at 15:00")
 			end
 
-			ix.config.Set("weatherSeasonSwing", 0)
+			gr.config.Set("weatherSeasonSwing", 0)
 
 			if (!Near(T(12, 1, 0), T(12, 7, 0))) then fail("a season swing of 0 still changes with the month") end
 
-			ix.config.Set("weatherMeanTemperature", 20)
+			gr.config.Set("weatherMeanTemperature", 20)
 
 			if (!Near(T(10, 4.5, 0), 20, 1e-4)) then fail("the mean temperature config is not followed") end
 
@@ -230,7 +230,7 @@ GWH.Check("weather: precipitation is snow at or below 1 °C and rain above", fun
 			Force("clear")
 			if (gr.weather.GetPrecipitationKind() != nil) then fail("clear weather has precipitation") end
 
-			ix.config.Set("weatherMeanTemperature", 20)
+			gr.config.Set("weatherMeanTemperature", 20)
 			Force("rain")
 			if (gr.weather.GetPrecipitationKind() != "rain") then fail("rain at 17 °C is not rain") end
 		end)
@@ -312,7 +312,7 @@ GWH.Check("weather: the picker follows allowed transitions and weatherEnabled", 
 			end
 
 			-- disabled: the sky clears, nothing cycles, and the picker only gives clear
-			ix.config.Set("weatherEnabled", false)
+			gr.config.Set("weatherEnabled", false)
 
 			if (gr.weather.Get() != "clear") then fail("turning weatherEnabled off left " .. gr.weather.Get()) end
 			if (gr.weather.PickNext("cloudy") != "clear") then fail("the picker cycles while disabled") end
@@ -454,7 +454,7 @@ GWH.Check("weather: /WeatherSet needs an admin and a real type", function(fail)
 				fail("a 5 minute storm ends after " .. (gr.weather.GetState().endsAt - now) .. " s")
 			end
 
-			ix.config.Set("weatherEnabled", false)
+			gr.config.Set("weatherEnabled", false)
 			seen = Capture(bot, function() S.Command(bot, "/WeatherSet rain") end)
 
 			if (gr.weather.Get() != "clear") then fail("/WeatherSet worked while weatherEnabled is off") end

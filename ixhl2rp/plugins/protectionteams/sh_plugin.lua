@@ -52,10 +52,10 @@ function PLUGIN:GetReceivers()
 	return recievers
 end
 
-ix.util.Include("cl_plugin.lua")
-ix.util.Include("cl_hooks.lua")
-ix.util.Include("sv_plugin.lua")
-ix.util.Include("sv_hooks.lua")
+gr.util.Include("cl_plugin.lua")
+gr.util.Include("cl_hooks.lua")
+gr.util.Include("sv_plugin.lua")
+gr.util.Include("sv_hooks.lua")
 
 -- Team indices travel as 8-bit integers, so a fractional or out-of-range index would leave the
 -- server and the clients disagreeing about which team exists. Written so NaN fails too.
@@ -67,16 +67,16 @@ local function TeamIndex(index)
 	end
 end
 
-ix.command.Add("PTCreate", {
+gr.command.Add("PTCreate", {
 	description = "@cmdPTCreate",
-	arguments = bit.bor(ix.type.number, ix.type.optional),
+	arguments = bit.bor(gr.type.number, gr.type.optional),
 	OnRun = function(self, client, index)
 		if (!client:IsCombine()) then
 			return "@CannotUseTeamCommands"
 		end
 
 		if (!index) then
-			return client:RequestString("@cmdPTCreate", "@cmdCreatePTDesc", function(text) ix.command.Run(client, "PTCreate", {text}) end, "")
+			return client:RequestString("@cmdPTCreate", "@cmdCreatePTDesc", function(text) gr.command.Run(client, "PTCreate", {text}) end, "")
 		end
 
 		index = TeamIndex(index)
@@ -89,9 +89,9 @@ ix.command.Add("PTCreate", {
 	end
 })
 
-ix.command.Add("PTJoin", {
+gr.command.Add("PTJoin", {
 	description = "@cmdPTJoin",
-	arguments = ix.type.number,
+	arguments = gr.type.number,
 	OnRun = function(self, client, index)
 		if (!client:IsCombine()) then
 			return "@CannotUsePTCommands"
@@ -107,7 +107,7 @@ ix.command.Add("PTJoin", {
 	end
 })
 
-ix.command.Add("PTLeave", {
+gr.command.Add("PTLeave", {
 	description = "@cmdPTLeave",
 	OnRun = function(self, client)
 		if (!client:IsCombine()) then
@@ -118,9 +118,9 @@ ix.command.Add("PTLeave", {
 	end
 })
 
-ix.command.Add("PTLead", {
+gr.command.Add("PTLead", {
 	description = "@cmdPTLead",
-	arguments = bit.bor(ix.type.player, ix.type.optional),
+	arguments = bit.bor(gr.type.player, gr.type.optional),
 	OnRun = function(self, client, target)
 		if (!client:IsCombine()) then
 			return "@CannotUseTeamCommands"
@@ -153,9 +153,9 @@ ix.command.Add("PTLead", {
 	end
 })
 
-ix.command.Add("PTKick", {
+gr.command.Add("PTKick", {
 	description = "@cmdPTKick",
-	arguments = ix.type.player,
+	arguments = gr.type.player,
 	OnRun = function(self, client, target)
 		if (!client:IsCombine()) then
 			return "@CannotUseTeamCommands"
@@ -175,9 +175,9 @@ ix.command.Add("PTKick", {
 	end
 })
 
-ix.command.Add("PTReassign", {
+gr.command.Add("PTReassign", {
 	description = "@cmdPTReassign",
-	arguments = {bit.bor(ix.type.number, ix.type.optional), bit.bor(ix.type.number, ix.type.optional)},
+	arguments = {bit.bor(gr.type.number, gr.type.optional), bit.bor(gr.type.number, gr.type.optional)},
 	OnRun = function(self, client, newIndex, oldIndex)
 		if (!client:IsCombine()) then
 			return "@CannotUseTeamCommands"
@@ -208,7 +208,7 @@ ix.command.Add("PTReassign", {
 		if (newIndex and oldIndex) then
 			return PLUGIN:ReassignTeam(oldIndex, newIndex)
 		else
-			return client:RequestString("@cmdPTReassign", "@cmdReassignPTDesc", function(text) ix.command.Run(client, "PTReassign", {text, oldIndex}) end, "")
+			return client:RequestString("@cmdPTReassign", "@cmdReassignPTDesc", function(text) gr.command.Run(client, "PTReassign", {text, oldIndex}) end, "")
 		end
 	end
 })

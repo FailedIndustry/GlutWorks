@@ -48,7 +48,7 @@ end
 
 if (SERVER) then
 	function ENT:Use(activator)
-		local PLUGIN = ix.plugin.list.arriving
+		local PLUGIN = gr.plugin.list.arriving
 
 		if (PLUGIN and IsValid(activator) and activator:IsPlayer()) then
 			PLUGIN:LookIn(activator, self)
@@ -76,7 +76,7 @@ else
 	})
 
 	function ENT:Draw()
-		local PLUGIN = ix.plugin.list.arriving
+		local PLUGIN = gr.plugin.list.arriving
 		local pos, ang = self:GetPos(), self:GetAngles()
 		local forward = ang:Forward()
 		local w, h, f = self.glassWide, self.glassHigh, self.frame

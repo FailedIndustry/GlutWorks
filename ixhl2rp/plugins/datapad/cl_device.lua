@@ -136,28 +136,28 @@ end
 
 function pad.Menu()
 	pad.Close()
-	vgui.Create("ixMenu")
+	vgui.Create("grMenu")
 end
 
 function PLUGIN:ScoreboardShow()
 	if (pad.screen) then pad.Close() return true end
-	if ((!IsValid(ix.gui.characterMenu) or !ix.gui.characterMenu:IsVisible()) and pad.Open()) then return true end
+	if ((!IsValid(gr.gui.characterMenu) or !gr.gui.characterMenu:IsVisible()) and pad.Open()) then return true end
 end
 
 concommand.Add("gr_datapad", function()
-	if (pad.screen) then pad.Close() elseif (!IsValid(ix.gui.menu)) then pad.Open() end
+	if (pad.screen) then pad.Close() elseif (!IsValid(gr.gui.menu)) then pad.Open() end
 end)
 
 function PLUGIN:InitializedPlugins()
 	hook.Add("CreateMenuButtons", "grInventory", function(tabs)
 		if (!allowed() and !(pad.frisk and pad.frisk.witness)) then return end
 		tabs.inv = {Create = function(_, panel)
-			local button = panel:Add("ixMenuButton")
+			local button = panel:Add("grMenuButton")
 			button:Dock(TOP)
 			button:SetText("Raise datapad")
 			button:SizeToContents()
 			button.DoClick = function()
-				ix.gui.menu:Remove()
+				gr.gui.menu:Remove()
 				pad.Open()
 			end
 		end}
@@ -165,7 +165,7 @@ function PLUGIN:InitializedPlugins()
 
 	net.Receive("grStorageOpen", function()
 		local id, ent, name, data = net.ReadUInt(32), net.ReadEntity(), net.ReadString(), net.ReadTable()
-		if (!IsValid(ent) or !ix.item.inventories[id] or !allowed() or IsValid(ix.gui.menu)) then
+		if (!IsValid(ent) or !gr.item.inventories[id] or !allowed() or IsValid(gr.gui.menu)) then
 			releaseStorage(id)
 			return
 		end
@@ -187,7 +187,7 @@ function PLUGIN:InitializedPlugins()
 		local s = pad.screen
 		if (s and s.storage and s.storage.id == id) then pad.Close(true) end
 		local char = LocalPlayer():GetCharacter()
-		if (id != 0 and (!char or !char:GetInventory() or id != char:GetInventory():GetID())) then ix.item.inventories[id] = nil end
+		if (id != 0 and (!char or !char:GetInventory() or id != char:GetInventory():GetID())) then gr.item.inventories[id] = nil end
 	end)
 	net.Receive("grStorageMoneyUpdate", function()
 		local id, amount = net.ReadUInt(32), net.ReadUInt(32)
@@ -290,7 +290,7 @@ function PLUGIN:Think()
 	if (!s) then return end
 	local client = LocalPlayer()
 	if (client:GetCharacter() != s.char or !client:Alive() or (!s.witness and !allowed()) or
-		(IsValid(ix.gui.characterMenu) and ix.gui.characterMenu:IsVisible()) or gui.IsGameUIVisible()) then
+		(IsValid(gr.gui.characterMenu) and gr.gui.characterMenu:IsVisible()) or gui.IsGameUIVisible()) then
 		pad.Close()
 		return
 	end
@@ -299,7 +299,7 @@ function PLUGIN:Think()
 	s.body = pad.ReadBody(client, client)
 	local ownWet = s.char.GetWetness and s.char:GetWetness() or (s.body and s.body.wetness)
 	s.own = pad.Layout(s.char:GetInventory(), ownWet)
-	local inv = s.storage and ix.item.inventories[s.storage.id]
+	local inv = s.storage and gr.item.inventories[s.storage.id]
 	local awayWet = s.storage and s.storage.ent:IsPlayer() and pad.frisk and pad.frisk.body and pad.frisk.body.wetness or nil
 	s.away = inv and (s.storage.ent:IsPlayer() and pad.Layout(inv, awayWet) or pad.StorageGroups(inv, s.storage.name)) or {}
 	if (s.storage and s.storage.foundIDs) then

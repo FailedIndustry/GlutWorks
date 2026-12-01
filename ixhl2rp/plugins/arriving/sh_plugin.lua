@@ -9,7 +9,7 @@ Making a character is a scene, not a screen.
 - Joining. Helix's intro and character menu never open. The client asks the server to arrive
   (`grArrivingReady`) once its characters are synced, and the server decides: the player's most
   recently played character that may be used comes back where it was; with none, a nameless citizen
-  is made (`ix.char.Create`, data `arrival = "cabin"`) and wakes in a cabin of the train. Clients can
+  is made (`gr.char.Create`, data `arrival = "cabin"`) and wakes in a cabin of the train. Clients can
   no longer make or choose characters themselves (`CanPlayerCreateCharacter`, `CanPlayerUseCharacter`).
 - The train is a set (`sh_layout.lua`): a carriage of cabins off a corridor, built from box pieces
   (`gr_arriving_piece`) and props high in the map's open sky, where nobody can reach it, and sent only
@@ -49,7 +49,7 @@ Not yet: an officer player at the desk, the number worn on a patch, other places
 flat), and a train that really pulls into a station on the map.
 ]]
 
-ix.config.Add("arrivingRideTime", 60, "Seconds the train takes to pull in once its first passenger has left their cabin.", nil, {
+gr.config.Add("arrivingRideTime", 60, "Seconds the train takes to pull in once its first passenger has left their cabin.", nil, {
 	data = {min = 5, max = 600},
 	category = "Arriving"
 })
@@ -76,7 +76,7 @@ PLUGIN.middleAge = 2
 
 -- The bodies a newcomer can be: the citizen faction's models, in the order the faction lists them.
 function PLUGIN:GetBodies()
-	local faction = ix.faction.indices[FACTION_CITIZEN]
+	local faction = gr.faction.indices[FACTION_CITIZEN]
 	local bodies = {}
 
 	for _, model in ipairs(faction and faction.models or {}) do
@@ -145,13 +145,13 @@ function PLUGIN:GetMirror(client)
 	return IsValid(mirror) and mirror or nil
 end
 
-ix.util.Include("sh_layout.lua")
-ix.util.Include("sv_names.lua")
-ix.util.Include("sv_plugin.lua")
-ix.util.Include("cl_plugin.lua")
+gr.util.Include("sh_layout.lua")
+gr.util.Include("sv_names.lua")
+gr.util.Include("sv_plugin.lua")
+gr.util.Include("cl_plugin.lua")
 
 -- The intake clerk's words, heard by those near the desk (the server picks them).
-ix.chat.Register("intake", {
+gr.chat.Register("intake", {
 	color = Color(170, 190, 205),
 	-- only the server speaks for the clerk, to the listeners it picks
 	CanSay = function(self, speaker, text)

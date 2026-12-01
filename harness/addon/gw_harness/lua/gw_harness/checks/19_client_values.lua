@@ -99,10 +99,10 @@ GWH.Check("client values: character creation stops at a field that isn't plain",
 
 			return run(name, ...)
 		end)
-		Replace(defer, bot, "ixCharList", bot.ixCharList or {})
+		Replace(defer, bot, "grCharList", bot.grCharList or {})
 
 		local function Create(fields)
-			bot.ixNextCharacterCreate = nil
+			bot.grNextCharacterCreate = nil
 
 			local wire = Wire():UInt(table.Count(fields))
 
@@ -128,12 +128,12 @@ GWH.Check("client values: an option holds only what its type allows", function(f
 
 	Scoped(function(defer)
 		local steamID = bot:SteamID64()
-		local before = ix.option.clients[steamID] and table.Copy(ix.option.clients[steamID])
-		defer(function() ix.option.clients[steamID] = before end)
+		local before = gr.option.clients[steamID] and table.Copy(gr.option.clients[steamID])
+		defer(function() gr.option.clients[steamID] = before end)
 
 		local function Set(key, value)
 			ReceiveWire("grOptionSet", bot, Wire():String(key):Type(value))
-			return (ix.option.clients[steamID] or {})[key]
+			return (gr.option.clients[steamID] or {})[key]
 		end
 
 		Expect(fail, "thirdpersonEnabled after true", Set("thirdpersonEnabled", true), true)
@@ -147,7 +147,7 @@ GWH.Check("client values: an option holds only what its type allows", function(f
 		-- the first sync after joining, through the same checks
 		local wire = Wire():UInt(2):String("thirdpersonEnabled"):Type({}):String("language"):Type("gwh-nonsense")
 		ReceiveWire("grOptionSync", bot, wire)
-		Expect(fail, "thirdpersonEnabled after a synced table", ix.option.clients[steamID].thirdpersonEnabled, false)
-		Expect(fail, "language after a synced language there isn't", ix.option.clients[steamID].language, "english")
+		Expect(fail, "thirdpersonEnabled after a synced table", gr.option.clients[steamID].thirdpersonEnabled, false)
+		Expect(fail, "language after a synced language there isn't", gr.option.clients[steamID].language, "english")
 	end)
 end)

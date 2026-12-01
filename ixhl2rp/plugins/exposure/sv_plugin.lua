@@ -196,7 +196,7 @@ end
 
 --- Points per second a body moves away from comfortable (exposureAdjustTime minutes for 0 to 100).
 function PLUGIN:GetBaseRate()
-	return 100 / (math.max(ix.config.Get("exposureAdjustTime", 20), 0.01) * 60)
+	return 100 / (math.max(gr.config.Get("exposureAdjustTime", 20), 0.01) * 60)
 end
 
 --- Moves temperature toward target over `delta` seconds. The part of the way back toward 0 goes
@@ -239,7 +239,7 @@ end
 --- Sends a private line in words: through the immersion plugin's private chat when it is loaded, otherwise as
 -- a notice.
 function PLUGIN:Tell(client, phrase, ...)
-	local immersion = ix.plugin.Get("immersion")
+	local immersion = gr.plugin.Get("immersion")
 
 	if (immersion and isfunction(immersion.SendPrivate)) then
 		immersion:SendPrivate(client, L(phrase, client, ...), PhraseTone(phrase))
@@ -308,7 +308,7 @@ end
 --- Exposure damage for one tick at the worst level. Stops at tuning.healthFloor unless exposureLethal; with it,
 -- kills with a notice. Returns the health taken.
 function PLUGIN:ExposureDamage(client, level)
-	local damage = ix.config.Get("exposureDamage", 1)
+	local damage = gr.config.Get("exposureDamage", 1)
 
 	if (damage <= 0) then
 		return 0
@@ -316,7 +316,7 @@ function PLUGIN:ExposureDamage(client, level)
 
 	local health = client:Health()
 
-	if (ix.config.Get("exposureLethal", false)) then
+	if (gr.config.Get("exposureLethal", false)) then
 		if (health - damage <= 0) then
 			client:NotifyLocalized(level < 0 and "exposureDiedCold" or "exposureDiedHeat")
 			client:Kill()
@@ -356,10 +356,10 @@ function PLUGIN:ApplyEffects(client, character, temperature, wetness, delta, bMo
 
 	-- heat: thirst
 	local thirstShare = level > 0 and tuning.heatThirst[level]
-	local survival = ix.plugin.Get("survivaladditions")
+	local survival = gr.plugin.Get("survivaladditions")
 
-	if (thirstShare and survival and ix.config.Get("hungerthirstEnabled", false) and character.GetThirst) then
-		local perSecond = 100 / (math.max(ix.config.Get("thirstLossTime", 90), 1) * 60)
+	if (thirstShare and survival and gr.config.Get("hungerthirstEnabled", false) and character.GetThirst) then
+		local perSecond = 100 / (math.max(gr.config.Get("thirstLossTime", 90), 1) * 60)
 		local old = character:GetThirst()
 		local new = math.max(old - perSecond * thirstShare * delta, 0)
 
@@ -562,7 +562,7 @@ end
 --- Wraps the immersion plugin's DescribeCondition once so /Feel also describes temperature and wetness.
 -- Nothing happens without that plugin; a refresh of either plugin wraps the current function exactly once.
 function PLUGIN:WrapImmersion()
-	local immersion = ix.plugin.Get("immersion")
+	local immersion = gr.plugin.Get("immersion")
 
 	if (!immersion or !isfunction(immersion.DescribeCondition)) then
 		return false
@@ -575,7 +575,7 @@ function PLUGIN:WrapImmersion()
 	local original = immersion.DescribeCondition
 	local function wrapper(this, client, ...)
 		local text = original(this, client, ...)
-		local exposure = ix.plugin.Get("exposure")
+		local exposure = gr.plugin.Get("exposure")
 
 		if (!exposure or !IsValid(client)) then
 			return text
@@ -593,7 +593,7 @@ end
 
 --- Registers every smelter station's entity class as a heat source while it is running.
 function PLUGIN:RegisterSmelters()
-	local craft = ix.plugin.list.ixcraft and ix.plugin.list.ixcraft.craft
+	local craft = gr.plugin.list.ixcraft and gr.plugin.list.ixcraft.craft
 	local stations = craft and craft.stations
 
 	if (!istable(stations)) then
@@ -639,10 +639,10 @@ function PLUGIN:InitializedPlugins()
 end
 
 function PLUGIN:StartTimer()
-	local delay = ix.config.Get("exposureTickTime", 5)
+	local delay = gr.config.Get("exposureTickTime", 5)
 
 	timer.Create("grExposure", delay, 0, function()
-		if (!ix.config.Get("exposureEnabled", true)) then
+		if (!gr.config.Get("exposureEnabled", true)) then
 			return
 		end
 

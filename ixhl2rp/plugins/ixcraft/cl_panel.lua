@@ -14,7 +14,7 @@ local COLOR_LINE = Color(175, 170, 152)
 
 -- A private line in the chat, styled as Examine's.
 local function Say(text)
-	local class = ix.chat.classes.examine
+	local class = gr.chat.classes.examine
 
 	chat.AddText(class and class.color or COLOR_LINE, text)
 end
@@ -22,7 +22,7 @@ end
 PLUGIN.Say = Say
 
 local function Sound(kind)
-	local interaction = ix.plugin.list.interaction
+	local interaction = gr.plugin.list.interaction
 
 	if (interaction and interaction.PlayActionSound) then
 		interaction:PlayActionSound(kind)
@@ -157,7 +157,7 @@ end
 
 -- "Break down" (a Breakdown recipe) or "Make <recipe>" for a loose item that a recipe needing no station uses.
 function PLUGIN:PopulateInteractionOptions(entity, client, options)
-	if (entity:GetClass() != "ix_item" or !entity.GetItemTable) then
+	if (entity:GetClass() != "gr_item" or !entity.GetItemTable) then
 		return
 	end
 

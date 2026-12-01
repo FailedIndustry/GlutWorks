@@ -46,12 +46,12 @@ if (SERVER) then
 
 		self.door = door
 		self.door:DeleteOnRemove(self)
-		door.ixLock = self
+		door.grLock = self
 
 		if (IsValid(doorPartner)) then
 			self.doorPartner = doorPartner
 			self.doorPartner:DeleteOnRemove(self)
-			doorPartner.ixLock = self
+			doorPartner.grLock = self
 		end
 
 		self:SetPos(position)
@@ -62,7 +62,7 @@ if (SERVER) then
 	function ENT:SpawnFunction(client, trace)
 		local door = trace.Entity
 
-		if (!IsValid(door) or !door:IsDoor() or IsValid(door.ixLock)) then
+		if (!IsValid(door) or !door:IsDoor() or IsValid(door.grLock)) then
 			return client:NotifyLocalized("dNotValid")
 		end
 
@@ -96,15 +96,15 @@ if (SERVER) then
 
 		if (IsValid(self.door)) then
 			self.door:Fire("unlock")
-			self.door.ixLock = nil
+			self.door.grLock = nil
 		end
 
 		if (IsValid(self.doorPartner)) then
 			self.doorPartner:Fire("unlock")
-			self.doorPartner.ixLock = nil
+			self.doorPartner.grLock = nil
 		end
 
-		if (!ix.shuttingDown and !Schema.bCleaningUp) then
+		if (!gr.shuttingDown and !Schema.bCleaningUp) then
 			Schema:SaveCombineLocks()
 		end
 	end
@@ -164,7 +164,7 @@ if (SERVER) then
 		self:Toggle(client)
 	end
 else
-	local glowMaterial = ix.util.GetMaterial("sprites/glow04_noz")
+	local glowMaterial = gr.util.GetMaterial("sprites/glow04_noz")
 	local color_green = Color(0, 255, 0, 255)
 	local color_blue = Color(0, 100, 255, 255)
 	local color_red = Color(255, 50, 50, 255)

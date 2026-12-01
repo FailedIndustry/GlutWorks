@@ -388,7 +388,7 @@ GWH.Check("body: arm aim shake, leg slowdown, SetupMove and bandage treatment wi
 			hook.Remove("OnWoundTreated", hookID)
 			hook.Remove("OnWoundHealed", hookID)
 			if (IsValid(bot)) then
-				timer.Remove("ixAct" .. bot:SteamID64())
+				timer.Remove("grAct" .. bot:SteamID64())
 				bot.grBodyTreating = nil
 			end
 		end)
@@ -438,7 +438,7 @@ GWH.Check("body: arm aim shake, leg slowdown, SetupMove and bandage treatment wi
 			if (!inv:GetItemByID(bandage1.id, false)) then fail("bandage consumed before timed action finished") end
 
 			-- Completing treatment consumes bandage1, restores health, dresses legs wound, halves leg penalty immediately
-			timer.Remove("ixAct" .. bot:SteamID64())
+			timer.Remove("grAct" .. bot:SteamID64())
 			local treated = gr.body.FinishTreatWound(bot, bandage1, "legs", char:GetID())
 			if (!treated or treated.state != "dressed") then fail("FinishTreatWound did not dress legs wound") end
 			if (inv:GetItemByID(bandage1.id, false)) then fail("FinishTreatWound did not consume bandage") end
@@ -505,7 +505,7 @@ GWH.Check("body: dressed wounds heal through fractional severity; bandages work 
 
 		defer(function()
 			if (IsValid(bot)) then
-				timer.Remove("ixAct" .. bot:SteamID64())
+				timer.Remove("grAct" .. bot:SteamID64())
 				bot.grBodyTreating = nil
 			end
 		end)
@@ -536,7 +536,7 @@ GWH.Check("body: dressed wounds heal through fractional severity; bandages work 
 			if (IsValid(ent)) then ent:SetPos(bot:GetPos() + Vector(30, 0, 10)) end
 
 			defer(function()
-				local leftover = ix.item.instances[worldID]
+				local leftover = gr.item.instances[worldID]
 				if (leftover) then leftover:Remove() end
 				if (IsValid(ent)) then ent:Remove() end
 			end)
@@ -548,12 +548,12 @@ GWH.Check("body: dressed wounds heal through fractional severity; bandages work 
 			Expect(fail, "world bandage Apply starts the timed bind", started, false)
 			if (!bot.grBodyTreating) then fail("world bandage Apply did not start grBodyTreating") end
 
-			timer.Remove("ixAct" .. bot:SteamID64())
+			timer.Remove("grAct" .. bot:SteamID64())
 			local treated = gr.body.FinishTreatWound(bot, worldBandage, "legs", char:GetID())
 			if (!treated or treated.state != "dressed") then fail("world bandage did not dress the wound") end
-			Expect(fail, "world bandage consumed", ix.item.instances[worldID], nil)
+			Expect(fail, "world bandage consumed", gr.item.instances[worldID], nil)
 			-- Entity removal lands next tick; the safe flag is what the consume sets now.
-			Expect(fail, "world bandage entity marked safe for removal", IsValid(ent) and ent.ixIsSafe, true)
+			Expect(fail, "world bandage entity marked safe for removal", IsValid(ent) and ent.grIsSafe, true)
 			gr.body.ClearWounds(bot)
 		end)
 
@@ -564,12 +564,12 @@ GWH.Check("body: dressed wounds heal through fractional severity; bandages work 
 		prop:Spawn()
 		local physics = prop:GetPhysicsObject()
 		if (IsValid(physics)) then physics:EnableMotion(false) end
-		local crate = ix.inventory.Create(4, 4, 2100400001)
+		local crate = gr.inventory.Create(4, 4, 2100400001)
 
 		defer(function()
 			if (crate.storageInfo) then gr.storage.Close(crate) end
 			for _, item in pairs(crate:GetItems()) do item:Remove() end
-			ix.item.inventories[crate:GetID()] = nil
+			gr.item.inventories[crate:GetID()] = nil
 			if (IsValid(prop)) then prop:Remove() end
 		end)
 
@@ -616,7 +616,7 @@ GWH.Check("body: datapad ReadBody, /Feel reporting, admin commands and death cle
 			Expect(fail, "ReadBody legs wound kind gunshot", readOpen.wounds.legs.kind, "gunshot")
 
 			-- /Feel reports open wound and replaces "You feel fine."
-			local immersion = ix.plugin.Get("immersion")
+			local immersion = gr.plugin.Get("immersion")
 			if (immersion and isfunction(immersion.DescribeCondition)) then
 				local feelOpen = immersion:DescribeCondition(bot)
 				if (!string.find(feelOpen, "gunshot", 1, true) or !string.find(feelOpen, "legs", 1, true)) then
@@ -646,15 +646,15 @@ GWH.Check("body: datapad ReadBody, /Feel reporting, admin commands and death cle
 			Expect(fail, "DescribeWounds nil after heal", bodyPlugin:DescribeWounds(bot), nil)
 
 			-- Admin commands registered and functional
-			if (!ix.command.list.charsetwound or !ix.command.list.charclearwounds) then
+			if (!gr.command.list.charsetwound or !gr.command.list.charclearwounds) then
 				fail("admin wound commands missing")
 			else
-				ix.command.list.charsetwound:OnRun(bot, char, "arms", "cut", 60)
+				gr.command.list.charsetwound:OnRun(bot, char, "arms", "cut", 60)
 				local setWound = gr.body.GetWound(bot, "arms")
 				Expect(fail, "CharSetWound created arms cut", setWound and setWound.kind, "cut")
 				Expect(fail, "CharSetWound severity", setWound and setWound.severity, 60)
 
-				ix.command.list.charclearwounds:OnRun(bot, char)
+				gr.command.list.charclearwounds:OnRun(bot, char)
 				Expect(fail, "CharClearWounds cleared wounds", gr.body.GetWound(bot, "arms"), nil)
 			end
 
@@ -686,7 +686,7 @@ GWH.Check("body: garments unify carryWeight and wet weight scales with effective
 	Expect(fail, "OUTFIT_DEFAULTS carryWeight", gr.wear.OUTFIT_DEFAULTS.carryWeight, 1.6)
 
 	for uniqueID, expected in SortedPairs(expectedWeights) do
-		local def = ix.item.list[uniqueID]
+		local def = gr.item.list[uniqueID]
 		if (!def) then
 			fail("missing garment definition: " .. uniqueID)
 		else
@@ -698,7 +698,7 @@ GWH.Check("body: garments unify carryWeight and wet weight scales with effective
 	end
 
 	-- Every wearable registered in the gamemode has a positive carryWeight
-	for uniqueID, def in SortedPairs(ix.item.list) do
+	for uniqueID, def in SortedPairs(gr.item.list) do
 		if (gr.wear.IsWearable(def) and (!isnumber(def.carryWeight) or def.carryWeight <= 0)) then
 			fail("wearable " .. uniqueID .. " has no positive carryWeight")
 		end
@@ -1023,7 +1023,7 @@ GWH.Check("body: exposureLethal stays off while extreme exposure impairs combat 
 	if (!exposure or !gr.exposure) then return fail("exposure plugin missing") end
 
 	-- exposureLethal must default to false
-	local stored = ix.config.stored.exposureLethal
+	local stored = gr.config.stored.exposureLethal
 	Expect(fail, "exposureLethal default is false", stored and stored.default, false)
 
 	-- Stamina regen scale across the full temperature spectrum
@@ -1212,8 +1212,8 @@ GWH.Check("body: timed carry access queues batches, times both ends and stays bo
 		defer(function()
 			if (IsValid(bot)) then
 				gr.datapad.CancelTimedAccess(bot)
-				timer.Remove("ixAct" .. bot:SteamID64())
-				if (bot.ixOpenStorage) then gr.storage.Close(bot.ixOpenStorage, bot) end
+				timer.Remove("grAct" .. bot:SteamID64())
+				if (bot.grOpenStorage) then gr.storage.Close(bot.grOpenStorage, bot) end
 			end
 		end)
 
@@ -1235,11 +1235,11 @@ GWH.Check("body: timed carry access queues batches, times both ends and stays bo
 			prop:Spawn()
 			local physics = prop:GetPhysicsObject()
 			if (IsValid(physics)) then physics:EnableMotion(false) end
-			local crate = ix.inventory.Create(4, 4, id)
+			local crate = gr.inventory.Create(4, 4, id)
 			defer(function()
 				if (crate.storageInfo) then gr.storage.Close(crate) end
 				for _, item in pairs(crate:GetItems()) do item:Remove() end
-				ix.item.inventories[crate:GetID()] = nil
+				gr.item.inventories[crate:GetID()] = nil
 				if (IsValid(prop)) then prop:Remove() end
 			end)
 			return prop, crate
@@ -1324,7 +1324,7 @@ GWH.Check("body: slung rifle is visible on sling and clears when bagged or held"
 		Expect(fail, "holding active rifle clears grSlungWeapon", bot:GetNetVar("grSlungWeapon"), nil)
 
 		-- Switching back to hands restores the slung rifle
-		gr.datapad.UpdateSlungWeapon(bot, "ix_hands")
+		gr.datapad.UpdateSlungWeapon(bot, "gr_hands")
 		local restored = bot:GetNetVar("grSlungWeapon")
 		Expect(fail, "unholstered back to hands restores grSlungWeapon", istable(restored) and restored.class, ar2.class)
 

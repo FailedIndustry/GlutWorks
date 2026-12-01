@@ -19,7 +19,7 @@ if (!system.IsWindows()) then
 		fontOverrides["Consolas"] = "Courier New"
 	end
 
-	local ixCreateFont = surface.CreateFont
+	local grCreateFont = surface.CreateFont
 
 	function surface.CreateFont(name, info) -- luacheck: globals surface
 		local font = info.font
@@ -28,14 +28,12 @@ if (!system.IsWindows()) then
 			info.font = fontOverrides[font]
 		end
 
-		ixCreateFont(name, info)
+		grCreateFont(name, info)
 	end
 end
 
 DeriveGamemode("sandbox")
-ix = ix or {util = {}, gui = {}, meta = {}}
-gr = gr or {}
-gr.util = gr.util or {}
+gr = gr or {util = {}, gui = {}, meta = {}}
 
 -- Include core files.
 include("core/sh_util.lua")

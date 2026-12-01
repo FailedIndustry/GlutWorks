@@ -1,6 +1,6 @@
 local PLUGIN = PLUGIN
 
-ix.option.Add("weatherParticles", ix.type.number, 1, {
+gr.option.Add("weatherParticles", gr.type.number, 1, {
 	category = "weather", min = 0, max = 2, decimals = 1
 })
 
@@ -584,7 +584,7 @@ end
 
 local function SpawnParticles(delta)
 	local precipitation = gr.weather.GetValue("precipitation")
-	local scale = ix.option.Get("weatherParticles", 1)
+	local scale = gr.option.Get("weatherParticles", 1)
 	local kind = gr.weather.GetPrecipitationKind(precipitation)
 
 	if (!kind or scale <= 0) then

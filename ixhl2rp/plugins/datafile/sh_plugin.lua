@@ -5,10 +5,10 @@ PLUGIN.name = "Datafile"
 PLUGIN.author = "James"
 PLUGIN.description = "Adds /Datafile."
 
-ix.util.Include("cl_plugin.lua")
-ix.util.Include("cl_hooks.lua")
-ix.util.Include("sv_plugin.lua")
-ix.util.Include("sv_hooks.lua")
+gr.util.Include("cl_plugin.lua")
+gr.util.Include("cl_hooks.lua")
+gr.util.Include("sv_plugin.lua")
+gr.util.Include("sv_hooks.lua")
 
 -- All the categories possible. Yes, the names are quite annoying.
 Datafile.Categories = {
@@ -107,7 +107,7 @@ end
 do
 	local COMMAND = {}
 	COMMAND.description = "View the datafile of someone."
-	COMMAND.arguments = {ix.type.player}
+	COMMAND.arguments = {gr.type.player}
 
 	function COMMAND:OnRun(client, target)
 		if (!Datafile:IsValidTarget(target)) then
@@ -117,11 +117,11 @@ do
 		Datafile:HandleDatafile(client, target)
 	end
 
-	ix.command.Add("Datafile", COMMAND)
+	gr.command.Add("Datafile", COMMAND)
 
 	COMMAND = {}
 	COMMAND.description = "Clear the datafile of someone."
-	COMMAND.arguments = {ix.type.player}
+	COMMAND.arguments = {gr.type.player}
 	COMMAND.superAdminOnly = true
 
 	function COMMAND:OnRun(client, target)
@@ -134,11 +134,11 @@ do
 		return target:Name() .. "'s file has been cleared."
 	end
 
-	ix.command.Add("ClearDatafile", COMMAND)
+	gr.command.Add("ClearDatafile", COMMAND)
 
 	COMMAND = {}
 	COMMAND.description = "Manage the datafile of someone."
-	COMMAND.arguments = {ix.type.player}
+	COMMAND.arguments = {gr.type.player}
 
 	function COMMAND:OnRun(client, target)
 		if (!Datafile:CanAccess(client, target, DATAFILE_PERMISSION_ELEVATED)) then
@@ -148,13 +148,13 @@ do
 		Datafile:SendManagementPanel(client, target)
 	end
 
-	ix.command.Add("ManageDatafile", COMMAND)
+	gr.command.Add("ManageDatafile", COMMAND)
 
 	COMMAND = {}
 	COMMAND.description = "Make someone their datafile (un)restricted."
 	COMMAND.arguments = {
-		ix.type.player,
-		bit.bor(ix.type.string, ix.type.optional)
+		gr.type.player,
+		bit.bor(gr.type.string, gr.type.optional)
 	}
 
 	function COMMAND:OnRun(client, target, reason)
@@ -179,5 +179,5 @@ do
 		end
 	end
 
-	ix.command.Add("RestrictDatafile", COMMAND)
+	gr.command.Add("RestrictDatafile", COMMAND)
 end

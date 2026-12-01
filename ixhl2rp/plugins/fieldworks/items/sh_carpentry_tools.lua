@@ -11,10 +11,10 @@ ITEM.functions.build = {
 		return !IsValid(item.entity)
 	end,
 	OnClick = function(item)
-		ix.plugin.list.fieldworks:OpenTools(item)
+		gr.plugin.list.fieldworks:OpenTools(item)
 		return false
 	end,
 	OnRun = function(item, data)
-		return ix.plugin.list.fieldworks:PlaceItem(item, data)
+		return gr.plugin.list.fieldworks:PlaceItem(item, data)
 	end
 }

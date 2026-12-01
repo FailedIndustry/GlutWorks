@@ -1,24 +1,29 @@
 #!/usr/bin/env python3
-"""Names show what's ours: `gr` for what the team wrote or changed, `ix` for what it hasn't.
+"""Every name is `gr`, and this says which of them we've changed from upstream.
 
-The unit is the name: a library, function or field under `ix.`, or a string-like name
-starting `ix_` or `ix` and a capital (a net message, panel, font, hook or timer identifier,
-convar, concommand, entity class, table, entity field). A name that the upstreams in
-UPSTREAM.md don't have is ours. A name they have is ours once its definition here differs
-from theirs, ignoring whitespace, comments and the renames themselves (`ix` to `gr`, and
-Helix to Gears). Everything else keeps `ix`.
+A name is a library, function or field under the engine's table (`gr.char.New`), or a string-like
+name: `gr_` and more, `gr` and a capital or digit, or `GR_` and more (a net message, panel, font,
+hook or timer identifier, convar, console command, entity class, table, entity field). Upstream
+(UPSTREAM.md's pins: Helix, the HL2RP schema, and each third-party plugin as it was imported)
+spells them `ix`; here every one is `gr`, Helix's untouched ones included, so a name never moves
+when we change its code. Which code is ours is this tool's to say, name by name: a name is ours
+when no upstream has it, changed when one has it and its definition here differs (ignoring
+whitespace, comments and the rename itself), and untouched otherwise.
 
-    harness/names.py rename [--root DIR]      move every name to its prefix (idempotent)
-    harness/names.py explain NAME...          why a name is ours or upstream's, with the diff
-    harness/names.py inventory [--json]       counts and lists by kind and provenance
-    harness/names.py baseline                 rebuild harness/names-upstream.json from the pins
+    harness/names.py changed [--ours] [--json]   the upstream names we've changed, and where
+    harness/names.py inventory [--json]          every name: ours, changed or untouched
+    harness/names.py explain NAME... [--diff]    why a name is ours, changed or untouched
+    harness/names.py rename [--dry-run]          move every `ix` name to `gr` (idempotent)
+    harness/names.py check [--json]              what rename would change, as lint findings
+    harness/names.py baseline                    rebuild harness/names-upstream.json from the pins
     harness/names.py rewrite BRANCH... --onto C [--to PREFIX | --in-place]
-                                              rewrite branches' commits through `rename`; --in-place
-                                              moves only local branches no checkout has out that
-                                              match the branches they push to
+                                                 rewrite branches' commits through `rename`;
+                                                 --in-place moves only local branches no checkout
+                                                 has out that match the branches they push to
 
-`harness/gw lint` runs the same analysis: an `ix` name upstream doesn't have is an error, an
-`ix` name whose definition now differs from upstream's is a warning. `rename` fixes both.
+`harness/gw lint` runs `check`: any `ix` name in the code is an error, and in the docs a warning.
+The prefix alone isn't a name (the word `ix`, or `ix_` with nothing after it): the carry that moves
+saves to the new names uses it to find what was saved under the old ones.
 """
 
 import argparse
@@ -40,8 +45,9 @@ MANIFEST = HERE / "names-upstream.json"
 # Where our code lives, relative to a checkout. Documentation Lua (stubs for ldoc) is not code.
 CODE_ROOTS = ("gears", "ixhl2rp", "harness/addon")
 NOT_CODE = ("gears/docs/",)
-# Text outside the Lua that names things and is renamed with it.
-TEXT_FILES = ("AGENTS.md", "UPSTREAM.md", "README.md", "t3.json")
+# Text outside the Lua that names things and is renamed with it. luacheck's settings are Lua.
+TEXT_FILES = ("AGENTS.md", "UPSTREAM.md", "README.md", "t3.json", "gears/.luacheckrc")
+LUA_TEXT = (".lua", ".luacheckrc")
 TEXT_ROOTS = ("docs", "harness", "gears/docs", ".claude/skills")
 TEXT_SUFFIXES = {".md", ".json", ".py", ".sh", ".txt", ".lua", ".yml", ".toml", ""}
 SKIP_TEXT = {"harness/names-upstream.json", "harness/names.py", "harness/gw"}
@@ -55,15 +61,21 @@ BINOPS = {"+", "-", "*", "/", "%", "^", "..", "==", "~=", "!=", "<", "<=", ">", 
 UNOPS = {"-", "not", "!", "#"}
 OP_SYNONYMS = {"!=": "~=", "&&": "and", "||": "or", "!": "not"}
 
-# A string-like name: ix_ then anything, or ix then a capital. The prefix alone (`ix`, `ix_`) is
-# not a name.
-STRING_NAME = re.compile(r"\b(ix|gr)(_[A-Za-z0-9_]+|[A-Z][A-Za-z0-9_]*)")
-# Either, in free text; a chain's members are part of it, not names of their own.
-TEXT_NAME = re.compile(r"(?<![\w.])(?:ix|gr)(?P<chain>(?:\.[A-Za-z_][A-Za-z0-9_]*)+)|\b(?:ix|gr)(?:_[A-Za-z0-9_]+|[A-Z][A-Za-z0-9_]*)")
-# A string literal that starts names built by concatenation: "ix_station_" .. id
-PREFIX_LITERAL = re.compile(r"(ix|gr)(_[A-Za-z0-9_]*|[A-Z][A-Za-z0-9_]*)")
-# A dotted chain in text: ix.a.b.c
-TEXT_CHAIN = re.compile(r"(?<![\w.])(ix|gr)((?:\.[A-Za-z_][A-Za-z0-9_]*)+)")
+# A string-like name, in either spelling: ix_ then more, ix then a capital or digit, or IX_ then
+# more. The prefix alone (`ix`, `ix_`) is not a name.
+STRING_NAME = re.compile(r"\b(?:(?:ix|gr)(?:_[A-Za-z0-9_]+|[A-Z0-9][A-Za-z0-9_]*)|(?:IX|GR)_[A-Za-z0-9_]+)")
+# Either, in free text; a chain's members are part of it, not names of their own. A chain after a
+# slash is a file (materials/ix.png), not a name.
+TEXT_NAME = re.compile(r"(?<![\w./])(?:ix|gr)(?P<chain>(?:\.[A-Za-z_][A-Za-z0-9_]*)+)|" + STRING_NAME.pattern)
+# Where rename puts gr: the ix (or IX) that starts a name in text.
+IX_START = re.compile(r"(?<![\w./])ix(?=\.[A-Za-z_])|\bix(?=_[A-Za-z0-9_]|[A-Z0-9])|\bIX(?=_[A-Za-z0-9_])")
+# A string before `..` that starts a name or a console command line: "ix_station_" .. id,
+# "ix" .. panel, "ix " .. arguments.
+CONCAT_START = re.compile(r"ix(?=$|[_ A-Z0-9])")
+# A string before `..` that is a name's start ("ix_station_" .. id, "ixAct" .. id): not a name.
+PREFIX_LITERAL = re.compile(r"(ix|gr)(_[A-Za-z0-9_]*|[A-Z0-9][A-Za-z0-9_]*)")
+# A name lowercased, as net.Receivers and properties.List keep their keys: ixvendoropen.
+LOWER_NAME = re.compile(r"(ix|gr)([a-z][a-z0-9_]*)")
 # Calls that define a string-like name, and which argument names it.
 DEFINERS = {
     ("net", "Receive"): 0, ("vgui", "Register"): 0, ("derma", "DefineControl"): 0,
@@ -79,21 +91,39 @@ PANEL_DEFINERS = {("vgui", "Register"): 1, ("derma", "DefineControl"): 2}
 # Prefix forms
 
 def to_ix(name):
-    """The ix form of a name in either form: gr.a -> ix.a, gr_a -> ix_a, grA -> ixA."""
+    """The ix form of a name in either form: gr.a -> ix.a, gr_a -> ix_a, grA -> ixA, GR_A -> IX_A."""
     if name == "gr":
         return "ix"
-    if name.startswith("gr") and len(name) > 2 and (name[2] in "._" or name[2].isupper()):
+    if name.startswith("GR_"):
+        return "IX" + name[2:]
+    if name.startswith("gr") and len(name) > 2 and (name[2] in "._" or name[2].isupper() or name[2].isdigit()):
         return "ix" + name[2:]
     return name
 
 
-def to_form(name, prefix):
-    """The name (in either form) with the given prefix, "ix" or "gr"."""
-    base = to_ix(name)
-    return prefix + base[2:] if base.startswith("ix") else base
+def to_gr(name):
+    """The gr form of a name in either form."""
+    name = to_ix(name)
+    if name.startswith("IX_"):
+        return "GR" + name[2:]
+    return "gr" + name[2:] if name.startswith("ix") else name
 
 
 ENGINE_WORDS = (("gears", "helix"), ("Gears", "Helix"), ("GEARS", "HELIX"))
+
+# Lowercased names (ixvendoropen) the tree has, by what follows the prefix; set by `read_tree`'s
+# callers through `lowered_names`, so the rename and the comparison with upstream agree.
+LOWERED = set()
+
+
+def lowered_names(code):
+    """What follows the prefix in each name the Lua spells with a capital or digit, lowercased:
+    a lowercase word (ixvendoropen) is that name only where Garry's Mod lowercases keys."""
+    found = set()
+    for src in code.values():
+        for m in re.finditer(r"\b(?:ix|gr)([A-Z0-9][A-Za-z0-9_]*)", src):
+            found.add(m.group(1).lower())
+    return found
 
 
 def neutral_name(text):
@@ -101,9 +131,24 @@ def neutral_name(text):
     return "ix" if text == "gr" else neutral(text)
 
 
+def neutral_lowered(text):
+    """A lowercased name with the rename undone (grvendoropen -> ixvendoropen)."""
+    m = LOWER_NAME.fullmatch(text)
+    return "ix" + m.group(2) if m and m.group(1) == "gr" and m.group(2) in LOWERED else text
+
+
+def neutral_string(body):
+    """A string's content with the rename undone: as text, and "gr" alone or before a command's
+    arguments ("gr " .. arguments) back to "ix"."""
+    if body == "gr" or body.startswith("gr "):
+        return "ix" + body[2:]
+    return neutral_lowered(neutral(body))
+
+
 def neutral(text):
     """Text with the renames undone, for comparing with upstream: gr back to ix, Gears to Helix."""
-    text = re.sub(r"\bgr(?=[._]|[A-Z])", "ix", text)
+    text = re.sub(r"\bgr(?=[._A-Z0-9])", "ix", text)
+    text = re.sub(r"\bGR(?=_[A-Za-z0-9_])", "IX", text)
     for ours, theirs in ENGINE_WORDS:
         text = text.replace(ours, theirs)
     return text
@@ -381,11 +426,14 @@ class Code:
         """Tokens a..b-1 as comparable text: comments and whitespace gone, renames undone,
         operator synonyms folded, strings by content."""
         out = []
-        for t in self.toks[a:b]:
+        for k in range(a, min(b, len(self.toks))):
+            t = self.toks[k]
             if t.kind == "str":
-                out.append(repr(neutral(string_body(t)[1])))
+                out.append(repr(neutral_string(string_body(t)[1])))
             elif t.kind == "op" or (t.kind == "kw" and t.text in OP_SYNONYMS):
                 out.append(OP_SYNONYMS.get(t.text, t.text))
+            elif t.kind == "name" and self.is_op(k - 1, "."):
+                out.append(neutral_lowered(neutral_name(t.text)))
             elif t.kind in ("name", "kw"):
                 out.append(neutral_name(t.text))
             else:
@@ -405,10 +453,7 @@ class Facts:
         self.tables = set()                  # dotted chains made as tables (namespaces)
         self.present = set()                 # names mentioned in code or strings
         self.methods = set()                 # chains with colon methods defined on them
-        self.prefixes = set()                # string literals used as name prefixes ("ix_station_" ..)
-        self.dynamic = set()                 # chains used as values: indexed, iterated, passed, objects
         self.raw = defaultdict(list)         # name -> [source of each definition], for `explain`
-        self.keyed = set()                   # T.Key named as T["Key"] or (T, "Key")
 
     def merge(self, other):
         for k, v in other.defs.items():
@@ -418,68 +463,12 @@ class Facts:
         self.tables |= other.tables
         self.present |= other.present
         self.methods |= other.methods
-        self.prefixes |= other.prefixes
-        self.dynamic |= other.dynamic
-        self.keyed |= other.keyed
         for k, v in other.raw.items():
             self.raw[k].extend(v)
 
 
 def _line(code, tok):
     return code.src.count("\n", 0, tok.s) + 1
-
-
-def _plain_init(code, i, names):
-    """End index (the closing }) when the statement at i is `T = T or {}` exactly, else None."""
-    _, j = code.chain_at(i)
-    if not code.is_op(j, "="):
-        return None
-    t = code.tok(j + 1)
-    if t is None or t.kind != "name":
-        return None
-    names2, k = code.chain_at(j + 1)
-    if names2 == names and code.is_kw(k, "or") and code.is_op(k + 1, "{") and code.is_op(k + 2, "}"):
-        nxt = code.tok(k + 3)
-        if not (nxt is not None and nxt.kind == "op" and nxt.text in ("..", ".", "[", ":", "(")):
-            return k + 2
-    return None
-
-
-def twin_end(code, i, names):
-    """When the statement at i is a gr table made beside the ix one (`gr.T = gr.T or {}` right
-    after the statement that makes ix.T, or after another such twin), the index of its last
-    token; else None."""
-    if names[0] != "gr":
-        return None
-    end = _plain_init(code, i, names)
-    if end is None:
-        return None
-    target = ["ix"] + names[1:]
-    # walk back over the statements just before: twins, then the ix statement
-    k = i
-    while True:
-        prev_start = _statement_before(code, k)
-        if prev_start is None:
-            return None
-        pnames, _ = code.chain_at(prev_start)
-        if pnames[0] == "gr" and _plain_init(code, prev_start, pnames) == k - 1:
-            k = prev_start
-            continue
-        if pnames[0] == "ix" and len(pnames) <= len(target) and target[:len(pnames)] == pnames:
-            return end
-        return None
-
-
-def _statement_before(code, i):
-    """Start of the assignment statement that ends right before token i, if its target is a
-    chain rooted at ix or gr."""
-    for p in range(i - 1, -1, -1):
-        t = code.toks[p]
-        if t.kind == "name" and t.text in ("ix", "gr") and code.starts_chain(p):
-            _, j = code.chain_at(p)
-            if code.is_op(j, "=") and code.skip_expr(j + 1) == i:
-                return p
-    return None
 
 
 def analyse(path, src):
@@ -494,21 +483,14 @@ def analyse(path, src):
         elif t.kind == "name" and code.is_op(i + 1, "=") and code.is_kw(i + 2, "function") and code.is_kw(i - 1, "local"):
             local_funcs[t.text] = (i + 2, code.match.get(i + 2, len(toks) - 1))
 
-    twins = set()
     members = set()      # tokens that are members of an ix chain, not names of their own
-    self_init = {}       # RHS start -> target chain, for T = T or {...}
     for i, t in enumerate(toks):
         if i in members:
             continue
         if t.kind == "name" and t.text in ("ix", "gr") and code.starts_chain(i):
             names, j = code.chain_at(i)
             members.update(range(i + 1, j))
-            tend = twin_end(code, i, names)
-            if tend is not None:
-                twins.update(range(i, tend + 1))
-                members.update(range(i, tend + 1))
-                continue
-            names = [to_ix(names[0])] + names[1:]
+            names = [to_ix(n) for n in names]
             for k in range(2, len(names) + 1):
                 facts.present.add(".".join(names[:k]))
             chain = ".".join(names)
@@ -517,13 +499,11 @@ def analyse(path, src):
                 end = code.match.get(i - 1, len(toks) - 1)
                 if code.is_op(j, ":"):
                     facts.methods.add(chain)
-                    facts.dynamic.add(chain)
                     continue
                 facts.defs[chain].append(code.norm(i - 1, end + 1))
                 facts.def_sites[chain].append((path, _line(code, t)))
                 facts.raw[chain].append(code.text(i - 1, end))
                 continue
-            _value_use(code, i, j, chain, self_init, facts)
             targets = _assignment_targets(code, i, j)
             if targets is None:
                 continue
@@ -537,7 +517,7 @@ def analyse(path, src):
                     continue
                 break
             for n, (ta, tnames) in enumerate(tlist):
-                if tnames[0] != "ix" or ta in twins:
+                if tnames[0] != "ix":
                     continue
                 tchain = ".".join(tnames)
                 if n >= len(exprs):
@@ -547,7 +527,6 @@ def analyse(path, src):
                     a, b = exprs[n]
                     rhs = code.norm(a, b)
                     raw = code.text(a, max(a, b - 1))
-                    self_init[a] = tchain
                 is_func = a is not None and code.is_kw(a, "function")
                 if a is not None and b == a + 1 and toks[a].kind == "name" and toks[a].text in local_funcs:
                     fa, fb = local_funcs[toks[a].text]
@@ -566,85 +545,23 @@ def analyse(path, src):
         elif t.kind == "str":
             off, body = string_body(t)
             if code.is_op(i + 1, "..") and PREFIX_LITERAL.fullmatch(body):
-                continue                         # "ix_station_" .. id: a prefix, below
+                continue                         # "ix_station_" .. id: a prefix, not a name
             for m in TEXT_NAME.finditer(body):
                 if m.group("chain"):
-                    parts = ["ix"] + m.group("chain")[1:].split(".")
+                    parts = ["ix"] + [to_ix(p) for p in m.group("chain")[1:].split(".")]
                     for k in range(2, len(parts) + 1):
                         facts.present.add(".".join(parts[:k]))
                 else:
                     facts.present.add(to_ix(m.group()))
-    # String literals followed by `..` that end in a name prefix ("ix_station_" .. id).
-    for i, t in enumerate(toks):
-        if t.kind == "str" and code.is_op(i + 1, ".."):
-            body = string_body(t)[1]
-            if PREFIX_LITERAL.fullmatch(body):
-                facts.prefixes.add(to_ix(body))
     _string_definitions(code, facts)
     return facts, code
-
-
-def keyed_member(code, j):
-    """The string key after a table at j, for T["Key"] and the harness's Replace(x, T, "Key", f):
-    both name T.Key. (key, index after it) or (None, j)."""
-    if code.is_op(j, "[") and code.tok(j + 1) is not None and code.tok(j + 1).kind == "str" and code.is_op(j + 2, "]"):
-        key = string_body(code.tok(j + 1))[1]
-        if _NAME.fullmatch(key):
-            return key, j + 3
-    if code.is_op(j, ",") and code.tok(j + 1) is not None and code.tok(j + 1).kind == "str":
-        key = string_body(code.tok(j + 1))[1]
-        if _NAME.fullmatch(key) and code.is_op(j + 2, (",")) or _NAME.fullmatch(key) and code.is_op(j + 2, ")"):
-            return key, j + 2
-    return None, j
-
-
-def _value_use(code, i, j, chain, self_init, facts):
-    """Records the chain as used as a value that keeps a table whole (its members can't move to
-    a gr table beside it): indexed by a computed key, used as an object (T:m()), passed to a
-    call, assigned or returned. A test of it (if (T), T and T.f) is no such use, nor is
-    T["Key"] or Replace(x, T, "Key", f), which name T.Key."""
-    nxt, prev = code.tok(j), code.tok(i - 1)
-    key, _ = keyed_member(code, j)
-    if key is not None:
-        facts.keyed.add(chain + "." + key)
-        if code.is_op(j, "["):
-            return
-    if nxt is not None and (nxt.kind == "str" or nxt.kind == "op" and nxt.text in ("(", "{")):
-        return                                   # called
-    if nxt is not None and nxt.kind == "op" and nxt.text == "=" and code.starts_chain(i):
-        return                                   # assigned
-    if nxt is not None and nxt.kind == "op" and nxt.text == ",":
-        k = j
-        while code.is_op(k, ","):
-            k = code.skip_suffixed(k + 1)
-        if code.is_op(k, "=") and prev is not None and not (prev.kind == "op" and prev.text in ("(", ",", "=", "{")) \
-                and not (prev.kind == "kw" and prev.text in ("return", "in", "local")):
-            return                               # a, b = ...: a target
-    if self_init.get(i) == chain and code.is_kw(j, "or"):
-        return                                   # T = T or {...}
-    if nxt is not None and (nxt.kind == "op" and nxt.text in ("[", ":")):
-        facts.dynamic.add(chain)
-        return
-    if key is not None:
-        return                                   # Replace(x, T, "Key", f)
-    if code.is_kw(j, "and"):
-        return                                   # x = T and T.f: T is only tested
-    if prev is None:
-        return
-    if prev.kind == "op" and prev.text == "(":
-        before = code.tok(i - 2)
-        if before is not None and (before.kind in ("name", "str") or before.kind == "op" and before.text in (")", "]")):
-            facts.dynamic.add(chain)             # passed to a call
-        return
-    if prev.kind == "op" and prev.text in (",", "=", "{") or prev.kind == "kw" and prev.text in ("return", "in"):
-        facts.dynamic.add(chain)                 # passed, assigned or returned
 
 
 def _assignment_targets(code, i, j):
     """When the chain at i..j is an assignment target, ([(index, names)], index of =)."""
     if code.is_op(j, "=") :
         names, _ = code.chain_at(i)
-        return [(i, [to_ix(names[0])] + names[1:])], j
+        return [(i, [to_ix(n) for n in names])], j
     if not code.is_op(j, ","):
         return None
     # a, b, c = ... : every target a suffixed expression
@@ -660,7 +577,7 @@ def _assignment_targets(code, i, j):
             return None
         e = code.skip_suffixed(k)
         names, ce = code.chain_at(k)
-        tlist.append((k, [to_ix(names[0])] + names[1:] if ce == e else ["?"]))
+        tlist.append((k, [to_ix(n) for n in names] if ce == e else ["?"]))
         if code.is_op(e, ","):
             k = e + 1
             continue
@@ -932,7 +849,7 @@ def facts_for(files, rel_prefix=""):
         cls = entity_class(rel)
         if cls and STRING_NAME.fullmatch(cls):
             sub = ENTITY_DIR.search(rel)
-            inner = rel[sub.end():] if sub.end() < len(rel) else Path(rel).name
+            inner = rel[sub.end():] if sub.end() < len(rel) else neutral(Path(rel).name)
             entity_parts[to_ix(cls)].append((f"[{inner}] " + code.norm(0, len(code.toks)), rel_prefix + rel, src))
     for cls, parts in entity_parts.items():
         parts.sort()
@@ -964,7 +881,7 @@ def build_baseline(helix_repo, hl2rp_repo):
         if path.endswith(".lua"):
             files = {k: v for k, v in files.items() if k == path}
         sources[f"plugin:{plugin}"] = (f"{path} at {commit[:10]}", facts_for(files, f"{plugin}:"))
-    manifest = {"sources": {}, "names": {}, "tables": set(), "prefixes": set(), "dynamic": set()}
+    manifest = {"sources": {}, "names": {}, "tables": set()}
     names = defaultdict(lambda: {"in": [], "defs": []})
     for key, (label, facts) in sources.items():
         manifest["sources"][key] = label
@@ -973,11 +890,8 @@ def build_baseline(helix_repo, hl2rp_repo):
             entry["in"].append(key)
             entry["defs"].extend(digest(d) for d in facts.defs.get(name, []))
         manifest["tables"] |= facts.tables
-        manifest["prefixes"] |= facts.prefixes
-        manifest["dynamic"] |= facts.dynamic
     manifest["names"] = {k: {"in": v["in"], "defs": sorted(v["defs"])} for k, v in sorted(names.items())}
-    for key in ("tables", "prefixes", "dynamic"):
-        manifest[key] = sorted(manifest[key])
+    manifest["tables"] = sorted(manifest["tables"])
     return manifest, sources
 
 
@@ -985,32 +899,25 @@ def load_manifest():
     if not MANIFEST.is_file():
         sys.exit(f"names: {MANIFEST.relative_to(REPO)} is missing; run `harness/names.py baseline`")
     data = json.loads(MANIFEST.read_text())
-    for key in ("tables", "prefixes", "dynamic"):
-        data[key] = set(data[key])
+    data["tables"] = set(data["tables"])
     return data
 
 
 # --------------------------------------------------------------------------------------------
-# Provenance
+# Provenance: which names are ours, which upstream names we've changed, and which we haven't
 
-OURS, MODIFIED, UPSTREAM = "ours", "modified", "upstream"
+OURS, CHANGED, UNTOUCHED = "ours", "changed", "untouched"
 
 
 class Provenance:
-    """The decision for every name our code mentions.
-
-    `kind[name]` is how it came to be: ours (upstream doesn't have it), modified (its definition
-    here differs from upstream's) or upstream. `final[name]` is the prefix it carries, "gr" for
-    ours and modified, "ix" otherwise, except where a table holds it back (`held`): a member of
-    an upstream table that is read by key or used as an object can't move to a gr table beside
-    it, and a table that still holds upstream names keeps ix whatever its own definition.
-    """
+    """Where every name our code mentions came from. `kind[name]` (ix form) is ours when no
+    upstream has it, changed when one has it and its definition here differs from theirs (or is
+    gone: `removed`), and untouched otherwise."""
 
     def __init__(self, ours, manifest):
         self.ours, self.base = ours, manifest
         self.tables = ours.tables | manifest["tables"]
-        self.dynamic = ours.dynamic | manifest["dynamic"]
-        self.kind, self.final, self.held = {}, {}, {}
+        self.kind, self.removed = {}, set()
         universe = set(ours.present) | set(ours.defs)
         dotted = sorted((n for n in universe if "." in n), key=lambda n: (n.count("."), n))
         for name in sorted(n for n in universe if "." not in n):
@@ -1019,9 +926,6 @@ class Provenance:
         for name in dotted:
             if self._is_name(name):
                 self.kind[name] = self._decide(name)
-        for name, kind in self.kind.items():
-            self.final[name] = "ix" if kind == UPSTREAM else "gr"
-        self._hold()
 
     def defined(self, chain):
         entry = self.base["names"].get(chain)
@@ -1047,87 +951,26 @@ class Provenance:
             return OURS
         ours = sorted(digest(d) for d in self.ours.defs.get(name, []))
         if not ours and entry["defs"]:
-            return UPSTREAM                      # we removed it: what still says it means upstream's
-        if ours != entry["defs"]:
-            return MODIFIED
-        return UPSTREAM
+            self.removed.add(name)               # upstream defines it; we no longer do
+            return CHANGED
+        return CHANGED if ours != entry["defs"] else UNTOUCHED
 
-    def parent(self, name):
-        return name.rsplit(".", 1)[0] if "." in name else None
-
-    def _hold(self):
-        dotted = sorted((n for n in self.kind if "." in n), key=lambda n: -n.count("."))
-        # a table that holds upstream names keeps ix (deepest first, so it propagates up)
-        for name in dotted:
-            if self.final[name] == "ix":
-                p = self.parent(name)
-                while p and p != "ix" and p in self.final:
-                    if self.final[p] == "gr":
-                        self.final[p] = "ix"
-                        self.held[p] = f"holds {name}, which is upstream's"
-                    p = self.parent(p)
-        # a moved name under an upstream table read by key stays ix (shallowest first)
-        for name in sorted(dotted, key=lambda n: n.count(".")):
-            if self.final[name] != "gr":
-                continue
-            # any table above that stays ix and is read by key reaches this one through it
-            p = self.parent(name)
-            while p and p != "ix":
-                if self.final.get(p, "ix") == "ix" and p in self.dynamic:
-                    self.final[name] = "ix"
-                    self.held[name] = f"{p} is read by key or used as an object, so it can't be split"
-                    break
-                p = self.parent(p)
-
-    @property
-    def decisions(self):
-        return self.final
-
-    def prefix_of(self, name):
-        return self.final.get(name, "ix")
-
-    def resolve_chain(self, parts):
-        """The longest name a dotted chain (ix form) starts with, or None."""
-        for k in range(len(parts), 1, -1):
-            chain = ".".join(parts[:k])
-            if chain in self.final:
-                return chain
-        return None
-
-    def family(self, prefix):
-        """(target prefix or None when mixed, members) for a name prefix like ix_station_."""
-        in_base = prefix in self.base["prefixes"] or prefix in self.base["names"]
-        if not prefix.endswith("_"):
-            # a stem with an id after it ("ixAct" .. steamID): a name of its own
-            return ("ix" if in_base else "gr"), []
-        members = [n for n in self.final if "." not in n and n.startswith(prefix) and n != prefix]
-        targets = {self.final[n] for n in members}
-        if not members:
-            return ("ix" if in_base else "gr"), members
-        if len(targets) == 1:
-            return targets.pop(), members
-        return None, members
-
-    def twins_needed(self):
-        """Tables (ix form, "ix" for the root) that keep ix and hold a gr name directly: each
-        needs a gr table beside it."""
-        need = set()
-        for name, prefix in self.final.items():
-            if prefix == "gr" and "." in name:
-                p = self.parent(name)
-                if p == "ix" or self.final.get(p) == "ix":
-                    while p:
-                        need.add(p)
-                        p = self.parent(p)
-        return need
+    def sources(self, name):
+        """The upstream sources (manifest keys) that have the name."""
+        entry = self.base["names"].get(name)
+        return entry["in"] if entry else []
 
 
 def our_facts(root):
-    return facts_for(tree_files(root))
+    """Facts for a checkout's code, the lowercased names it has set for the comparison."""
+    global LOWERED
+    files = tree_files(root)
+    LOWERED = lowered_names(files)
+    return facts_for(files)
 
 
 # --------------------------------------------------------------------------------------------
-# Rename
+# Rename: every ix name to gr
 
 class Edits:
     def __init__(self, src):
@@ -1136,9 +979,6 @@ class Edits:
     def replace(self, s, e, text):
         if self.src[s:e] != text:
             self.edits.append((s, e, text))
-
-    def insert(self, at, text):
-        self.edits.append((at, at, text))
 
     def apply(self):
         out, pos = [], 0
@@ -1152,140 +992,71 @@ class Edits:
         return "".join(out)
 
 
-def rename_text(text, prov, conflicts, where):
-    """Names in free text (comments, strings, docs) moved to their prefix."""
-    def one(m):
-        if m.group("chain"):
-            parts = ["ix"] + m.group("chain")[1:].split(".")
-            name = prov.resolve_chain(parts)
-            return prov.prefix_of(name) + m.group("chain") if name else m.group(0)
-        name = to_ix(m.group(0))
-        return prov.prefix_of(name) + m.group(0)[2:] if name in prov.final else m.group(0)
-    # "an ixFoo" reads "a grFoo"
-    return AN_GR.sub(r"\1\2", TEXT_NAME.sub(one, text))
+AN_GR = re.compile(r"\b([Aa])n(\s+[`\"']?gr(?=[._A-Z0-9]))")
 
 
-AN_GR = re.compile(r"\b([Aa])n(\s+[`\"']?gr(?=[._A-Z]))")
+def rename_text(text):
+    """Names in free text (comments, strings, docs) at gr: chains (ix.char.New), ix_ and ix names
+    (ix_container, ixStackSplit, ix3D2DFont) and IX_ ones. The word ix alone, and a path
+    (materials/ix/...), stay; "an ixFoo" reads "a grFoo"."""
+    return AN_GR.sub(r"\1\2", IX_START.sub(lambda m: "gr" if m.group() == "ix" else "GR", text))
 
 
-LOWER_NAME = re.compile(r"(ix|gr)[a-z][a-z0-9]*")
+def lowered_ix(word):
+    """Is the word a lowercased name spelled ix (ixvendoropen)?"""
+    m = LOWER_NAME.fullmatch(word)
+    return bool(m) and m.group(1) == "ix" and m.group(2) in LOWERED
 
 
-def lowered_name(prov, body):
-    """The name a lowercased string spells ("ixstacksplit" for ixStackSplit: net.Receivers and
-    properties.List keep their keys lowercased), when exactly one name lowercases to it."""
-    table = getattr(prov, "_lowered", None)
-    if table is None:
-        table = {}
-        for n in prov.final:
-            if "." not in n and n[2:3].isupper():
-                key = n[2:].lower()
-                table[key] = None if key in table else n
-        prov._lowered = table
-    return table.get(body[2:])
+def rename_string(body, concat):
+    """A Lua string's content with every name at gr. "ix" alone is the engine's table (luacheck's
+    globals), its console command or a name's start; so is the start of any string a name or a
+    command line is built from ("ix_station_" .. id, "ix " .. arguments). A lowercased name
+    (ixvendoropen) is renamed when it is the whole string."""
+    if body == "ix":
+        return "gr"
+    if concat and CONCAT_START.match(body):
+        body = "gr" + body[2:]
+    if lowered_ix(body):
+        return "gr" + body[2:]
+    return rename_text(body)
 
 
-def rename_lua(path, src, prov, conflicts, placed=None):
-    """The file with every name at its prefix, and a gr table beside each ix table that holds
-    moved names, made where the ix one is made. `placed` collects the twins made."""
+def rename_lua(path, src):
+    """The Lua file with every name at gr: identifiers (ix, ix_x, ixX, IX_X, and a lowercased name
+    after a dot, net.Receivers.ixvendoropen), strings and comments."""
     code = Code(path, src)
     ed = Edits(src)
     toks = code.toks
-    need = prov.twins_needed()
-    members = set()
-    twins_here = []
     for i, t in enumerate(toks):
-        if i in members:
-            continue
-        if t.kind == "name" and t.text in ("ix", "gr") and code.starts_chain(i):
-            names, j = code.chain_at(i)
-            members.update(range(i + 1, j))
-            tend = twin_end(code, i, names)
-            if tend is not None:
-                members.update(range(i, tend + 1))
-                s0, e0 = t.s, toks[tend].e
-                line_start = src.rfind("\n", 0, s0) + 1
-                nl = src.find("\n", e0)
-                if src[line_start:s0].strip() == "" and (nl < 0 or src[e0:nl].strip() == ""):
-                    ed.replace(line_start, len(src) if nl < 0 else nl + 1, "")
-                else:
-                    ed.replace(s0, e0, "")
-                continue
-            parts = ["ix"] + names[1:]
-            # tables this statement makes, for the gr tables beside them
-            if names[0] == "ix" and code.is_op(j, "=") and code.fdepth[i] == 0 and code.starts_chain(i):
-                e = code.skip_expr(j + 1)
-                made = [".".join(parts)] if _makes_table(code, j + 1, e, parts) else []
-                if made:
-                    sub = Facts()
-                    _constructor_tables(code, j + 1, e, made[0], sub)
-                    made += sorted(sub.tables, key=lambda c: (c.count("."), c))
-                made = [m for m in made if m in need]
-                if made:
-                    twins_here.append((e, i, made))
-            key, _ = keyed_member(code, j)
-            name = prov.resolve_chain(parts + [key]) if key else None
-            name = name or prov.resolve_chain(parts)
-            if name is None:
-                if names[0] == "gr" and len(names) > 1:
-                    conflicts.append(f"{path}:{_line(code, t)}: gr.{'.'.join(names[1:])} names nothing of ours; left as it is")
-                continue
-            ed.replace(t.s, t.e, prov.prefix_of(name))
-        elif t.kind == "name" and STRING_NAME.fullmatch(t.text):
-            name = to_ix(t.text)
-            if name in prov.final:
-                ed.replace(t.s, t.e, prov.prefix_of(name) + t.text[2:])
-        elif t.kind == "name" and code.is_op(i - 1, ".") and LOWER_NAME.fullmatch(t.text) \
-                and lowered_name(prov, t.text):
-            # net.Receivers.ixeditmynotes
-            ed.replace(t.s, t.e, prov.prefix_of(lowered_name(prov, t.text)) + t.text[2:])
+        if t.kind == "name":
+            if t.text == "ix" or t.text[:2] in ("ix", "IX") and STRING_NAME.fullmatch(t.text) \
+                    or code.is_op(i - 1, ".") and lowered_ix(t.text):
+                ed.replace(t.s, t.s + 2, "GR" if t.text[0] == "I" else "gr")
         elif t.kind == "str":
             off, body = string_body(t)
-            if code.is_op(i + 1, "..") and PREFIX_LITERAL.fullmatch(body):
-                target, fam = prov.family(to_ix(body))
-                if target is None:
-                    conflicts.append(f"{path}:{_line(code, t)}: \"{body}\" .. builds names that go both ways: "
-                                     + ", ".join(sorted(fam)[:8]) + "; left as it is")
-                    continue
-                new = target + body[2:]
-            elif LOWER_NAME.fullmatch(body) and lowered_name(prov, body):
-                new = prov.prefix_of(lowered_name(prov, body)) + body[2:]
-            else:
-                new = rename_text(body, prov, conflicts, path)
+            new = rename_string(body, code.is_op(i + 1, ".."))
             if new != body:
                 ed.replace(t.s + off, t.s + off + len(body), new)
-    for e, i, made in twins_here:
-        last = toks[e - 1]
-        line_start = src.rfind("\n", 0, toks[i].s) + 1
-        indent = src[line_start:toks[i].s]
-        if indent.strip():
-            indent = ""
-        for chain in made:
-            twin = "gr" + chain[2:]
-            ed.insert(last.e, f"\n{indent}{twin} = {twin} or {{}}")
-            if placed is not None:
-                placed.add(chain)
     for t in code.comments:
-        new = rename_text(t.text, prov, conflicts, path)
+        new = rename_text(t.text)
         if new != t.text:
             ed.replace(t.s, t.e, new)
     return ed.apply()
 
 
-def entity_moves(paths, prov):
-    """(old, new) path pairs for entity files and folders whose class moves."""
+def entity_moves(paths):
+    """(old, new) path pairs for entity files and folders named for an ix class."""
     moves = []
     for rel in sorted(paths):
         m = ENTITY_DIR.search(rel)
-        if not m or not STRING_NAME.fullmatch(m.group(2)):
+        if not m or not m.group(2).startswith("ix") or not STRING_NAME.fullmatch(m.group(2)):
             continue
         cls = m.group(2)
-        target = prov.prefix_of(to_ix(cls)) + cls[2:]
-        if target != cls:
-            suffix = ".lua" if rel[m.end(2):].startswith(".lua") else ""
-            pair = (rel[:m.start(2)] + cls + suffix, rel[:m.start(2)] + target + suffix)
-            if pair not in moves:
-                moves.append(pair)
+        suffix = ".lua" if rel[m.end(2):].startswith(".lua") else ""
+        pair = (rel[:m.start(2)] + cls + suffix, rel[:m.start(2)] + "gr" + cls[2:] + suffix)
+        if pair not in moves:
+            moves.append(pair)
     return moves
 
 
@@ -1296,28 +1067,22 @@ def moved_path(rel, moves):
     return rel
 
 
-def rename_files(code, texts, manifest):
-    """Every name at its prefix, over a tree given as {path: text}: the code that decides and
-    the text that follows it. Returns ({path: new text} for what changed, entity moves,
-    conflicts, provenance)."""
-    prov = Provenance(facts_for(code), manifest)
-    out, conflicts, placed = {}, [], set()
-    for rel, src in code.items():
-        new = rename_lua(rel, src, prov, conflicts, placed)
+def rename_files(code, texts):
+    """Every name at gr over a tree given as {path: text}: the Lua code and the text beside it.
+    Returns ({path: new text} for what changed, entity moves)."""
+    global LOWERED
+    LOWERED = lowered_names(code)
+    out = {}
+    for rel, src in list(code.items()) + list(texts.items()):
+        new = rename_lua(rel, src) if rel.endswith(LUA_TEXT) else rename_text(src)
         if new != src:
             out[rel] = new
-    for rel, src in texts.items():
-        new = rename_lua(rel, src, prov, conflicts) if rel.endswith(".lua") else rename_text(src, prov, conflicts, rel)
-        if new != src:
-            out[rel] = new
-    for chain in sorted(prov.twins_needed() - placed):
-        conflicts.append(f"{chain} holds moved names but is made nowhere a gr table can be made beside it")
-    return out, entity_moves(code, prov), conflicts, prov
+    return out, entity_moves(code)
 
 
 def read_tree(root):
     """(bytes, code, text) of the files in a checkout that rename reads: {path: bytes} of all of them,
-    {path: text} of the Lua that decides, {path: text} of the rest that follows it."""
+    {path: text} of the Lua code, {path: text} of the rest that follows it."""
     root = Path(root)
     raw = {}
     candidates = [root / f for f in TEXT_FILES]
@@ -1328,6 +1093,12 @@ def read_tree(root):
         rel = p.relative_to(root).as_posix()
         if p.is_file() and (is_code(rel) or is_text(rel)):
             raw[rel] = p.read_bytes()
+    return raw, *split_tree(raw)
+
+
+def split_tree(raw):
+    """({path: text} of the Lua code, {path: text} of the text) from {path: bytes}. Text that isn't
+    UTF-8 is left out; the code is read byte for byte if it must be."""
     code = {rel: read_text_bytes(b) for rel, b in raw.items() if is_code(rel)}
     texts = {}
     for rel, b in raw.items():
@@ -1336,14 +1107,14 @@ def read_tree(root):
                 texts[rel] = b.decode("utf-8")
             except UnicodeDecodeError:
                 pass
-    return raw, code, texts
+    return code, texts
 
 
-def rename_tree(root, manifest, dry=False):
-    """Moves every name in a checkout to its prefix. Returns (changed files, moves, conflicts, prov)."""
+def rename_tree(root, dry=False):
+    """Moves every name in a checkout to gr. Returns (changed files, entity moves)."""
     root = Path(root)
     raw, code, texts = read_tree(root)
-    out, moves, conflicts, prov = rename_files(code, texts, manifest)
+    out, moves = rename_files(code, texts)
     if not dry:
         for rel, text in out.items():
             (root / rel).write_bytes(encode_like(raw[rel], text))
@@ -1351,47 +1122,17 @@ def rename_tree(root, manifest, dry=False):
             if (root / old).exists():
                 (root / new).parent.mkdir(parents=True, exist_ok=True)
                 os.replace(root / old, root / new)
-    return sorted(out), moves, conflicts, prov
+    return sorted(out), moves
 
 
 # --------------------------------------------------------------------------------------------
 # Checking a tree: what rename would change, as lint findings
 
-CHANGED_WORD = re.compile(r"(?:ix|gr)\w*(?:\.\w+)*")
-TWIN_LINE = re.compile(r"\s*(gr(?:\.\w+)*) = \1 or \{\}\s*")
+CHANGED_WORD = re.compile(r"(?:ix|IX|gr|GR)\w*(?:\.\w+)*")
 
 
-def _word_name(prov, word):
-    """The name (ix form) a word at a changed spot stands for, or None."""
-    head, *rest = word.split(".")
-    if head in ("ix", "gr"):
-        return prov.resolve_chain(["ix"] + rest)
-    if LOWER_NAME.fullmatch(head) and lowered_name(prov, head):
-        return lowered_name(prov, head)
-    name = to_ix(head)
-    if name in prov.kind:
-        return name
-    if name.endswith("_"):
-        _, members = prov.family(name)
-        return members[0] if members else None
-    return None
-
-
-def _finding(prov, path, line, word, to, there=None):
-    """One lint finding for a word rename would move to the prefix `to`."""
-    kind = prov.kind.get(_word_name(prov, word))
-    there = there or "call it " + to + word[2:]
-    if to == "ix":
-        severity, why = "error", f"{word} is upstream's and unchanged here"
-    elif kind == MODIFIED:
-        severity, why = "warning", f"{word} differs from upstream's, so it is ours now"
-    else:
-        severity, why = "error", f"{word} is ours, a name no upstream has"
-    return {"path": path, "line": line, "severity": severity, "message": f"{why}: {there} (harness/names.py rename)"}
-
-
-def _line_findings(prov, path, number, old, new):
-    """Findings for one line rename changes: each word whose prefix it swaps."""
+def _line_findings(path, number, old, new, severity):
+    """Findings for one line rename changes: each ix word it moves to gr."""
     found, seen = [], set()
     for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
         if tag != "replace":
@@ -1403,46 +1144,31 @@ def _line_findings(prov, path, number, old, new):
         if not m or m.group(0) in seen:
             continue
         seen.add(m.group(0))
-        found.append(_finding(prov, path, number, m.group(0), "ix" if m.group(0).startswith("gr") else "gr"))
-    return found
+        word = m.group(0)
+        found.append({"path": path, "line": number, "severity": severity,
+                      "message": f"{word} is spelled ix: every name is gr, so {to_gr(word) if word != 'ix' else 'gr'}"
+                                 " (harness/names.py rename)"})
+    return found or [{"path": path, "line": number, "severity": severity,
+                      "message": "names here aren't spelled gr (harness/names.py rename moves them)"}]
 
 
-def check_tree(root, manifest):
-    """What `rename` would change in a checkout, as lint findings ({path, line, severity, message}):
-    an error for a name of ours spelled ix or an untouched upstream name spelled gr, a warning for an
-    upstream name we changed that still says ix, and warnings for docs that disagree with the code."""
+def check_tree(root):
+    """What `rename` would change in a checkout, as lint findings ({path, line, severity,
+    message}): an error for each ix name in the code (an entity file named for one included), a
+    warning for each in the docs."""
     _, code, texts = read_tree(root)
-    out, moves, conflicts, prov = rename_files(code, texts, manifest)
+    out, moves = rename_files(code, texts)
     findings = []
     for rel in sorted(out):
         a, b = code.get(rel, texts.get(rel)).split("\n"), out[rel].split("\n")
-        lua = rel.endswith(".lua")
-        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
-            if tag == "equal":
-                continue
-            if tag == "insert" and all(TWIN_LINE.fullmatch(l) for l in b[j1:j2]):
-                for l in b[j1:j2]:
-                    twin = TWIN_LINE.fullmatch(l).group(1)
-                    findings.append({"path": rel, "line": max(i1, 1), "severity": "error",
-                                     "message": f"ix{twin[2:]} holds names of ours: add `{twin} = {twin} or {{}}` "
-                                                "after it (harness/names.py rename)"})
-                continue
-            if tag == "replace" and i2 - i1 == j2 - j1:
-                for k in range(i2 - i1):
-                    for f in _line_findings(prov, rel, i1 + k + 1, a[i1 + k], b[j1 + k]):
-                        if not lua:
-                            f["severity"] = "warning"
-                        findings.append(f)
-                continue
-            findings.append({"path": rel, "line": i1 + 1, "severity": "error" if lua else "warning",
-                             "message": "names here aren't at their prefix (harness/names.py rename moves them)"})
+        severity = "error" if rel.endswith(LUA_TEXT) else "warning"
+        for k, (old, new) in enumerate(zip(a, b)):
+            if old != new:
+                findings += _line_findings(rel, k + 1, old, new, severity)
     for old, new in moves:
-        m = ENTITY_DIR.search(old)
-        findings.append(_finding(prov, old, 1, m.group(2), new[m.start(2):m.start(2) + 2], f"its file is {new}"))
-    for c in conflicts:
-        m = re.match(r"([^:]+):(\d+): (.*)", c)
-        findings.append({"path": m.group(1), "line": int(m.group(2)), "severity": "warning", "message": m.group(3)}
-                        if m else {"path": ".", "line": 1, "severity": "warning", "message": c})
+        cls = ENTITY_DIR.search(old).group(2)
+        findings.append({"path": old, "line": 1, "severity": "error",
+                         "message": f"{cls} is spelled ix: every name is gr, so its file is {new} (harness/names.py rename)"})
     return findings
 
 
@@ -1452,8 +1178,8 @@ def check_tree(root, manifest):
 class GitTrees:
     """Renamed trees of a repository's commits, built from its objects without a checkout."""
 
-    def __init__(self, repo, manifest):
-        self.repo, self.manifest = str(repo), manifest
+    def __init__(self, repo):
+        self.repo = str(repo)
         self.renamed = {}
 
     def git(self, *args, **kw):
@@ -1487,7 +1213,7 @@ class GitTrees:
         return {rel: sha for (rel, _), sha in zip(order, shas)}
 
     def rename(self, treeish):
-        """(tree sha with every name at its prefix, conflicts) for a commit or tree."""
+        """The sha of a commit's or tree's tree with every name at gr."""
         tree = self.git("rev-parse", f"{treeish}^{{tree}}")
         if tree in self.renamed:
             return self.renamed[tree]
@@ -1500,18 +1226,10 @@ class GitTrees:
         wanted = {rel: e[2] for rel, e in entries.items() if e[1] == "blob" and (is_code(rel) or is_text(rel))}
         data = self.blobs(sorted(set(wanted.values())))
         raw = {rel: data[sha] for rel, sha in wanted.items()}
-        code = {rel: read_text_bytes(b) for rel, b in raw.items() if is_code(rel)}
-        texts = {}
-        for rel, b in raw.items():
-            if not is_code(rel):
-                try:
-                    texts[rel] = b.decode("utf-8")
-                except UnicodeDecodeError:
-                    pass
-        out, moves, conflicts, _ = rename_files(code, texts, self.manifest)
+        out, moves = rename_files(*split_tree(raw))
         if not out and not moves:
-            self.renamed[tree] = (tree, conflicts)
-            return self.renamed[tree]
+            self.renamed[tree] = tree
+            return tree
         new_shas = self.write_blobs({rel: encode_like(raw[rel], text) for rel, text in out.items()})
         lines = []
         for rel, (mode, kind, sha) in entries.items():
@@ -1522,19 +1240,19 @@ class GitTrees:
                            input="".join(l + "\n" for l in lines).encode())
             new_tree = subprocess.run(["git", "write-tree"], cwd=self.repo, env=env, check=True,
                                       capture_output=True).stdout.decode().strip()
-        self.renamed[tree] = (new_tree, conflicts)
-        self.renamed[new_tree] = (new_tree, [])
-        return self.renamed[tree]
+        self.renamed[tree] = new_tree
+        self.renamed[new_tree] = new_tree
+        return new_tree
 
 
-def rewrite(repo, branches, onto, manifest, log=print):
+def rewrite(repo, branches, onto, log=print):
     """Rewrites each branch's commits (every commit it has that onto lacks, merges included, parents
     first) through `rename`, onto `onto`: commit C becomes rename(merge of rename(C's first parent) ->
     rename(C) into the rewritten first parent, or onto when onto has that parent). C's other parents
     become their rewritten copies; one onto already has is dropped. So a stack kept by merging each
     layer into the one above keeps that shape, and a commit several branches share is rewritten once.
-    Returns {branch: new tip} and {branch: conflicts}; nothing is moved."""
-    trees = GitTrees(repo, manifest)
+    Returns {branch: new tip} and {branch: problems}; nothing is moved."""
+    trees = GitTrees(repo)
     g = trees.git
     onto = g("rev-parse", "--verify", f"{onto}^{{commit}}")
     done, failed, tips, problems = {}, {}, {}, {}
@@ -1551,8 +1269,8 @@ def rewrite(repo, branches, onto, manifest, log=print):
             first = parents[0]
             new_parents = [done.get(first, onto)] + [done[p] for p in parents[1:] if p in done]
             new_parents = list(dict.fromkeys(new_parents))
-            r_prev, _ = trees.rename(first)
-            r_c, conflicts = trees.rename(c)
+            r_prev = trees.rename(first)
+            r_c = trees.rename(c)
             merged = subprocess.run(["git", "merge-tree", "--write-tree", "--name-only", "--no-messages",
                                      f"--merge-base={r_prev}", new_parents[0], _commit_of(trees, r_c)],
                                     cwd=repo, capture_output=True, text=True)
@@ -1563,9 +1281,7 @@ def rewrite(repo, branches, onto, manifest, log=print):
                 files = [l for l in lines[1:] if l]
                 failed[c] = f"{c[:10]} {g('log', '-1', '--format=%s', c)}: conflicts in " + ", ".join(files)
                 continue
-            final, more = trees.rename(lines[0])
-            if conflicts or more:
-                problems.setdefault(branch, []).extend(f"{c[:10]}: {x}" for x in conflicts + more)
+            final = trees.rename(lines[0])
             env = dict(os.environ)
             fmt = g("log", "-1", "--format=%an%x00%ae%x00%aI", c).split("\0")
             env.update(GIT_AUTHOR_NAME=fmt[0], GIT_AUTHOR_EMAIL=fmt[1], GIT_AUTHOR_DATE=fmt[2])
@@ -1597,11 +1313,60 @@ def _commit_of(trees, tree):
 # Commands
 
 def kind_of(name):
+    """A name's shape, in its gr spelling."""
     if "." in name:
-        return "dotted"
+        return "gr.x"
+    if name.startswith("IX_"):
+        return "GR_x"
     if name.startswith("ix_"):
-        return "ix_"
-    return "ixName"
+        return "gr_x"
+    return "grX"
+
+
+SOURCE_ORDER = {"helix": 0, "hl2rp": 1}
+
+
+def source_title(manifest, key):
+    label = manifest["sources"].get(key, key)
+    if key == "helix":
+        return f"Helix ({label})"
+    if key == "hl2rp":
+        return f"The HL2RP schema ({label})"
+    return f"Plugin {key.split(':', 1)[1]} ({label})"
+
+
+def cmd_changed(args):
+    """The upstream names we've changed, by upstream, each with where it is defined here."""
+    manifest = load_manifest()
+    facts = our_facts(args.root)
+    prov = Provenance(facts, manifest)
+    wanted = {n for n, k in prov.kind.items() if k == CHANGED or args.ours and k == OURS}
+    if args.json:
+        print(json.dumps({to_gr(n): {"kind": prov.kind[n], "upstream": prov.sources(n),
+                                     "here": [f"{p}:{l}" for p, l in facts.def_sites.get(n, [])],
+                                     **({"removed": True} if n in prov.removed else {})}
+                          for n in sorted(wanted)}, indent=1))
+        return 0
+    groups = defaultdict(list)
+    for name in wanted:
+        sources = prov.sources(name)
+        groups[sources[0] if sources else "ours"].append(name)
+    for key in sorted(groups, key=lambda k: (k == "ours", SOURCE_ORDER.get(k, 2), k)):
+        title = "Ours: names no upstream has" if key == "ours" else source_title(manifest, key)
+        print(f"{title}: {len(groups[key])}")
+        for name in sorted(groups[key], key=lambda n: (kind_of(n), to_gr(n).lower())):
+            sites = facts.def_sites.get(name, [])
+            where = "no longer defined here" if name in prov.removed else \
+                f"{sites[0][0]}:{sites[0][1]}" + (f" (+{len(sites) - 1})" if len(sites) > 1 else "") if sites else ""
+            print(f"  {to_gr(name):48} {where}")
+    counts = defaultdict(int)
+    for kind in prov.kind.values():
+        counts[kind] += 1
+    upstream = counts[CHANGED] + counts[UNTOUCHED]
+    print(f"names: {counts[CHANGED]} of the {upstream} upstream names here changed, {counts[UNTOUCHED]} untouched; "
+          f"{counts[OURS]} names are ours" + ("" if args.ours else " (--ours lists them)")
+          + "; `harness/names.py explain <name> --diff` shows how one differs")
+    return 0
 
 
 def cmd_inventory(args):
@@ -1609,31 +1374,26 @@ def cmd_inventory(args):
     facts = our_facts(args.root)
     prov = Provenance(facts, manifest)
     if args.json:
-        print(json.dumps({n: {"kind": prov.kind[n], "prefix": prov.final[n], **({"held": prov.held[n]} if n in prov.held else {})}
+        print(json.dumps({to_gr(n): {"kind": prov.kind[n], "upstream": prov.sources(n)}
                           for n in sorted(prov.kind)}, indent=1))
         return 0
     counts = defaultdict(lambda: defaultdict(int))
     for name, kind in prov.kind.items():
         counts[kind_of(name)][kind] += 1
-        counts[kind_of(name)]["held"] += name in prov.held
         counts["all"][kind] += 1
-        counts["all"]["held"] += name in prov.held
-    print(f"{'':8} {'ours':>6} {'modified':>9} {'upstream':>9}  {'held at ix':>10}")
-    for kind in ("dotted", "ixName", "ix_", "all"):
+    print(f"{'':6} {'ours':>6} {'changed':>8} {'untouched':>10}")
+    for kind in ("gr.x", "grX", "gr_x", "GR_x", "all"):
         c = counts[kind]
-        print(f"{kind:8} {c[OURS]:6} {c[MODIFIED]:9} {c[UPSTREAM]:9}  {c['held']:10}")
+        print(f"{kind:6} {c[OURS]:6} {c[CHANGED]:8} {c[UNTOUCHED]:10}")
     return 0
 
 
 def cmd_rename(args):
-    manifest = load_manifest()
-    changed, moves, conflicts, prov = rename_tree(args.root, manifest, dry=args.dry_run)
-    for line in conflicts:
-        print(line)
+    changed, moves = rename_tree(args.root, dry=args.dry_run)
     for old, new in moves:
         print(f"move {old} -> {new}")
     print(f"names: {len(changed)} file(s) {'would change' if args.dry_run else 'changed'}, "
-          f"{len(moves)} entity file(s) moved, {len(conflicts)} left for a person")
+          f"{len(moves)} entity file(s) {'would move' if args.dry_run else 'moved'}")
     return 0
 
 
@@ -1663,7 +1423,6 @@ def upstream_clones(cache):
 
 
 def cmd_explain(args):
-    import difflib
     manifest = load_manifest()
     facts = our_facts(args.root)
     prov = Provenance(facts, manifest)
@@ -1672,24 +1431,24 @@ def cmd_explain(args):
         name = to_ix(asked)
         if name not in prov.kind:
             parts = name.split(".")
-            found = prov.resolve_chain(parts) if "." in name else None
-            print(f"{asked}: not a name here" + (f"; it is part of {found}" if found else ""))
+            found = next((".".join(parts[:k]) for k in range(len(parts) - 1, 1, -1) if ".".join(parts[:k]) in prov.kind), None)
+            print(f"{asked}: not a name here" + (f"; it is part of {to_gr(found)}" if found else ""))
             continue
-        kind, final = prov.kind[name], prov.final[name]
-        print(f"== {to_form(name, final)}: {kind}" + (f", held at ix: {prov.held[name]}" if name in prov.held else ""))
+        kind = prov.kind[name]
+        print(f"== {to_gr(name)}: {kind}" + (", no longer defined here" if name in prov.removed else ""))
         theirs = []
         for key, (label, f) in sources.items():
             if name in f.present or name in f.defs:
-                print(f"   upstream: {label}" + (f" ({len(f.defs[name])} definition(s))" if f.defs.get(name) else ", mentioned only"))
+                print(f"   upstream: {label}, as {name}" + (f" ({len(f.defs[name])} definition(s))" if f.defs.get(name) else ", mentioned only"))
                 theirs += [(f"{label} {site[0]}:{site[1]}", raw) for site, raw in zip(f.def_sites.get(name, []), f.raw.get(name, []))]
         ours = list(zip(facts.def_sites.get(name, []), facts.raw.get(name, [])))
         for site, _ in ours:
-            print(f"   ours: {site[0]}:{site[1]}")
-        if kind != MODIFIED or not args.diff:
+            print(f"   here: {site[0]}:{site[1]}")
+        if kind != CHANGED or not args.diff:
             continue
         a = [line for _, raw in theirs for line in display_lines(raw) + ["--"]]
         b = [line for _, raw in ours for line in display_lines(raw) + ["--"]]
-        diff = list(difflib.unified_diff(a, b, "upstream", "ours", n=2, lineterm=""))
+        diff = list(difflib.unified_diff(a, b, "upstream", "here", n=2, lineterm=""))
         print("\n".join("   " + line for line in diff[:args.lines]))
         if len(diff) > args.lines:
             print(f"   ... {len(diff) - args.lines} more diff lines")
@@ -1697,7 +1456,7 @@ def cmd_explain(args):
 
 
 def cmd_check(args):
-    findings = check_tree(Path(args.root), load_manifest())
+    findings = check_tree(Path(args.root))
     if args.json:
         print(json.dumps(findings))
     else:
@@ -1750,8 +1509,7 @@ def cmd_rewrite(args):
                 print(line)
             print("nothing rewritten")
             return 1
-    manifest = load_manifest()
-    tips, problems = rewrite(REPO, args.branches, args.onto, manifest)
+    tips, problems = rewrite(REPO, args.branches, args.onto)
     for branch, lines in problems.items():
         for line in lines:
             print(f"{branch}: {line}")
@@ -1770,13 +1528,8 @@ def cmd_rewrite(args):
 
 
 def cmd_baseline(args):
-    cache = Path(args.cache).expanduser()
-    helix, hl2rp = cache / "helix", cache / "helix-hl2rp"
-    for path, url in ((helix, "https://github.com/nebulouscloud/helix"),
-                      (hl2rp, "https://github.com/nebulouscloud/helix-hl2rp")):
-        if not path.is_dir():
-            subprocess.run(["git", "clone", "-q", url, str(path)], check=True)
-    manifest, _ = build_baseline(helix, hl2rp)
+    our_facts(REPO)              # the lowercased names, as the comparison reads them
+    manifest, _ = build_baseline(*upstream_clones(args.cache))
     MANIFEST.write_text(json.dumps(manifest, indent=0, sort_keys=True) + "\n")
     print(f"names: {len(manifest['names'])} upstream names from {len(manifest['sources'])} sources "
           f"-> {MANIFEST.relative_to(REPO)}")
@@ -1786,21 +1539,26 @@ def cmd_baseline(args):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("rename")
+    s = sub.add_parser("changed", help="the upstream names we've changed, and where each is defined here")
     s.add_argument("--root", default=str(REPO))
-    s.add_argument("--dry-run", action="store_true")
-    s.set_defaults(func=cmd_rename)
-    s = sub.add_parser("inventory")
+    s.add_argument("--ours", action="store_true", help="also list the names no upstream has")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(func=cmd_changed)
+    s = sub.add_parser("inventory", help="every name: ours, changed or untouched")
     s.add_argument("--root", default=str(REPO))
     s.add_argument("--json", action="store_true")
     s.set_defaults(func=cmd_inventory)
-    s = sub.add_parser("explain")
-    s.add_argument("names", nargs="+")
+    s = sub.add_parser("explain", help="why a name is ours, changed or untouched")
+    s.add_argument("names", nargs="+", help="names, spelled gr or ix")
     s.add_argument("--root", default=str(REPO))
     s.add_argument("--cache", default="~/.cache/gr-namespace")
-    s.add_argument("--diff", action="store_true", help="show how a modified name differs")
+    s.add_argument("--diff", action="store_true", help="show how a changed name differs from upstream's")
     s.add_argument("--lines", type=int, default=40)
     s.set_defaults(func=cmd_explain)
+    s = sub.add_parser("rename", help="move every ix name to gr")
+    s.add_argument("--root", default=str(REPO))
+    s.add_argument("--dry-run", action="store_true")
+    s.set_defaults(func=cmd_rename)
     s = sub.add_parser("check", help="what rename would change, as lint findings (harness/gw lint runs it)")
     s.add_argument("--root", default=str(REPO))
     s.add_argument("--json", action="store_true")

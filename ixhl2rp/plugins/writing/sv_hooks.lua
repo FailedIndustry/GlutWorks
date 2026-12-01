@@ -11,18 +11,18 @@ local function CanReachItem(client, item)
 		return IsValid(entity) and client:GetShootPos():DistToSqr(entity:GetPos()) <= REACH * REACH
 	end
 
-	local inventory = ix.item.inventories[item.invID]
+	local inventory = gr.item.inventories[item.invID]
 
 	return inventory != nil and inventory:OnCheckAccess(client)
 end
 
-netstream.Hook("ixWritingEdit", function(client, itemID, text)
+netstream.Hook("grWritingEdit", function(client, itemID, text)
 	if (!isnumber(itemID) or !isstring(text)) then
 		return
 	end
 
 	local character = client:GetCharacter()
-	local item = ix.item.instances[itemID]
+	local item = gr.item.instances[itemID]
 
 	if (!character or !item or item.base != "base_writing") then
 		return

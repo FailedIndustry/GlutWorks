@@ -1,7 +1,7 @@
 -- Vendor panel (vendorpanel, over Helix's vendor plugin): the plugin, its net message and phrases; using a vendor
--- still opens the trade on the server (receivers, ixVendorOpen) and now also sends whether the vendor keeps
--- money; a vendor that refuses the player still refuses; a trade the panel asks for (ixVendorTrade) still buys and
--- is refused when the player cannot afford it; closing (ixVendorClose) leaves the vendor free; the vendor editor
+-- still opens the trade on the server (receivers, grVendorOpen) and now also sends whether the vendor keeps
+-- money; a vendor that refuses the player still refuses; a trade the panel asks for (grVendorTrade) still buys and
+-- is refused when the player cannot afford it; closing (grVendorClose) leaves the vendor free; the vendor editor
 -- still opens for staff and not for others. The panel itself is client-only and is judged in a play session.
 -- Trades of stacks are in 40_stacking.lua.
 
@@ -14,7 +14,7 @@ local FILLER = Lib.FILLER
 
 -- A vendor beside the bot that sells and buys FILLER for 8, with stock, and keeps money.
 local function NewVendor(defer, bot)
-	local vendor = ents.Create("ix_vendor")
+	local vendor = ents.Create("gr_vendor")
 	vendor:SetPos(bot:GetPos() + Vector(50, 0, 0))
 	vendor:Spawn()
 	vendor.items[FILLER] = {[VENDOR_PRICE] = 8, [VENDOR_MODE] = VENDOR_SELLANDBUY, [VENDOR_STOCK] = 3, [VENDOR_MAXSTOCK] = 5}
@@ -23,9 +23,9 @@ local function NewVendor(defer, bot)
 	defer(function()
 		if (IsValid(vendor)) then vendor:Remove() end
 
-		bot.ixVendor = nil
+		bot.grVendor = nil
 		timer.Simple(0, function()
-			local plugin = ix.plugin.list.vendor
+			local plugin = gr.plugin.list.vendor
 			if (plugin) then plugin:SaveData() end
 		end)
 	end)
@@ -48,7 +48,7 @@ GWH.Check("vendorpanel: plugin, net message and phrases exist", function(fail)
 		fail("net message grVendorPanelMoney is not registered")
 	end
 
-	local english, spanish = ix.lang.stored.english, ix.lang.stored.spanish
+	local english, spanish = gr.lang.stored.english, gr.lang.stored.spanish
 
 	for _, key in ipairs({"vendorPanelYou", "vendorPanelThey", "vendorPanelSelling", "vendorPanelBuying",
 		"vendorPanelNothingSold", "vendorPanelNothingBought", "vendorPanelStock", "vendorPanelSoldOut", "vendorPanelBuyRow",
@@ -64,7 +64,7 @@ end)
 GWH.Check("vendorpanel: using a vendor opens the trade, trades still go through, and closing frees it", function(fail)
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
-	if (!ix.plugin.list.vendor) then return {skipped = "vendor plugin not loaded"} end
+	if (!gr.plugin.list.vendor) then return {skipped = "vendor plugin not loaded"} end
 
 	Scoped(function(defer)
 		local character = bot:GetCharacter()
@@ -79,31 +79,31 @@ GWH.Check("vendorpanel: using a vendor opens the trade, trades still go through,
 			vendor:Use(bot, bot, USE_ON, 1)
 		end)
 
-		Expect(fail, "use: opened", seen.nets:find("ixVendorOpen", 1, true) != nil, true)
+		Expect(fail, "use: opened", seen.nets:find("grVendorOpen", 1, true) != nil, true)
 		Expect(fail, "use: money sent", seen.nets:find("grVendorPanelMoney", 1, true) != nil, true)
 		Expect(fail, "use: receiver", IsReceiver(vendor, bot), true)
-		Expect(fail, "use: trading with it", bot.ixVendor, vendor)
+		Expect(fail, "use: trading with it", bot.grVendor, vendor)
 
 		-- buying one, as a panel row sends it
 		character:SetMoney(20)
-		bot.ixVendorTry = 0
-		seen = Capture(bot, function() Receive("ixVendorTrade", bot, {FILLER, false}) end)
+		bot.grVendorTry = 0
+		seen = Capture(bot, function() Receive("grVendorTrade", bot, {FILLER, false}) end)
 		Expect(fail, "buy: notice", seen.notices, "businessPurchase")
 		Expect(fail, "buy: paid", character:GetMoney(), 12)
 		Expect(fail, "buy: got one", #inventory:GetItemsByUniqueID(FILLER), 1)
 		Expect(fail, "buy: stock", vendor:GetStock(FILLER), 2)
 
 		-- selling it back
-		bot.ixVendorTry = 0
-		seen = Capture(bot, function() Receive("ixVendorTrade", bot, {FILLER, true}) end)
+		bot.grVendorTry = 0
+		seen = Capture(bot, function() Receive("grVendorTrade", bot, {FILLER, true}) end)
 		Expect(fail, "sell: notice", seen.notices, "businessSell")
 		Expect(fail, "sell: gone", #inventory:GetItemsByUniqueID(FILLER), 0)
 		Expect(fail, "sell: paid", character:GetMoney(), 16)
 
 		-- the player cannot afford it: refused, nothing changes
 		character:SetMoney(3)
-		bot.ixVendorTry = 0
-		seen = Capture(bot, function() Receive("ixVendorTrade", bot, {FILLER, false}) end)
+		bot.grVendorTry = 0
+		seen = Capture(bot, function() Receive("grVendorTrade", bot, {FILLER, false}) end)
 		Expect(fail, "cannot afford: notice", seen.notices, "canNotAfford")
 		Expect(fail, "cannot afford: money", character:GetMoney(), 3)
 		Expect(fail, "cannot afford: nothing given", #inventory:GetItemsByUniqueID(FILLER), 0)
@@ -111,27 +111,27 @@ GWH.Check("vendorpanel: using a vendor opens the trade, trades still go through,
 		-- the vendor cannot afford what the player sells
 		gr.stack.StockAdd(inventory, FILLER, 1)
 		vendor.money = 1
-		bot.ixVendorTry = 0
-		seen = Capture(bot, function() Receive("ixVendorTrade", bot, {FILLER, true}) end)
+		bot.grVendorTry = 0
+		seen = Capture(bot, function() Receive("grVendorTrade", bot, {FILLER, true}) end)
 		Expect(fail, "vendor cannot afford: notice", seen.notices, "vendorNoMoney")
 		Expect(fail, "vendor cannot afford: kept", #inventory:GetItemsByUniqueID(FILLER), 1)
 
 		-- closing, which the panel sends whenever it closes
-		Receive("ixVendorClose", bot, {})
+		Receive("grVendorClose", bot, {})
 		Expect(fail, "close: no longer a receiver", IsReceiver(vendor, bot), false)
-		Expect(fail, "close: not trading", bot.ixVendor, nil)
+		Expect(fail, "close: not trading", bot.grVendor, nil)
 
 		-- and no trade goes through once closed
 		character:SetMoney(100)
 		vendor.money = 100
-		bot.ixVendorTry = 0
-		Receive("ixVendorTrade", bot, {FILLER, false})
+		bot.grVendorTry = 0
+		Receive("grVendorTrade", bot, {FILLER, false})
 		Expect(fail, "after close: nothing bought", character:GetMoney(), 100)
 
 		-- a vendor for another faction still refuses to open
 		vendor.factions = {gwh_no_such_faction = true}
 		seen = Capture(bot, function() vendor:Use(bot, bot, USE_ON, 1) end)
-		Expect(fail, "refused: not opened", seen.nets:find("ixVendorOpen", 1, true) == nil, true)
+		Expect(fail, "refused: not opened", seen.nets:find("grVendorOpen", 1, true) == nil, true)
 		Expect(fail, "refused: told why", seen.notices, "vendorNoTrade")
 		Expect(fail, "refused: not a receiver", IsReceiver(vendor, bot), false)
 	end)
@@ -151,7 +151,7 @@ GWH.Check("vendorpanel: the vendor editor still opens for staff only", function(
 		local vendor = NewVendor(defer, bot)
 
 		local function Open()
-			bot.ixVendor = nil
+			bot.grVendor = nil
 
 			return Capture(bot, function()
 				Lib.Scoped(function(deferRead)
@@ -162,20 +162,20 @@ GWH.Check("vendorpanel: the vendor editor still opens for staff only", function(
 		end
 
 		bot:SetUserGroup("user")
-		Expect(fail, "player: no editor", Open().nets:find("ixVendorEditor", 1, true) == nil, true)
+		Expect(fail, "player: no editor", Open().nets:find("grVendorEditor", 1, true) == nil, true)
 
 		bot:SetUserGroup("superadmin")
-		Expect(fail, "staff: editor", Open().nets:find("ixVendorEditor", 1, true) != nil, true)
-		Expect(fail, "staff: editing this vendor", bot.ixVendor, vendor)
+		Expect(fail, "staff: editor", Open().nets:find("grVendorEditor", 1, true) != nil, true)
+		Expect(fail, "staff: editing this vendor", bot.grVendor, vendor)
 
-		Receive("ixVendorClose", bot, {})
+		Receive("grVendorClose", bot, {})
 	end)
 end)
 
 GWH.Check("vendorpanel: the vendor's money reaches open panels in full whenever it changes", function(fail)
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
-	if (!ix.plugin.list.vendor) then return {skipped = "vendor plugin not loaded"} end
+	if (!gr.plugin.list.vendor) then return {skipped = "vendor plugin not loaded"} end
 
 	Scoped(function(defer)
 		local character = bot:GetCharacter()
@@ -217,8 +217,8 @@ GWH.Check("vendorpanel: the vendor's money reaches open panels in full whenever 
 
 		-- the player sells one: the vendor pays 4 and the panel is told 69996, not that modulo 65536
 		gr.stack.StockAdd(inventory, FILLER, 1)
-		bot.ixVendorTry = 0
-		Watch(function() Receive("ixVendorTrade", bot, {FILLER, true}) end)
+		bot.grVendorTry = 0
+		Watch(function() Receive("grVendorTrade", bot, {FILLER, true}) end)
 		Expect(fail, "after a sale: vendor money", vendor.money, 69996)
 		Expect(fail, "after a sale: sent in full", sent.money, 69996)
 		Expect(fail, "after a sale: keeps money", sent.bTracks, true)
@@ -232,6 +232,6 @@ GWH.Check("vendorpanel: the vendor's money reaches open panels in full whenever 
 		Watch(function() vendor:SetMoney(nil) end)
 		Expect(fail, "no money kept", sent.bTracks, false)
 
-		Receive("ixVendorClose", bot, {})
+		Receive("grVendorClose", bot, {})
 	end)
 end)

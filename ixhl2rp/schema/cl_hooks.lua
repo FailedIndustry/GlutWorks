@@ -50,9 +50,9 @@ end
 
 function Schema:CharacterLoaded(character)
 	if (character:IsCombine()) then
-		vgui.Create("ixCombineDisplay")
-	elseif (IsValid(ix.gui.combine)) then
-		ix.gui.combine:Remove()
+		vgui.Create("grCombineDisplay")
+	elseif (IsValid(gr.gui.combine)) then
+		gr.gui.combine:Remove()
 	end
 end
 
@@ -72,7 +72,7 @@ local COLOR_BLACK_WHITE = {
 	["$pp_colour_mulb"] = 0
 }
 
-local combineOverlay = ix.util.GetMaterial("effects/combine_binocoverlay")
+local combineOverlay = gr.util.GetMaterial("effects/combine_binocoverlay")
 local scannerFirstPerson = false
 
 function Schema:RenderScreenspaceEffects()
@@ -141,7 +141,7 @@ end
 -- creates labels in the status screen
 function Schema:CreateCharacterInfo(panel)
 	if (LocalPlayer():Team() == FACTION_CITIZEN) then
-		panel.cid = panel:Add("ixListRow")
+		panel.cid = panel:Add("grListRow")
 		panel.cid:SetList(panel.list)
 		panel.cid:Dock(TOP)
 		panel.cid:DockMargin(0, 0, 0, 8)
@@ -160,7 +160,7 @@ end
 function Schema:BuildBusinessMenu(panel)
 	local bHasItems = false
 
-	for k, _ in pairs(ix.item.list) do
+	for k, _ in pairs(gr.item.list) do
 		if (hook.Run("CanPlayerUseBusiness", LocalPlayer(), k) != false) then
 			bHasItems = true
 
@@ -183,7 +183,7 @@ function Schema:PopulateHelpMenu(tabs)
 
 		if (#classes < 1) then
 			local info = container:Add("DLabel")
-			info:SetFont("ixSmallFont")
+			info:SetFont("grSmallFont")
 			info:SetText(L("noVoiceLines"))
 			info:SetContentAlignment(5)
 			info:SetTextColor(color_white)
@@ -216,7 +216,7 @@ function Schema:PopulateHelpMenu(tabs)
 			end
 
 			local categoryLabel = category:Add("DLabel")
-			categoryLabel:SetFont("ixMediumLightFont")
+			categoryLabel:SetFont("grMediumLightFont")
 			categoryLabel:SetText(class:upper())
 			categoryLabel:Dock(FILL)
 			categoryLabel:SetTextColor(color_white)
@@ -226,15 +226,15 @@ function Schema:PopulateHelpMenu(tabs)
 
 			for command, info in SortedPairs(self.voices.stored[class]) do
 				local title = container:Add("DLabel")
-				title:SetFont("ixMediumLightFont")
+				title:SetFont("grMediumLightFont")
 				title:SetText(command:upper())
 				title:Dock(TOP)
-				title:SetTextColor(ix.config.Get("color"))
+				title:SetTextColor(gr.config.Get("color"))
 				title:SetExpensiveShadow(1, color_black)
 				title:SizeToContents()
 
 				local description = container:Add("DLabel")
-				description:SetFont("ixSmallFont")
+				description:SetFont("grSmallFont")
 				description:SetText(info.text)
 				description:Dock(TOP)
 				description:SetTextColor(color_white)
@@ -249,8 +249,8 @@ function Schema:PopulateHelpMenu(tabs)
 end
 
 netstream.Hook("CombineDisplayMessage", function(text, color, arguments)
-	if (IsValid(ix.gui.combine)) then
-		ix.gui.combine:AddLine(text, color, nil, unpack(arguments))
+	if (IsValid(gr.gui.combine)) then
+		gr.gui.combine:AddLine(text, color, nil, unpack(arguments))
 	end
 end)
 
@@ -260,16 +260,16 @@ end)
 
 netstream.Hook("Frequency", function(oldFrequency)
 	Derma_StringRequest(L("radioFrequencyTitle"), L("radioFrequencyPrompt"), oldFrequency, function(text)
-		ix.command.Send("SetFreq", text)
+		gr.command.Send("SetFreq", text)
 	end)
 end)
 
 netstream.Hook("ViewData", function(target, cid, data)
 	Schema:AddCombineDisplayMessage("@cViewData")
-	vgui.Create("ixViewData"):Populate(target, cid, data)
+	vgui.Create("grViewData"):Populate(target, cid, data)
 end)
 
 netstream.Hook("ViewObjectives", function(data)
 	Schema:AddCombineDisplayMessage("@cViewObjectives")
-	vgui.Create("ixViewObjectives"):Populate(data)
+	vgui.Create("grViewObjectives"):Populate(data)
 end)

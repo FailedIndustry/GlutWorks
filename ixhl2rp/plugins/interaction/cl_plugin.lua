@@ -37,8 +37,8 @@ function PLUGIN:CanInteract(client)
 		return false
 	end
 
-	if ((IsValid(ix.gui.characterMenu) and !ix.gui.characterMenu:IsClosing()) or
-		(IsValid(ix.gui.menu) and !ix.gui.menu.bClosing) or vgui.CursorVisible()) then
+	if ((IsValid(gr.gui.characterMenu) and !gr.gui.characterMenu:IsClosing()) or
+		(IsValid(gr.gui.menu) and !gr.gui.menu.bClosing) or vgui.CursorVisible()) then
 		return false
 	end
 
@@ -100,10 +100,10 @@ function PLUGIN:HasTapAction(entity)
 
 	if (entity:IsRagdoll()) then
 		-- a corpse is searched only when items drop into it
-		return self:IsDeceased(entity) and ix.config.Get("dropItemsOnDeath", false)
+		return self:IsDeceased(entity) and gr.config.Get("dropItemsOnDeath", false)
 	end
 
-	if (entity:GetClass() == "ix_item") then
+	if (entity:GetClass() == "gr_item") then
 		return true
 	end
 
@@ -121,11 +121,11 @@ end
 function PLUGIN:GetTapLabel(entity)
 	local class = entity:GetClass()
 
-	if (class == "ix_item" or class == "ix_money") then
+	if (class == "gr_item" or class == "gr_money") then
 		return L("interactTake")
-	elseif (class == "gr_container" or class == "ix_shipment") then
+	elseif (class == "gr_container" or class == "gr_shipment") then
 		return L("interactOpen")
-	elseif (class == "ix_vendor") then
+	elseif (class == "gr_vendor") then
 		return L("interactTalk")
 	elseif (entity:IsRagdoll()) then
 		return L("interactSearch")
@@ -168,7 +168,7 @@ end
 --- The rows Helix and every plugin would have put in this entity's look-at tooltip, top to bottom, as
 -- {id, text}. Built in a tooltip panel that is never shown, through the same calls Helix makes.
 function PLUGIN:GetTooltipRows(entity)
-	local tooltip = vgui.Create("ixTooltip")
+	local tooltip = vgui.Create("grTooltip")
 	tooltip:SetVisible(false)
 
 	local owner = entity:GetNetVar("player")
@@ -269,7 +269,7 @@ function PLUGIN:Examine(entity)
 
 	local text = IsValid(entity) and !entity:IsWorld() and self:DescribeEntity(entity) or L("examineNothing")
 
-	ix.chat.Send(LocalPlayer(), "examine", text)
+	gr.chat.Send(LocalPlayer(), "examine", text)
 
 	return text
 end
@@ -378,7 +378,7 @@ function PLUGIN:Choose(entity, row)
 		end
 
 		if (status != false) then
-			ix.menu.NetworkChoice(entity, row.label, status)
+			gr.menu.NetworkChoice(entity, row.label, status)
 		end
 	end
 end
@@ -593,9 +593,9 @@ function PLUGIN:PlayActionSound(kind)
 end
 
 function PLUGIN:UpdateAction()
-	local finish = ix.bar.actionEnd or 0
+	local finish = gr.bar.actionEnd or 0
 	local now = CurTime()
-	local immersion = ix.plugin.Get("immersion")
+	local immersion = gr.plugin.Get("immersion")
 	local client = LocalPlayer()
 
 	if (finish > now) then
@@ -649,7 +649,7 @@ end
 function PLUGIN:PreDrawHalos()
 	local entity = self.focus
 
-	if (!IsValid(entity) or !ix.config.Get("interactionHighlight", true)) then
+	if (!IsValid(entity) or !gr.config.Get("interactionHighlight", true)) then
 		return
 	end
 
@@ -677,7 +677,7 @@ end
 local NO_DOOR_INFO = {}
 
 function PLUGIN:GetDoorInfo(door)
-	local immersion = ix.plugin.list.immersion
+	local immersion = gr.plugin.list.immersion
 
 	if (immersion and immersion:IsHUDHidden(LocalPlayer())) then
 		return NO_DOOR_INFO
@@ -698,8 +698,8 @@ gr.hud.DrawItemPickup = function() end
 
 -- Anything else that opens Helix's entity menu gets the world panel instead; the radial menu never
 -- appears.
-gr.menu.ixOpen = gr.menu.ixOpen or gr.menu.Open
-gr.menu.ixIsOpen = gr.menu.ixIsOpen or gr.menu.IsOpen
+gr.menu.grOpen = gr.menu.grOpen or gr.menu.Open
+gr.menu.grIsOpen = gr.menu.grIsOpen or gr.menu.IsOpen
 
 function gr.menu.Open(options, entity)
 	if (!IsValid(entity) or !istable(options)) then
@@ -710,9 +710,9 @@ function gr.menu.Open(options, entity)
 end
 
 function gr.menu.IsOpen()
-	return PLUGIN:GetPanel() != nil or gr.menu.ixIsOpen()
+	return PLUGIN:GetPanel() != nil or gr.menu.grIsOpen()
 end
 
-if (IsValid(ix.gui.entityInfo)) then
-	ix.gui.entityInfo:Remove()
+if (IsValid(gr.gui.entityInfo)) then
+	gr.gui.entityInfo:Remove()
 end

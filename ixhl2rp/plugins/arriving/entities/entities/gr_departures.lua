@@ -17,7 +17,7 @@ ENT.model = "models/props_combine/combine_booth_short01a.mdl"
 function ENT:Initialize()
 	self:SetModel(self.model)
 
-	local PLUGIN = ix.plugin.list.arriving
+	local PLUGIN = gr.plugin.list.arriving
 
 	if (PLUGIN) then
 		PLUGIN:MakeFixture(self)
@@ -39,7 +39,7 @@ if (CLIENT) then
 	-- Tapping Use asks before anyone leaves. Without papers the row is greyed (and choosing it says why).
 	function ENT:GetInteractionTap(client)
 		return "Take the train out", function()
-			local PLUGIN = ix.plugin.list.arriving
+			local PLUGIN = gr.plugin.list.arriving
 			local bNameless = PLUGIN and PLUGIN:IsNameless(client:GetCharacter())
 
 			gr.worldui.Open({

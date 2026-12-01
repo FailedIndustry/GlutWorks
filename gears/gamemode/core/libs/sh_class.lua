@@ -6,9 +6,9 @@ Classes are temporary assignments for characters - analogous to a "job" in a fac
 in your schema, and have "police recruit" and "police chief" as different classes in your faction. Anyone can join a class in
 their faction by default, but you can restrict this as you need with `CLASS.CanSwitchTo`.
 ]]
--- @module ix.class
+-- @module gr.class
 
---- Class definition table returned by `ix.class.Get`.
+--- Class definition table returned by `gr.class.Get`.
 -- @realm shared
 -- @tab class Class definition table.
 -- Default keys:
@@ -24,27 +24,27 @@ their faction by default, but you can restrict this as you need with `CLASS.CanS
 
 
 if (SERVER) then
-	util.AddNetworkString("ixClassUpdate")
+	util.AddNetworkString("grClassUpdate")
 end
 
-ix.class = ix.class or {}
-ix.class.list = {}
+gr.class = gr.class or {}
+gr.class.list = {}
 
-local charMeta = ix.meta.character
+local charMeta = gr.meta.character
 
 --- Loads classes from a directory.
 -- @realm shared
 -- @internal
 -- @string directory The path to the class files.
-function ix.class.LoadFromDir(directory)
+function gr.class.LoadFromDir(directory)
 	for _, v in ipairs(file.Find(directory.."/*.lua", "LUA")) do
 		-- Get the name without the "sh_" prefix and ".lua" suffix.
 		local niceName = v:sub(4, -5)
 		-- Determine a numeric identifier for this class.
-		local index = #ix.class.list + 1
+		local index = #gr.class.list + 1
 		local halt
 
-		for _, v2 in ipairs(ix.class.list) do
+		for _, v2 in ipairs(gr.class.list) do
 			if (v2.uniqueID == niceName) then
 				halt = true
 
@@ -67,7 +67,7 @@ function ix.class.LoadFromDir(directory)
 				CLASS.plugin = PLUGIN.uniqueID
 			end
 
-			ix.util.Include(directory.."/"..v, "shared")
+			gr.util.Include(directory.."/"..v, "shared")
 
 			-- Why have a class without a faction?
 			if (!CLASS.faction or !team.Valid(CLASS.faction)) then
@@ -84,7 +84,7 @@ function ix.class.LoadFromDir(directory)
 				end
 			end
 
-			ix.class.list[index] = CLASS
+			gr.class.list[index] = CLASS
 		CLASS = nil
 	end
 end
@@ -97,14 +97,14 @@ end
 -- @treturn string The reason why the player cannot switch (if applicable).
 -- @usage -- Check if a player can join class ID 2.
 -- -- For our example, they can't- because they are in the wrong faction.
--- local canJoin, reason = ix.class.CanSwitchTo(player, 2)
+-- local canJoin, reason = gr.class.CanSwitchTo(player, 2)
 -- if (!canJoin) then
 --     print("Player cannot join class: "..reason)
 -- end
 -- > Player cannot join class: not correct team
-function ix.class.CanSwitchTo(client, class)
+function gr.class.CanSwitchTo(client, class)
 	-- Get the class table by its numeric identifier.
-	local info = ix.class.list[class]
+	local info = gr.class.list[class]
 
 	-- See if the class exists.
 	if (!info) then
@@ -121,7 +121,7 @@ function ix.class.CanSwitchTo(client, class)
 	end
 
 	if (info.limit > 0) then
-		if (#ix.class.GetPlayers(info.index) >= info.limit) then
+		if (#gr.class.GetPlayers(info.index) >= info.limit) then
 			return false, "class is full"
 		end
 	end
@@ -139,10 +139,10 @@ end
 -- @tparam number identifier Numeric class identifier.
 -- @treturn table|nil Class definition table (see `class` table docs).
 -- @usage -- Print the name of class ID 1
--- print(ix.class.Get(1).name)
+-- print(gr.class.Get(1).name)
 -- > Citizen
-function ix.class.Get(identifier)
-	return ix.class.list[identifier]
+function gr.class.Get(identifier)
+	return gr.class.list[identifier]
 end
 
 --- Retrieves all players currently assigned to a specific class.
@@ -150,13 +150,13 @@ end
 -- @number class Index of the class
 -- @treturn table Numerically indexed table of players in the class, or an empty table if none are found.
 -- @usage -- Print all players in class ID 1
--- for _, ply in ipairs(ix.class.GetPlayers(1)) do
+-- for _, ply in ipairs(gr.class.GetPlayers(1)) do
 --     print(ply:GetName())
 -- end
 -- > Player1
 -- > Player2
 -- > etc
-function ix.class.GetPlayers(class)
+function gr.class.GetPlayers(class)
 	local players = {}
 
 	for _, v in player.Iterator() do
@@ -187,7 +187,7 @@ if (SERVER) then
 		local oldClass = self:GetClass()
 		local client = self:GetPlayer()
 
-		if (ix.class.CanSwitchTo(client, class)) then
+		if (gr.class.CanSwitchTo(client, class)) then
 			self:SetClass(class)
 			hook.Run("PlayerJoinedClass", client, class, oldClass)
 
@@ -205,7 +205,7 @@ if (SERVER) then
 
 		local goClass
 
-		for k, v in pairs(ix.class.list) do
+		for k, v in pairs(gr.class.list) do
 			if (v.faction == client:Team() and v.isDefault) then
 				goClass = k
 
@@ -225,8 +225,8 @@ if (SERVER) then
 	end
 
 	function GM:PlayerJoinedClass(client, class, oldClass)
-		local info = ix.class.list[class]
-		local info2 = ix.class.list[oldClass]
+		local info = gr.class.list[class]
+		local info2 = gr.class.list[oldClass]
 
 		if (info.OnSet) then
 			info:OnSet(client)
@@ -236,7 +236,7 @@ if (SERVER) then
 			info2:OnLeave(client)
 		end
 
-		net.Start("ixClassUpdate")
+		net.Start("grClassUpdate")
 			net.WriteEntity(client)
 		net.Broadcast()
 	end

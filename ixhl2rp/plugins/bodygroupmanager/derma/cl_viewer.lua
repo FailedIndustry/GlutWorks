@@ -128,7 +128,7 @@ function PANEL:PopulateBodygroupOptions()
 			self.bodygroupName[v.id] = self.bodygroupBox[v.id]:Add("DLabel")
 			self.bodygroupName[v.id].index = v.id
 			self.bodygroupName[v.id]:SetText(v.name:gsub("^%l", string.upper))
-			self.bodygroupName[v.id]:SetFont("ixMediumFont")
+			self.bodygroupName[v.id]:SetFont("grMediumFont")
 			self.bodygroupName[v.id]:Dock(LEFT)
 			self.bodygroupName[v.id]:DockMargin(30, 0, 0, 0)
 			self.bodygroupName[v.id]:SetWidth(200)
@@ -152,7 +152,7 @@ function PANEL:PopulateBodygroupOptions()
 			self.bodygroupIndex[v.id].index = v.id
 			self.bodygroupIndex[v.id].value = self.target:GetBodygroup(index)
 			self.bodygroupIndex[v.id]:SetText(self.bodygroupIndex[v.id].value)
-			self.bodygroupIndex[v.id]:SetFont("ixMediumFont")
+			self.bodygroupIndex[v.id]:SetFont("grMediumFont")
 			self.bodygroupIndex[v.id]:Dock(RIGHT)
 			self.bodygroupIndex[v.id]:SetContentAlignment(5)
 

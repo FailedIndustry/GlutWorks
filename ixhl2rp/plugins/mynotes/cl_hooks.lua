@@ -14,7 +14,7 @@ net.Receive("grEditMyNotes", function(length)
 	end
 end)
 
-net.Receive("ixCloseMyNotes", function(length)
+net.Receive("grCloseMyNotes", function(length)
 	local status = net.ReadUInt(6)
 
 	if (isnumber(status) and status > 0) then

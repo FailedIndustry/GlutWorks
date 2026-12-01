@@ -116,8 +116,8 @@ local resolution = 1
 local function CreateFonts()
 	resolution = math.Clamp(ScrH() / 1080, 0.6, 2.5)
 
-	local title = ix.config.Get("font", "Roboto")
-	local generic = ix.config.Get("genericFont", "Roboto")
+	local title = gr.config.Get("font", "Roboto")
+	local generic = gr.config.Get("genericFont", "Roboto")
 
 	surface.CreateFont("grWorldUITitle", {font = title, size = math.Round(40 * resolution), weight = 500, antialias = true, extended = true})
 	surface.CreateFont("grWorldUIRow", {font = generic, size = math.Round(38 * resolution), weight = 600, antialias = true, extended = true})
@@ -540,8 +540,8 @@ function PANEL:ShouldClose(client)
 		return reasons.incapacitated
 	end
 
-	if (!client:GetCharacter() or (IsValid(ix.gui.characterMenu) and !ix.gui.characterMenu:IsClosing()) or
-		(IsValid(ix.gui.menu) and !ix.gui.menu.bClosing) or vgui.CursorVisible() or gui.IsGameUIVisible()) then
+	if (!client:GetCharacter() or (IsValid(gr.gui.characterMenu) and !gr.gui.characterMenu:IsClosing()) or
+		(IsValid(gr.gui.menu) and !gr.gui.menu.bClosing) or vgui.CursorVisible() or gui.IsGameUIVisible()) then
 		return reasons.interrupted
 	end
 
@@ -641,7 +641,7 @@ function PANEL:Draw()
 	end
 
 	local rowsTop = top + self.rowsTop * r
-	local accent = ix.config.Get("color")
+	local accent = gr.config.Get("color")
 
 	for i = 1, self.visible do
 		local index = self.scroll + i

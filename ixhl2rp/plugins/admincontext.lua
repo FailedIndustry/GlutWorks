@@ -37,7 +37,7 @@ local function ReadTarget(client)
 	end
 end
 
-properties.Add("ixViewPlayerProperty", {
+properties.Add("grViewPlayerProperty", {
 	MenuLabel = "#View Player",
 	Order = 1,
 	MenuIcon = "icon16/user.png",
@@ -63,7 +63,7 @@ properties.Add("ixViewPlayerProperty", {
 	end
 })
 
-properties.Add("ixSetHealthProperty", {
+properties.Add("grSetHealthProperty", {
 	MenuLabel = "#Health",
 	Order = 2,
 	MenuIcon = "icon16/heart.png",
@@ -106,7 +106,7 @@ properties.Add("ixSetHealthProperty", {
 	end
 })
 
-properties.Add("ixSetArmorProperty", {
+properties.Add("grSetArmorProperty", {
 	MenuLabel = "#Armor",
 	Order = 3,
 	MenuIcon = "icon16/shield.png",
@@ -143,7 +143,7 @@ properties.Add("ixSetArmorProperty", {
 	end
 })
 
-properties.Add("ixSetDescriptionProperty", {
+properties.Add("grSetDescriptionProperty", {
 	MenuLabel = "#Edit Description",
 	Order = 4,
 	MenuIcon = "icon16/book_edit.png",
@@ -172,7 +172,7 @@ properties.Add("ixSetDescriptionProperty", {
 				return
 			end
 
-			local result, fault, count = ix.char.vars.description:OnValidate(text)
+			local result, fault, count = gr.char.vars.description:OnValidate(text)
 
 			if (result == false) then
 				client:NotifyLocalized(fault, count)

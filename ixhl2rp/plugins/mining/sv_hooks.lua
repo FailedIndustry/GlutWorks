@@ -24,7 +24,7 @@ function PLUGIN:SaveNodes()
 end
 
 function PLUGIN:QueueSave()
-	if (!ix.shuttingDown) then
+	if (!gr.shuttingDown) then
 		timer.Create("grMiningSave", 1, 1, function()
 			self:SaveNodes()
 		end)

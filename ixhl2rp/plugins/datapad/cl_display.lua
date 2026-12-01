@@ -136,7 +136,7 @@ local function list(s, groups, x, w, col)
 		if (!item) then
 			local hot = pad.frisk and (external or s.witness) and pad.frisk.region == place.region
 			line(x, top, x + w, top, hot and harm or grid)
-			local jig = hot and !ix.option.Get("reduceMotionEffects", false) and math.sin(RealTime() * 26) * 2 or 0
+			local jig = hot and !gr.option.Get("reduceMotionEffects", false) and math.sin(RealTime() * 26) * 2 or 0
 			local cue = !external and placeCue(place) or nil
 			txt(fit(string.upper(place.name), w - (cue and 178 or 102), "tiny"), x + 8 + jig, top + 15, "tiny", hot and harm or faint)
 			if (cue) then
@@ -333,7 +333,7 @@ hook.Add("PreRender", "grDatapadScan", function()
 	local mins, maxs = ent:GetRenderBounds()
 	local center = (mins + maxs) * 0.5
 	local dist = math.max(3, (maxs - mins):Length() * 1.55)
-	local yaw = ix.option.Get("reduceMotionEffects", false) and 35 or RealTime() * 12 % 360
+	local yaw = gr.option.Get("reduceMotionEffects", false) and 35 or RealTime() * 12 % 360
 	local dir = Angle(18, yaw, 0):Forward()
 	ent:SetSkin(item:GetSkin() or 0)
 	render.PushRenderTarget(scanRT)
@@ -423,9 +423,9 @@ local function choices(s, item, from)
 end
 
 local function readout(s, item, width)
-	local tooltip = vgui.Create("ixTooltip")
+	local tooltip = vgui.Create("grTooltip")
 	tooltip:SetVisible(false)
-	ix.hud.PopulateItemTooltip(tooltip, item)
+	gr.hud.PopulateItemTooltip(tooltip, item)
 	local rows = {}
 	for _, row in ipairs(tooltip:GetChildren()) do
 		if (row.IsMinimal and row.id != "name" and row:GetText() != "") then
@@ -437,7 +437,7 @@ local function readout(s, item, width)
 	s.lines = {}
 	for _, row in ipairs(rows) do
 		for _, paragraph in ipairs(string.Explode("\n", row.text)) do
-			table.Add(s.lines, ix.util.WrapText(paragraph, width, "grPadmono"))
+			table.Add(s.lines, gr.util.WrapText(paragraph, width, "grPadmono"))
 		end
 	end
 	s.scroll.options, s.mode = 0, "readout"
@@ -545,10 +545,10 @@ local function carry(s)
 	box(380, 542, math.min(kg/30,1)*w, 7, amber)
 	for _, cut in ipairs({12,22}) do box(380+w*cut/30,538,1,15,faint) end
 	if (s.storage and s.storage.money != nil) then
-		button(s, "Store " .. ix.currency.Get(s.char:GetMoney()), 601, 531, 192, function() pad.Money(s, false) end)
-		button(s, "Take " .. ix.currency.Get(s.storage.money), 801, 531, 195, function() pad.Money(s, true) end)
+		button(s, "Store " .. gr.currency.Get(s.char:GetMoney()), 601, 531, 192, function() pad.Money(s, false) end)
+		button(s, "Take " .. gr.currency.Get(s.storage.money), 801, 531, 195, function() pad.Money(s, true) end)
 	else
-		txt(fit(ix.currency.Get(s.char:GetMoney()), 250, "mono"), W-28, 546, "mono", faint, TEXT_ALIGN_RIGHT)
+		txt(fit(gr.currency.Get(s.char:GetMoney()), 250, "mono"), W-28, 546, "mono", faint, TEXT_ALIGN_RIGHT)
 	end
 end
 

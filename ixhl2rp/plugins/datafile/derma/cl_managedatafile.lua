@@ -22,7 +22,7 @@ function PANEL:Init()
 	self.List:AddColumn("points") 
 	self.List:AddColumn("poster") 
 
-	self.Delete = vgui.Create("ixDfButton", self) 
+	self.Delete = vgui.Create("grDfButton", self) 
 	self.Delete:SetText("Delete Entry") 
 	self.Delete:SetMetroColor(Color(200, 50, 0, 255))
 	self.Delete:Dock(BOTTOM) 

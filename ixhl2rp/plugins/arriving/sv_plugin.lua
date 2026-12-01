@@ -233,9 +233,9 @@ function PLUGIN:Build()
 		self.train = train
 		SetNetVar("arrivingTrainPlace", {origin = place.origin, yaw = place.yaw})
 		self:SetTrainState("riding")
-		ix.log.AddRaw(string.format("Arriving: the train is at %s, turned %d.", tostring(place.origin), place.yaw))
+		gr.log.AddRaw(string.format("Arriving: the train is at %s, turned %d.", tostring(place.origin), place.yaw))
 	else
-		ix.log.AddRaw("Arriving: no open sky for the train on this map; newcomers arrive on the platform.")
+		gr.log.AddRaw("Arriving: no open sky for the train on this map; newcomers arrive on the platform.")
 	end
 
 	local desk = self:GetPlace("desk")
@@ -349,7 +349,7 @@ end
 -- ------------------------------------------------------------------ joining
 
 net.Receive("grArrivingReady", function(length, client)
-	if (!client.ixLoaded or client:GetCharacter() or client.grArriving) then
+	if (!client.grLoaded or client:GetCharacter() or client.grArriving) then
 		return
 	end
 
@@ -362,7 +362,7 @@ net.Receive("grArrivingReady", function(length, client)
 
 	-- Helix kills a joining player a second after they join (they have no character yet), and the set is
 	-- built as the map starts: arrive after both.
-	local wait = math.max(0, (client.ixJoinTime or 0) + 1.25 - RealTime())
+	local wait = math.max(0, (client.grJoinTime or 0) + 1.25 - RealTime())
 
 	local function Go()
 		if (!IsValid(client)) then
@@ -424,8 +424,8 @@ end
 function PLUGIN:GetUsable(client)
 	local usable = {}
 
-	for _, id in ipairs(client.ixCharList or {}) do
-		local character = ix.char.loaded[id]
+	for _, id in ipairs(client.grCharList or {}) do
+		local character = gr.char.loaded[id]
 
 		if (character and character:GetPlayer() == client and self:MayUse(client, character)) then
 			usable[#usable + 1] = character
@@ -435,7 +435,7 @@ function PLUGIN:GetUsable(client)
 	return usable
 end
 
--- Loads a character for its player, as Helix's ixCharacterChoose does.
+-- Loads a character for its player, as Helix's grCharacterChoose does.
 function PLUGIN:Load(client, character)
 	local current = client:GetCharacter()
 
@@ -460,7 +460,7 @@ end
 -- A nameless citizen in the blue suit, made for a player with no character to come back as, who wakes on
 -- the train.
 function PLUGIN:MakeNewcomer(client)
-	local faction = ix.faction.indices[FACTION_CITIZEN]
+	local faction = gr.faction.indices[FACTION_CITIZEN]
 	local bodies = self:GetBodies()
 
 	if (!faction or #bodies == 0) then
@@ -473,9 +473,9 @@ function PLUGIN:MakeNewcomer(client)
 
 	client.grArriving = true
 	-- (Helix's Create adds the new character to the player's cache, which Restore made on joining)
-	ix.char.cache[steamID] = ix.char.cache[steamID] or {}
+	gr.char.cache[steamID] = gr.char.cache[steamID] or {}
 
-	ix.char.Create({
+	gr.char.Create({
 		name = "",
 		description = self:Seen(model, self.middleStature, self.middleAge),
 		model = model,
@@ -489,7 +489,7 @@ function PLUGIN:MakeNewcomer(client)
 
 		client.grArriving = nil
 
-		local character = ix.char.loaded[id]
+		local character = gr.char.loaded[id]
 
 		if (!character) then
 			return
@@ -698,7 +698,7 @@ end
 -- Someone left their cabin: the train pulls in a while after the first to do so this ride.
 function PLUGIN:PassengerLeftCabin()
 	if (self.trainState == "riding" and !self.arriveAt) then
-		self.arriveAt = CurTime() + ix.config.Get("arrivingRideTime", 60)
+		self.arriveAt = CurTime() + gr.config.Get("arrivingRideTime", 60)
 	end
 end
 
@@ -728,15 +728,15 @@ function PLUGIN:Disembark(client)
 		self:PutOnPlatform(client)
 		client:ScreenFade(SCREENFADE.IN, color_black, 1.2, 0)
 		client:EmitSound("ambient/machines/train_idle.wav", 60, 100, 0.4)
-		ix.log.Add(client, "arrivingDisembark")
+		gr.log.Add(client, "arrivingDisembark")
 	end)
 end
 
-ix.log.AddType("arrivingDisembark", function(client)
+gr.log.AddType("arrivingDisembark", function(client)
 	return string.format("%s stepped off the train.", client:SteamName())
 end)
 
-ix.log.AddType("arrivingRegistered", function(client, name, number)
+gr.log.AddType("arrivingRegistered", function(client, name, number)
 	return string.format("%s was registered at the intake desk as %s, number %s.", client:SteamName(), name, number)
 end)
 
@@ -763,7 +763,7 @@ function PLUGIN:ThinkTrain()
 
 	if (self.trainState == "riding") then
 		if (#out > 0 and !self.arriveAt) then
-			self.arriveAt = now + ix.config.Get("arrivingRideTime", 60)
+			self.arriveAt = now + gr.config.Get("arrivingRideTime", 60)
 		end
 
 		if (self.arriveAt and now >= self.arriveAt) then
@@ -1077,20 +1077,20 @@ function PLUGIN:Depart(client, character)
 		self:UpdateTransmit()
 		client:ScreenFade(SCREENFADE.IN, color_black, 1.2, 0)
 		client:EmitSound("ambient/machines/train_idle.wav", 60, 100, 0.4)
-		ix.log.Add(client, "arrivingDepart", character:GetName())
+		gr.log.Add(client, "arrivingDepart", character:GetName())
 		self:AskWhoComesIn(client)
 	end)
 end
 
-ix.log.AddType("arrivingDepart", function(client, name)
+gr.log.AddType("arrivingDepart", function(client, name)
 	return string.format("%s took the train out of the city as %s.", client:SteamName(), name)
 end)
 
 -- Whether a player may make one more character.
 function PLUGIN:MayMakeAnother(client)
-	local most = hook.Run("GetMaxPlayerCharacter", client) or ix.config.Get("maxCharacters", 5)
+	local most = hook.Run("GetMaxPlayerCharacter", client) or gr.config.Get("maxCharacters", 5)
 
-	return #(client.ixCharList or {}) < most
+	return #(client.grCharList or {}) < most
 end
 
 -- Asks someone on the train out who comes into the city: their characters, and someone new. The list is
@@ -1204,7 +1204,7 @@ function PLUGIN:ClerkSays(text)
 	end
 
 	if (#receivers > 0) then
-		ix.chat.Send(nil, "intake", text, false, receivers)
+		gr.chat.Send(nil, "intake", text, false, receivers)
 	end
 
 	clerk:EmitSound("npc/metropolice/vo/on" .. math.random(1, 2) .. ".wav", 55, 100, 0.25)
@@ -1241,7 +1241,7 @@ end
 function PLUGIN:NameInMemory(name)
 	local lower = name:utf8lower()
 
-	for _, character in pairs(ix.char.loaded) do
+	for _, character in pairs(gr.char.loaded) do
 		if (!character.isBot and (character:GetName() or ""):utf8lower() == lower) then
 			return true
 		end
@@ -1252,7 +1252,7 @@ end
 
 -- Whether a number is anyone's, as far as the characters in memory know.
 function PLUGIN:NumberInMemory(number)
-	for _, character in pairs(ix.char.loaded) do
+	for _, character in pairs(gr.char.loaded) do
 		if (tostring(character:GetData("cid", "")) == number) then
 			return true
 		end
@@ -1275,7 +1275,7 @@ function PLUGIN:PickNumber(callback, tries)
 		return callback(number)
 	end
 
-	local query = mysql:Select("ix_characters")
+	local query = mysql:Select("gr_characters")
 		query:Select("id")
 		query:Where("schema", Schema.folder)
 		query:WhereLike("data", "\"cid\":\"" .. number .. "\"")
@@ -1324,7 +1324,7 @@ function PLUGIN:PostPlayerSay(client, chatType, message)
 		self.pendingNames[name:utf8lower()] = nil
 	end
 
-	local query = mysql:Select("ix_characters")
+	local query = mysql:Select("gr_characters")
 		query:Select("id")
 		query:Where("schema", Schema.folder)
 		query:WhereLike("name", name, "%s")
@@ -1368,7 +1368,7 @@ function PLUGIN:Register(client, character, name, number)
 	local inventory = character:GetInventory()
 
 	if (!inventory or !inventory:Add("cid", 1, data)) then
-		ix.item.Spawn("cid", client:GetPos() + Vector(0, 0, 40), nil, angle_zero, data)
+		gr.item.Spawn("cid", client:GetPos() + Vector(0, 0, 40), nil, angle_zero, data)
 	end
 
 	timer.Simple(0.7, function()
@@ -1383,7 +1383,7 @@ function PLUGIN:Register(client, character, name, number)
 	end)
 
 	character:Save()
-	ix.log.Add(client, "arrivingRegistered", name, number)
+	gr.log.Add(client, "arrivingRegistered", name, number)
 	hook.Run("CharacterRegistered", client, character, name, number)
 end
 
@@ -1417,10 +1417,10 @@ do
 	end
 
 	-- Staff (and playtests of anything else) skip arriving: named on the spot and put on the platform.
-	ix.command.Add("ArrivingSkip", {
+	gr.command.Add("ArrivingSkip", {
 		description = "Skips arriving: your nameless character is named (as given, or a plain name) and put on the platform.",
 		superAdminOnly = true,
-		arguments = bit.bor(ix.type.text, ix.type.optional),
+		arguments = bit.bor(gr.type.text, gr.type.optional),
 		OnRun = function(self, client, said)
 			local character = client:GetCharacter()
 
@@ -1466,7 +1466,7 @@ do
 	})
 
 	-- A mirror on its own, on the wall you look at (the train's are built with it: /ArrivingSetTrain).
-	ix.command.Add("ArrivingAddMirror", {
+	gr.command.Add("ArrivingAddMirror", {
 		description = "Puts a mirror on the wall you're looking at, its middle where you aim, kept with this map.",
 		superAdminOnly = true,
 		OnRun = function(self, client)
@@ -1484,7 +1484,7 @@ do
 		end
 	})
 
-	ix.command.Add("ArrivingRemoveMirror", {
+	gr.command.Add("ArrivingRemoveMirror", {
 		description = "Takes away the mirror you're looking at (one put up with /ArrivingAddMirror).",
 		superAdminOnly = true,
 		OnRun = function(self, client)
@@ -1502,8 +1502,8 @@ do
 		end
 	})
 
-	ix.command.Add("ArrivingSetPlatform", Placer("platform", "platform newcomers step off onto"))
-	ix.command.Add("ArrivingSetDesk", Placer("desk", "intake clerk (you stand where they stand)"))
-	ix.command.Add("ArrivingSetDepartures", Placer("departures", "departures booth (its back where you stand)"))
-	ix.command.Add("ArrivingSetTrain", Placer("train", "train's back corner (it runs the way you face)"))
+	gr.command.Add("ArrivingSetPlatform", Placer("platform", "platform newcomers step off onto"))
+	gr.command.Add("ArrivingSetDesk", Placer("desk", "intake clerk (you stand where they stand)"))
+	gr.command.Add("ArrivingSetDepartures", Placer("departures", "departures booth (its back where you stand)"))
+	gr.command.Add("ArrivingSetTrain", Placer("train", "train's back corner (it runs the way you face)"))
 end

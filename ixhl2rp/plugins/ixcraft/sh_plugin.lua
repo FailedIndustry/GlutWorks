@@ -78,19 +78,19 @@ STATION.smelting = {...} -- makes it a smelter (see sh_smelter.lua); a station w
 Support for the original plugin can be found here: https://discord.gg/mntpDMU
 ]]
 
-ix.config.Add("craftStaminaMax", 100, "Crafting stamina a rested character holds. Each recipe spends its RECIPE.stamina (default 5) on success.", nil, {
+gr.config.Add("craftStaminaMax", 100, "Crafting stamina a rested character holds. Each recipe spends its RECIPE.stamina (default 5) on success.", nil, {
 	data = {min = 1, max = 10000},
 	category = "Crafting"
 })
 
-ix.config.Add("craftStaminaRegen", 5, "Crafting stamina regained per minute. At 5 a full 100 pool is about 20 minutes of work.", nil, {
+gr.config.Add("craftStaminaRegen", 5, "Crafting stamina regained per minute. At 5 a full 100 pool is about 20 minutes of work.", nil, {
 	data = {min = 0, max = 1000, decimals = 1},
 	category = "Crafting"
 })
 
-ix.util.Include("cl_hooks.lua", "client")
-ix.util.Include("cl_panel.lua", "client")
-ix.util.Include("sh_hooks.lua", "shared")
+gr.util.Include("cl_hooks.lua", "client")
+gr.util.Include("cl_panel.lua", "client")
+gr.util.Include("sh_hooks.lua", "shared")
 
-ix.util.Include("meta/sh_recipe.lua", "shared")
-ix.util.Include("meta/sh_station.lua", "shared")
+gr.util.Include("meta/sh_recipe.lua", "shared")
+gr.util.Include("meta/sh_station.lua", "shared")

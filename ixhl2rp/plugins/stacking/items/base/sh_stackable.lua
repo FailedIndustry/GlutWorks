@@ -87,7 +87,7 @@ ITEM.functions.combine = {
 			return false
 		end
 
-		return gr.stack.CanCombine(item, ix.item.instances[data[1]]) == true
+		return gr.stack.CanCombine(item, gr.item.instances[data[1]]) == true
 	end
 }
 

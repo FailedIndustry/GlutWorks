@@ -27,7 +27,7 @@ if (CLIENT) then
 	function PLUGIN:PostDrawTranslucentRenderables()
 		local client = LocalPlayer()
 		local position = client:GetPos()
-		local bAnimation = !ix.option.Get("disableAnimations", false)
+		local bAnimation = !gr.option.Get("disableAnimations", false)
 
 		for _, v in player.Iterator() do
 			if (v == client or !IsValid(v) or !v:Alive()) then
@@ -36,13 +36,13 @@ if (CLIENT) then
 
 			local moveType = v:GetMoveType()
 
-			if ((moveType != MOVETYPE_WALK and moveType != MOVETYPE_NONE) or !v.ixChatClassText or
-				!v.ixChatClassRange) then
+			if ((moveType != MOVETYPE_WALK and moveType != MOVETYPE_NONE) or !v.grChatClassText or
+				!v.grChatClassRange) then
 				continue
 			end
 
 			local distance = v:GetPos():DistToSqr(position)
-			local range = v.ixChatClassRange
+			local range = v.grChatClassRange
 
 			if (distance >= range) then
 				continue
@@ -51,16 +51,16 @@ if (CLIENT) then
 			local fraction = 1
 
 			if (bAnimation) then
-				local bComplete = v.ixChatClassTween and v.ixChatClassTween:update(FrameTime())
+				local bComplete = v.grChatClassTween and v.grChatClassTween:update(FrameTime())
 
-				if (bComplete and !v.ixChatStarted) then
-					v.ixChatClassText = nil
-					v.ixChatClassRange = nil
+				if (bComplete and !v.grChatStarted) then
+					v.grChatClassText = nil
+					v.grChatClassRange = nil
 
 					continue
 				end
 
-				fraction = v.ixChatClassAnimation or 0
+				fraction = v.grChatClassAnimation or 0
 			end
 
 			local alpha = self.quietAlpha * fraction * (bAnimation and (1 - math.min(distance, range) / range) or 1)
@@ -76,9 +76,9 @@ if (CLIENT) then
 			cam.Start3D2D(self:GetTypingIndicatorPosition(v), Angle(0, angle.y, 90), 0.05)
 				surface.SetFont("grTypingIndicator")
 
-				local _, textHeight = surface.GetTextSize(v.ixChatClassText)
+				local _, textHeight = surface.GetTextSize(v.grChatClassText)
 
-				draw.SimpleText(v.ixChatClassText, "grTypingIndicator", 0, -textHeight * 0.5 * fraction,
+				draw.SimpleText(v.grChatClassText, "grTypingIndicator", 0, -textHeight * 0.5 * fraction,
 					ColorAlpha(self.quietColor, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 			cam.End3D2D()
 		end

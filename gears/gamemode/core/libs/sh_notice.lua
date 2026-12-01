@@ -1,17 +1,17 @@
 
 --- Notification helper functions
--- @module ix.notice
+-- @module gr.notice
 
 if (SERVER) then
-	util.AddNetworkString("ixNotify")
-	util.AddNetworkString("ixNotifyLocalized")
+	util.AddNetworkString("grNotify")
+	util.AddNetworkString("grNotifyLocalized")
 
 	--- Sends a notification to a specified recipient.
 	-- @realm server
 	-- @string message Message to notify
 	-- @player[opt=nil] recipient Player to be notified
 	function gr.util.Notify(message, recipient)
-		net.Start("ixNotify")
+		net.Start("grNotify")
 		net.WriteString(message)
 
 		if (recipient == nil) then
@@ -27,7 +27,7 @@ if (SERVER) then
 	-- @player[opt=nil] recipient Player to be notified
 	-- @param ... Arguments to pass to the translated message
 	function gr.util.NotifyLocalized(message, recipient, ...)
-		net.Start("ixNotifyLocalized")
+		net.Start("grNotifyLocalized")
 		net.WriteString(message)
 		net.WriteTable({...})
 
@@ -57,7 +57,7 @@ if (SERVER) then
 		-- @param ... Arguments to pass to the phrase
 		-- @usage client:NotifyLocalized("mapRestarting", 10)
 		-- -- displays "The map will restart in 10 seconds!" if the player's language is set to English
-		-- @see ix.lang
+		-- @see gr.lang
 		function playerMeta:NotifyLocalized(message, ...)
 			gr.util.NotifyLocalized(message, self, ...)
 		end
@@ -68,7 +68,7 @@ if (SERVER) then
 		function playerMeta:ChatNotify(message)
 			local messageLength = message:utf8len()
 
-			ix.chat.Send(nil, "notice", message, false, {self}, {
+			gr.chat.Send(nil, "notice", message, false, {self}, {
 				bError = message:utf8sub(messageLength, messageLength) == "!"
 			})
 		end
@@ -83,7 +83,7 @@ if (SERVER) then
 
 			local messageLength = message:utf8len()
 
-			ix.chat.Send(nil, "notice", message, false, {self}, {
+			gr.chat.Send(nil, "notice", message, false, {self}, {
 				bError = message:utf8sub(messageLength, messageLength) == "!"
 			})
 		end
@@ -91,18 +91,18 @@ if (SERVER) then
 else
 	-- Create a notification panel.
 	function gr.util.Notify(message)
-		if (ix.option.Get("chatNotices", false)) then
+		if (gr.option.Get("chatNotices", false)) then
 			local messageLength = message:utf8len()
 
-			ix.chat.Send(LocalPlayer(), "notice", message, false, {
+			gr.chat.Send(LocalPlayer(), "notice", message, false, {
 				bError = message:utf8sub(messageLength, messageLength) == "!"
 			})
 
 			return
 		end
 
-		if (IsValid(ix.gui.notices)) then
-			ix.gui.notices:AddNotice(message)
+		if (IsValid(gr.gui.notices)) then
+			gr.gui.notices:AddNotice(message)
 		end
 
 		MsgC(Color(0, 255, 255), message .. "\n")
@@ -133,7 +133,7 @@ else
 			if (self == LocalPlayer()) then
 				local messageLength = message:utf8len()
 
-				ix.chat.Send(LocalPlayer(), "notice", message, false, {
+				gr.chat.Send(LocalPlayer(), "notice", message, false, {
 					bError = message:utf8sub(messageLength, messageLength) == "!"
 				})
 			end
@@ -145,7 +145,7 @@ else
 
 				local messageLength = message:utf8len()
 
-				ix.chat.Send(LocalPlayer(), "notice", message, false, {
+				gr.chat.Send(LocalPlayer(), "notice", message, false, {
 					bError = message:utf8sub(messageLength, messageLength) == "!"
 				})
 			end
@@ -153,12 +153,12 @@ else
 	end
 
 	-- Receives a notification from the server.
-	net.Receive("ixNotify", function()
+	net.Receive("grNotify", function()
 		gr.util.Notify(net.ReadString())
 	end)
 
 	-- Receives a notification from the server.
-	net.Receive("ixNotifyLocalized", function()
+	net.Receive("grNotifyLocalized", function()
 		gr.util.NotifyLocalized(net.ReadString(), unpack(net.ReadTable()))
 	end)
 end

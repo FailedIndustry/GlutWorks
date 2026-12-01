@@ -1,157 +1,11 @@
 {
-"dynamic": [
-"ix.act.stored",
-"ix.allowedHoldableClasses",
-"ix.anim",
-"ix.anim.citizen_male.vehicle",
-"ix.anim.fastZombie",
-"ix.anim.player",
-"ix.anim.zombie",
-"ix.area.properties",
-"ix.area.stored",
-"ix.area.types",
-"ix.attributes.list",
-"ix.bar.actionEnd",
-"ix.bar.actionStart",
-"ix.bar.list",
-"ix.blurRenderQueue",
-"ix.char.cache",
-"ix.char.loaded",
-"ix.char.varHooks",
-"ix.char.vars",
-"ix.char.vars.description",
-"ix.characters",
-"ix.chat.classes",
-"ix.chat.classes.ic",
-"ix.chat.classes.ic.GetColor",
-"ix.chat.classes.radio",
-"ix.chat.classes.request",
-"ix.chat.currentArguments",
-"ix.chat.history",
-"ix.class.list",
-"ix.command.list",
-"ix.config.language",
-"ix.config.server.database",
-"ix.config.stored",
-"ix.container.stored",
-"ix.currency.model",
-"ix.currency.plural",
-"ix.currency.symbol",
-"ix.data.stored",
-"ix.date.current",
-"ix.date.start",
-"ix.date.timeScale",
-"ix.db.config.adapter",
-"ix.db.config.database",
-"ix.db.config.hostname",
-"ix.db.config.password",
-"ix.db.config.port",
-"ix.db.config.username",
-"ix.db.schema",
-"ix.db.schemaQueue",
-"ix.db.type",
-"ix.faction.indices",
-"ix.faction.teams",
-"ix.flag.list",
-"ix.gui",
-"ix.gui.appview.ListView",
-"ix.gui.appviewviewer.data",
-"ix.gui.appviewviewer.data.appinfo.seen",
-"ix.gui.areaEdit",
-"ix.gui.bars",
-"ix.gui.business",
-"ix.gui.business.checkout",
-"ix.gui.characterMenu",
-"ix.gui.characterMenu.channel",
-"ix.gui.characterMenu.mainPanel",
-"ix.gui.chat",
-"ix.gui.chat.OnMousePressed",
-"ix.gui.chat.OnMouseReleased",
-"ix.gui.chat.alpha",
-"ix.gui.chatTabCustomize",
-"ix.gui.checkout",
-"ix.gui.classes",
-"ix.gui.classes.classPanels",
-"ix.gui.combine",
-"ix.gui.cpapp.ComboBox",
-"ix.gui.cpappsubmit",
-"ix.gui.cpappsubmit.ApplicationForm1",
-"ix.gui.cpappsubmit.ApplicationForm2",
-"ix.gui.cpappsubmit.ApplicationForm3",
-"ix.gui.cpappsubmit.ApplicationForm4",
-"ix.gui.cpappsubmit.ApplicationForm5",
-"ix.gui.cpappsubmit.ApplicationForm6",
-"ix.gui.cpappsubmit.ApplicationForm7",
-"ix.gui.cpappsubmit.ApplicationForm8",
-"ix.gui.cpappsubmit.ApplicationForm9",
-"ix.gui.crafting",
-"ix.gui.deathScreen",
-"ix.gui.dev_icon",
-"ix.gui.door",
-"ix.gui.editorFaction",
-"ix.gui.entityInfo",
-"ix.gui.intro",
-"ix.gui.inv1",
-"ix.gui.inv1.childPanels",
-"ix.gui.lastHelpMenuTab",
-"ix.gui.loading",
-"ix.gui.menu",
-"ix.gui.menu.subpanels",
-"ix.gui.menuInventoryContainer",
-"ix.gui.notices",
-"ix.gui.openedStorage",
-"ix.gui.pluginManager",
-"ix.gui.pluginManager.searchEntry",
-"ix.gui.properties",
-"ix.gui.scoreboard",
-"ix.gui.shipment",
-"ix.gui.teams",
-"ix.gui.vendor",
-"ix.gui.vendor.entity",
-"ix.gui.vendorEditor",
-"ix.item.base",
-"ix.item.instances",
-"ix.item.inventories",
-"ix.item.inventoryTypes",
-"ix.item.list",
-"ix.lang.names",
-"ix.lang.stored",
-"ix.localData",
-"ix.log.color",
-"ix.log.handlers",
-"ix.log.types",
-"ix.menu.panel",
-"ix.meta.character",
-"ix.meta.inventory",
-"ix.meta.item",
-"ix.meta.tool",
-"ix.net",
-"ix.net.globals",
-"ix.net.list",
-"ix.net.locals",
-"ix.option.categories",
-"ix.option.client",
-"ix.option.clients",
-"ix.option.stored",
-"ix.pac.list",
-"ix.playTime",
-"ix.plugin.list",
-"ix.plugin.unloaded",
-"ix.type",
-"ix.type.array",
-"ix.type.bool",
-"ix.type.character",
-"ix.type.color",
-"ix.type.number",
-"ix.type.optional",
-"ix.type.player",
-"ix.type.steamid",
-"ix.type.string",
-"ix.type.text",
-"ix.type.vector",
-"ix.util.cachedMaterials"
-],
 "names": {
+"IX_RELOADED": {
+"defs": [],
+"in": [
+"helix"
+]
+},
 "ix": {
 "defs": [
 "78098d27e1a4eb25",
@@ -3372,6 +3226,36 @@
 ]
 },
 "ix.yaml.Read": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix3D2DFont": {
+"defs": [
+"6f13207eb4390c1a"
+],
+"in": [
+"helix"
+]
+},
+"ix3D2DMediumFont": {
+"defs": [
+"6727d9fcecae42a2"
+],
+"in": [
+"helix"
+]
+},
+"ix3D2DSmallFont": {
+"defs": [
+"6e8f58ee82eb0f84"
+],
+"in": [
+"helix"
+]
+},
+"ix3dText": {
 "defs": [],
 "in": [
 "helix"
@@ -6848,22 +6732,6 @@
 ]
 }
 },
-"prefixes": [
-"ixAct",
-"ixCharacterInteraction",
-"ixCorpseDecay",
-"ixSalary",
-"ixSaveChar",
-"ixScoreboardIcon",
-"ixSeq",
-"ixStam",
-"ixStare",
-"ixToggleRaise",
-"ixUnRagdoll",
-"ixWeaponRaise",
-"ix_Scanner",
-"ix_station_"
-],
 "sources": {
 "helix": "nebulouscloud/helix bb8bf86988b980d576419597ae6b966ee939e409",
 "hl2rp": "nebulouscloud/helix-hl2rp e1377d0",

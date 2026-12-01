@@ -15,11 +15,11 @@ Hits (`gr.body.HitGroupToRegion`), garment coverage (`ITEM.regions`, `ITEM.regio
 `cl_wounds.lua`) all use the same region IDs with no translation between plugins.
 ]]
 
-ix.config.Add("bodyWoundsEnabled", true, "Whether slash and gunshot hits leave persistent regional wounds with felt effects.", nil, {
+gr.config.Add("bodyWoundsEnabled", true, "Whether slash and gunshot hits leave persistent regional wounds with felt effects.", nil, {
 	category = "Body"
 })
 
-ix.config.Add("bodyWoundHealTime", 180, "Seconds for a full-severity dressed wound to heal completely.", nil, {
+gr.config.Add("bodyWoundHealTime", 180, "Seconds for a full-severity dressed wound to heal completely.", nil, {
 	data = {min = 30, max = 1800},
 	category = "Body"
 })
@@ -35,7 +35,7 @@ end
 -- Shared so client prediction and server movement agree without rubber-banding.
 -- Scales movement speed and returns nothing so exposure, stamina and other hooks still run.
 function PLUGIN:SetupMove(client, moveData)
-	if (!ix.config.Get("bodyWoundsEnabled", true) or !IsValid(client) or !client:Alive()) then
+	if (!gr.config.Get("bodyWoundsEnabled", true) or !IsValid(client) or !client:Alive()) then
 		return
 	end
 
@@ -65,7 +65,7 @@ function gr.body.GetStaminaRegenScale(client)
 	end
 
 	local scale = 1
-	local survival = ix.plugin.Get("survivaladditions")
+	local survival = gr.plugin.Get("survivaladditions")
 
 	if (survival and isfunction(survival.GetStaminaScale)) then
 		scale = scale * survival:GetStaminaScale(character)
@@ -91,18 +91,18 @@ function PLUGIN:AdjustStaminaOffset(client, offset)
 	end
 end
 
-ix.util.Include("sv_wounds.lua")
-ix.util.Include("cl_wounds.lua")
+gr.util.Include("sv_wounds.lua")
+gr.util.Include("cl_wounds.lua")
 
-ix.command.Add("CharSetWound", {
+gr.command.Add("CharSetWound", {
 	description = "@cmdCharSetWound",
 	privilege = "Manage Character Attributes",
 	adminOnly = true,
 	arguments = {
-		ix.type.character,
-		ix.type.string,
-		ix.type.string,
-		ix.type.number
+		gr.type.character,
+		gr.type.string,
+		gr.type.string,
+		gr.type.number
 	},
 	OnRun = function(self, client, target, region, kind, severity)
 		region = string.lower(string.Trim(region or ""))
@@ -161,12 +161,12 @@ ix.command.Add("CharSetWound", {
 	end
 })
 
-ix.command.Add("CharClearWounds", {
+gr.command.Add("CharClearWounds", {
 	description = "@cmdCharClearWounds",
 	privilege = "Manage Character Attributes",
 	adminOnly = true,
 	arguments = {
-		ix.type.character
+		gr.type.character
 	},
 	OnRun = function(self, client, target)
 		local targetClient = target:GetPlayer()

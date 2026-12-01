@@ -47,14 +47,14 @@ local function firstPerson(client)
 	return IsValid(client) and client:Alive() and client:GetViewEntity() == client
 		and !client:InVehicle() and client:GetObserverMode() == OBS_MODE_NONE
 		and !IsValid(Entity(client:GetLocalVar("ragdoll", 0))) and !(client.CanOverrideView and client:CanOverrideView())
-		and !(IsValid(ix.gui.menu) and ix.gui.menu:IsVisible())
-		and !(IsValid(ix.gui.characterMenu) and ix.gui.characterMenu:IsVisible())
+		and !(IsValid(gr.gui.menu) and gr.gui.menu:IsVisible())
+		and !(IsValid(gr.gui.characterMenu) and gr.gui.characterMenu:IsVisible())
 end
 
 -- The handheld display uses the same grip as a weapon. Move its face and pointer plane together.
 function gr.body.ApplyHeldMotion(pos, angles)
-	if (ix.option.Get("reduceMotionEffects", false)) then return end
-	local exposure = ix.plugin.Get("exposure")
+	if (gr.option.Get("reduceMotionEffects", false)) then return end
+	local exposure = gr.plugin.Get("exposure")
 	local cold = exposure and exposure:GetBodyState().shiver or 0
 	local arm = state.shake
 	if ((arm + cold) < 0.001 or !firstPerson(LocalPlayer())) then return end
@@ -76,7 +76,7 @@ function PLUGIN:CalcViewModelView(weapon, model, oldPos, oldAngles, pos, angles)
 end
 
 function PLUGIN:CalcView(client, origin, angles)
-	if (state.torso + state.limp < 0.001 or ix.option.Get("reduceMotionEffects", false) or !firstPerson(client)) then return end
+	if (state.torso + state.limp < 0.001 or gr.option.Get("reduceMotionEffects", false) or !firstPerson(client)) then return end
 	-- Slow, oblique sway with the breath. A single shortened stride drops the eye on a bad leg.
 	local breath = Tremor(RealTime() * 1.8) * state.torso
 	local hitch = gr.body.StumbleStep(client) * state.limp
@@ -89,7 +89,7 @@ local defocus = Material("pp/blurscreen")
 function PLUGIN:RenderScreenspaceEffects()
 	if (state.head < 0.01 or render.GetRenderTarget() or !firstPerson(LocalPlayer())) then return end
 	local focus = 0.62
-	if (!ix.option.Get("reduceMotionEffects", false)) then
+	if (!gr.option.Get("reduceMotionEffects", false)) then
 		focus = 0.60 + 0.40 * math.sin(RealTime() * 1.7)
 	end
 	defocus:SetFloat("$blur", state.head * focus * 4.8)
@@ -108,7 +108,7 @@ local function woundStrength(wound)
 end
 
 local function UpdateLimpBones(frameTime)
-	local bEnabled = ix.config.Get("bodyWoundsEnabled", true)
+	local bEnabled = gr.config.Get("bodyWoundsEnabled", true)
 	local origin = EyePos()
 	local maxDistSqr = PLUGIN.limp.range ^ 2
 
@@ -164,9 +164,9 @@ function PLUGIN:Think()
 	UpdateLimpBones(frameTime)
 
 	local character = client:GetCharacter()
-	local bActive = ix.config.Get("bodyWoundsEnabled", true) and character != nil and client:Alive()
+	local bActive = gr.config.Get("bodyWoundsEnabled", true) and character != nil and client:Alive()
 		and client:GetViewEntity() == client
-		and !(IsValid(ix.gui.characterMenu) and !ix.gui.characterMenu:IsClosing())
+		and !(IsValid(gr.gui.characterMenu) and !gr.gui.characterMenu:IsClosing())
 
 	if (!bActive) then
 		if (state.character) then
@@ -191,7 +191,7 @@ function PLUGIN:Think()
 end
 
 function PLUGIN:PopulateCharacterInfo(client, character, tooltip)
-	if (!ix.config.Get("bodyWoundsEnabled", true) or !IsValid(client) or !client:Alive()) then
+	if (!gr.config.Get("bodyWoundsEnabled", true) or !IsValid(client) or !client:Alive()) then
 		return
 	end
 

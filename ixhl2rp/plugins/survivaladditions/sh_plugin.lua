@@ -7,7 +7,7 @@ PLUGIN.description = "Hunger and thirst, and the food and drink that restore the
 
 gr.char.RegisterVar("hunger", {
 	field = "hunger",
-	fieldType = ix.type.number,
+	fieldType = gr.type.number,
 	default = 100,
 	isLocal = true,
 	bNoDisplay = true
@@ -15,55 +15,55 @@ gr.char.RegisterVar("hunger", {
 
 gr.char.RegisterVar("thirst", {
 	field = "thirst",
-	fieldType = ix.type.number,
+	fieldType = gr.type.number,
 	default = 100,
 	isLocal = true,
 	bNoDisplay = true
 })
 
-ix.config.Add("hungerthirstEnabled", false, "Toggle hunger and thirst system.", function(oldValue, newValue)
+gr.config.Add("hungerthirstEnabled", false, "Toggle hunger and thirst system.", function(oldValue, newValue)
 	if (SERVER) then
 		PLUGIN:SetupAllTimers()
 	end
 end, {category = "Hunger and Thirst"})
 
-ix.config.Add("hungerLossTime", 120, "How many minutes it takes a full hunger bar to drain to zero.", nil, {
+gr.config.Add("hungerLossTime", 120, "How many minutes it takes a full hunger bar to drain to zero.", nil, {
 	data = {min = 1, max = 1440},
 	category = "Hunger and Thirst"
 })
 
-ix.config.Add("thirstLossTime", 90, "How many minutes it takes a full thirst bar to drain to zero.", nil, {
+gr.config.Add("thirstLossTime", 90, "How many minutes it takes a full thirst bar to drain to zero.", nil, {
 	data = {min = 1, max = 1440},
 	category = "Hunger and Thirst"
 })
 
-ix.config.Add("hungerDamage", 2, "Damage taken per tick while hunger is at zero. 0 disables starvation damage.", nil, {
+gr.config.Add("hungerDamage", 2, "Damage taken per tick while hunger is at zero. 0 disables starvation damage.", nil, {
 	data = {min = 0, max = 100},
 	category = "Hunger and Thirst"
 })
 
-ix.config.Add("thirstDamage", 2, "Damage taken per tick while thirst is at zero. 0 disables dehydration damage.", nil, {
+gr.config.Add("thirstDamage", 2, "Damage taken per tick while thirst is at zero. 0 disables dehydration damage.", nil, {
 	data = {min = 0, max = 100},
 	category = "Hunger and Thirst"
 })
 
-ix.config.Add("needsTickTime", 5, "Seconds between hunger and thirst updates.", function(oldValue, newValue)
+gr.config.Add("needsTickTime", 5, "Seconds between hunger and thirst updates.", function(oldValue, newValue)
 	if (SERVER) then
 		PLUGIN:SetupAllTimers()
 	end
 end, {data = {min = 1, max = 60}, category = "Hunger and Thirst"})
 
-ix.config.Add("needsLowThreshold", 25, "Below this much hunger or thirst, stamina regenerates more slowly.", nil, {
+gr.config.Add("needsLowThreshold", 25, "Below this much hunger or thirst, stamina regenerates more slowly.", nil, {
 	data = {min = 0, max = 100},
 	category = "Hunger and Thirst"
 })
 
-ix.config.Add("needsLowStaminaScale", 0.75, "Fraction of normal stamina regeneration while hunger or thirst is low.", nil, {
+gr.config.Add("needsLowStaminaScale", 0.75, "Fraction of normal stamina regeneration while hunger or thirst is low.", nil, {
 	data = {min = 0, max = 1, decimals = 2},
 	category = "Hunger and Thirst"
 })
 
-ix.config.Add("needsRespawnLevel", 50, "Hunger and thirst a character respawns with after dying.", nil, {
+gr.config.Add("needsRespawnLevel", 50, "Hunger and thirst a character respawns with after dying.", nil, {
 	data = {min = 1, max = 100},
 	category = "Hunger and Thirst"
 })
@@ -112,19 +112,19 @@ function PLUGIN:GetNeedSeverity(levels, amount)
 end
 
 function PLUGIN:IsLow(character)
-	local threshold = ix.config.Get("needsLowThreshold", 25)
+	local threshold = gr.config.Get("needsLowThreshold", 25)
 
 	return character:GetHunger() < threshold or character:GetThirst() < threshold
 end
 
 --- Multiplier for stamina regeneration from hunger and thirst (1 when off or not low).
 function PLUGIN:GetStaminaScale(character)
-	if (!character or !ix.config.Get("hungerthirstEnabled", false)) then
+	if (!character or !gr.config.Get("hungerthirstEnabled", false)) then
 		return 1
 	end
 
 	if (self:IsLow(character)) then
-		return ix.config.Get("needsLowStaminaScale", 0.75)
+		return gr.config.Get("needsLowStaminaScale", 0.75)
 	end
 
 	return 1
@@ -144,17 +144,17 @@ function PLUGIN:AdjustStaminaOffset(client, offset)
 	end
 end
 
-ix.util.Include("cl_hooks.lua")
-ix.util.Include("sv_hooks.lua")
+gr.util.Include("cl_hooks.lua")
+gr.util.Include("sv_hooks.lua")
 
 local function SetNeedCommand(name, setter, noun, phrase)
-	ix.command.Add(name, {
+	gr.command.Add(name, {
 		description = "Sets a character's " .. noun .. " (0-100).",
 		privilege = "Manage Character Attributes",
 		adminOnly = true,
 		arguments = {
-			ix.type.character,
-			ix.type.number
+			gr.type.character,
+			gr.type.number
 		},
 		OnRun = function(self, client, target, value)
 			local amount = math.Clamp(math.Round(value), 0, 100)

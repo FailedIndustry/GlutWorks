@@ -15,14 +15,14 @@ Example usage:
 		searchTime = 4
 	})
 ]]
--- @module ix.storage
+-- @module gr.storage
 
 --- There are some parameters you can customize when opening an inventory as a storage object with `gr.storage.Open`.
 -- @realm server
 -- @table StorageInfoStructure
 -- @field[type=entity] entity Entity to "attach" the inventory to. This is used to provide a location for the inventory for
 -- things like making sure the player doesn't move too far away from the inventory, etc. This can also be a `player` object.
--- @field[type=number,opt=inventory id] id The ID of the nventory. This defaults to the inventory passed into `ix.Storage.Open`.
+-- @field[type=number,opt=inventory id] id The ID of the nventory. This defaults to the inventory passed into `gr.Storage.Open`.
 -- @field[type=string,opt="Storage"] name Title to display in the UI when the inventory is open.
 -- @field[type=boolean,opt=false] bMultipleUsers Whether or not multiple players are allowed to view this inventory at the
 -- same time.
@@ -35,7 +35,6 @@ Example usage:
 -- @field[type=number,opt=128] maxDistance How far the player's eyes may be from the nearest point of `entity` while they
 -- use the inventory. Past it, or once they die or change character, the server closes the inventory for them.
 
-ix.storage = ix.storage or {}
 gr.storage = gr.storage or {}
 
 --- The reach a storage gets when it doesn't give its own `maxDistance`: a little more than the 96 units a search is
@@ -44,7 +43,7 @@ gr.storage.defaultMaxDistance = 128
 
 if (SERVER) then
 	util.AddNetworkString("grStorageOpen")
-	util.AddNetworkString("ixStorageClose")
+	util.AddNetworkString("grStorageClose")
 	util.AddNetworkString("grStorageExpired")
 	util.AddNetworkString("grStorageMoneyTake")
 	util.AddNetworkString("grStorageMoneyGive")
@@ -54,7 +53,7 @@ if (SERVER) then
 	-- @realm server
 	-- @inventory inventory Inventory to check
 	-- @treturn bool Whether or not `inventory` is in use
-	function ix.storage.InUse(inventory)
+	function gr.storage.InUse(inventory)
 		if (inventory.storageInfo) then
 			for _, v in pairs(inventory:GetReceivers()) do
 				if (IsValid(v) and v:IsPlayer() and v != inventory.storageInfo.entity) then
@@ -71,7 +70,7 @@ if (SERVER) then
 	-- @inventory inventory Inventory to check
 	-- @player client Player to check
 	-- @treturn bool Whether or not the player is using the given `inventory`
-	function ix.storage.InUseBy(inventory, client)
+	function gr.storage.InUseBy(inventory, client)
 		if (inventory.storageInfo) then
 			for _, v in pairs(inventory:GetReceivers()) do
 				if (IsValid(v) and v:IsPlayer() and v == client) then
@@ -114,13 +113,13 @@ if (SERVER) then
 	-- @realm server
 	-- @internal
 	-- @inventory inventory Inventory to remove a storage context from
-	function ix.storage.RemoveContext(inventory)
+	function gr.storage.RemoveContext(inventory)
 		inventory.storageInfo = nil
 
 		-- remove context from any bags this inventory might have
 		for k, _ in inventory:Iter() do
 			if (k.isBag and k:GetInventory()) then
-				ix.storage.RemoveContext(k:GetInventory())
+				gr.storage.RemoveContext(k:GetInventory())
 			end
 		end
 	end
@@ -130,7 +129,7 @@ if (SERVER) then
 	-- @internal
 	-- @player client Player to sync storage for
 	-- @inventory inventory Inventory to sync storage for
-	function ix.storage.Sync(client, inventory)
+	function gr.storage.Sync(client, inventory)
 		local info = inventory.storageInfo
 
 		-- we'll retrieve the money value as we're syncing because it may have changed while
@@ -165,14 +164,14 @@ if (SERVER) then
 		if (info) then
 			-- one storage at a time: whatever the player had open before is closed for them, so they stop
 			-- being one of its receivers
-			if (client.ixOpenStorage and client.ixOpenStorage != inventory) then
-				gr.storage.Close(client.ixOpenStorage, client)
+			if (client.grOpenStorage and client.grOpenStorage != inventory) then
+				gr.storage.Close(client.grOpenStorage, client)
 			end
 
 			local character = client:GetCharacter()
 
 			inventory:AddReceiver(client)
-			client.ixOpenStorage = inventory
+			client.grOpenStorage = inventory
 			client.grOpenStorageCharacter = character and character:GetID()
 
 			-- update receivers for any bags this inventory might have
@@ -187,7 +186,7 @@ if (SERVER) then
 			end
 
 			if (!bDontSync) then
-				ix.storage.Sync(client, inventory)
+				gr.storage.Sync(client, inventory)
 			end
 
 			return true
@@ -219,11 +218,11 @@ if (SERVER) then
 				info.OnPlayerClose(client)
 			end
 
-			if (!bDontRemove and !ix.storage.InUse(inventory)) then
-				ix.storage.RemoveContext(inventory)
+			if (!bDontRemove and !gr.storage.InUse(inventory)) then
+				gr.storage.RemoveContext(inventory)
 			end
 
-			client.ixOpenStorage = nil
+			client.grOpenStorage = nil
 			client.grOpenStorageCharacter = nil
 			client.grStorageSearching = nil
 			return true
@@ -286,7 +285,7 @@ if (SERVER) then
 	-- @tab info `StorageInfoStructure` describing the storage properties
 	function gr.storage.Open(client, inventory, info)
 		assert(IsValid(client) and client:IsPlayer(), "expected valid player")
-		assert(type(inventory) == "table" and inventory:IsInstanceOf(ix.meta.inventory), "expected valid inventory")
+		assert(type(inventory) == "table" and inventory:IsInstanceOf(gr.meta.inventory), "expected valid inventory")
 
 		-- create storage context if one isn't already created
 		if (!inventory.storageInfo) then
@@ -298,7 +297,7 @@ if (SERVER) then
 
 		-- add the client to the list of receivers if we're allowed to have multiple users
 		-- or if nobody else is occupying this inventory, otherwise nag the player
-		if (storageInfo.bMultipleUsers or !ix.storage.InUse(inventory)) then
+		if (storageInfo.bMultipleUsers or !gr.storage.InUse(inventory)) then
 			gr.storage.AddReceiver(client, inventory, true)
 		else
 			client:NotifyLocalized("storageInUse")
@@ -313,9 +312,9 @@ if (SERVER) then
 			client:SetAction(storageInfo.searchText, storageInfo.searchTime)
 			client:DoStaredAction(storageInfo.entity, function()
 				if (IsValid(client) and IsValid(storageInfo.entity) and inventory.storageInfo and
-					client.ixOpenStorage == inventory) then
+					client.grOpenStorage == inventory) then
 					client.grStorageSearching = nil
-					ix.storage.Sync(client, inventory)
+					gr.storage.Sync(client, inventory)
 				end
 			end, storageInfo.searchTime, function()
 				if (IsValid(client)) then
@@ -324,7 +323,7 @@ if (SERVER) then
 				end
 			end)
 		else
-			ix.storage.Sync(client, inventory)
+			gr.storage.Sync(client, inventory)
 		end
 	end
 
@@ -339,7 +338,7 @@ if (SERVER) then
 		local closing = {}
 
 		for _, v in ipairs(client and {client} or inventory:GetReceivers()) do
-			if (IsValid(v) and v.ixOpenStorage == inventory and (!info or v != info.entity)) then
+			if (IsValid(v) and v.grOpenStorage == inventory and (!info or v != info.entity)) then
 				closing[#closing + 1] = v
 			end
 		end
@@ -363,14 +362,14 @@ if (SERVER) then
 					end
 				end
 
-				v.ixOpenStorage = nil
+				v.grOpenStorage = nil
 				v.grOpenStorageCharacter = nil
 				v.grStorageSearching = nil
 			end
 		end
 
-		if (info and (!client or !ix.storage.InUse(inventory))) then
-			ix.storage.RemoveContext(inventory)
+		if (info and (!client or !gr.storage.InUse(inventory))) then
+			gr.storage.RemoveContext(inventory)
 		end
 	end
 
@@ -380,7 +379,7 @@ if (SERVER) then
 	-- @internal
 	function gr.storage.CloseUnreachable()
 		for _, client in player.Iterator() do
-			local inventory = client.ixOpenStorage
+			local inventory = client.grOpenStorage
 
 			if (inventory and !gr.storage.InReach(client, inventory)) then
 				gr.storage.Close(inventory, client)
@@ -392,8 +391,8 @@ if (SERVER) then
 		gr.storage.CloseUnreachable()
 	end)
 
-	net.Receive("ixStorageClose", function(length, client)
-		local inventory = client.ixOpenStorage
+	net.Receive("grStorageClose", function(length, client)
+		local inventory = client.grOpenStorage
 
 		if (inventory) then
 			gr.storage.RemoveReceiver(client, inventory)
@@ -401,7 +400,7 @@ if (SERVER) then
 	end)
 
 	net.Receive("grStorageMoneyTake", function(length, client)
-		if (CurTime() < (client.ixStorageMoneyTimer or 0)) then
+		if (CurTime() < (client.grStorageMoneyTimer or 0)) then
 			return
 		end
 
@@ -414,7 +413,7 @@ if (SERVER) then
 		local storageID = net.ReadUInt(32)
 		local amount = net.ReadUInt(32)
 
-		local inventory = client.ixOpenStorage
+		local inventory = client.grOpenStorage
 
 		if (!inventory or !inventory.storageInfo or storageID != inventory:GetID() or
 			!gr.storage.CanAccess(client, inventory)) then
@@ -451,13 +450,13 @@ if (SERVER) then
 			net.WriteUInt(total, 32)
 		net.Send(inventory:GetReceivers())
 
-		ix.log.Add(client, "storageMoneyTake", entity, amount, total)
+		gr.log.Add(client, "storageMoneyTake", entity, amount, total)
 
-		client.ixStorageMoneyTimer = CurTime() + 0.5
+		client.grStorageMoneyTimer = CurTime() + 0.5
 	end)
 
 	net.Receive("grStorageMoneyGive", function(length, client)
-		if (CurTime() < (client.ixStorageMoneyTimer or 0)) then
+		if (CurTime() < (client.grStorageMoneyTimer or 0)) then
 			return
 		end
 
@@ -470,7 +469,7 @@ if (SERVER) then
 		local storageID = net.ReadUInt(32)
 		local amount = net.ReadUInt(32)
 
-		local inventory = client.ixOpenStorage
+		local inventory = client.grOpenStorage
 
 		if (!inventory or !inventory.storageInfo or storageID != inventory:GetID() or
 			!gr.storage.CanAccess(client, inventory)) then
@@ -507,14 +506,14 @@ if (SERVER) then
 			net.WriteUInt(total, 32)
 		net.Send(inventory:GetReceivers())
 
-		ix.log.Add(client, "storageMoneyGive", entity, amount, total)
+		gr.log.Add(client, "storageMoneyGive", entity, amount, total)
 
-		client.ixStorageMoneyTimer = CurTime() + 0.5
+		client.grStorageMoneyTimer = CurTime() + 0.5
 	end)
 else
 	net.Receive("grStorageOpen", function()
-		if (IsValid(ix.gui.menu)) then
-			net.Start("ixStorageClose")
+		if (IsValid(gr.gui.menu)) then
+			net.Start("grStorageClose")
 			net.SendToServer()
 			return
 		end
@@ -524,7 +523,7 @@ else
 		local name = net.ReadString()
 		local data = net.ReadTable()
 
-		local inventory = ix.item.inventories[id]
+		local inventory = gr.item.inventories[id]
 
 		if (IsValid(entity) and inventory and inventory.slots) then
 			local localInventory = LocalPlayer():GetCharacter():GetInventory()
@@ -549,14 +548,14 @@ else
 	end)
 
 	net.Receive("grStorageExpired", function()
-		if (IsValid(ix.gui.openedStorage)) then
-			ix.gui.openedStorage:Remove()
+		if (IsValid(gr.gui.openedStorage)) then
+			gr.gui.openedStorage:Remove()
 		end
 
 		local id = net.ReadUInt(32)
 
 		if (id != 0) then
-			ix.item.inventories[id] = nil
+			gr.item.inventories[id] = nil
 		end
 	end)
 
@@ -564,7 +563,7 @@ else
 		local storageID = net.ReadUInt(32)
 		local amount = net.ReadUInt(32)
 
-		local panel = ix.gui.openedStorage
+		local panel = gr.gui.openedStorage
 
 		if (!IsValid(panel) or panel:GetStorageID() != storageID) then
 			return

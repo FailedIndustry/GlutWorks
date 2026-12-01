@@ -8,7 +8,7 @@ ignore = {
 -- helix
 stds.helix = {}
 stds.helix.globals = {
-	"ix",
+	"gr",
 	"Schema",
 
 	"ITEM",
@@ -26,7 +26,7 @@ stds.helix.globals = {
 stds.helix.read_globals = {
 	"L",
 	"L2",
-	"IX_RELOADED",
+	"GR_RELOADED",
 	"CHAT_CLASS",
 	"HOOKS_CACHE",
 	"BAR_HEIGHT",
@@ -41,7 +41,7 @@ stds.helix.read_globals = {
 
 	"SetNetVar",
 	"GetNetVar",
-	"ixSoundDuration",
+	"grSoundDuration",
 
 	"HOLDTYPE_TRANSLATOR",
 	"PLAYER_HOLDTYPE_TRANSLATOR",

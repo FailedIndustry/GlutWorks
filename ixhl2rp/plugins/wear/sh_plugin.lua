@@ -24,27 +24,27 @@ first), `regionWearShare` (per-region share of hit wear, default 1) and `pockets
 `{id, name, region, capacity, concealment (0..1, default 0), key}` the datapad files carried items into.
 ]]
 
-ix.config.Add("wearEnabled", true, "Whether clothing, boots and armour wear out. Off stops new wear; condition already lost still counts.", nil, {
+gr.config.Add("wearEnabled", true, "Whether clothing, boots and armour wear out. Off stops new wear; condition already lost still counts.", nil, {
 	category = "Wear"
 })
 
-ix.config.Add("wearBootsDistance", 100, "Kilometres of ordinary walking that take boots of durability 1 from new to ruined.", nil, {
+gr.config.Add("wearBootsDistance", 100, "Kilometres of ordinary walking that take boots of durability 1 from new to ruined.", nil, {
 	data = {min = 1, max = 2000},
 	category = "Wear"
 })
 
-ix.config.Add("wearDamageScale", 1, "Multiplier for the wear that damage taken does to the garment that covers the hit.", nil, {
+gr.config.Add("wearDamageScale", 1, "Multiplier for the wear that damage taken does to the garment that covers the hit.", nil, {
 	data = {min = 0, max = 10, decimals = 2},
 	category = "Wear"
 })
 
-ix.config.Add("wearPerHour", 1, "Condition points every worn item loses per hour worn, before its durability.", nil, {
+gr.config.Add("wearPerHour", 1, "Condition points every worn item loses per hour worn, before its durability.", nil, {
 	data = {min = 0, max = 50, decimals = 1},
 	category = "Wear"
 })
 
-ix.util.Include("sv_hooks.lua", "server")
-ix.util.Include("cl_hooks.lua", "client")
+gr.util.Include("sv_hooks.lua", "server")
+gr.util.Include("cl_hooks.lua", "client")
 
 -- Runs after every plugin and the schema have registered their items, so the uniforms get their defaults.
 function PLUGIN:InitializedPlugins()

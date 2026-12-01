@@ -9,10 +9,10 @@ GWH.Check("survival: weapon items work without their SWEPs", function(fail)
 	if (!bot) then return fail("no bot") end
 
 	for _, v in ipairs({"pistol", "stunstick", "ar2"}) do
-		if (!ix.item.list[v]) then fail("faction loadout item " .. v .. " is missing") end
+		if (!gr.item.list[v]) then fail("faction loadout item " .. v .. " is missing") end
 	end
 
-	if (ix.plugin.list.tfa_support or ix.item.list.ammo_assault) then
+	if (gr.plugin.list.tfa_support or gr.item.list.ammo_assault) then
 		fail("tfa_support is still loaded")
 	end
 
@@ -39,6 +39,6 @@ GWH.Check("survival: weapon items work without their SWEPs", function(fail)
 	if (#GWH.errors > errors) then fail("equipping a weapon without its SWEP raised " .. GWH.errors[#GWH.errors].error) end
 
 	for _, v in ipairs({"shotgun", "waterpipe"}) do
-		if (ix.item.list[v] and !ix.item.list[v].isShotgun) then fail(v .. " is not marked isShotgun for breaching") end
+		if (gr.item.list[v] and !gr.item.list[v].isShotgun) then fail(v .. " is not marked isShotgun for breaching") end
 	end
 end)

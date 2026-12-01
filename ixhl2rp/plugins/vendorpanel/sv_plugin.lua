@@ -14,9 +14,9 @@ function PLUGIN:SendVendorMoney(receivers, vendor)
 end
 
 -- Wraps the vendor entity's Use, which opens the trade, and SetMoney, through which every change to its money
--- goes (gears/plugins/vendor/entities/entities/ix_vendor.lua).
+-- goes (gears/plugins/vendor/entities/entities/gr_vendor.lua).
 function PLUGIN:WrapVendor()
-	local stored = scripted_ents.GetStored("ix_vendor")
+	local stored = scripted_ents.GetStored("gr_vendor")
 	local ENT = stored and stored.t
 
 	if (!ENT) then
@@ -29,7 +29,7 @@ function PLUGIN:WrapVendor()
 		function ENT:Use(activator, ...)
 			local result = self:grVendorPanelUse(activator, ...)
 
-			if (IsValid(activator) and activator:IsPlayer() and activator.ixVendor == self) then
+			if (IsValid(activator) and activator:IsPlayer() and activator.grVendor == self) then
 				PLUGIN:SendVendorMoney(activator, self)
 			end
 

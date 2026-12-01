@@ -121,7 +121,7 @@ if (SERVER) then
 			self.buzzer = nil
 		end
 
-		if (!ix.shuttingDown and !self.ixIsSafe and !Schema.bCleaningUp) then
+		if (!gr.shuttingDown and !self.grIsSafe and !Schema.bCleaningUp) then
 			Schema:SaveForceFields()
 		end
 	end
@@ -183,7 +183,7 @@ if (SERVER) then
 		end
 	end
 
-	hook.Add("ShouldCollide", "ix_forcefields", function(a, b)
+	hook.Add("ShouldCollide", "gr_forcefields", function(a, b)
 		local client
 		local entity
 
@@ -210,7 +210,7 @@ if (SERVER) then
 		end
 	end)
 else
-	local SHIELD_MATERIAL = ix.util.GetMaterial("effects/combineshield/comshieldwall3")
+	local SHIELD_MATERIAL = gr.util.GetMaterial("effects/combineshield/comshieldwall3")
 
 	function ENT:Initialize()
 		local data = {}

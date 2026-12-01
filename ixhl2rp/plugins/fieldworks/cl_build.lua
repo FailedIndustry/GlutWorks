@@ -8,7 +8,7 @@ end
 
 local function LowerDatapad()
 	if (gr.datapad and gr.datapad.screen) then gr.datapad.Close() end
-	if (IsValid(ix.gui.menu)) then ix.gui.menu:Remove() end
+	if (IsValid(gr.gui.menu)) then gr.gui.menu:Remove() end
 end
 
 local function HasTools(item)
@@ -56,7 +56,7 @@ function PLUGIN:StartPlacement(item, kind)
 	placing = {item = item, kind = kind, char = client:GetCharacter(), mode = "surface",
 		turn = math.Round(client:EyeAngles().y / 90) % 4}
 	if (kind == "workbench") then
-		local ghost = ClientsideModel(ix.item.list.workbench.model, RENDERGROUP_TRANSLUCENT)
+		local ghost = ClientsideModel(gr.item.list.workbench.model, RENDERGROUP_TRANSLUCENT)
 		if (!IsValid(ghost)) then Stop() gr.util.Notify("The workbench preview could not be loaded.") return end
 		ghost:SetNoDraw(true)
 		placing.ghost = ghost
@@ -209,7 +209,7 @@ function PLUGIN:PlayerBindPress(_, bind, pressed)
 	elseif (p.pose) then
 		p.width = p.point
 		gr.util.Notify(string.format("%.1f kg of %s. Primary fastens this cut, secondary adjusts it.",
-			self:StockCost(p.kind, p.pose.size), ix.item.list[self.stock[p.kind].item].name:lower()))
+			self:StockCost(p.kind, p.pose.size), gr.item.list[self.stock[p.kind].item].name:lower()))
 	end
 	return true
 end

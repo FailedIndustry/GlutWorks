@@ -18,10 +18,10 @@ PLUGIN.items.rare = {
 }
 
 util.AddNetworkString("grItemSpawnerManager")
-util.AddNetworkString("ixItemSpawnerDelete")
+util.AddNetworkString("grItemSpawnerDelete")
 util.AddNetworkString("grItemSpawnerEdit")
-util.AddNetworkString("ixItemSpawnerGoto")
-util.AddNetworkString("ixItemSpawnerSpawn")
+util.AddNetworkString("grItemSpawnerGoto")
+util.AddNetworkString("grItemSpawnerSpawn")
 util.AddNetworkString("grItemSpawnerChanges")
 
 function PLUGIN:LoadData()
@@ -35,8 +35,8 @@ end
 function PLUGIN:AddSpawner(client, position, title)
 	if !(CAMI.PlayerHasAccess(client, "Helix - Item Spawner", nil)) then return end
 
-	local respawnTime = ix.config.Get("spawnerRespawnTime", 600)
-	local offsetTime  = ix.config.Get("spawnerOffsetTime", 100)
+	local respawnTime = gr.config.Get("spawnerRespawnTime", 600)
+	local offsetTime  = gr.config.Get("spawnerOffsetTime", 100)
 	if (respawnTime < offsetTime) then
 		offsetTime = respawnTime - 60
 	end
@@ -48,7 +48,7 @@ function PLUGIN:AddSpawner(client, position, title)
 		["lastSpawned"] = os.time(),
 		["author"] = client:SteamID64(),
 		["position"] = position,
-		["rarity"] = ix.config.Get("spawnerRareItemChance", 0)
+		["rarity"] = gr.config.Get("spawnerRareItemChance", 0)
 	})
 end
 
@@ -66,47 +66,47 @@ end
 
 function PLUGIN:ForceSpawn(client, spawner)
 	if !(CAMI.PlayerHasAccess(client, "Helix - Item Spawner", nil)) then return end
-	if !(ix.config.Get("spawnerActive")) then return end
+	if !(gr.config.Get("spawnerActive")) then return end
 
 	spawner.lastSpawned = os.time()
 	local rareChance = math.random(100)
 	if (rareChance > tonumber(spawner.rarity)) then
-		ix.item.Spawn(table.Random(PLUGIN.items.common), spawner.position)
+		gr.item.Spawn(table.Random(PLUGIN.items.common), spawner.position)
 	else
-		ix.item.Spawn(table.Random(PLUGIN.items.rare), spawner.position)
+		gr.item.Spawn(table.Random(PLUGIN.items.rare), spawner.position)
 	end
 end
 
 function PLUGIN:Think()
-	if (table.IsEmpty(PLUGIN.spawner.positions) or !(ix.config.Get("spawnerActive", false))) then return end
+	if (table.IsEmpty(PLUGIN.spawner.positions) or !(gr.config.Get("spawnerActive", false))) then return end
 	for k, v in pairs(PLUGIN.spawner.positions) do
 		if (v.lastSpawned + (v.delay * 60) < os.time()) then
 			v.lastSpawned = os.time()
 			local rareChance = math.random(100)
-			if (rareChance <= ix.config.Get("spawnerRareItemChance", 0)) then
-				ix.item.Spawn(table.Random(PLUGIN.items.rare), v.position)
+			if (rareChance <= gr.config.Get("spawnerRareItemChance", 0)) then
+				gr.item.Spawn(table.Random(PLUGIN.items.rare), v.position)
 			else
-				ix.item.Spawn(table.Random(PLUGIN.items.common), v.position)
+				gr.item.Spawn(table.Random(PLUGIN.items.common), v.position)
 			end
 		end
 	end
 end
 
-net.Receive("ixItemSpawnerDelete", function(length, client)
+net.Receive("grItemSpawnerDelete", function(length, client)
 	if !(CAMI.PlayerHasAccess(client, "Helix - Item Spawner", nil)) then return end
 
 	local item = net.ReadString()
 	PLUGIN:RemoveSpawner(client, item)
 end)
 
-net.Receive("ixItemSpawnerGoto", function(length, client)
+net.Receive("grItemSpawnerGoto", function(length, client)
 	if !(CAMI.PlayerHasAccess(client, "Helix - Item Spawner", nil)) then return end
 
 	local position = net.ReadVector()
 	client:SetPos(position)
 end)
 
-net.Receive("ixItemSpawnerSpawn", function(length, client)
+net.Receive("grItemSpawnerSpawn", function(length, client)
 	if !(CAMI.PlayerHasAccess(client, "Helix - Item Spawner", nil)) then return end
 
 	local item = net.ReadTable()

@@ -1,6 +1,6 @@
 local PLUGIN = PLUGIN
 
-local CHAR = ix.meta.character
+local CHAR = gr.meta.character
 
 --- Converts a positive legacy money balance into token items, once. The legacy var is zeroed through
 -- the original setter and the char-data flag set before granting, so a relog can never grant twice;
@@ -131,7 +131,7 @@ end
 -- what it moved, so the notice names only what was paid; the character's grCitySalaryPaid makes the
 -- timer's own GiveMoney, which runs next in the same stack, a no-op instead of a second grant.
 function PLUGIN:CanPlayerEarnSalary(client, faction)
-	if (!ix.config.Get("cityPayFromSafe", true)) then
+	if (!gr.config.Get("cityPayFromSafe", true)) then
 		return
 	end
 
@@ -141,7 +141,7 @@ function PLUGIN:CanPlayerEarnSalary(client, faction)
 end
 
 function PLUGIN:GetSalaryAmount(client, faction)
-	if (!ix.config.Get("cityPayFromSafe", true)) then
+	if (!gr.config.Get("cityPayFromSafe", true)) then
 		return
 	end
 
@@ -241,7 +241,7 @@ function PLUGIN:SaveSafes()
 end
 
 function PLUGIN:QueueSave()
-	if (!ix.shuttingDown) then
+	if (!gr.shuttingDown) then
 		timer.Create("grCitySafeSave", 1, 1, function()
 			self:SaveAll()
 		end)
@@ -330,7 +330,7 @@ function PLUGIN:LoadData()
 		entity:SetSealed(v.sealed == true)
 		entity:SetInbound(v.inbound == true)
 
-		local definition = ix.container and ix.container.stored[(entity:GetModel() or ""):lower()]
+		local definition = gr.container and gr.container.stored[(entity:GetModel() or ""):lower()]
 		local width = definition and definition.width or self.crateWidth
 		local height = definition and definition.height or self.crateHeight
 
@@ -401,7 +401,7 @@ function PLUGIN:LoadData()
 		entity:Spawn()
 		entity:SetMoney(tonumber(v.money) or 0)
 
-		local definition = ix.container and ix.container.stored[(entity:GetModel() or ""):lower()]
+		local definition = gr.container and gr.container.stored[(entity:GetModel() or ""):lower()]
 		local width = definition and definition.width or self.cacheWidth
 		local height = definition and definition.height or self.cacheHeight
 

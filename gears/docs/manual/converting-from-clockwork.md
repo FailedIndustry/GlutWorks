@@ -26,7 +26,7 @@ This is pretty important. If you want to use Helix as the base, you need to set 
 Inside of the `schema` folder of the actual schema, you should see a file named `sh_schema.lua`. This is the main schema file in both Clockwork and Helix. Most of your changes may actually be within this file.
 
 ## Including Files
-Both frameworks come with a utility function to include a file without worrying about sending them to the client and stuff. In Clockwork, this function is `Clockwork.kernel:IncludePrefixed("sh_myfile.lua")`. Change this to `ix.util.Include("sh_myfile.lua") `and save.
+Both frameworks come with a utility function to include a file without worrying about sending them to the client and stuff. In Clockwork, this function is `Clockwork.kernel:IncludePrefixed("sh_myfile.lua")`. Change this to `gr.util.Include("sh_myfile.lua") `and save.
 
 # The Plugin
 
@@ -51,7 +51,7 @@ If the plugin uses a special variable (e.g. `cwPluginName`) for the plugin, chan
 - You can see if a global variable is defined for it by looking for `PLUGIN:SetGlobalAlias("cwMyPlugin")`. So, one would change `cwMyPlugin` to `PLUGIN`.
 
 # The `Character` Object
-One main thing that is very notable is how the character is referenced using `client:GetCharacter()` which returns a character object. The way the object works is just like an entity you spawn. It has its own properties like the model, color, etc. that makes it unique. You can access all the characters in a table which stores loaded characters with `ix.char.loaded`.
+One main thing that is very notable is how the character is referenced using `client:GetCharacter()` which returns a character object. The way the object works is just like an entity you spawn. It has its own properties like the model, color, etc. that makes it unique. You can access all the characters in a table which stores loaded characters with `gr.char.loaded`.
 
 The character object comes with many predefined methods. You can look at how they are defined [by clicking here](https://github.com/NebulousCloud/helix/blob/master/gamemode/core/meta/sh_character.lua). The character object makes it very simple to manager character information.
 
@@ -71,7 +71,7 @@ The use of the character object allows you to access other characters a player m
 
 # The Libraries
 
-## Animations (`ix.anim`)
+## Animations (`gr.anim`)
 Clockwork features many functions to set up animations for a specific model. Helix too has this functionality. Helix has one function instead that pairs a model to a specific "animation class" (grouping of animation types). So, all one needs to do is find the appropriate animation class to match the model with. Looking at the Clockwork function name should tell you.
 
 ```
@@ -79,17 +79,17 @@ Clockwork features many functions to set up animations for a specific model. Hel
 Clockwork.animation:AddCivilProtectionModel("models/mymodel.mdl")
 
 -- after
-ix.anim.SetModelClass("models/mymodel.mdl", "metrocop")
+gr.anim.SetModelClass("models/mymodel.mdl", "metrocop")
 ```
 
-## Attributes (`ix.attributes`)
+## Attributes (`gr.attributes`)
 Attributes allow the player to boost certain abilities over time. Both frameworks require one to register attributes, but they are done differently. In Clockwork, the `ATTRIBUTE` table needs to be defined and registered manually. In Helix, the `ATTRIBUTE` table is automatically defined and registered for you. All you need to do is have `ATTRIBUTE.value = "value"`. The basic parts of the attribute needed is `ATTRIBUTE.name` and `ATTRIBUTE.description`.
 
 One extra feature for attributes in Helix is `ATTRIBUTE:OnSetup(client, value)` which is a function that gets called on spawn to apply any effects. For example, the stamina attribute changes the player's run speed by adding the amount of stamina points the player has.
 
 You can find an example at [https://github.com/NebulousCloud/helix/blob/master/plugins/stamina/attributes/sh_stm.lua](https://github.com/NebulousCloud/helix/blob/master/plugins/stamina/attributes/sh_stm.lua)
 
-## Classes (`ix.class`)
+## Classes (`gr.class`)
 Classes are a part of the factions. They basically are a more specific form of a faction. Factions in Helix and Clockwork work similarly. For instance, all classes are placed in the `classes` folder under the schema folder and use `CLASS` as the main variable inside the file.
 
 However:
@@ -99,7 +99,7 @@ However:
 - You do not need to use `CLASS:Register()` as classes are registered for you after the file is done processing.
 - Classes are *optional* for factions rather than being required.
 
-## Commands (`ix.command`)
+## Commands (`gr.command`)
 Commands no longer need to be in separate files. Instead, they are just placed into one large file. However, if you really wanted you can register multiple commands across multiple files or however you want. One thing you may notice is Clockwork uses a _COMMAND_ table while Helix does not always. It is simply a design preference. You can find examples at [https://github.com/NebulousCloud/helix/blob/master/gamemode/core/sh_commands.lua](https://github.com/NebulousCloud/helix/blob/master/gamemode/core/sh_commands.lua)
 
 It should be noted that:
@@ -107,10 +107,10 @@ It should be noted that:
 - `COMMAND.tip` is not used.
 - `COMMAND.text` is not used.
 - `COMMAND.flags` is not used.
-- `COMMAND.arguments` does not need to be defined if no arguments are needed but is defined as a table of argument types when needed `arguments = {ix.type.character, ix.type.number}`. See `ix.command.CommandArgumentsStructure` for details.
+- `COMMAND.arguments` does not need to be defined if no arguments are needed but is defined as a table of argument types when needed `arguments = {gr.type.character, gr.type.number}`. See `gr.command.CommandArgumentsStructure` for details.
 - `COMMAND.access` for checking whether or not a person is a (super)admin can be replaced with `adminOnly = true` or `superAdminOnly = true` in the command table.
 
-## Configurations (`ix.config`)
+## Configurations (`gr.config`)
 In Helix, the method of adding configurations that can be changed by server owners is heavily simplified. [See an example here](https://github.com/NebulousCloud/helix/blob/master/gamemode/config/sh_config.lua).
 
 Adding a configuration is as follows:
@@ -120,16 +120,16 @@ Adding a configuration is as follows:
 Clockwork.config:Add("run_speed", 225)
 
 -- after
-ix.config.Add("runSpeed", 235, ...)
+gr.config.Add("runSpeed", 235, ...)
 ```
 You'll notice that ellipses (...) were added at the end. This is because there are more arguments since adding configuration information has been placed into one function. Additionally:
 
 - `Clockwork.config:ShareKey()` is not needed.
-- The 3rd argument for `Clockwork.config:AddToSystem(name, key, description, min, max)` is also the 3rd argument for `ix.config.Add`
-- The 4th argument for `ix.config.Add` is an optional function that is called when the configuration is changed.
-- The 5th argument for `ix.config.Add` is a table. You can specify the category for the configuration to group it with other configurations. There is also a data table inside which can be used to determine the minimum value and maximum value for numbers. Check out [an example here](https://github.com/NebulousCloud/helix/blob/master/gamemode/config/sh_config.lua). See also `ix.config`.
+- The 3rd argument for `Clockwork.config:AddToSystem(name, key, description, min, max)` is also the 3rd argument for `gr.config.Add`
+- The 4th argument for `gr.config.Add` is an optional function that is called when the configuration is changed.
+- The 5th argument for `gr.config.Add` is a table. You can specify the category for the configuration to group it with other configurations. There is also a data table inside which can be used to determine the minimum value and maximum value for numbers. Check out [an example here](https://github.com/NebulousCloud/helix/blob/master/gamemode/config/sh_config.lua). See also `gr.config`.
 
-## Currency (`ix.currency`)
+## Currency (`gr.currency`)
 Updating your currency code is simple:
 
 ```
@@ -138,8 +138,8 @@ Clockwork.config:SetKey("name_cash", "Tokens")
 Clockwork.config:SetKey("name_cash", "Dollars") -- another example
 
 -- after
-ix.currency.Set("", "token", "tokens")
-ix.currency.Set("$", "dollar", "dollars")
+gr.currency.Set("", "token", "tokens")
+gr.currency.Set("$", "dollar", "dollars")
 ```
 
 Note that you need to provide a symbol for that currency (€ for Euro, £ for Pound, ¥ for Yen, etc.) or just leave it as an empty string (`""`) and then provide the singular form of the name for the currency, then the plural form.
@@ -147,7 +147,7 @@ Note that you need to provide a symbol for that currency (€ for Euro, £ for P
 ## Datastream
 Helix uses the [net library](http://wiki.garrysmod.com/page/Net_Library_Usage) whereas Clockwork uses datastream ([netstream](https://github.com/alexgrist/NetStream/blob/master/netstream2.lua)).
 
-If you're unfamiliar with the net library, you can include the netstream library to your schema by downloading [netstream](https://github.com/alexgrist/NetStream/blob/master/netstream2.lua) to `schema/libs/thirdparty/sh_netstream2.lua` and adding `ix.util.Include("libs/thirdparty/sh_netstream2.lua")` to your `sh_schema.lua` file.
+If you're unfamiliar with the net library, you can include the netstream library to your schema by downloading [netstream](https://github.com/alexgrist/NetStream/blob/master/netstream2.lua) to `schema/libs/thirdparty/sh_netstream2.lua` and adding `gr.util.Include("libs/thirdparty/sh_netstream2.lua")` to your `sh_schema.lua` file.
 
 Starting a datastream:
 
@@ -177,7 +177,7 @@ netstream.Hook("MessageName", function(client, a, b, c)
 end)
 ```
 
-## Factions (`ix.faction`)
+## Factions (`gr.faction`)
 Factions, like classes, are pretty similar too. They share pretty much the same differences as classes in Clockwork and Helix do.
 
 For instance:
@@ -189,7 +189,7 @@ For instance:
 - `FACTION.description = "Describe me"` is added to the faction.
 - `FACTION_MYFACTION = FACTION:Register()` becomes `FACTION_MYFACTION = FACTION.index`
 
-## Flags (`ix.flag`)
+## Flags (`gr.flag`)
 Flags are functionally equivalent in Helix. To add a new flag:
 
 ```
@@ -197,7 +197,7 @@ Flags are functionally equivalent in Helix. To add a new flag:
 Clockwork.flag:Add("x", "Name", "Description")
 
 -- after
-ix.flag.Add("x", "Description")
+gr.flag.Add("x", "Description")
 ```
 
 To check or manipulate a character's flag(s):
@@ -217,7 +217,7 @@ client:GetCharacter():HasFlags(flags)
 ## Inventories (`Inventory`)
 Inventories have also had a change in the way they work that may seem very different than Clockwork. Similar to how characters are their own objects, inventories become their own objects as well. These inventory objects belong to character objects, which belongs to players. So, this creates a chain of objects which is neat. The use of inventories as objects makes it very simple to attach inventories to anything.
 
-To access a player's inventory, you need to use `client:GetCharacter():GetInventory()` which returns the main inventory object for the player's character. You can also access all loaded inventories with `ix.item.inventories` but that is not important right now.
+To access a player's inventory, you need to use `client:GetCharacter():GetInventory()` which returns the main inventory object for the player's character. You can also access all loaded inventories with `gr.item.inventories` but that is not important right now.
 
 ## Items (`Item`)
 As discussed above, inventories contain items. Items are still used in inventories and world entities, use default class data, have callback functions, and can contain unique item data per instance.
@@ -272,7 +272,7 @@ And this would create a new instance of an item. Helix's instancing system is sl
 The Helix equivalent would be:
 
 ```
-ix.item.Instance(0, "item", data, x, y, function(item) end)
+gr.item.Instance(0, "item", data, x, y, function(item) end)
 ```
 
 Let's break down the differences:
@@ -298,7 +298,7 @@ The equivalent in Helix would be:
 
 ```
 -- spawning an item in the map
-ix.item.Spawn("item", Vector(1, 2, 3))
+gr.item.Spawn("item", Vector(1, 2, 3))
 
 -- giving a player an item
 client:GetCharacter():GetInventory():Add("test")

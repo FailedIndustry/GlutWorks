@@ -18,7 +18,7 @@ local function Damage(target, amount, damageType, attacker)
 end
 
 local function Downed(bot)
-	return IsValid(bot.ixRagdoll) and !bot.ixRagdoll:IsMarkedForDeletion()
+	return IsValid(bot.grRagdoll) and !bot.grRagdoll:IsMarkedForDeletion()
 end
 
 GWH.Check("survival: a knockdown does not leave permanent half damage", function(fail)
@@ -33,8 +33,8 @@ GWH.Check("survival: a knockdown does not leave permanent half damage", function
 	local normal = 100 - bot:Health()
 	bot:SetHealth(100)
 
-	-- getting up leaves a removed (NULL) ragdoll behind in ixRagdoll
-	bot.ixRagdoll = NULL
+	-- getting up leaves a removed (NULL) ragdoll behind in grRagdoll
+	bot.grRagdoll = NULL
 	Damage(bot, 30)
 	local afterGetup = 100 - bot:Health()
 
@@ -47,7 +47,7 @@ GWH.Check("survival: a knockdown does not leave permanent half damage", function
 	bot:SetHealth(30)
 	Damage(bot, 15)
 
-	local ragdoll = bot.ixRagdoll
+	local ragdoll = bot.grRagdoll
 
 	if (!IsValid(ragdoll) or !ragdoll.grKnockout) then
 		fail("a hit leaving 15 health did not knock the character out")
@@ -83,7 +83,7 @@ GWH.Check("survival: zero damage at low health does not knock out", function(fai
 	plugin:EntityTakeDamage(bot, info)
 	bot:TakeDamageInfo(info)
 
-	if (IsValid(bot.ixRagdoll)) then
+	if (IsValid(bot.grRagdoll)) then
 		fail("a zero-damage event at 10 health knocked the character out")
 	end
 
@@ -110,7 +110,7 @@ GWH.Check("survival: disconnecting while unconscious resumes on rejoin", functio
 	ResetBot(bot)
 	plugin:ResumeKnockout(bot, character)
 
-	if (!IsValid(bot.ixRagdoll) or !bot.ixRagdoll.grKnockout) then
+	if (!IsValid(bot.grRagdoll) or !bot.grRagdoll.grKnockout) then
 		fail("loading the character did not resume the knockout")
 	end
 
@@ -171,10 +171,10 @@ GWH.Check("survival: death runs its hooks and drops equipped weapons", function(
 		ResetBot(bot)
 	end
 
-	-- ix_stunstick ships with the schema, so this one equips for real
+	-- gr_stunstick ships with the schema, so this one equips for real
 	local stunstick = Equip("stunstick")
 
-	if (!stunstick or !bot:HasWeapon("ix_stunstick")) then
+	if (!stunstick or !bot:HasWeapon("gr_stunstick")) then
 		fail("could not equip the stunstick")
 	end
 
@@ -182,7 +182,7 @@ GWH.Check("survival: death runs its hooks and drops equipped weapons", function(
 
 	-- knocked out first: the weapon went into the ragdoll's list when they fell
 	stunstick = Equip("stunstick")
-	ix.plugin.list.customdamage:KnockOut(bot, 60)
+	gr.plugin.list.customdamage:KnockOut(bot, 60)
 
 	if (stunstick and stunstick:GetData("equip")) then
 		fail("the stunstick stayed equipped through the knockout")
@@ -201,7 +201,7 @@ GWH.Check("survival: dying while knocked out, with and without persistent corpse
 	local plugin = Plugin("customdamage", fail)
 	if (!bot or !plugin or !Plugin("persistent_corpses", fail)) then return fail("no bot or plugin") end
 
-	local timerID = "ixUnRagdoll" .. bot:SteamID()
+	local timerID = "grUnRagdoll" .. bot:SteamID()
 	local detail = {}
 
 	for _, bCorpses in ipairs({true, false}) do
@@ -211,7 +211,7 @@ GWH.Check("survival: dying while knocked out, with and without persistent corpse
 			ResetBot(bot)
 			plugin:KnockOut(bot, 60)
 
-			local ragdoll = bot.ixRagdoll
+			local ragdoll = bot.grRagdoll
 
 			if (!IsValid(ragdoll)) then
 				return fail(label .. ": the knockout made no ragdoll")
@@ -226,7 +226,7 @@ GWH.Check("survival: dying while knocked out, with and without persistent corpse
 
 			if (bot:Alive()) then fail(label .. ": the bot survived Kill()") end
 			if (timer.Exists(timerID)) then fail(label .. ": the knockout countdown is still running on the dead player") end
-			if (IsValid(bot.ixRagdoll) and !bot.ixRagdoll:IsMarkedForDeletion()) then
+			if (IsValid(bot.grRagdoll) and !bot.grRagdoll:IsMarkedForDeletion()) then
 				fail(label .. ": the dead player still has a knockout ragdoll attached")
 			end
 
@@ -235,7 +235,7 @@ GWH.Check("survival: dying while knocked out, with and without persistent corpse
 					fail(label .. ": the ragdoll did not stay as the corpse")
 				else
 					if (ragdoll:GetNetVar("isDeadPlayer") != true) then fail(label .. ": the corpse is not marked isDeadPlayer") end
-					if (ragdoll.ixPlayer != nil) then fail(label .. ": the corpse still forwards damage to the player") end
+					if (ragdoll.grPlayer != nil) then fail(label .. ": the corpse still forwards damage to the player") end
 				end
 
 				if (clientRagdoll != false) then fail(label .. ": a clientside ragdoll would be spawned next to the corpse") end
@@ -283,9 +283,9 @@ end)
 
 GWH.Check("world review: knockout is decided from the health the hit left", function(fail)
 	local bot = GWH.Bot()
-	if (!bot or !ix.plugin.list.customdamage) then return fail("no bot or customdamage") end
+	if (!bot or !gr.plugin.list.customdamage) then return fail("no bot or customdamage") end
 
-	local threshold = ix.config.Get("unconsciousHealth", 20)
+	local threshold = gr.config.Get("unconsciousHealth", 20)
 	local detail = {}
 
 	ScopedLenient(function(defer)
@@ -323,7 +323,7 @@ GWH.Check("world review: knockout is decided from the health the hit left", func
 
 		if (bot:Health() >= threshold) then
 			fail("an unarmoured 85 point hit left " .. bot:Health() .. " health")
-		elseif (!Downed(bot) or !bot.ixRagdoll.grKnockout) then
+		elseif (!Downed(bot) or !bot.grRagdoll.grKnockout) then
 			fail("a hit leaving " .. bot:Health() .. " health did not knock the character out")
 		end
 
@@ -333,7 +333,7 @@ GWH.Check("world review: knockout is decided from the health the hit left", func
 
 		if (!Downed(bot)) then
 			fail("30 fall damage did not make the character fall over")
-		elseif (bot.ixRagdoll.grKnockout) then
+		elseif (bot.grRagdoll.grKnockout) then
 			fail("falling at 70 health counted as a knockout")
 		end
 

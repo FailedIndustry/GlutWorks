@@ -85,7 +85,7 @@ GWH.Check("wear: condition, effectiveness and levels follow the curve", function
 		local index, phrase = gr.wear.GetLevel(condition)
 
 		Expect(fail, "level at " .. condition, index, level)
-		if (!isstring(phrase) or !ix.lang.stored.english[phrase]) then fail("level " .. index .. " has no English phrase: " .. tostring(phrase)) end
+		if (!isstring(phrase) or !gr.lang.stored.english[phrase]) then fail("level " .. index .. " has no English phrase: " .. tostring(phrase)) end
 	end
 
 	Expect(fail, "LEVEL_RUINED", gr.wear.LEVEL_RUINED, 6)
@@ -97,9 +97,9 @@ GWH.Check("wear: condition, effectiveness and levels follow the curve", function
 
 	if (gr.wear.IsWearable("sewing_kit") or gr.wear.IsWearable("fabric")) then fail("a tool or material counts as wearable") end
 
-	Expect(fail, "resistance_uniform part", ix.item.list.resistance_uniform.wearPart, "body")
-	Expect(fail, "rmedic_uniform part", ix.item.list.rmedic_uniform.wearPart, "body")
-	Expect(fail, "definition condition", gr.wear.GetCondition(ix.item.list.work_boots), 100)
+	Expect(fail, "resistance_uniform part", gr.item.list.resistance_uniform.wearPart, "body")
+	Expect(fail, "rmedic_uniform part", gr.item.list.rmedic_uniform.wearPart, "body")
+	Expect(fail, "definition condition", gr.wear.GetCondition(gr.item.list.work_boots), 100)
 
 	Scoped(function(defer)
 		local _, inventory = Setup(defer)
@@ -145,13 +145,13 @@ GWH.Check("wear: boots lose the configured share per kilometre, scaled by sprint
 			Near(fail, "1 km sprinting, concrete, wading", plugin:WearFeet(bot, KM, {sprint = true, material = MAT_CONCRETE, water = 1}), 1.5 * 1.25 * 1.5, 1e-4)
 
 			-- with a 5 km config, 5 km takes boots of durability 1 from new to ruined
-			ix.config.Set("wearBootsDistance", 5)
+			gr.config.Set("wearBootsDistance", 5)
 			gr.wear.SetCondition(boots, 100)
 			plugin:WearFeet(bot, 5 * KM)
 			Near(fail, "5 km of a 5 km config", gr.wear.GetCondition(boots), 0, 1e-4)
 
 			-- the feeder: samples only count ground distance and flush into WearFeet
-			ix.config.Set("wearBootsDistance", 100)
+			gr.config.Set("wearBootsDistance", 100)
 			gr.wear.SetCondition(boots, 100)
 			bot.grWearLastPos, bot.grWearDistance, bot.grWearSamples = nil, 0, 0
 			detail.circumstances = plugin:GetCircumstances(bot)
@@ -499,7 +499,7 @@ GWH.Check("wear: mending takes exactly its material, needs the tool and lowers t
 		local coat = GiveItem(inventory, "winter_coat")
 
 		defer(function()
-			timer.Remove("ixAct" .. bot:SteamID64())
+			timer.Remove("grAct" .. bot:SteamID64())
 			bot.grWearRepairUntil = nil
 		end)
 
@@ -702,14 +702,14 @@ GWH.Check("wear: small wear stays in memory and is stored in steps", function(fa
 end)
 
 GWH.Check("wear: the new items are registered, priced, not in business, and their recipes are real", function(fail)
-	local craft = ix.plugin.list.ixcraft and ix.plugin.list.ixcraft.craft
+	local craft = gr.plugin.list.ixcraft and gr.plugin.list.ixcraft.craft
 	if (!craft) then return fail("ixcraft is not loaded") end
 
 	local bot = GWH.Bot()
 	local detail = {}
 
 	for _, uniqueID in ipairs(NEW_ITEMS) do
-		local item = ix.item.list[uniqueID]
+		local item = gr.item.list[uniqueID]
 
 		if (!item) then
 			fail(uniqueID .. " is not registered")
@@ -721,8 +721,8 @@ GWH.Check("wear: the new items are registered, priced, not in business, and thei
 
 		if (gr.wear.IsWearable(item)) then
 			if (item.base != "base_wearable") then fail(uniqueID .. " has base " .. tostring(item.base)) end
-			if (!ix.item.list[item.repairMaterial]) then fail(uniqueID .. " repairs with unknown " .. tostring(item.repairMaterial)) end
-			if (item.repairTool and !ix.item.list[item.repairTool]) then fail(uniqueID .. " needs unknown tool " .. tostring(item.repairTool)) end
+			if (!gr.item.list[item.repairMaterial]) then fail(uniqueID .. " repairs with unknown " .. tostring(item.repairMaterial)) end
+			if (item.repairTool and !gr.item.list[item.repairTool]) then fail(uniqueID .. " needs unknown tool " .. tostring(item.repairTool)) end
 		end
 
 		local recipe = craft.recipes[uniqueID]
@@ -734,12 +734,12 @@ GWH.Check("wear: the new items are registered, priced, not in business, and thei
 
 		for _, list in ipairs({recipe.requirements or {}, recipe.results or {}}) do
 			for required in pairs(list) do
-				if (!ix.item.list[required]) then fail(uniqueID .. "'s recipe names unknown item " .. required) end
+				if (!gr.item.list[required]) then fail(uniqueID .. "'s recipe names unknown item " .. required) end
 			end
 		end
 
 		for _, tool in ipairs(recipe.tools or {}) do
-			if (!ix.item.list[tool]) then fail(uniqueID .. "'s recipe names unknown tool " .. tool) end
+			if (!gr.item.list[tool]) then fail(uniqueID .. "'s recipe names unknown tool " .. tool) end
 		end
 
 		if (!(recipe.results or {})[uniqueID]) then fail(uniqueID .. "'s recipe does not make it") end

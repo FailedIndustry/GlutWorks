@@ -52,7 +52,7 @@ PLUGIN.visual = {
 }
 
 local visual = PLUGIN.visual
-local vignette = ix.util.GetMaterial("helix/gui/vignette.png")
+local vignette = gr.util.GetMaterial("helix/gui/vignette.png")
 
 local function ResetShiverBones(ply)
 	if (!IsValid(ply) or !ply.grExposureShiverBone) then
@@ -110,7 +110,7 @@ local function Emitter()
 end
 
 local function IsSealedTeam(client)
-	local faction = ix.faction.indices[client:Team()]
+	local faction = gr.faction.indices[client:Team()]
 
 	return faction != nil and faction.bClimateSealed == true
 end
@@ -124,7 +124,7 @@ end
 local function UpdateHeatSway(client, now)
 	local offset = Angle(0, 0, 0)
 
-	if (!ix.option.Get("reduceMotionEffects", false) and !client:InVehicle() and
+	if (!gr.option.Get("reduceMotionEffects", false) and !client:InVehicle() and
 		!IsValid(Entity(client:GetLocalVar("ragdoll", 0)))) then
 		if (state.heatSway > 0.001) then
 			local degrees = Lerp(state.heatSway, visual.heatSway.degrees[1], visual.heatSway.degrees[2])
@@ -233,7 +233,7 @@ local function UpdateOthers(viewer, now)
 	local bFirstPerson = !viewer:ShouldDrawLocalPlayer()
 	local breathBelow = gr.exposure.tuning.breathBelow
 
-	if (!ix.config.Get("exposureEnabled", true)) then
+	if (!gr.config.Get("exposureEnabled", true)) then
 		ClearAllShiverBones()
 		return
 	end
@@ -324,7 +324,7 @@ function PLUGIN:Think()
 
 	local character = client:GetCharacter()
 	local bFeels = gr.exposure.Applies(client) and client:GetViewEntity() == client and
-		!(IsValid(ix.gui.characterMenu) and !ix.gui.characterMenu:IsClosing())
+		!(IsValid(gr.gui.characterMenu) and !gr.gui.characterMenu:IsClosing())
 
 	if (!bFeels) then
 		if (state.character) then
@@ -432,7 +432,7 @@ function PLUGIN:RenderScreenspaceEffects()
 end
 
 function PLUGIN:PopulateCharacterInfo(client, character, tooltip)
-	if (!ix.config.Get("exposureEnabled", true) or !IsValid(client) or !client:Alive() or IsSealedTeam(client)) then
+	if (!gr.config.Get("exposureEnabled", true) or !IsValid(client) or !client:Alive() or IsSealedTeam(client)) then
 		return
 	end
 

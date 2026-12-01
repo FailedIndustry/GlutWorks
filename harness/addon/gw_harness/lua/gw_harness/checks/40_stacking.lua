@@ -29,7 +29,7 @@ local function CheckClean(fail, inventory, uniqueID, label)
 end
 
 local function DBRow(id)
-	return sql.Query("SELECT item_id FROM ix_items WHERE item_id = " .. tonumber(id)) != nil
+	return sql.Query("SELECT item_id FROM gr_items WHERE item_id = " .. tonumber(id)) != nil
 end
 
 -- Places a world stack within reach in front of the bot.
@@ -69,7 +69,7 @@ local function Answer(bot, text)
 	return true
 end
 
--- Runs an item action the way the grInventoryAction / ixItemEntityAction receivers do: by instance ID, or by entity.
+-- Runs an item action the way the grInventoryAction / grItemEntityAction receivers do: by instance ID, or by entity.
 local function Act(bot, action, item, data)
 	if (isentity(item)) then
 		ClearAround(bot, item)
@@ -114,12 +114,12 @@ end
 GWH.Check("stacking: stackable definitions get the stack base", function(fail)
 	if (!gr.stack) then return fail("gr.stack is missing") end
 
-	local base = ix.item.base["base_stackable"]
+	local base = gr.item.base["base_stackable"]
 	if (!base) then return fail("base_stackable is not registered") end
 
 	local stackables = 0
 
-	for uniqueID, itemTable in SortedPairs(ix.item.list) do
+	for uniqueID, itemTable in SortedPairs(gr.item.list) do
 		if (gr.stack.IsStackable(itemTable)) then
 			stackables = stackables + 1
 
@@ -259,7 +259,7 @@ GWH.Check("stacking: Give, Count and Take on the bot's inventory", function(fail
 	Expect(fail, "SetQuantity 7.7", S.SetQuantity(stack, 7.7), true)
 	Expect(fail, "after SetQuantity", S.GetQuantity(stack), 7.7)
 	Expect(fail, "SetQuantity 0", S.SetQuantity(stack, 0), true)
-	Expect(fail, "SetQuantity 0 removes the instance", ix.item.instances[stack:GetID()], nil)
+	Expect(fail, "SetQuantity 0 removes the instance", gr.item.instances[stack:GetID()], nil)
 	Expect(fail, "SetQuantity 0 removes the row", DBRow(stack:GetID()), false)
 
 	Fresh(bot)
@@ -271,11 +271,11 @@ GWH.Check("stacking: Give is safe with an asynchronous database", function(fail)
 
 	local inventory = Fresh(bot)
 	local S = Stack()
-	local stockInstance = ix.item.Instance
+	local stockInstance = gr.item.Instance
 	local queue = {}
 
 	-- Defer every insert, as mysqloo would: Instance returns before the item exists.
-	ix.item.Instance = function(...)
+	gr.item.Instance = function(...)
 		queue[#queue + 1] = {...}
 	end
 
@@ -286,7 +286,7 @@ GWH.Check("stacking: Give is safe with an asynchronous database", function(fail)
 
 	local okSplit
 
-	ix.item.Instance = stockInstance
+	gr.item.Instance = stockInstance
 
 	if (!okGive) then
 		return fail("Give threw with a deferred insert: " .. tostring(errGive))
@@ -317,12 +317,12 @@ GWH.Check("stacking: Give is safe with an asynchronous database", function(fail)
 	local stack = NewStack(inventory, SCRAP, 5)
 
 	queue = {}
-	ix.item.Instance = function(...)
+	gr.item.Instance = function(...)
 		queue[#queue + 1] = {...}
 	end
 
 	okSplit, errGive = pcall(S.Split, bot, stack:GetID(), "2")
-	ix.item.Instance = stockInstance
+	gr.item.Instance = stockInstance
 
 	if (!okSplit) then return fail("Split threw with a deferred insert: " .. tostring(errGive)) end
 
@@ -382,7 +382,7 @@ GWH.Check("stacking: Spawn, FromEntity and pickup", function(fail)
 	Expect(fail, "pickup merges first", Quantities(inventory, SCRAP), "20,2.5")
 	Expect(fail, "partial pickup moved the rest into the inventory", spawned.item.invID, inventory:GetID())
 	Expect(fail, "world entity gone after pickup", Gone(spawned.entity), true)
-	Expect(fail, "world list cleaned", ix.item.inventories[0][worldID], nil)
+	Expect(fail, "world list cleaned", gr.item.inventories[0][worldID], nil)
 
 	-- fully merged pickup
 	local small = SpawnNear(bot, SCRAP, 1.5)
@@ -393,9 +393,9 @@ GWH.Check("stacking: Spawn, FromEntity and pickup", function(fail)
 
 	Expect(fail, "fully merged pickup", Quantities(inventory, SCRAP), "20,4")
 	Expect(fail, "merged world entity removed", Gone(small.entity), true)
-	Expect(fail, "merged instance removed", ix.item.instances[smallID], nil)
+	Expect(fail, "merged instance removed", gr.item.instances[smallID], nil)
 	Expect(fail, "merged row removed", DBRow(smallID), false)
-	Expect(fail, "merged world list cleaned", ix.item.inventories[0][smallID], nil)
+	Expect(fail, "merged world list cleaned", gr.item.inventories[0][smallID], nil)
 
 	-- pickup into a full inventory with some room in a partial stack: the rest stays in the world
 	Fill(inventory, 0)
@@ -450,7 +450,7 @@ GWH.Check("stacking: Combine validates what the client sends", function(fail)
 
 	Act(bot, "combine", a, {b:GetID()})
 	Expect(fail, "combine 5 + 7", Quantities(inventory, SCRAP), "12")
-	Expect(fail, "combined source removed", ix.item.instances[b:GetID()], nil)
+	Expect(fail, "combined source removed", gr.item.instances[b:GetID()], nil)
 	Expect(fail, "combined source row removed", DBRow(b:GetID()), false)
 
 	-- overflow stays in the source
@@ -488,12 +488,12 @@ GWH.Check("stacking: Combine validates what the client sends", function(fail)
 	local gears = NewStack(inventory, "box_of_gears", 2)
 
 	Refused("same display name, other item", wood, {junk:GetID()})
-	Expect(fail, "junk not absorbed", ix.item.instances[junk:GetID()] != nil, true)
+	Expect(fail, "junk not absorbed", gr.item.instances[junk:GetID()] != nil, true)
 	Expect(fail, "wooden scrap unchanged", S.GetQuantity(wood), 2)
 	Refused("different stackable", c, {gears:GetID()})
 
 	-- a stack in an inventory the bot cannot open
-	local foreign = ix.inventory.Create(4, 4, 2000000000 + math.random(1, 100000))
+	local foreign = gr.inventory.Create(4, 4, 2000000000 + math.random(1, 100000))
 	local foreignStack = NewStack(foreign, SCRAP, 3)
 
 	if (!foreignStack) then
@@ -508,7 +508,7 @@ GWH.Check("stacking: Combine validates what the client sends", function(fail)
 		foreignStack:Remove()
 	end
 
-	ix.item.inventories[foreign:GetID()] = nil
+	gr.item.inventories[foreign:GetID()] = nil
 
 	-- world items: out of reach refused, within reach allowed, overflow back into the world target
 	local far = SpawnNear(bot, SCRAP, 4, 2000)
@@ -542,7 +542,7 @@ GWH.Check("stacking: Combine validates what the client sends", function(fail)
 
 	Expect(fail, "world source within reach", S.Combine(bot, e, looseID), true)
 	Expect(fail, "world source absorbed", S.GetQuantity(e), 3.6)
-	Expect(fail, "absorbed world instance removed", ix.item.instances[looseID], nil)
+	Expect(fail, "absorbed world instance removed", gr.item.instances[looseID], nil)
 	Expect(fail, "absorbed world row removed", DBRow(looseID), false)
 	Expect(fail, "absorbed world entity removed", Gone(loose.entity), true)
 
@@ -620,7 +620,7 @@ GWH.Check("stacking: Split validates the answer when it arrives", function(fail)
 	Expect(fail, "split without room refused", Quantities(inventory, SCRAP), "5")
 
 	-- someone else's stack
-	local foreign = ix.inventory.Create(2, 2, 2000000000 + math.random(100001, 200000))
+	local foreign = gr.inventory.Create(2, 2, 2000000000 + math.random(100001, 200000))
 	local foreignStack = NewStack(foreign, SCRAP, 4)
 
 	if (foreignStack) then
@@ -629,7 +629,7 @@ GWH.Check("stacking: Split validates the answer when it arrives", function(fail)
 		foreignStack:Remove()
 	end
 
-	ix.item.inventories[foreign:GetID()] = nil
+	gr.item.inventories[foreign:GetID()] = nil
 
 	-- no split offered for one step or for world items
 	inventory = Fresh(bot)
@@ -664,7 +664,7 @@ GWH.Check("stacking: stock Inventory:Add and the item-added hook", function(fail
 
 	-- the hook only ever sees real instances
 	for _, item in ipairs(added) do
-		if (!istable(item) or !item.id or ix.item.instances[item.id] != item) then
+		if (!istable(item) or !item.id or gr.item.instances[item.id] != item) then
 			fail("InventoryItemAdded got something that is not an instance: " .. tostring(item))
 		end
 	end
@@ -694,14 +694,14 @@ GWH.Check("stacking review: vendor trades one unit of a stackable, and whole non
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
 
-	local vendorPlugin = ix.plugin.list.vendor
+	local vendorPlugin = gr.plugin.list.vendor
 	if (!vendorPlugin) then return {skipped = "vendor plugin not loaded"} end
 
 	Scoped(function(defer)
 		local character = bot:GetCharacter()
 		local money = character:GetMoney()
 		local inventory = Fresh(bot)
-		local vendor = ents.Create("ix_vendor")
+		local vendor = ents.Create("gr_vendor")
 
 		vendor:SetPos(bot:GetPos() + Vector(40, 0, 0))
 		vendor:Spawn()
@@ -710,10 +710,10 @@ GWH.Check("stacking review: vendor trades one unit of a stackable, and whole non
 		vendor.items[FILLER] = {[VENDOR_PRICE] = 8, [VENDOR_MODE] = VENDOR_SELLANDBUY}
 		vendor.scale = 0.5
 		vendor.money = 1000
-		bot.ixVendor = vendor
+		bot.grVendor = vendor
 
 		defer(function()
-			bot.ixVendor = nil
+			bot.grVendor = nil
 			vendor:Remove()
 			character:SetMoney(money)
 			Fresh(bot)
@@ -722,8 +722,8 @@ GWH.Check("stacking review: vendor trades one unit of a stackable, and whole non
 
 		local function Trade(uniqueID, bSell)
 			return Capture(bot, function()
-				bot.ixVendorTry = 0
-				Receive("ixVendorTrade", bot, {ReadString = {uniqueID}, ReadBool = {bSell}})
+				bot.grVendorTry = 0
+				Receive("grVendorTrade", bot, {ReadString = {uniqueID}, ReadBool = {bSell}})
 			end)
 		end
 
@@ -749,7 +749,7 @@ GWH.Check("stacking review: vendor trades one unit of a stackable, and whole non
 		Expect(fail, "buy: vendor stock", vendor:GetStock(SCRAP), 50)
 		Expect(fail, "buy: notices", seen.notices, "businessPurchase")
 		Expect(fail, "buy: logged", seen.logs:find("vendorBuy", 1, true) != nil, true)
-		Expect(fail, "buy: client told about the item", seen.nets:find("ixVendorAddItem", 1, true) != nil, true)
+		Expect(fail, "buy: client told about the item", seen.nets:find("grVendorAddItem", 1, true) != nil, true)
 
 		-- buy two, split them up, sell them all back: no profit, and the pieces sell as their total
 		inventory = Fresh(bot)
@@ -822,7 +822,7 @@ GWH.Check("stacking review: vendor trades one unit of a stackable, and whole non
 		local spawned = {}
 
 		Scoped(function(deferSpawn)
-			Replace(deferSpawn, ix.item, "Spawn", function(uniqueID, position, callback, angles, data)
+			Replace(deferSpawn, gr.item, "Spawn", function(uniqueID, position, callback, angles, data)
 				spawned[#spawned + 1] = uniqueID .. "=" .. tostring(istable(data) and data.quantity)
 			end)
 
@@ -846,7 +846,7 @@ GWH.Check("stacking review: vendor trades one unit of a stackable, and whole non
 		Expect(fail, "non-stackable buy: money", character:GetMoney(), 92)
 		Expect(fail, "non-stackable buy: two instances", #gr.stack.GetStacks(inventory, FILLER), 2)
 		Expect(fail, "non-stackable buy: notices", seen.notices, "businessPurchase")
-		Expect(fail, "non-stackable buy: client told", seen.nets:find("ixVendorAddItem", 1, true) != nil, true)
+		Expect(fail, "non-stackable buy: client told", seen.nets:find("grVendorAddItem", 1, true) != nil, true)
 	end)
 end)
 
@@ -866,9 +866,9 @@ GWH.Check("stacking review: split answers arrive through grStackSplit", function
 		local coal = NewStack(inventory, COAL, 5)
 
 		-- the item menu's Split opens the prompt on the client; the server action itself does nothing
-		bot.ixStrReqs = {}
+		bot.grStrReqs = {}
 		gr.item.PerformInventoryAction(bot, "split", scrap:GetID(), scrap.invID, {})
-		Expect(fail, "no RequestString prompt", table.Count(bot.ixStrReqs), 0)
+		Expect(fail, "no RequestString prompt", table.Count(bot.grStrReqs), 0)
 		Expect(fail, "menu action changes nothing", Quantities(inventory, SCRAP), "5")
 		Expect(fail, "client-side prompt", isfunction(scrap.functions.split.OnClick), true)
 
@@ -965,12 +965,12 @@ GWH.Check("stacking review: stack access follows the inventory's receivers", fun
 		prop:SetPos(bot:GetPos() + Vector(50, 0, 10))
 		prop:Spawn()
 
-		local storage = ix.inventory.Create(4, 4, 2100000000 + math.random(1, 100000))
+		local storage = gr.inventory.Create(4, 4, 2100000000 + math.random(1, 100000))
 		local inBox = NewStack(storage, SCRAP, 6)
 
 		defer(function()
 			for _, item in pairs(storage:GetItems()) do item:Remove() end
-			ix.item.inventories[storage:GetID()] = nil
+			gr.item.inventories[storage:GetID()] = nil
 			prop:Remove()
 		end)
 
@@ -1024,7 +1024,7 @@ GWH.Check("stacking review: /CharGiveItem of a stackable goes through the wrappe
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
 
-	local command = ix.command.list["chargiveitem"]
+	local command = gr.command.list["chargiveitem"]
 	if (!command) then return fail("no CharGiveItem command") end
 
 	Scoped(function(defer)
@@ -1042,7 +1042,7 @@ GWH.Check("stacking review: /CharGiveItem of a stackable goes through the wrappe
 		Expect(fail, "25 kg merged and stacked", Quantities(inventory, SCRAP), "20,20")
 		Expect(fail, "notice", seen.notices, "itemCreated")
 
-		command:OnRun(bot, character, ix.item.list[SCRAP].name, 2.5)
+		command:OnRun(bot, character, gr.item.list[SCRAP].name, 2.5)
 		Expect(fail, "by name, 2.5 kg", Quantities(inventory, SCRAP), "20,20,2.5")
 
 		command:OnRun(bot, character, FILLER, 3)
@@ -1061,11 +1061,11 @@ GWH.Check("stacking review: a drop at the player is placed before the insert com
 	Scoped(function(defer)
 		local playerMeta = FindMetaTable("Player")
 		local dropPos = playerMeta.GetItemDropPos
-		local stockInstance = ix.item.Instance
+		local stockInstance = gr.item.Instance
 		local queue, calls, spawned = {}, 0, {}
 
 		Scoped(function(deferInsert)
-			Replace(deferInsert, ix.item, "Instance", function(...) queue[#queue + 1] = {...} end)
+			Replace(deferInsert, gr.item, "Instance", function(...) queue[#queue + 1] = {...} end)
 			Replace(deferInsert, playerMeta, "GetItemDropPos", function(...)
 				calls = calls + 1
 				return dropPos(...)
@@ -1096,7 +1096,7 @@ GWH.Check("stacking review: a drop at the player is placed before the insert com
 		if (result and IsValid(result.entity)) then
 			defer(function() result.entity:Remove() end)
 			Expect(fail, "quantity", gr.stack.GetQuantity(result.item), 1.5)
-			Expect(fail, "owner marked", result.entity.ixCharID, bot:GetCharacter():GetID())
+			Expect(fail, "owner marked", result.entity.grCharID, bot:GetCharacter():GetID())
 			Expect(fail, "not at the map origin", result.entity:GetPos() != vector_origin, true)
 		end
 	end)
@@ -1111,7 +1111,7 @@ GWH.Check("stacking review: a world stack survives being hit", function(fail)
 	gr.stack.Spawn(SCRAP, bot:GetPos() + Vector(0, 0, 3000), 20, angle_zero, function(item, entity)
 		stack = {item = item, entity = entity}
 	end)
-	ix.item.Spawn(FILLER, bot:GetPos() + Vector(40, 0, 3000), function(item, entity)
+	gr.item.Spawn(FILLER, bot:GetPos() + Vector(40, 0, 3000), function(item, entity)
 		junk = {item = item, entity = entity}
 	end)
 
@@ -1129,7 +1129,7 @@ GWH.Check("stacking review: a world stack survives being hit", function(fail)
 	end
 
 	Expect(fail, "stack entity kept", !stack.entity:IsMarkedForDeletion(), true)
-	Expect(fail, "stack instance kept", ix.item.instances[stack.item:GetID()] == stack.item, true)
+	Expect(fail, "stack instance kept", gr.item.instances[stack.item:GetID()] == stack.item, true)
 	Expect(fail, "stack quantity kept", gr.stack.GetQuantity(stack.item), 20)
 	Expect(fail, "a non-stackable still breaks as in stock Helix", junk.entity:IsMarkedForDeletion(), true)
 
