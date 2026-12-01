@@ -241,7 +241,7 @@ end
 -- 	ix.log.AddRaw(name .. " came into the city as " .. number)
 -- end
 --
--- The result is ignored. No implementation in this repository.
+-- The result is ignored. Implemented by `numberpatch`, which shows the number on the suit at once.
 function CharacterRegistered(client, character, name, number)
 end
 
@@ -468,6 +468,20 @@ end
 --
 -- The return value is ignored. No implementation in this repository.
 function OnCharacterWakeupWeapon(client, weaponClass)
+end
+
+--- Called when a ragdoll is made from a player, for any reason: knocked out, a corpse, a body left asleep.
+-- `ragdollstate` wraps `Player:CreateServerRagdoll`, which Helix's `SetRagdolled`, `persistent_corpses` and
+-- `logoff` all use; the hook fires once the ragdoll exists, after a dead player's is marked `isDeadPlayer`.
+-- @realm server
+-- @player client Player the ragdoll was made from
+-- @entity ragdoll The new ragdoll (`prop_ragdoll`)
+-- @usage function PLUGIN:OnPlayerRagdollCreated(client, ragdoll)
+-- 	ragdoll.madeAt = CurTime()
+-- end
+--
+-- The return value is ignored. Implemented by `numberpatch`: the body keeps the number its player wore.
+function OnPlayerRagdollCreated(client, ragdoll)
 end
 
 -- persistent_corpses: persistent_corpses.lua
