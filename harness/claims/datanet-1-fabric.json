@@ -1,0 +1,51 @@
+{
+  "summary": "Datanet 1/5, the fabric: terminals, junction boxes and radio relays as devices with node IDs; cables laid by hand from cable_spool in meters, bending round what they're carried past and clipped where you tap E, pulled back or shot through; relays linking by radio; lamps that show the link; consoles drawn on the terminal's glass with the NETWORK and THIS NODE apps; unbolting and placing a device keeps its node.",
+  "claims": [
+    {
+      "tour": "datanet-cable-run",
+      "title": "Lay a cable by hand between two devices",
+      "statement": "Holding E on a terminal and choosing Run cable from here plugs the cable in there and pays it out to your hand as you walk, drawn for everyone. Carried round behind a concrete barrier, it bends round the barrier's ends and does not pass through it. Tapping E on the floor clips it there, and tapping the same spot again unclips it. Holding E on a junction box then offers Connect cable with the length of the route it was laid along (more than a straight run), which takes that many meters from the spools. The cable stays where it was laid, both lamps turn from slow red to steady amber, and the terminal's screen says SEGMENT 2 NODES.",
+      "paths": [
+        "ixhl2rp/plugins/datanet/sv_links.lua",
+        "ixhl2rp/plugins/datanet/cl_devices.lua",
+        "ixhl2rp/plugins/datanet/libs/sh_datanet.lua",
+        "ixhl2rp/plugins/datanet/sv_console.lua",
+        "ixhl2rp/plugins/datanet/sh_kinds.lua",
+        "ixhl2rp/plugins/datanet/entities/entities/ix_dnet_device.lua"
+      ]
+    },
+    {
+      "tour": "datanet-network-app",
+      "title": "The NETWORK and THIS NODE apps",
+      "statement": "A terminal cabled to a junction box cabled to a relay, with a second relay in sight across open floor: its NETWORK app lists all four nodes with how each is reached (THIS NODE, CABLE, 2 HOPS, 3 HOPS); Enter on the near relay lists its CABLE and RADIO links with their meters; THIS NODE lists the terminal's cable with its meters and PORTS 1 OF 2 IN USE.",
+      "paths": [
+        "ixhl2rp/plugins/datanet/sv_pages.lua",
+        "ixhl2rp/plugins/datanet/sv_console.lua",
+        "ixhl2rp/plugins/datanet/cl_console.lua",
+        "ixhl2rp/plugins/datanet/sv_links.lua",
+        "ixhl2rp/plugins/datanet/libs/sh_graph.lua",
+        "ixhl2rp/plugins/datanet/libs/sh_grid.lua"
+      ]
+    },
+    {
+      "tour": "datanet-pull-and-shoot",
+      "title": "Pull a cable back, shoot one through",
+      "statement": "Pull cable to a node from a junction box takes the cable out and gives most of its meters back as a cable spool; a pistol shot through another cable's middle cuts it with a spark and nothing comes back. Devices left with no link blink slow red again.",
+      "paths": [
+        "ixhl2rp/plugins/datanet/sv_links.lua",
+        "ixhl2rp/plugins/datanet/cl_devices.lua"
+      ]
+    },
+    {
+      "tour": "datanet-unbolt-place",
+      "title": "Unbolt a device and place it again",
+      "statement": "Unbolt on a terminal takes about ten seconds and puts a Terminal item in your inventory whose description names the same plate (node ID) that Examine read on it, its cable left behind; Place on the floor puts it back with the same plate, its lamp blinking red.",
+      "paths": [
+        "ixhl2rp/plugins/datanet/sv_devices.lua",
+        "ixhl2rp/plugins/datanet/items/base/sh_dnet_device.lua",
+        "ixhl2rp/plugins/datanet/cl_devices.lua",
+        "ixhl2rp/plugins/datanet/entities/entities/ix_dnet_device.lua"
+      ]
+    }
+  ]
+}
