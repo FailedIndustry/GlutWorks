@@ -493,38 +493,48 @@ local function QueryNow(query)
 	return queryObj:getData() or {}
 end
 
--- Every name is `gr` (AGENTS.md), where Helix's tables were `ix_`. Creating `gr_<name>` while the old table exists
--- and `gr_<name>` doesn't renames the old one first, so its rows come along: at every start, so a table that older
+-- Which of two tables the database has, asked to its end: a set of their names.
+local function TablesFound(first, second)
+	local found = {}
+
+	if (mysql.module == "sqlite") then
+		found[first], found[second] = sql.TableExists(first) or nil, sql.TableExists(second) or nil
+	elseif (mysql.module == "mysqloo" and mysql.connection) then
+		for _, row in ipairs(QueryNow(string.format("SELECT table_name AS name FROM information_schema.tables " ..
+			"WHERE table_schema = DATABASE() AND table_name IN ('%s', '%s')", mysql:Escape(first), mysql:Escape(second)))) do
+			found[row.name] = true
+		end
+	end
+
+	return found
+end
+
+--- Every name is `gr` (AGENTS.md), where Helix's tables were `ix_`. While the old table exists and `gr_<name>` doesn't,
+-- renames the old one, so its rows come along. Creating a table does this first; at every start, so a table that older
 -- code made again after a rollback is carried too. When both exist, both are left for a person to settle.
-local function CarryTable(tableName)
+-- @string tableName The table's name now, `gr_<name>`
+-- @treturn bool Whether the table is there now under that name
+function mysql:CarryTable(tableName)
 	if (!isstring(tableName) or !tableName:match("^gr_[%w_]+$")) then
-		return
+		return false
 	end
 
 	local old = tableName:gsub("^gr_", "ix_")
+	local found = TablesFound(old, tableName)
 
-	if (mysql.module == "sqlite") then
-		if (sql.TableExists(old) and !sql.TableExists(tableName)) then
-			QueryNow(string.format("ALTER TABLE `%s` RENAME TO `%s`", old, tableName))
-			MsgC(Color(0, 255, 100), "[mysql] carried table " .. old .. " over to " .. tableName .. "\n")
-		end
-	elseif (mysql.module == "mysqloo" and mysql.connection) then
-		local found = {}
+	if (found[old] and !found[tableName]) then
+		QueryNow(string.format(self.module == "sqlite" and "ALTER TABLE `%s` RENAME TO `%s`" or "RENAME TABLE `%s` TO `%s`",
+			old, tableName))
+		MsgC(Color(0, 255, 100), "[mysql] carried table " .. old .. " over to " .. tableName .. "\n")
 
-		for _, row in ipairs(QueryNow(string.format("SELECT table_name AS name FROM information_schema.tables " ..
-			"WHERE table_schema = DATABASE() AND table_name IN ('%s', '%s')", old, tableName))) do
-			found[row.name] = true
-		end
-
-		if (found[old] and !found[tableName]) then
-			QueryNow(string.format("RENAME TABLE `%s` TO `%s`", old, tableName))
-			MsgC(Color(0, 255, 100), "[mysql] carried table " .. old .. " over to " .. tableName .. "\n")
-		end
+		return true
 	end
+
+	return found[tableName] == true
 end
 
 function mysql:Create(tableName)
-	CarryTable(tableName)
+	self:CarryTable(tableName)
 
 	return QUERY_CLASS:New(tableName, "CREATE")
 end

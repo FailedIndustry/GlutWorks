@@ -643,6 +643,35 @@ GWH.Check("saving: characters and datafiles saved under the schema's former fold
 	end)
 end)
 
+-- A plugin's table keyed by schema folder is carried with its rows when no plugin is left to create it (the regime's
+-- records take the datafile's rows over once that plugin is gone): gr.db.CarryFolder carries the table to its gr_ name
+-- first, and does nothing while there is no table. Tried on a table of its own, dropped before and after.
+GWH.Check("saving: a table no plugin creates any more is carried with its rows to the schema's folder", function(fail)
+	local name = "gwh_folderrows"
+	local old, new = Before("gr_" .. name), "gr_" .. name
+
+	local function Drop()
+		sql.Query("DROP TABLE IF EXISTS " .. old)
+		sql.Query("DROP TABLE IF EXISTS " .. new)
+	end
+
+	Scoped(function(defer)
+		Drop()
+		defer(Drop)
+
+		gr.db.CarryFolder(new, "Schema")
+		Expect(fail, "a table made with no table there", sql.TableExists(new), false)
+
+		sql.Query("CREATE TABLE " .. old .. " (id INTEGER, `Schema` TEXT)")
+		sql.Query("INSERT INTO " .. old .. " VALUES (1, " .. sql.SQLStr(Schema.formerFolder) .. ")")
+		gr.db.CarryFolder(new, "Schema")
+
+		Expect(fail, "the table under its gr_ name", sql.TableExists(new), true)
+		Expect(fail, "the table under its old name", sql.TableExists(old), false)
+		Expect(fail, "its row's schema", sql.QueryValue("SELECT `Schema` FROM " .. new .. " WHERE id = 1"), Schema.folder)
+	end)
+end)
+
 -- A player's whitelists are saved in their data by schema folder, then faction: gr.db.CarryWhitelists moves those under
 -- the former folder to the folder it has now, keeping a faction it has already, and leaves another schema's and the
 -- rest of the player's data. Tried on a row of its own, deleted before and after.
