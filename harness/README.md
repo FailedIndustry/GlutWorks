@@ -19,16 +19,17 @@ T3, when it has one) and posts the highlights on GitHub.
    **fails only on failures the branch introduced**; failures already on the base are
    listed as known. About 40 seconds per boot without the Workshop content, a few minutes
    with it.
-2. **Play stage.** Starts a private headless Wayland session (sway) in which the real game
-   client hosts the gamemode as a listen server, with a screen recorder running, then
-   hands the session to a playtest agent (GPT-6.1-Terra through `codex exec`; `--model` and
-   `--effort` change it) that plays the claims through `harness/gw play ...`, takes
-   screenshots, and reports what happened against each one. A Claude model (`--model
+2. **Play stage.** In the live session T3 Code started (Sessions, below), where the real
+   game client hosts the gamemode as a listen server and T3 Code records the screen, a
+   playtest agent (GPT-6.1-Terra through `codex exec`; `--model` and `--effort` change it)
+   plays the claims through `harness/gw play ...`, takes screenshots, and reports what
+   happened against each one. A Claude model (`--model
    claude-opus-5-5`) runs through `claude -p` instead, allowed only `harness/gw play ...` and reading its
    screenshots. It is billed to `ANTHROPIC_API_KEY` if set, else to the `ant` CLI's
    sign-in (`ant auth login`, an API organization), else to the machine's Claude Code
    login; the first two run `--bare`, without the machine's own hooks or `CLAUDE.md` files.
-   The run's cost is printed and kept in `.gw/play/playtest.json`.
+   The run's cost is printed and kept in the session folder's `playtest.json`. Without a
+   live session (finalize run from a plain shell) the play stage is reported as not run.
 
 The verdict (`pass`, `fail`, or `blocked` when nothing could be judged) is posted as the
 commit status `gw/finalize` on the head commit, for example `130 checks pass · playtest
@@ -41,7 +42,7 @@ between two markers, replacing the previous run, and it is short on purpose:
 - blockers, if any, and the playtester's notes, collapsed.
 
 The full check list, the playtest agent's whole report, every screenshot and the whole
-session recording stay in `.gw/` on the machine that ran it. The part of the PR body above
+session recording stay in `.gw/` (the session folder) on the machine that ran it. The part of the PR body above
 the markers is the author's: a few lines saying what the change does, nothing else.
 
 The playtest shows what happened; it does not direct the work. Its verdict is `fail` only
@@ -54,8 +55,8 @@ it in the same PR is always an option.
 
 `--skip-play` runs stage 1 only. `--dry-run` builds the report and prints the commit
 status but uploads, edits and posts nothing. Without `--pr` the report is left in
-`.gw/report.md`. When a person's session (below) was recorded at the current commit, it is
-the playtest: `finalize` uses its marks instead of starting the agent. Other checkouts
+`.gw/report.md`. When the newest session is a person's, recorded at the current commit, it
+is the playtest: `finalize` uses its marks instead of starting the agent. Other checkouts
 can run their own play stage at the same time.
 
 ## Claims and the packet
@@ -89,7 +90,7 @@ Their IDs default to a slug of the title. An explicit `id` still works, includin
 older claims that already have a matching tour. Local exploratory play can use
 `--focus "<text>"` without a claims file.
 
-**Play this** in the T3 Packet tab starts a fresh session with `session start --claim <id>`.
+**Play this** in the T3 Packet tab starts a fresh session with `session run --claim <id>`.
 When the character loads, the harness starts that tour. In an existing session, enter
 `/Tour <id>` in chat. Use `/Tour next`, `/Tour back` and `/Tour stop`. The playtest
 agent gets the same commands. A recorded mark in a selected claim session defaults to that claim.
@@ -104,16 +105,18 @@ note with that evidence. A person's session sets `status.playtest.by` to `person
 The packet has no place yet for some of what a mark records, so it is left out rather
 than given new fields: a mark's `region`, who made each mark or note (only the session as a
 whole is `by` a person or an agent), a caption on a clip, and the moment an image was taken
-in the recording. `.gw/play/marks.jsonl` keeps all of it.
+in the recording. The session folder's `marks.jsonl` keeps all of it.
 
-`harness/gw packet` (run by `finalize`) assembles `.gw/packet/`: `packet.json` with the
+`harness/gw packet` (run by `finalize`) takes the play results from the live session, else
+from the newest session folder in `sessions/` that became ready, and assembles
+`.gw/packet/`: `packet.json` with the
 revision, status, each claim's result (`seen`, `not-seen` when a blocker names it,
 `untested` otherwise), evidence and paths, plus the screenshots and clips under `media/`,
 each named by its SHA-256 and written once. A clip is exactly its `startMs`..`endMs` of the
 session recording, in real time and without a caption, so it keeps its hash while that
 stretch is unchanged; the recording itself is hashed but not copied. A highlight's clip runs
 from its first screenshot to its last, each placed in the recording when it was taken (noted
-beside it, in `.gw/play/shots/<name>.json`), so a copy of `.gw` builds the same clips
+beside it, in the session folder's `shots/<name>.json`), so a copy of `.gw` builds the same clips
 whether or not it kept the files' times. The pull request body is rendered from the packet,
 with its reel cut separately, captioned and sped up.
 
@@ -146,7 +149,7 @@ saved packet with `--retry-delivery` and the same output directory.
 The media is uploaded as GitHub attachments with `gh pr edit --attach`, which uses the token
 `gh` is already signed in with and needs gh 2.99 or newer and push access to the repository.
 No branch is committed to or pushed; the packet's ref is the one push. With an older gh the report is still written
-and the media stays in `.gw/play/` for you to drag in.
+and the media stays in the session folder for you to drag in.
 
 Before either stage, `finalize` lints the changed files (below) and stops on a syntax error.
 
@@ -196,20 +199,14 @@ anyway. It boots without the Workshop content, which none of these definitions d
 ## Setup
 
 ```
-harness/gw setup     # dedicated server and Workshop content via SteamCMD,
-                     # sway/wf-recorder/grim/wayvnc, Selkies and glualint into a private prefix
+harness/gw setup     # dedicated server and Workshop content via SteamCMD, glualint, the client's libraries
 harness/gw doctor    # what is present and what is missing (--json: [{id, state, detail, fix}])
 ```
 
 Nothing is installed system-wide and nothing needs root. Everything lives under
 `~/.local/share/gw-harness` (see Environment below), about 14 GB with the Workshop content.
-The session tools come from the Arch package mirrors through `pacman -Sp`, only those the
-prefix lacks. A download that fails with 404 means the system's package list is older than
-the mirror; it works again after the next `pacman -Syu`. Selkies, which streams a person's
-session, is its project's own Arch package (pinned with its checksum in `gw`, 52 MB to fetch
-and 262 MB unpacked): a Python environment for the system's Python 3.14, with its encoders,
-that uses the system's Mesa, libva and Wayland libraries. When the system's Python moves to
-another version, `doctor` says so and the pin in `gw` needs a newer Selkies.
+The desktop a session plays on, its stream and its recording are T3 Code's, which checks and
+installs their tools itself; `setup` and `doctor` cover only what the game needs.
 
 The Workshop content the gamemode expects (models, weapons, PAC3 and so on) is listed in
 `addons.json`. `setup` downloads each entry once and both stages mount them read-only.
@@ -236,30 +233,79 @@ branches so the libraries that client needs are collected.
 Each checkout gets its own run, keyed by its path, so worktrees can run at the same time.
 A run is a bubblewrap sandbox with:
 
-- no network: only its own loopback. The exceptions are relays through Unix sockets in a
-  folder only the sandbox and this user can reach: Steam's local IPC port (127.0.0.1:57343)
-  in, without which the client refuses to start, and a streamed session's port out (below),
-  over TCP and, for WebRTC, the same port over UDP. Everything in the stream, the server
-  included, runs in the sandbox, which can make no outbound connection. The relays set
-  TCP_NODELAY (the game's Steam traffic is many small writes; without it the game ran at
-  under a fifth of its frame rate), which `doctor` checks. A play session started with
-  `--net direct` gives this up (see Streamed sessions);
+- no network: only its own loopback. The one exception is Steam's local IPC port
+  (127.0.0.1:57343), relayed in through a Unix socket in a folder only the sandbox and this
+  user can reach, without which the client refuses to start. The relay sets TCP_NODELAY
+  (the game's Steam traffic is many small writes; without it the game ran at under a fifth
+  of its frame rate), which `doctor` checks. A session run with `--net direct` gives this up
+  (see Sessions);
 - a copy-on-write view of the game install, discarded at the start of the next run, so
   the SQLite database and data files always start empty;
 - the checkout's `gears/` and `ixhl2rp/` mounted read-only over the server's gamemodes
   (the server's own current `base`/`sandbox` are used, not the 2022 copies in this repo;
   `GW_MOUNT=all` mounts those too);
-- its own Wayland compositor, Xwayland and `XDG_RUNTIME_DIR`, none of them visible to the
-  desktop session, and no access to the home directory.
+- in a session, only the desktop's X11 socket, bound in at `/tmp/.X11-unix/X0` with
+  `DISPLAY` set to that path (never `:0`: with `--net direct` Xlib would find another
+  desktop's abstract socket first), and no access to the home directory beyond Steam's own
+  folders, read-only, for the real client.
 
-Output goes to `.gw/` in the checkout (git-ignored).
+Output goes to `.gw/` in the checkout (git-ignored), or `T3CODE_OUTPUT_PATH`.
 
-## Driving a session by hand
+## Sessions
+
+T3 Code runs a session: it starts a private desktop in its own sandbox (1280x720, every
+window fullscreen), streams it to the person playing, records it, and ends it. The harness
+only plays the game on it. A session starts from T3 Code, with **Play** (or **Play this** on
+a claim), or from an agent's `harness_session_start` tool, which returns the variables to
+set for the commands below. A plain shell cannot start one.
+
+T3 Code runs, in the foreground, as its own child:
 
 ```
-harness/gw play start            # compositor + recorder + client hosting the gamemode
+harness/gw session run --by person|agent --net isolated|direct [--claim ID]
+```
+
+It boots the dedicated server or the real client (a listen server) in the sandbox above, on
+the desktop T3 Code gives, prints `{"phase": ...}` lines while it starts and
+`{"ready": true}` once the game has loaded the map, and stays until the game exits. On
+SIGTERM it stops the game, the server and the Steam relay and exits 0; a failure prints
+`{"error": ...}`, naming the log to read, and exits 1. `--client-cmd CMD` (or
+`GW_CLIENT_CMD`) runs a stand-in instead of the game client, with a dedicated server, which
+is how the harness is tested without the game. `--map`, `--fps-max` and `--timeout` are as
+in `--help`.
+
+The game client draws at most 30 frames a second (`fps_max`), so several can run beside
+someone playing on the same machine. `--fps-max N` sets the cap for a session, 0 for none,
+and `GMOD_FPS_MAX=N` in the environment changes the default for agents' sessions. A person's
+session (`--by person`) has no cap unless `--fps-max` gives one, and a recorded session is
+never capped below the recording's 30. The cap is on the launch line: Garry's Mod blocks
+`fps_max` from Lua, so a session keeps it until it restarts.
+
+Network profiles (`--net`):
+
+- `isolated` (the default): as under Isolation, the game has no outbound network; Steam
+  crosses through `portproxy.py`.
+- `direct`: the sandbox shares this machine's network namespace, so **the game and its
+  server can make outbound connections**, and anything they listen on is reachable as if
+  run on the host. There is no relay: the game talks to Steam directly and takes this
+  checkout's ports on loopback (27100 + slot, client port 800 above it).
+
+Each session has a folder, `$T3CODE_OUTPUT_PATH/sessions/<id>/`, named by
+`T3CODE_SESSION_PATH` while it runs. T3 Code writes `session.json` (who, which network,
+the claim, the commit, when it started, became ready and ended, and when the recording
+started), `recording.mkv` and `run.log` there; the harness adds `session.log`,
+`server.log`, `client.log`, `console.log`, the RPC files, `shots/`, `marks.jsonl` and,
+after a playtest, `playtest.md`. T3 Code keeps a checkout's five newest session folders.
+
+## Driving a session
+
+With the live session's variables set (`T3CODE_SESSION_PATH`, `DISPLAY` as a socket path,
+`T3CODE_SCREENSHOT`), each of these acts on it; without them they refuse and say to start
+the session from T3 Code:
+
+```
 harness/gw play state            # player, character, inventory, surroundings, focus, open options (JSON)
-harness/gw play shot crafting    # screenshot -> .gw/play/shots/
+harness/gw play shot crafting    # screenshot -> shots/NN_crafting.png in the session folder
 harness/gw play panels           # visible UI with click coordinates
 harness/gw play press "Create"   # click the visible button or label with that text
 harness/gw play click 640 360    # click whatever panel is at that point
@@ -276,155 +322,58 @@ harness/gw play look '{"ent": 123}'
 harness/gw play move '{"forward": 1, "seconds": 2, "buttons": ["IN_USE"]}'
 harness/gw play sv 'ix.item.Spawn("metal_scrap", Entity(1):GetPos())'
 harness/gw play errors           # Lua errors on both sides since last asked
-harness/gw play stop             # stops and encodes .gw/play/session.mp4
-```
-
-A checkout has one play session at a time, because the session owns `.gw/play`. Sessions of
-different checkouts run side by side, real game clients included: each has its own sandbox,
-display, network and writable game files, and the clients share the machine's one Steam
-login. `harness/gw play start --client-cmd "sleep 3600"` starts a dedicated server with no
-client instead, for poking server Lua with `play sv`.
-
-The game client draws at most 30 frames a second (`fps_max`), so several can run beside
-someone playing on the same machine. `--fps-max N` sets the cap for a session, 0 for none,
-and `GMOD_FPS_MAX=N` in the environment changes the default for agents' sessions. A person's
-session (`--by person`) has no cap unless `--fps-max` gives one, and a recorded session is
-never capped below its recording rate (`--fps`). The cap is on the launch line: Garry's Mod
-blocks `fps_max` from Lua, so a session keeps it until it restarts.
-
-`harness/gw play --help` lists the rest. `harness/playtest.md` is the brief the playtest
-agent receives.
-
-## Sessions and marks
-
-The same session as verbs that answer with one JSON document on standard output (progress
-goes to standard error), for a program such as T3 Code to call:
-
-```
-harness/gw session start --by person   # a person's session: always streamed (below)
-harness/gw session start               # an agent's: not streamed
-harness/gw session status              # the running session and how to attach
 harness/gw mark "the vendor menu flickered" --last 10 --claim trade-in-world
-harness/gw session stop                # finishes the recording; the marks stay
-harness/gw packet                      # the marks become claim evidence and notes
+harness/gw playtest              # the playtest agent plays the claims in this session
 ```
 
-`session start` takes the options of `play start` and answers with the session's `id`,
-`by`, `net` and `outbound` (the network profile, below), `stream`, `fpsMax` (the frame cap
-above, 0 for none, null without the game client), `recorded`, `recording`
-(the raw `.gw/play/session.mkv`, whose times every mark and clip use; null when not recorded),
-`marks` (the marks file), `attach` (how to reach a streamed session) and `locks`. `session
-stop` answers with the recording, its duration, the encoded `video` and the number of
-marks. A failure answers `{"ok": false, "error": ...}` with a non-zero exit code.
+`xdo` runs `xdotool` with the session's `DISPLAY`; `shot` runs T3 Code's
+`T3CODE_SCREENSHOT`. A session run with a stand-in client (`--client-cmd`) has a dedicated
+server and no client, for poking server Lua with `play sv`. `harness/gw play --help` lists
+the rest. `harness/playtest.md` is the brief the playtest agent receives.
 
-**No lock between checkouts.** `locks` is the list of machine-wide resources a session
-needs, for a caller that queues sessions; it is always empty here. Starting a second
-session in the same checkout fails until the first is stopped.
-
-**Marks.** A session started with `--no-record` (the default with `--net direct`) has no
-recording, so `gw mark` refuses it with an error rather than record a moment nothing can show,
-and `finalize` does not take such a session as the playtest. `gw mark NOTE` (also `gw play mark`) records a moment of the running session
-against its recording: by default now, with `--last SECONDS` the range ending now (for
-"that thing that just happened"), or with `--from`/`--to` a range in recording seconds,
-which also works once the session has stopped. `--shot` takes a screenshot as well,
-`--region x,y,w,h` names the part of the screen as fractions, `--claim ID` the claim it is
-about, `--by person|agent` who made it (default: who the session is by). Each mark is one
-line appended to `.gw/play/marks.jsonl` and printed as JSON. A moment has `atMs`, and
-a range has `startMs` and `endMs`. A mark takes about 60 ms, or
-about 150 ms with a screenshot, and any number of processes can mark one session at once.
-A mark's time is right to a tenth of a second: the recorder notes when it started.
-
-## Streamed sessions
-
-A person plays a session from any machine on the tailnet, in a browser, never in a window on
-this desktop. `session start --by person` (or `--streamed`) runs [Selkies](https://github.com/selkies-project/selkies)
-inside the sandbox. It captures the session's private compositor through its screencopy
-protocol, encodes on the GPU where it can (VA-API H.264 here) and puts keyboard and mouse
-into the compositor through its virtual input protocols; no device of the machine is used.
-`gw` relays one port on this machine's Tailscale address to it (127.0.0.1 without Tailscale;
-`--listen ADDRESS` chooses, and the answer says when that is every interface): 5900 plus the
-slot, over TCP for the page and over UDP for WebRTC's media. The page's TCP port is also on
-127.0.0.1 in both network profiles, for a program on this machine that proxies it (T3 Code,
-below). Without a slot, the harness
-checks ports 5900–5999 from a starting point derived from the checkout path. Every session
-gets a new password. With `--net direct`, Selkies binds that port itself (Network profiles,
-below). `attach` says what to open:
-
-```json
-"attach": {"protocol": "selkies", "transport": "webrtc", "host": "100.x.y.z", "port": 5901,
-           "udpPort": 5901, "url": "http://100.x.y.z:5901/", "path": "/", "tls": false, "user": "player",
-           "password": "<16 characters>", "network": "tailnet", "pointer": "relative",
-           "pointerLock": "Control+Shift+click on the picture, or gaming mode (Control+Shift+X)"}
-```
-
-Open the URL in Chrome, Edge or Firefox and log in with that user and password. The picture
-keeps the session's size (`--res`) and is scaled to the browser window; resizing the window
-never resizes the game. For mouse-look, take the pointer: Control+Shift+click on the picture,
-or gaming mode (Control+Shift+X, also in the side menu). The game then gets the mouse's own
-movement, exactly, and a still mouse moves nothing. A single Escape gives the pointer back to
-the browser: over plain HTTP the browser has no keyboard lock, so that Escape does not reach
-the game (a second one does). Without the pointer taken, the mouse is an absolute pointer
-that still works in menus.
-
-Transports (`--stream`):
-
-- `webrtc` (the default): frames are pushed at the game's rate over UDP whatever the round
-  trip. On a stand-in with a 51 ms round trip added in the relay, 57–59 frames a second
-  were decoded with about 3.5 Mbit/s. No STUN or TURN server is used: the page is offered
-  the listen address directly.
-- `websockets`: everything over the one TCP port. Over plain HTTP the browser gives the page
-  no WebCodecs, so the picture falls back to JPEG; it is meant for a page served over HTTPS
-  or from localhost, such as one proxied by another app.
-- `vnc`: [wayvnc](https://github.com/any1/wayvnc) on the same port, for any VNC viewer
-  ([TigerVNC](https://tigervnc.org) with H.264: `vncviewer PreferredEncoding=H.264 host::port`,
-  empty user name). Menus work; mouse-look does not, because a VNC viewer sends absolute
-  positions, which the compositor turns into turning for as long as the cursor is off the
-  lock point. Frames are asked for one at a time, so the rate falls with the round trip.
-  wayvnc offers only RSA-AES security here, so gtk-vnc viewers (`remote-viewer`, GNOME
-  Connections) cannot connect.
-
-The session restarts the stream server whenever it exits; the page reconnects. There is no
-sound: the session has no audio server.
-
-Network profiles (`--net`), for any play session:
-
-- `isolated` (the default): as under Isolation, the session has no outbound network; Steam
-  and the stream cross the boundary through `portproxy.py`. Recorded unless `--no-record`.
-- `direct`: the session shares this machine's network namespace, so **the game, its server
-  and the stream server can make outbound connections**, and anything they listen on is
-  reachable as if run on the host. There are no relays: the game talks to Steam directly and
-  takes this checkout's ports on loopback (27100 + slot, client port 800 above it), and
-  Selkies binds 5900 + slot itself, over TCP on the listen address plus 127.0.0.1 (its own
-  signalling client) and over UDP on the address it offers. No STUN or TURN, and the login is
-  as above. Not recorded unless `--record`. Use it when a person plays and frame rate
-  matters: the relays and the recorder each cost the game frames.
-
-`session start`/`status` say which profile a session runs in (`net`, `outbound`, `recorded`)
-and whether the stream is relayed (`attach.relayed`, `attach.bind`).
+**Marks.** `gw mark NOTE` (also `gw play mark`) records a moment of the live session against
+its recording: by default now, with `--last SECONDS` the range ending now (for "that thing
+that just happened"), or with `--from`/`--to` a range in recording seconds, which also works
+on the newest session once it has ended. `--shot` takes a screenshot as well, `--region
+x,y,w,h` names the part of the screen as fractions, `--claim ID` the claim it is about (by
+default the session's), `--by person|agent` who made it (default: who the session is by).
+Each mark is one line appended to `marks.jsonl` in the session folder and printed as JSON. A
+moment has `atMs`, and a range has `startMs` and `endMs`, measured from
+`recordingStartedAt` in `session.json`. A session T3 Code does not record, or one whose
+recording has not started yet, refuses marks, and `finalize` does not take an unrecorded
+session as the playtest. Any number of processes can mark one session at once.
 
 ## Environment
 
-Nothing has to be set. A caller such as T3 Code can set:
+Nothing has to be set for the headless stage, lint, dump or the packet. T3 Code sets:
 
 | Variable | Default | What it is |
 |---|---|---|
 | `T3CODE_CACHE_PATH` | `GW_HARNESS_HOME`, else `~/.local/share/gw-harness` | the harness home: server, tools, Workshop content, run state |
-| `T3CODE_OUTPUT_PATH` | `GW_OUT`, else `.gw/` in the checkout | where every result is written |
-| `T3CODE_SLOT` | none | a number from 0 to 99, unique among the checkouts running at once: the stream port is 5900 + slot (TCP, and UDP for WebRTC) and the session's server port 27100 + slot |
-| `GMOD_FPS_MAX` | `30` | the game client's frame cap in an agent's session, 0 for none (Driving a session by hand); `--fps-max` overrides it |
-| `T3CODE_STREAM_PATH` | `/` | the URL path a Selkies stream is served under (`/harness/stream/<id>/`), so a caller can reverse-proxy it from its own origin; reported as `attach.path` |
+| `T3CODE_OUTPUT_PATH` | `GW_OUT`, else `.gw/` in the checkout | where every result is written; sessions in `sessions/<id>/` |
+| `T3CODE_WORKTREE_PATH` | the checkout `harness/gw` is in | the checkout played and checked |
+| `T3CODE_SLOT` | none | a number from 0 to 99, unique among the checkouts running at once: the session's server port is 27100 + slot |
+| `GMOD_FPS_MAX` | `30` | the game client's frame cap in an agent's session, 0 for none (Sessions); `--fps-max` overrides it |
 
-The checkout is always the one `harness/gw` is in. If `T3CODE_WORKTREE_PATH` names another
-folder, the harness says so on standard error and still uses its own. The names other than
-`GW_HARNESS_HOME` and `GW_OUT` are provisional until the companion app settles them.
+and, only while a session is live, `T3CODE_SESSION_PATH` (its folder), `DISPLAY` (the
+desktop's X11 socket as a path), `WAYLAND_DISPLAY`, `T3CODE_SCREEN_SIZE` (`1280x720`) and
+`T3CODE_SCREENSHOT` (a program that writes a PNG of the desktop to the path it is given).
+
+T3 Code runs the harness of the project folder (its main checkout) against whichever
+checkout is played. The harness's own tooling (`session.sh`, `portproxy.py`) therefore
+always comes from beside the `gw` that runs, so an older commit, such as a review
+packet's, plays with the current harness and its fixes. The `gw_harness` addon is the
+exception: the game loads the played checkout's own, because a branch's tours, scenes and
+checks live there and belong to that branch's game code.
 
 ## T3 Code
 
 `t3.json` at the checkout root names this harness (`"harness": "harness/gw"`). T3 Code runs
-it in the checkout with the variables above and these verbs. Each prints one JSON document
-on standard output, progress goes to standard error, and the exit code is the outcome (0
-done, 1 failed, 2 bad usage); a failure's document is `{"ok": false, "error": ...}`, except
-for a command line the parser rejects, which gets only its usage message on standard error.
+it in the checkout with the variables above and these verbs. Except `session run` (above),
+each prints one JSON document on standard output, progress goes to standard error, and the
+exit code is the outcome (0 done, 1 failed, 2 bad usage); a failure's document is
+`{"ok": false, "error": ...}`, except for a command line the parser rejects, which gets only
+its usage message on standard error.
 
 | Verb | Answers with |
 |---|---|
@@ -432,25 +381,10 @@ for a command line the parser rejects, which gets only its usage message on stan
 | `setup` | `{ok, doctor}` after installing (above) |
 | `prepare` | `{ok, actions}`: nothing is needed per checkout, so `actions` is empty |
 | `check [--base REF] [--only TEXT]` | the headless verdict against the merge-base: `{ok, pass, head, base, checks, passed, new, fixed, known, artifacts}`; exit 1 on a new failure |
-| `session start [--by person\|agent] [--streamed] [--net isolated\|direct] [--record\|--no-record]` | the session and `attach` (Sessions and marks) |
-| `session status`, `session stop` | as under Sessions and marks |
+| `session run --by person\|agent --net isolated\|direct [--claim ID]` | JSON lines while the session lasts (Sessions) |
 | `mark [--last S] NOTE` | the mark |
 | `packet` | `{ok, packet, verdict, head, claims, seen, notSeen, untested, blockers, notes, media}` |
 | `packet pull --pr N` | `{ok, packet, ref, commit, head, pullRequest, verdict, claims, seen, playable, media, bytes, submitted}` once the PR's published packet is fetched, checked and in `.gw/packet` (Shared packets, below) |
-
-The harness default stays `--net isolated`; T3 Code passes `--net direct` for a person's
-session. It shows the stream from its own origin by proxying `127.0.0.1:<attach.port>` under
-`attach.path` with the login added as Basic auth. The proxy must pass the browser's `Host`
-header on: Selkies accepts a websocket only from an `Origin` that matches it. WebRTC media
-does not go through the proxy; the browser sends it to `attach.offer` over UDP.
-
-**HTTPS.** The browser needs a secure page for keyboard lock (and, with `--stream
-websockets`, for the decoder): a viewer gets one through T3 Code's own origin when that is
-served over HTTPS, with no change here. Without T3 Code, `session start --tls-cert FILE
---tls-key FILE` has Selkies serve the page itself over HTTPS (its `--enable-https`,
-`--https-cert`, `--https-key`) with a certificate the owner provides, for example one from
-`tailscale cert`; `attach.url` is then `https://` and `attach.tls` true. The files are copied
-into the session, so a renewed certificate takes effect at the next session.
 
 **Shared packets.** A T3 server keeps the packets submitted to it, so `t3 packet submit`
 reaches only the T3 of the machine that ran the playtest. The repository carries a packet to
