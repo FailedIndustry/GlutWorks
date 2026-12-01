@@ -478,7 +478,54 @@ function mysql:Truncate(tableName)
 	return QUERY_CLASS:New(tableName, "TRUNCATE")
 end
 
+-- Runs one query to its end, for the few that what follows must wait on, and returns its rows.
+local function QueryNow(query)
+	if (mysql.module == "sqlite") then
+		return sql.Query(query) or {}
+	end
+
+	local queryObj = mysql.connection:query(query)
+
+	queryObj:setOption(mysqloo.OPTION_NAMED_FIELDS)
+	queryObj:start()
+	queryObj:wait()
+
+	return queryObj:getData() or {}
+end
+
+-- Every name is `gr` (AGENTS.md), where Helix's tables were `ix_`. Creating `gr_<name>` while the old table exists
+-- and `gr_<name>` doesn't renames the old one first, so its rows come along: at every start, so a table that older
+-- code made again after a rollback is carried too. When both exist, both are left for a person to settle.
+local function CarryTable(tableName)
+	if (!isstring(tableName) or !tableName:match("^gr_[%w_]+$")) then
+		return
+	end
+
+	local old = tableName:gsub("^gr_", "ix_")
+
+	if (mysql.module == "sqlite") then
+		if (sql.TableExists(old) and !sql.TableExists(tableName)) then
+			QueryNow(string.format("ALTER TABLE `%s` RENAME TO `%s`", old, tableName))
+			MsgC(Color(0, 255, 100), "[mysql] carried table " .. old .. " over to " .. tableName .. "\n")
+		end
+	elseif (mysql.module == "mysqloo" and mysql.connection) then
+		local found = {}
+
+		for _, row in ipairs(QueryNow(string.format("SELECT table_name AS name FROM information_schema.tables " ..
+			"WHERE table_schema = DATABASE() AND table_name IN ('%s', '%s')", old, tableName))) do
+			found[row.name] = true
+		end
+
+		if (found[old] and !found[tableName]) then
+			QueryNow(string.format("RENAME TABLE `%s` TO `%s`", old, tableName))
+			MsgC(Color(0, 255, 100), "[mysql] carried table " .. old .. " over to " .. tableName .. "\n")
+		end
+	end
+end
+
 function mysql:Create(tableName)
+	CarryTable(tableName)
+
 	return QUERY_CLASS:New(tableName, "CREATE")
 end
 

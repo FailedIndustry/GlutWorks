@@ -82,7 +82,7 @@ PLUGIN.MAX_SAMPLE_SPEED = 1000
 -- or a ragdoll.
 function PLUGIN:CanWearFromMovement(client)
 	return IsValid(client) and client:GetCharacter() != nil and client:Alive() and
-		client:GetMoveType() != MOVETYPE_NOCLIP and !client:InVehicle() and !IsValid(client.ixRagdoll)
+		client:GetMoveType() != MOVETYPE_NOCLIP and !client:InVehicle() and !IsValid(client.grRagdoll)
 end
 
 --- The highest damage factor among the type bits in damageType.
@@ -147,7 +147,7 @@ function PLUGIN:WearFeet(client, distance, circumstances)
 		return 0
 	end
 
-	local item = ix.body and ix.body.GetCoveringGarments(client, "feet")[1] or ix.wear.GetWornPart(client, "feet")
+	local item = gr.body and gr.body.GetCoveringGarments(client, "feet")[1] or gr.wear.GetWornPart(client, "feet")
 
 	if (!item) then
 		return 0
@@ -159,9 +159,9 @@ function PLUGIN:WearFeet(client, distance, circumstances)
 		kilometres = kilometres * self:GetDistanceMultiplier(circumstances)
 	end
 
-	local points = kilometres / math.max(ix.config.Get("wearBootsDistance", 100), 0.001) * 100
+	local points = kilometres / math.max(gr.config.Get("wearBootsDistance", 100), 0.001) * 100
 
-	return ix.wear.Damage(item, points, "walk", client)
+	return gr.wear.Damage(item, points, "walk", client)
 end
 
 --- Wears what covers a hit of `damage` points of damageType (DMG_*) that landed on hitGroup (HITGROUP_*;
@@ -176,23 +176,23 @@ function PLUGIN:WearFromDamage(client, damage, damageType, hitGroup, absorbed)
 
 	damageType = damageType or DMG_GENERIC
 
-	local scale = ix.config.Get("wearDamageScale", 1)
+	local scale = gr.config.Get("wearDamageScale", 1)
 	local points = damage * self:GetDamageFactor(damageType) * scale
 	local bFall = bit.band(damageType, DMG_FALL) != 0
 	local bLocated = bit.band(damageType, self.LOCATED_DAMAGE) != 0
-	local region = (bFall or bLocated) and ix.body and ix.body.HitGroupToRegion(hitGroup, damageType) or "chest"
+	local region = (bFall or bLocated) and gr.body and gr.body.HitGroupToRegion(hitGroup, damageType) or "chest"
 
 	local function WearItem(item, amount)
 		if (item and amount > 0) then
-			result[item:GetID()] = (result[item:GetID()] or 0) + ix.wear.Damage(item, amount, "damage", client)
+			result[item:GetID()] = (result[item:GetID()] or 0) + gr.wear.Damage(item, amount, "damage", client)
 		end
 	end
 
 	local bHasOuter = false
 	local armored
 
-	for _, item in ipairs(ix.body and ix.body.GetCoveringGarments(client, region) or {}) do
-		local share = ix.body and ix.body.GetRegionWearShare(item, region) or 1
+	for _, item in ipairs(gr.body and gr.body.GetCoveringGarments(client, region) or {}) do
+		local share = gr.body and gr.body.GetRegionWearShare(item, region) or 1
 
 		if (item.wearPart == "outer") then
 			bHasOuter = true
@@ -208,10 +208,10 @@ function PLUGIN:WearFromDamage(client, damage, damageType, hitGroup, absorbed)
 		end
 	end
 
-	if (bFall and ix.body) then
-		for _, item in ipairs(ix.body.GetCoveringGarments(client, "legs")) do
+	if (bFall and gr.body) then
+		for _, item in ipairs(gr.body.GetCoveringGarments(client, "legs")) do
 			if (item.wearPart == "body") then
-				WearItem(item, points * self.FALL_BODY_SHARE * ix.body.GetRegionWearShare(item, "legs"))
+				WearItem(item, points * self.FALL_BODY_SHARE * gr.body.GetRegionWearShare(item, "legs"))
 
 				if (!armored and isfunction(item.GetArmorCapacity)) then
 					armored = item
@@ -222,7 +222,7 @@ function PLUGIN:WearFromDamage(client, damage, damageType, hitGroup, absorbed)
 
 	-- the plates took the hit: an armoured garment wears for what it absorbed
 	if (!armored) then
-		for _, item in ipairs(ix.wear.GetWorn(client)) do
+		for _, item in ipairs(gr.wear.GetWorn(client)) do
 			if (isfunction(item.GetArmorCapacity)) then
 				armored = item
 				break
@@ -245,15 +245,15 @@ function PLUGIN:WearFromTime(client, seconds)
 	end
 
 	local hours = seconds / 3600
-	local perHour = ix.config.Get("wearPerHour", 1)
+	local perHour = gr.config.Get("wearPerHour", 1)
 	local water = self.WATER_PER_HOUR[client:WaterLevel()]
 	local total = 0
 
-	for _, item in ipairs(ix.wear.GetWorn(client)) do
-		total = total + ix.wear.Damage(item, perHour * hours, "time", client)
+	for _, item in ipairs(gr.wear.GetWorn(client)) do
+		total = total + gr.wear.Damage(item, perHour * hours, "time", client)
 
 		if (water) then
-			total = total + ix.wear.Damage(item, water * hours, "water", client)
+			total = total + gr.wear.Damage(item, water * hours, "water", client)
 		end
 	end
 
@@ -266,12 +266,12 @@ end
 -- SAMPLES_PER_FLUSH samples hands it to WearFeet.
 function PLUGIN:SampleMovement(client)
 	local position = client:GetPos()
-	local last = client.ixWearLastPos
+	local last = client.grWearLastPos
 
-	client.ixWearLastPos = position
+	client.grWearLastPos = position
 
 	if (!self:CanWearFromMovement(client)) then
-		client.ixWearLastPos = nil
+		client.grWearLastPos = nil
 		return
 	end
 
@@ -279,17 +279,17 @@ function PLUGIN:SampleMovement(client)
 		local distance = Vector(position.x - last.x, position.y - last.y, 0):Length()
 
 		if (distance > 0 and distance <= self.MAX_SAMPLE_SPEED * self.SAMPLE_INTERVAL) then
-			client.ixWearDistance = (client.ixWearDistance or 0) + distance * self:GetDistanceMultiplier(self:GetCircumstances(client))
+			client.grWearDistance = (client.grWearDistance or 0) + distance * self:GetDistanceMultiplier(self:GetCircumstances(client))
 		end
 	end
 
-	client.ixWearSamples = (client.ixWearSamples or 0) + 1
+	client.grWearSamples = (client.grWearSamples or 0) + 1
 
-	if (client.ixWearSamples >= self.SAMPLES_PER_FLUSH) then
-		local distance = client.ixWearDistance or 0
+	if (client.grWearSamples >= self.SAMPLES_PER_FLUSH) then
+		local distance = client.grWearDistance or 0
 
-		client.ixWearSamples = 0
-		client.ixWearDistance = 0
+		client.grWearSamples = 0
+		client.grWearDistance = 0
 
 		if (distance > 0) then
 			self:WearFeet(client, distance)
@@ -298,8 +298,8 @@ function PLUGIN:SampleMovement(client)
 end
 
 function PLUGIN:StartTimers()
-	timer.Create("ixWearMovement", self.SAMPLE_INTERVAL, 0, function()
-		if (!ix.config.Get("wearEnabled", true)) then
+	timer.Create("grWearMovement", self.SAMPLE_INTERVAL, 0, function()
+		if (!gr.config.Get("wearEnabled", true)) then
 			return
 		end
 
@@ -308,8 +308,8 @@ function PLUGIN:StartTimers()
 		end
 	end)
 
-	timer.Create("ixWearTime", self.TIME_INTERVAL, 0, function()
-		if (!ix.config.Get("wearEnabled", true)) then
+	timer.Create("grWearTime", self.TIME_INTERVAL, 0, function()
+		if (!gr.config.Get("wearEnabled", true)) then
 			return
 		end
 
@@ -324,13 +324,13 @@ function PLUGIN:InitPostEntity()
 end
 
 function PLUGIN:PlayerSpawn(client)
-	client.ixWearLastPos = nil
+	client.grWearLastPos = nil
 end
 
 -- Armour before the hit, so PostEntityTakeDamage can tell how much it absorbed.
 function PLUGIN:EntityTakeDamage(target, dmg)
 	if (target:IsPlayer()) then
-		target.ixWearArmor = target:Armor()
+		target.grWearArmor = target:Armor()
 	end
 end
 
@@ -339,8 +339,8 @@ function PLUGIN:PostEntityTakeDamage(target, dmg, bTook)
 		return
 	end
 
-	local before = target.ixWearArmor
-	target.ixWearArmor = nil
+	local before = target.grWearArmor
+	target.grWearArmor = nil
 
 	if (!bTook or !target:GetCharacter() or dmg:GetDamage() <= 0) then
 		return

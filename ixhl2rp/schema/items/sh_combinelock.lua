@@ -18,7 +18,7 @@ ITEM.functions.Place = {
 			data.endpos = data.start + client:GetAimVector() * 96
 			data.filter = client
 
-		local lock = scripted_ents.Get("ix_combinelock"):SpawnFunction(client, util.TraceLine(data))
+		local lock = scripted_ents.Get("gr_combinelock"):SpawnFunction(client, util.TraceLine(data))
 
 		if (IsValid(lock)) then
 			client:EmitSound("physics/metal/weapon_impact_soft2.wav", 75, 80)

@@ -15,8 +15,8 @@ local function Near(fail, label, actual, expected, epsilon)
 end
 
 local function Clear(bot)
-	if (ix.body and ix.body.ClearWounds) then
-		ix.body.ClearWounds(bot)
+	if (gr.body and gr.body.ClearWounds) then
+		gr.body.ClearWounds(bot)
 	end
 
 	for _, item in pairs(bot:GetCharacter():GetInventory():GetItems()) do
@@ -50,20 +50,20 @@ local function FindPlace(groups, key)
 end
 
 GWH.Check("body: hitgroups, DMG_FALL and frisk order use the canonical region set", function(fail)
-	if (!ix.body) then return fail("ix.body is missing") end
+	if (!gr.body) then return fail("gr.body is missing") end
 
-	Expect(fail, "region count", #ix.body.REGIONS, 6)
+	Expect(fail, "region count", #gr.body.REGIONS, 6)
 
-	for _, region in ipairs(ix.body.REGIONS) do
-		Expect(fail, "IsRegion " .. region, ix.body.IsRegion(region), true)
-		if (!isstring(ix.body.REGION_LABELS[region])) then
+	for _, region in ipairs(gr.body.REGIONS) do
+		Expect(fail, "IsRegion " .. region, gr.body.IsRegion(region), true)
+		if (!isstring(gr.body.REGION_LABELS[region])) then
 			fail("missing label for region " .. region)
 		end
 	end
 
-	Expect(fail, "rejects legacy hands", ix.body.IsRegion("hands"), false)
-	Expect(fail, "rejects legacy back", ix.body.IsRegion("back"), false)
-	Expect(fail, "rejects legacy left arm", ix.body.IsRegion("left arm"), false)
+	Expect(fail, "rejects legacy hands", gr.body.IsRegion("hands"), false)
+	Expect(fail, "rejects legacy back", gr.body.IsRegion("back"), false)
+	Expect(fail, "rejects legacy left arm", gr.body.IsRegion("left arm"), false)
 
 	local expectedHits = {
 		{HITGROUP_HEAD, DMG_BULLET, "head"},
@@ -80,39 +80,39 @@ GWH.Check("body: hitgroups, DMG_FALL and frisk order use the canonical region se
 	}
 
 	for _, case in ipairs(expectedHits) do
-		local region = ix.body.HitGroupToRegion(case[1], case[2])
+		local region = gr.body.HitGroupToRegion(case[1], case[2])
 		Expect(fail, "hitgroup " .. tostring(case[1]) .. " dmg " .. tostring(case[2]), region, case[3])
-		Expect(fail, "mapped region is canonical", ix.body.IsRegion(region), true)
+		Expect(fail, "mapped region is canonical", gr.body.IsRegion(region), true)
 	end
 
-	if (!ix.datapad or !istable(ix.datapad.searchOrder)) then
-		return fail("ix.datapad.searchOrder is missing")
+	if (!gr.datapad or !istable(gr.datapad.searchOrder)) then
+		return fail("gr.datapad.searchOrder is missing")
 	end
 
 	local seen = {}
-	for _, region in ipairs(ix.datapad.searchOrder) do
-		if (!ix.body.IsRegion(region)) then
+	for _, region in ipairs(gr.datapad.searchOrder) do
+		if (!gr.body.IsRegion(region)) then
 			fail("searchOrder contains non-canonical region: " .. tostring(region))
 		end
 		seen[region] = true
 	end
 
-	for _, region in ipairs(ix.body.REGIONS) do
+	for _, region in ipairs(gr.body.REGIONS) do
 		if (!seen[region]) then
 			fail("searchOrder does not cover canonical region: " .. region)
 		end
 	end
 
-	Expect(fail, "searchOrder matches FRISK_ORDER length", #ix.datapad.searchOrder, #ix.body.REGIONS)
+	Expect(fail, "searchOrder matches FRISK_ORDER length", #gr.datapad.searchOrder, #gr.body.REGIONS)
 
 	-- A pocket definition without concealment is a plain pocket (hides nothing), not dropped.
-	local plain = ix.body.GetItemPockets({name = "Test garment", pockets = {{region = "chest", capacity = 2}}})
+	local plain = gr.body.GetItemPockets({name = "Test garment", pockets = {{region = "chest", capacity = 2}}})
 	Expect(fail, "pocket without concealment is kept", #plain, 1)
 	Expect(fail, "pocket without concealment defaults to 0", plain[1] and plain[1].concealment, 0)
 end)
 
 GWH.Check("body: garment coverage matches hit regions in outer-to-body order", function(fail)
-	if (!ix.body or !ix.wear) then return fail("ix.body or ix.wear is missing") end
+	if (!gr.body or !gr.wear) then return fail("gr.body or gr.wear is missing") end
 
 	Scoped(function(defer)
 		local bot, inv = Setup(defer)
@@ -128,24 +128,24 @@ GWH.Check("body: garment coverage matches hit regions in outer-to-body order", f
 
 		local function IDs(region)
 			local ids = {}
-			for _, item in ipairs(ix.body.GetCoveringGarments(bot, region)) do
+			for _, item in ipairs(gr.body.GetCoveringGarments(bot, region)) do
 				ids[#ids + 1] = item.uniqueID
 			end
 			return table.concat(ids, ",")
 		end
 
-		Expect(fail, "head coverage", IDs(ix.body.HitGroupToRegion(HITGROUP_HEAD, DMG_BULLET)), "wool_cap")
-		Expect(fail, "chest coverage", IDs(ix.body.HitGroupToRegion(HITGROUP_CHEST, DMG_BULLET)), "winter_coat,rmedic_uniform")
-		Expect(fail, "waist coverage", IDs(ix.body.HitGroupToRegion(HITGROUP_STOMACH, DMG_BULLET)), "winter_coat,rmedic_uniform")
-		Expect(fail, "arms coverage", IDs(ix.body.HitGroupToRegion(HITGROUP_LEFTARM, DMG_BULLET)), "winter_coat,rmedic_uniform,wool_gloves")
-		Expect(fail, "legs coverage", IDs(ix.body.HitGroupToRegion(HITGROUP_RIGHTLEG, DMG_BULLET)), "rmedic_uniform")
-		Expect(fail, "feet coverage", IDs(ix.body.HitGroupToRegion(HITGROUP_GENERIC, DMG_FALL)), "work_boots")
-		Expect(fail, "gloves arms share", ix.body.GetRegionWearShare(gloves, "arms"), 0.5)
+		Expect(fail, "head coverage", IDs(gr.body.HitGroupToRegion(HITGROUP_HEAD, DMG_BULLET)), "wool_cap")
+		Expect(fail, "chest coverage", IDs(gr.body.HitGroupToRegion(HITGROUP_CHEST, DMG_BULLET)), "winter_coat,rmedic_uniform")
+		Expect(fail, "waist coverage", IDs(gr.body.HitGroupToRegion(HITGROUP_STOMACH, DMG_BULLET)), "winter_coat,rmedic_uniform")
+		Expect(fail, "arms coverage", IDs(gr.body.HitGroupToRegion(HITGROUP_LEFTARM, DMG_BULLET)), "winter_coat,rmedic_uniform,wool_gloves")
+		Expect(fail, "legs coverage", IDs(gr.body.HitGroupToRegion(HITGROUP_RIGHTLEG, DMG_BULLET)), "rmedic_uniform")
+		Expect(fail, "feet coverage", IDs(gr.body.HitGroupToRegion(HITGROUP_GENERIC, DMG_FALL)), "work_boots")
+		Expect(fail, "gloves arms share", gr.body.GetRegionWearShare(gloves, "arms"), 0.5)
 	end)
 end)
 
 GWH.Check("body: carry layout regions, garment pockets, concealment and lossless unequip", function(fail)
-	if (!ix.body or !ix.datapad) then return fail("ix.body or ix.datapad is missing") end
+	if (!gr.body or !gr.datapad) then return fail("gr.body or gr.datapad is missing") end
 
 	Scoped(function(defer)
 		local bot, inv = Setup(defer)
@@ -157,7 +157,7 @@ GWH.Check("body: carry layout regions, garment pockets, concealment and lossless
 
 		local function CheckLayoutValid(label, groups)
 			for _, place in ipairs(groups) do
-				if (!ix.body.IsRegion(place.region)) then
+				if (!gr.body.IsRegion(place.region)) then
 					fail(label .. ": place " .. tostring(place.key) .. " has non-canonical region " .. tostring(place.region))
 				end
 				if (!isnumber(place.concealment) or place.concealment < 0 or place.concealment > 1) then
@@ -167,7 +167,7 @@ GWH.Check("body: carry layout regions, garment pockets, concealment and lossless
 		end
 
 		-- Base layout with no garments worn
-		local bare = ix.datapad.Layout(inv)
+		local bare = gr.datapad.Layout(inv)
 		CheckLayoutValid("bare", bare)
 		local baseBoot = FindPlace(bare, "boot")
 		if (!baseBoot) then return fail("base boot place missing") end
@@ -179,7 +179,7 @@ GWH.Check("body: carry layout regions, garment pockets, concealment and lossless
 		-- Work boots override the boot key with 0.9 concealment
 		local boots = GiveItem(inv, "work_boots")
 		boots:SetData("equip", true)
-		local withBoots = ix.datapad.Layout(inv)
+		local withBoots = gr.datapad.Layout(inv)
 		CheckLayoutValid("with boots", withBoots)
 		local bootCount = 0
 		for _, place in ipairs(withBoots) do
@@ -194,7 +194,7 @@ GWH.Check("body: carry layout regions, garment pockets, concealment and lossless
 		-- Winter coat adds 4-cap outer + 1-cap hidden inner lining
 		local coat = GiveItem(inv, "winter_coat")
 		coat:SetData("equip", true)
-		local withCoat = ix.datapad.Layout(inv)
+		local withCoat = gr.datapad.Layout(inv)
 		CheckLayoutValid("with coat", withCoat)
 		local outerKey = "pkt_" .. coat.id .. "_outer"
 		local liningKey = "pkt_" .. coat.id .. "_lining"
@@ -211,25 +211,25 @@ GWH.Check("body: carry layout regions, garment pockets, concealment and lossless
 		-- Move items into winter_coat lining, verify limit, then unequip coat losslessly
 		local bandage = GiveItem(inv, "bandage")
 		local vial = GiveItem(inv, "health_vial")
-		Expect(fail, "move bandage into coat lining", ix.datapad.Move(bot, bandage.id, liningKey), true)
-		Expect(fail, "full lining refuses second item", ix.datapad.Move(bot, vial.id, liningKey), false)
+		Expect(fail, "move bandage into coat lining", gr.datapad.Move(bot, bandage.id, liningKey), true)
+		Expect(fail, "full lining refuses second item", gr.datapad.Move(bot, vial.id, liningKey), false)
 
 		coat:SetData("equip", false)
-		local afterUnequip = ix.datapad.Layout(inv)
+		local afterUnequip = gr.datapad.Layout(inv)
 		CheckLayoutValid("after coat unequip", afterUnequip)
 		Expect(fail, "coat outer removed on unequip", FindPlace(afterUnequip, outerKey), nil)
 		Expect(fail, "coat lining removed on unequip", FindPlace(afterUnequip, liningKey), nil)
-		local fallbackPlace = ix.datapad.Locate(afterUnequip, bandage.id)
+		local fallbackPlace = gr.datapad.Locate(afterUnequip, bandage.id)
 		if (!fallbackPlace) then
 			fail("bandage lost after unequipping winter_coat")
 		else
-			Expect(fail, "fallback place has canonical region", ix.body.IsRegion(fallbackPlace.region), true)
+			Expect(fail, "fallback place has canonical region", gr.body.IsRegion(fallbackPlace.region), true)
 		end
 
 		-- Rain poncho adds 1-cap pouch
 		local poncho = GiveItem(inv, "rain_poncho")
 		poncho:SetData("equip", true)
-		local withPoncho = ix.datapad.Layout(inv)
+		local withPoncho = gr.datapad.Layout(inv)
 		CheckLayoutValid("with poncho", withPoncho)
 		local pouch = FindPlace(withPoncho, "pkt_" .. poncho.id .. "_pouch")
 		if (!pouch) then return fail("rain_poncho pouch missing") end
@@ -240,7 +240,7 @@ GWH.Check("body: carry layout regions, garment pockets, concealment and lossless
 		-- Uniform pockets come from each uniform definition
 		local medic = GiveItem(inv, "rmedic_uniform")
 		medic:SetData("equip", true)
-		local withMedic = ix.datapad.Layout(inv)
+		local withMedic = gr.datapad.Layout(inv)
 		CheckLayoutValid("with medic uniform", withMedic)
 		local medicPkt = FindPlace(withMedic, "pkt_" .. medic.id .. "_chest")
 		if (!medicPkt) then return fail("rmedic_uniform pocket missing") end
@@ -250,7 +250,7 @@ GWH.Check("body: carry layout regions, garment pockets, concealment and lossless
 
 		local resist = GiveItem(inv, "resistance_uniform")
 		resist:SetData("equip", true)
-		local withResist = ix.datapad.Layout(inv)
+		local withResist = gr.datapad.Layout(inv)
 		CheckLayoutValid("with resistance uniform", withResist)
 		local resistPkt = FindPlace(withResist, "pkt_" .. resist.id .. "_chest")
 		if (!resistPkt) then return fail("resistance_uniform pocket missing") end
@@ -263,10 +263,10 @@ GWH.Check("body: carry layout regions, garment pockets, concealment and lossless
 		local gloves = GiveItem(inv, "wool_gloves")
 		cap:SetData("equip", true)
 		gloves:SetData("equip", true)
-		local withAccessories = ix.datapad.Layout(inv)
+		local withAccessories = gr.datapad.Layout(inv)
 		CheckLayoutValid("with cap and gloves", withAccessories)
-		local capPlace = ix.datapad.Locate(withAccessories, cap.id)
-		local glovesPlace = ix.datapad.Locate(withAccessories, gloves.id)
+		local capPlace = gr.datapad.Locate(withAccessories, cap.id)
+		local glovesPlace = gr.datapad.Locate(withAccessories, gloves.id)
 		Expect(fail, "wool_cap worn region", capPlace and capPlace.region, "head")
 		Expect(fail, "wool_gloves worn region", glovesPlace and glovesPlace.region, "arms")
 
@@ -274,7 +274,7 @@ GWH.Check("body: carry layout regions, garment pockets, concealment and lossless
 		local suitcase = GiveItem(inv, "suitcase")
 		local bagInv = suitcase:GetInventory()
 		if (bagInv) then
-			local withBag = ix.datapad.Layout(inv)
+			local withBag = gr.datapad.Layout(inv)
 			CheckLayoutValid("with suitcase", withBag)
 			local bagPlace = FindPlace(withBag, "bag" .. suitcase.id)
 			if (!bagPlace) then
@@ -289,7 +289,7 @@ end)
 
 GWH.Check("body: regional cut and gunshot wounds coexist, persist at full health and wear covering garments", function(fail)
 	local bodyPlugin = Plugin("body", fail)
-	if (!bodyPlugin or !ix.body or !ix.wear) then return fail("body or wear missing") end
+	if (!bodyPlugin or !gr.body or !gr.wear) then return fail("body or wear missing") end
 
 	Scoped(function(defer)
 		local bot, inv = Setup(defer)
@@ -299,7 +299,7 @@ GWH.Check("body: regional cut and gunshot wounds coexist, persist at full health
 
 		for _, item in ipairs({coat, uniform, gloves}) do
 			item:SetData("equip", true)
-			ix.wear.SetCondition(item, 100)
+			gr.wear.SetCondition(item, 100)
 		end
 
 		local woundedEvents = {}
@@ -330,38 +330,38 @@ GWH.Check("body: regional cut and gunshot wounds coexist, persist at full health
 		WithConfig({bodyWoundsEnabled = true, wearEnabled = true, wearDamageScale = 1}, function()
 			-- Gunshot to left leg -> legs wound + damages resistance_uniform (covers legs), not coat/gloves
 			DeliverHit(HITGROUP_LEFTLEG, DMG_BULLET, 25)
-			local legWound = ix.body.GetWound(bot, "legs")
+			local legWound = gr.body.GetWound(bot, "legs")
 			if (!legWound) then return fail("leg gunshot wound was not created") end
 			Expect(fail, "leg wound kind", legWound.kind, "gunshot")
 			Expect(fail, "leg wound state", legWound.state, "open")
 			Expect(fail, "leg wound severity", legWound.severity, 55)
 
-			local uniformAfterLeg = ix.wear.GetCondition(uniform)
+			local uniformAfterLeg = gr.wear.GetCondition(uniform)
 			if (!(uniformAfterLeg < 100)) then fail("leg gunshot did not wear resistance_uniform") end
-			Expect(fail, "leg gunshot left coat untouched", ix.wear.GetCondition(coat), 100)
-			Expect(fail, "leg gunshot left gloves untouched", ix.wear.GetCondition(gloves), 100)
+			Expect(fail, "leg gunshot left coat untouched", gr.wear.GetCondition(coat), 100)
+			Expect(fail, "leg gunshot left gloves untouched", gr.wear.GetCondition(gloves), 100)
 
 			-- Cut to right arm -> arms wound coexists with legs wound + wears coat, uniform, gloves
 			DeliverHit(HITGROUP_RIGHTARM, DMG_SLASH, 20)
-			local armWound = ix.body.GetWound(bot, "arms")
+			local armWound = gr.body.GetWound(bot, "arms")
 			if (!armWound) then return fail("arm cut wound was not created") end
 			Expect(fail, "arm wound kind", armWound.kind, "cut")
 			Expect(fail, "arm wound state", armWound.state, "open")
 			Expect(fail, "arm wound severity", armWound.severity, 44)
 
 			-- Leg wound is still intact alongside arm wound
-			local legStill = ix.body.GetWound(bot, "legs")
+			local legStill = gr.body.GetWound(bot, "legs")
 			if (!legStill or legStill.kind != "gunshot") then fail("arm cut overwrote leg gunshot wound") end
 
-			if (!(ix.wear.GetCondition(coat) < 100)) then fail("arm cut did not wear winter_coat") end
-			if (!(ix.wear.GetCondition(uniform) < uniformAfterLeg)) then fail("arm cut did not wear resistance_uniform") end
-			if (!(ix.wear.GetCondition(gloves) < 100)) then fail("arm cut did not wear wool_gloves") end
+			if (!(gr.wear.GetCondition(coat) < 100)) then fail("arm cut did not wear winter_coat") end
+			if (!(gr.wear.GetCondition(uniform) < uniformAfterLeg)) then fail("arm cut did not wear resistance_uniform") end
+			if (!(gr.wear.GetCondition(gloves) < 100)) then fail("arm cut did not wear wool_gloves") end
 
 			Expect(fail, "OnCharacterWounded fired twice", #woundedEvents, 2)
 
 			-- Restoring full health does NOT clear persistent wounds
 			bot:SetHealth(bot:GetMaxHealth())
-			if (!ix.body.GetWound(bot, "legs") or !ix.body.GetWound(bot, "arms")) then
+			if (!gr.body.GetWound(bot, "legs") or !gr.body.GetWound(bot, "arms")) then
 				fail("wounds cleared when health reached 100")
 			end
 		end)
@@ -370,7 +370,7 @@ end)
 
 GWH.Check("body: arm aim shake, leg slowdown, SetupMove and bandage treatment with visible healing", function(fail)
 	local bodyPlugin = Plugin("body", fail)
-	if (!bodyPlugin or !ix.body) then return fail("body plugin missing") end
+	if (!bodyPlugin or !gr.body) then return fail("body plugin missing") end
 
 	Scoped(function(defer)
 		local bot, inv = Setup(defer)
@@ -388,8 +388,8 @@ GWH.Check("body: arm aim shake, leg slowdown, SetupMove and bandage treatment wi
 			hook.Remove("OnWoundTreated", hookID)
 			hook.Remove("OnWoundHealed", hookID)
 			if (IsValid(bot)) then
-				timer.Remove("ixAct" .. bot:SteamID64())
-				bot.ixBodyTreating = nil
+				timer.Remove("grAct" .. bot:SteamID64())
+				bot.grBodyTreating = nil
 			end
 		end)
 
@@ -404,15 +404,15 @@ GWH.Check("body: arm aim shake, leg slowdown, SetupMove and bandage treatment wi
 		end
 
 		WithConfig({bodyWoundsEnabled = true, bodyWoundHealTime = 100}, function()
-			Expect(fail, "uninjured arm shake", ix.body.GetArmShake(bot), 0)
-			Expect(fail, "uninjured leg scale", ix.body.GetLegSpeedScale(bot), 1)
+			Expect(fail, "uninjured arm shake", gr.body.GetArmShake(bot), 0)
+			Expect(fail, "uninjured leg scale", gr.body.GetLegSpeedScale(bot), 1)
 
 			-- Inflict severe leg gunshot (80) and severe arm cut (80)
-			ix.body.AddWound(bot, "legs", "gunshot", 80)
-			ix.body.AddWound(bot, "arms", "cut", 80)
+			gr.body.AddWound(bot, "legs", "gunshot", 80)
+			gr.body.AddWound(bot, "arms", "cut", 80)
 
-			local openShake = ix.body.GetArmShake(bot)
-			local openScale = ix.body.GetLegSpeedScale(bot)
+			local openShake = gr.body.GetArmShake(bot)
+			local openScale = gr.body.GetLegSpeedScale(bot)
 			if (!(openShake > 0.5)) then fail("arm wound did not raise GetArmShake: " .. tostring(openShake)) end
 			if (!(openScale < 0.8)) then fail("leg wound did not lower GetLegSpeedScale: " .. tostring(openScale)) end
 
@@ -434,26 +434,26 @@ GWH.Check("body: arm aim shake, leg slowdown, SetupMove and bandage treatment wi
 			local applyResult = bandage1.functions.Apply.OnRun(bandage1, {region = "legs"})
 			bandage1.player = nil
 			Expect(fail, "bandage Apply returns false while starting timed bind", applyResult, false)
-			if (!bot.ixBodyTreating) then fail("bandage Apply did not start ixBodyTreating") end
+			if (!bot.grBodyTreating) then fail("bandage Apply did not start grBodyTreating") end
 			if (!inv:GetItemByID(bandage1.id, false)) then fail("bandage consumed before timed action finished") end
 
 			-- Completing treatment consumes bandage1, restores health, dresses legs wound, halves leg penalty immediately
-			timer.Remove("ixAct" .. bot:SteamID64())
-			local treated = ix.body.FinishTreatWound(bot, bandage1, "legs", char:GetID())
+			timer.Remove("grAct" .. bot:SteamID64())
+			local treated = gr.body.FinishTreatWound(bot, bandage1, "legs", char:GetID())
 			if (!treated or treated.state != "dressed") then fail("FinishTreatWound did not dress legs wound") end
 			if (inv:GetItemByID(bandage1.id, false)) then fail("FinishTreatWound did not consume bandage") end
 			Expect(fail, "bandage treatment restored +20 HP", bot:Health(), 80)
 			Expect(fail, "OnWoundTreated fired once", treatedCount, 1)
 
-			local dressedScale = ix.body.GetLegSpeedScale(bot)
+			local dressedScale = gr.body.GetLegSpeedScale(bot)
 			if (!(dressedScale > openScale and dressedScale < 1)) then
 				fail("dressing leg wound did not immediately ease GetLegSpeedScale: open=" .. openScale .. " dressed=" .. dressedScale)
 			end
 
 			-- Treat arms wound too and check immediate shake halving
-			local treatedArm = ix.body.FinishTreatWound(bot, bandage2, "arms", char:GetID())
+			local treatedArm = gr.body.FinishTreatWound(bot, bandage2, "arms", char:GetID())
 			if (!treatedArm or treatedArm.state != "dressed") then fail("FinishTreatWound did not dress arms wound") end
-			local dressedShake = ix.body.GetArmShake(bot)
+			local dressedShake = gr.body.GetArmShake(bot)
 			if (!(dressedShake > 0 and dressedShake < openShake)) then
 				fail("dressing arm wound did not immediately ease GetArmShake: open=" .. openShake .. " dressed=" .. dressedShake)
 			end
@@ -462,25 +462,25 @@ GWH.Check("body: arm aim shake, leg slowdown, SetupMove and bandage treatment wi
 			end
 
 			-- Visible healing across bands via WoundTick (healTime = 100s => 1 severity/sec)
-			Expect(fail, "initial severity word", ix.body.GetWoundSeverityWord(ix.body.GetWound(bot, "legs").severity), "severe")
+			Expect(fail, "initial severity word", gr.body.GetWoundSeverityWord(gr.body.GetWound(bot, "legs").severity), "severe")
 			bodyPlugin:WoundTick(bot, char, 30) -- 80 -> 50 (moderate)
-			Expect(fail, "severity word after 30s tick", ix.body.GetWoundSeverityWord(ix.body.GetWound(bot, "legs").severity), "moderate")
+			Expect(fail, "severity word after 30s tick", gr.body.GetWoundSeverityWord(gr.body.GetWound(bot, "legs").severity), "moderate")
 			bodyPlugin:WoundTick(bot, char, 30) -- 50 -> 20 (minor)
-			Expect(fail, "severity word after 60s tick", ix.body.GetWoundSeverityWord(ix.body.GetWound(bot, "legs").severity), "minor")
+			Expect(fail, "severity word after 60s tick", gr.body.GetWoundSeverityWord(gr.body.GetWound(bot, "legs").severity), "minor")
 
 			-- Re-hitting a dressed wound reopens it
-			ix.body.AddWound(bot, "arms", "cut", 25)
-			local reopened = ix.body.GetWound(bot, "arms")
+			gr.body.AddWound(bot, "arms", "cut", 25)
+			local reopened = gr.body.GetWound(bot, "arms")
 			Expect(fail, "re-hit wound reopens", reopened and reopened.state, "open")
 			Expect(fail, "re-hit wound increases severity", reopened and reopened.severity, 45)
-			ix.body.TreatWound(bot, "arms")
+			gr.body.TreatWound(bot, "arms")
 
 			-- Finish healing both wounds completely
 			bodyPlugin:WoundTick(bot, char, 60)
-			Expect(fail, "legs wound cleared after full heal", ix.body.GetWound(bot, "legs"), nil)
-			Expect(fail, "arms wound cleared after full heal", ix.body.GetWound(bot, "arms"), nil)
-			Expect(fail, "arm shake zero after heal", ix.body.GetArmShake(bot), 0)
-			Expect(fail, "leg scale 1 after heal", ix.body.GetLegSpeedScale(bot), 1)
+			Expect(fail, "legs wound cleared after full heal", gr.body.GetWound(bot, "legs"), nil)
+			Expect(fail, "arms wound cleared after full heal", gr.body.GetWound(bot, "arms"), nil)
+			Expect(fail, "arm shake zero after heal", gr.body.GetArmShake(bot), 0)
+			Expect(fail, "leg scale 1 after heal", gr.body.GetLegSpeedScale(bot), 1)
 			Expect(fail, "OnWoundHealed fired for both wounds", #healedEvents, 2)
 
 			-- Bandage with NO open wounds preserves instant +20 HP behavior
@@ -497,7 +497,7 @@ end)
 
 GWH.Check("body: dressed wounds heal through fractional severity; bandages work from storage and the world", function(fail)
 	local bodyPlugin = Plugin("body", fail)
-	if (!bodyPlugin or !ix.body) then return fail("body plugin missing") end
+	if (!bodyPlugin or !gr.body) then return fail("body plugin missing") end
 
 	Scoped(function(defer)
 		local bot, inv = Setup(defer)
@@ -505,26 +505,26 @@ GWH.Check("body: dressed wounds heal through fractional severity; bandages work 
 
 		defer(function()
 			if (IsValid(bot)) then
-				timer.Remove("ixAct" .. bot:SteamID64())
-				bot.ixBodyTreating = nil
+				timer.Remove("grAct" .. bot:SteamID64())
+				bot.grBodyTreating = nil
 			end
 		end)
 
 		-- At an 1800s heal time a 5s tick heals ~0.28 severity: a severity-1 dressed wound must keep
 		-- its fraction between ticks and finish healing instead of being clamped back to 1 forever.
 		WithConfig({bodyWoundsEnabled = true, bodyWoundHealTime = 1800}, function()
-			ix.body.AddWound(bot, "feet", "cut", 1)
-			ix.body.TreatWound(bot, "feet")
+			gr.body.AddWound(bot, "feet", "cut", 1)
+			gr.body.TreatWound(bot, "feet")
 
 			bodyPlugin:WoundTick(bot, char, 5)
-			local ticking = ix.body.GetWound(bot, "feet")
+			local ticking = gr.body.GetWound(bot, "feet")
 			if (!ticking) then return fail("dressed severity-1 wound vanished after one small tick") end
 			if (!(ticking.severity < 1)) then
 				fail("fractional severity was clamped back to 1: " .. tostring(ticking.severity))
 			end
 
 			for _ = 1, 4 do bodyPlugin:WoundTick(bot, char, 5) end
-			Expect(fail, "fractional dressed wound finishes healing", ix.body.GetWound(bot, "feet"), nil)
+			Expect(fail, "fractional dressed wound finishes healing", gr.body.GetWound(bot, "feet"), nil)
 		end)
 
 		-- A bandage lying in the world in reach can be applied: finishing the bind consumes it there.
@@ -536,25 +536,25 @@ GWH.Check("body: dressed wounds heal through fractional severity; bandages work 
 			if (IsValid(ent)) then ent:SetPos(bot:GetPos() + Vector(30, 0, 10)) end
 
 			defer(function()
-				local leftover = ix.item.instances[worldID]
+				local leftover = gr.item.instances[worldID]
 				if (leftover) then leftover:Remove() end
 				if (IsValid(ent)) then ent:Remove() end
 			end)
 
-			ix.body.AddWound(bot, "legs", "cut", 40)
+			gr.body.AddWound(bot, "legs", "cut", 40)
 			worldBandage.player = bot
 			local started = worldBandage.functions.Apply.OnRun(worldBandage, {region = "legs"})
 			worldBandage.player = nil
 			Expect(fail, "world bandage Apply starts the timed bind", started, false)
-			if (!bot.ixBodyTreating) then fail("world bandage Apply did not start ixBodyTreating") end
+			if (!bot.grBodyTreating) then fail("world bandage Apply did not start grBodyTreating") end
 
-			timer.Remove("ixAct" .. bot:SteamID64())
-			local treated = ix.body.FinishTreatWound(bot, worldBandage, "legs", char:GetID())
+			timer.Remove("grAct" .. bot:SteamID64())
+			local treated = gr.body.FinishTreatWound(bot, worldBandage, "legs", char:GetID())
 			if (!treated or treated.state != "dressed") then fail("world bandage did not dress the wound") end
-			Expect(fail, "world bandage consumed", ix.item.instances[worldID], nil)
+			Expect(fail, "world bandage consumed", gr.item.instances[worldID], nil)
 			-- Entity removal lands next tick; the safe flag is what the consume sets now.
-			Expect(fail, "world bandage entity marked safe for removal", IsValid(ent) and ent.ixIsSafe, true)
-			ix.body.ClearWounds(bot)
+			Expect(fail, "world bandage entity marked safe for removal", IsValid(ent) and ent.grIsSafe, true)
+			gr.body.ClearWounds(bot)
 		end)
 
 		-- A bandage in open storage can be applied; once the storage is closed it no longer counts.
@@ -564,40 +564,40 @@ GWH.Check("body: dressed wounds heal through fractional severity; bandages work 
 		prop:Spawn()
 		local physics = prop:GetPhysicsObject()
 		if (IsValid(physics)) then physics:EnableMotion(false) end
-		local crate = ix.inventory.Create(4, 4, 2100400001)
+		local crate = gr.inventory.Create(4, 4, 2100400001)
 
 		defer(function()
-			if (crate.storageInfo) then ix.storage.Close(crate) end
+			if (crate.storageInfo) then gr.storage.Close(crate) end
 			for _, item in pairs(crate:GetItems()) do item:Remove() end
-			ix.item.inventories[crate:GetID()] = nil
+			gr.item.inventories[crate:GetID()] = nil
 			if (IsValid(prop)) then prop:Remove() end
 		end)
 
 		WithConfig({bodyWoundsEnabled = true, bodyWoundHealTime = 100}, function()
 			local storageBandage = GiveItem(crate, "bandage")
-			ix.storage.Open(bot, crate, {entity = prop, name = "crate"})
+			gr.storage.Open(bot, crate, {entity = prop, name = "crate"})
 
-			ix.body.AddWound(bot, "arms", "cut", 40)
-			local treated = ix.body.FinishTreatWound(bot, storageBandage, "arms", char:GetID())
+			gr.body.AddWound(bot, "arms", "cut", 40)
+			local treated = gr.body.FinishTreatWound(bot, storageBandage, "arms", char:GetID())
 			if (!treated or treated.state != "dressed") then fail("storage bandage did not dress the wound") end
 			Expect(fail, "storage bandage consumed", crate:GetItemByID(storageBandage.id, false), nil)
-			ix.body.ClearWounds(bot)
+			gr.body.ClearWounds(bot)
 
 			local closedBandage = GiveItem(crate, "bandage")
-			ix.storage.Close(crate, bot)
-			ix.body.AddWound(bot, "chest", "cut", 40)
-			Expect(fail, "bandage in closed storage cannot treat", ix.body.FinishTreatWound(bot, closedBandage, "chest", char:GetID()), false)
-			local stillOpen = ix.body.GetWound(bot, "chest")
+			gr.storage.Close(crate, bot)
+			gr.body.AddWound(bot, "chest", "cut", 40)
+			Expect(fail, "bandage in closed storage cannot treat", gr.body.FinishTreatWound(bot, closedBandage, "chest", char:GetID()), false)
+			local stillOpen = gr.body.GetWound(bot, "chest")
 			Expect(fail, "wound stays open when bandage is out of reach", stillOpen and stillOpen.state, "open")
 			if (!crate:GetItemByID(closedBandage.id, false)) then fail("unreachable bandage was consumed") end
-			ix.body.ClearWounds(bot)
+			gr.body.ClearWounds(bot)
 		end)
 	end)
 end)
 
 GWH.Check("body: datapad ReadBody, /Feel reporting, admin commands and death clearing", function(fail)
 	local bodyPlugin = Plugin("body", fail)
-	if (!bodyPlugin or !ix.body or !ix.datapad) then return fail("body or datapad missing") end
+	if (!bodyPlugin or !gr.body or !gr.datapad) then return fail("body or datapad missing") end
 
 	Scoped(function(defer)
 		local bot = Setup(defer)
@@ -605,10 +605,10 @@ GWH.Check("body: datapad ReadBody, /Feel reporting, admin commands and death cle
 
 		WithConfig({bodyWoundsEnabled = true, bodyWoundHealTime = 100}, function()
 			bot:SetHealth(bot:GetMaxHealth())
-			ix.body.AddWound(bot, "legs", "gunshot", 75)
+			gr.body.AddWound(bot, "legs", "gunshot", 75)
 
 			-- Datapad ReadBody exposes active wounds even at full health
-			local readOpen = ix.datapad.ReadBody(bot, bot)
+			local readOpen = gr.datapad.ReadBody(bot, bot)
 			if (!istable(readOpen.wounds) or !readOpen.wounds.legs) then
 				return fail("datapad ReadBody missing open legs wound")
 			end
@@ -616,7 +616,7 @@ GWH.Check("body: datapad ReadBody, /Feel reporting, admin commands and death cle
 			Expect(fail, "ReadBody legs wound kind gunshot", readOpen.wounds.legs.kind, "gunshot")
 
 			-- /Feel reports open wound and replaces "You feel fine."
-			local immersion = ix.plugin.Get("immersion")
+			local immersion = gr.plugin.Get("immersion")
 			if (immersion and isfunction(immersion.DescribeCondition)) then
 				local feelOpen = immersion:DescribeCondition(bot)
 				if (!string.find(feelOpen, "gunshot", 1, true) or !string.find(feelOpen, "legs", 1, true)) then
@@ -628,8 +628,8 @@ GWH.Check("body: datapad ReadBody, /Feel reporting, admin commands and death cle
 			end
 
 			-- Dressing transitions both ReadBody and /Feel to healing state
-			ix.body.TreatWound(bot, "legs")
-			local readDressed = ix.datapad.ReadBody(bot, bot)
+			gr.body.TreatWound(bot, "legs")
+			local readDressed = gr.datapad.ReadBody(bot, bot)
 			Expect(fail, "ReadBody legs wound state dressed", readDressed.wounds.legs and readDressed.wounds.legs.state, "dressed")
 
 			if (immersion and isfunction(immersion.DescribeCondition)) then
@@ -641,37 +641,37 @@ GWH.Check("body: datapad ReadBody, /Feel reporting, admin commands and death cle
 
 			-- Full heal clears ReadBody and /Feel
 			bodyPlugin:WoundTick(bot, char, 120)
-			local readHealed = ix.datapad.ReadBody(bot, bot)
+			local readHealed = gr.datapad.ReadBody(bot, bot)
 			Expect(fail, "ReadBody legs wound cleared after heal", readHealed.wounds.legs, nil)
 			Expect(fail, "DescribeWounds nil after heal", bodyPlugin:DescribeWounds(bot), nil)
 
 			-- Admin commands registered and functional
-			if (!ix.command.list.charsetwound or !ix.command.list.charclearwounds) then
+			if (!gr.command.list.charsetwound or !gr.command.list.charclearwounds) then
 				fail("admin wound commands missing")
 			else
-				ix.command.list.charsetwound:OnRun(bot, char, "arms", "cut", 60)
-				local setWound = ix.body.GetWound(bot, "arms")
+				gr.command.list.charsetwound:OnRun(bot, char, "arms", "cut", 60)
+				local setWound = gr.body.GetWound(bot, "arms")
 				Expect(fail, "CharSetWound created arms cut", setWound and setWound.kind, "cut")
 				Expect(fail, "CharSetWound severity", setWound and setWound.severity, 60)
 
-				ix.command.list.charclearwounds:OnRun(bot, char)
-				Expect(fail, "CharClearWounds cleared wounds", ix.body.GetWound(bot, "arms"), nil)
+				gr.command.list.charclearwounds:OnRun(bot, char)
+				Expect(fail, "CharClearWounds cleared wounds", gr.body.GetWound(bot, "arms"), nil)
 			end
 
 			-- Death clears all wounds and resets felt effects
-			ix.body.AddWound(bot, "legs", "gunshot", 80)
-			ix.body.AddWound(bot, "arms", "cut", 70)
+			gr.body.AddWound(bot, "legs", "gunshot", 80)
+			gr.body.AddWound(bot, "arms", "cut", 70)
 			hook.Run("PlayerDeath", bot, bot, bot)
-			Expect(fail, "death cleared legs wound", ix.body.GetWound(bot, "legs"), nil)
-			Expect(fail, "death cleared arms wound", ix.body.GetWound(bot, "arms"), nil)
-			Expect(fail, "death reset leg scale", ix.body.GetLegSpeedScale(bot), 1)
-			Expect(fail, "death reset arm shake", ix.body.GetArmShake(bot), 0)
+			Expect(fail, "death cleared legs wound", gr.body.GetWound(bot, "legs"), nil)
+			Expect(fail, "death cleared arms wound", gr.body.GetWound(bot, "arms"), nil)
+			Expect(fail, "death reset leg scale", gr.body.GetLegSpeedScale(bot), 1)
+			Expect(fail, "death reset arm shake", gr.body.GetArmShake(bot), 0)
 		end)
 	end)
 end)
 
 GWH.Check("body: garments unify carryWeight and wet weight scales with effective waterproofing", function(fail)
-	if (!ix.wear or !ix.datapad) then return fail("ix.wear or ix.datapad missing") end
+	if (!gr.wear or !gr.datapad) then return fail("gr.wear or gr.datapad missing") end
 
 	local expectedWeights = {
 		winter_coat = 2.4,
@@ -683,10 +683,10 @@ GWH.Check("body: garments unify carryWeight and wet weight scales with effective
 		rmedic_uniform = 1.6
 	}
 
-	Expect(fail, "OUTFIT_DEFAULTS carryWeight", ix.wear.OUTFIT_DEFAULTS.carryWeight, 1.6)
+	Expect(fail, "OUTFIT_DEFAULTS carryWeight", gr.wear.OUTFIT_DEFAULTS.carryWeight, 1.6)
 
 	for uniqueID, expected in SortedPairs(expectedWeights) do
-		local def = ix.item.list[uniqueID]
+		local def = gr.item.list[uniqueID]
 		if (!def) then
 			fail("missing garment definition: " .. uniqueID)
 		else
@@ -698,8 +698,8 @@ GWH.Check("body: garments unify carryWeight and wet weight scales with effective
 	end
 
 	-- Every wearable registered in the gamemode has a positive carryWeight
-	for uniqueID, def in SortedPairs(ix.item.list) do
-		if (ix.wear.IsWearable(def) and (!isnumber(def.carryWeight) or def.carryWeight <= 0)) then
+	for uniqueID, def in SortedPairs(gr.item.list) do
+		if (gr.wear.IsWearable(def) and (!isnumber(def.carryWeight) or def.carryWeight <= 0)) then
 			fail("wearable " .. uniqueID .. " has no positive carryWeight")
 		end
 	end
@@ -717,12 +717,12 @@ GWH.Check("body: garments unify carryWeight and wet weight scales with effective
 		local poncho = GiveItem(inv, "rain_poncho")
 
 		-- Dry weights
-		Near(fail, "dry winter_coat weight", ix.wear.GetWeight(coat, 0), 2.4)
-		Near(fail, "dry rain_poncho weight", ix.wear.GetWeight(poncho, 0), 0.4)
+		Near(fail, "dry winter_coat weight", gr.wear.GetWeight(coat, 0), 2.4)
+		Near(fail, "dry rain_poncho weight", gr.wear.GetWeight(poncho, 0), 0.4)
 
 		-- Soaked absorbent coat gets noticeably heavier; new poncho barely gains weight
-		local soakedCoat = ix.wear.GetWeight(coat, 100)
-		local soakedNewPoncho = ix.wear.GetWeight(poncho, 100)
+		local soakedCoat = gr.wear.GetWeight(coat, 100)
+		local soakedNewPoncho = gr.wear.GetWeight(poncho, 100)
 		Near(fail, "soaked new winter_coat", soakedCoat, 2.4 * (1 + 0.45 * (1 - 0.2)))
 		Near(fail, "soaked new rain_poncho", soakedNewPoncho, 0.4 * (1 + 0.45 * (1 - 0.9)))
 		if (!(soakedCoat - 2.4 > 0.8 and soakedNewPoncho - 0.4 < 0.05)) then
@@ -730,34 +730,34 @@ GWH.Check("body: garments unify carryWeight and wet weight scales with effective
 		end
 
 		-- Worn/tattered rain poncho loses waterproofing and soaks up more water weight
-		ix.wear.SetCondition(poncho, 15)
-		local wornEff = ix.wear.GetEffectiveness(15)
-		local soakedWornPoncho = ix.wear.GetWeight(poncho, 100)
+		gr.wear.SetCondition(poncho, 15)
+		local wornEff = gr.wear.GetEffectiveness(15)
+		local soakedWornPoncho = gr.wear.GetWeight(poncho, 100)
 		Near(fail, "soaked tattered rain_poncho", soakedWornPoncho, 0.4 * (1 + 0.45 * (1 - 0.9 * wornEff)))
 		if (!(soakedWornPoncho > soakedNewPoncho + 0.05)) then
 			fail("tattered poncho did not absorb more water weight than a new poncho")
 		end
 
-		ix.wear.SetCondition(poncho, 0)
-		Near(fail, "soaked ruined rain_poncho", ix.wear.GetWeight(poncho, 100), 0.4 * 1.45)
+		gr.wear.SetCondition(poncho, 0)
+		Near(fail, "soaked ruined rain_poncho", gr.wear.GetWeight(poncho, 100), 0.4 * 1.45)
 
 		-- Datapad Weight (1-arg and 2-arg) and Layout reflect wet weight only for equipped garments
 		coat:SetData("equip", true)
 		if (char.SetWetness) then char:SetWetness(100) end
 
-		Near(fail, "datapad 1-arg equipped soaked coat", ix.datapad.Weight(coat), soakedCoat)
-		Near(fail, "datapad 1-arg unequipped spare coat stays dry", ix.datapad.Weight(spareCoat), 2.4)
-		Near(fail, "datapad 2-arg explicit dry override", ix.datapad.Weight(coat, 0), 2.4)
-		Near(fail, "datapad 2-arg unequipped spare coat stays dry", ix.datapad.Weight(spareCoat, 100), 2.4)
+		Near(fail, "datapad 1-arg equipped soaked coat", gr.datapad.Weight(coat), soakedCoat)
+		Near(fail, "datapad 1-arg unequipped spare coat stays dry", gr.datapad.Weight(spareCoat), 2.4)
+		Near(fail, "datapad 2-arg explicit dry override", gr.datapad.Weight(coat, 0), 2.4)
+		Near(fail, "datapad 2-arg unequipped spare coat stays dry", gr.datapad.Weight(spareCoat, 100), 2.4)
 
 		-- Wet weight can push total carried load from Light (< 12 kg) into Loaded (>= 12 kg)
 		spareCoat:Remove()
 		poncho:Remove()
-		ix.stack.Give(inv, "metal_scrap", 9.2) -- 2.4 + 9.2 = 11.6 kg dry (Light), 3.264 + 9.2 = 12.464 kg soaked (Loaded)
-		local dryKg = ix.datapad.Total(ix.datapad.Layout(inv, 0))
-		local wetKg = ix.datapad.Total(ix.datapad.Layout(inv, 100))
-		local dryBandName, dryBand = ix.datapad.LoadBand(dryKg)
-		local wetBandName, wetBand = ix.datapad.LoadBand(wetKg)
+		gr.stack.Give(inv, "metal_scrap", 9.2) -- 2.4 + 9.2 = 11.6 kg dry (Light), 3.264 + 9.2 = 12.464 kg soaked (Loaded)
+		local dryKg = gr.datapad.Total(gr.datapad.Layout(inv, 0))
+		local wetKg = gr.datapad.Total(gr.datapad.Layout(inv, 100))
+		local dryBandName, dryBand = gr.datapad.LoadBand(dryKg)
+		local wetBandName, wetBand = gr.datapad.LoadBand(wetKg)
 		Expect(fail, "dry kit is Light", dryBandName, "Light")
 		Expect(fail, "dry kit band 1", dryBand, 1)
 		Expect(fail, "soaked kit crosses into Loaded", wetBandName, "Loaded")
@@ -767,7 +767,7 @@ end)
 
 GWH.Check("body: worn garments degrade rain, warmth and armour together while keeping pockets intact", function(fail)
 	local exposure = Plugin("exposure", fail)
-	if (!exposure or !ix.wear or !ix.datapad) then return fail("exposure, wear or datapad missing") end
+	if (!exposure or !gr.wear or !gr.datapad) then return fail("exposure, wear or datapad missing") end
 
 	Scoped(function(defer)
 		local bot, inv = Setup(defer)
@@ -795,15 +795,15 @@ GWH.Check("body: worn garments degrade rain, warmth and armour together while ke
 			local outerKey = "pkt_" .. coat.id .. "_outer"
 			local liningKey = "pkt_" .. coat.id .. "_lining"
 
-			Expect(fail, "stow vial in coat outer", ix.datapad.Move(bot, vial.id, outerKey), true)
-			Expect(fail, "stow bandage in coat lining", ix.datapad.Move(bot, bandage.id, liningKey), true)
+			Expect(fail, "stow vial in coat outer", gr.datapad.Move(bot, vial.id, outerKey), true)
+			Expect(fail, "stow bandage in coat lining", gr.datapad.Move(bot, bandage.id, liningKey), true)
 
 			local newClothing = exposure:GetClothing(bot)
 			Near(fail, "new coat warmth", newClothing.warmth, 18)
 			Near(fail, "new coat waterproof", newClothing.waterproof, 0.2)
 
 			for _, cond in ipairs({10, 0}) do
-				ix.wear.SetCondition(coat, cond)
+				gr.wear.SetCondition(coat, cond)
 				local wornClothing = exposure:GetClothing(bot)
 				if (!(wornClothing.warmth < newClothing.warmth)) then
 					fail("coat warmth did not drop at condition " .. cond)
@@ -816,7 +816,7 @@ GWH.Check("body: worn garments degrade rain, warmth and armour together while ke
 					fail("worn coat at condition " .. cond .. " did not let rain through")
 				end
 
-				local groups = ix.datapad.Layout(inv)
+				local groups = gr.datapad.Layout(inv)
 				local outerPlace = FindPlace(groups, outerKey)
 				local liningPlace = FindPlace(groups, liningKey)
 				if (!outerPlace or !liningPlace) then
@@ -826,8 +826,8 @@ GWH.Check("body: worn garments degrade rain, warmth and armour together while ke
 					Expect(fail, "lining capacity intact at " .. cond, liningPlace.limit, 1)
 				end
 
-				local vialPlace = ix.datapad.Locate(groups, vial.id)
-				local bandagePlace = ix.datapad.Locate(groups, bandage.id)
+				local vialPlace = gr.datapad.Locate(groups, vial.id)
+				local bandagePlace = gr.datapad.Locate(groups, bandage.id)
 				Expect(fail, "vial stayed in coat outer at " .. cond, vialPlace and vialPlace.key, outerKey)
 				Expect(fail, "bandage stayed in coat lining at " .. cond, bandagePlace and bandagePlace.key, liningKey)
 			end
@@ -838,15 +838,15 @@ GWH.Check("body: worn garments degrade rain, warmth and armour together while ke
 			local poncho = GiveItem(inv, "rain_poncho")
 			poncho:SetData("equip", true)
 			local pouchKey = "pkt_" .. poncho.id .. "_pouch"
-			Expect(fail, "stow bandage in poncho pouch", ix.datapad.Move(bot, bandage.id, pouchKey), true)
+			Expect(fail, "stow bandage in poncho pouch", gr.datapad.Move(bot, bandage.id, pouchKey), true)
 
 			local newPonchoCloth = exposure:GetClothing(bot)
 			Near(fail, "new poncho waterproof", newPonchoCloth.waterproof, 0.9)
 			Expect(fail, "new poncho blocks rain", exposure:UpdateWetness(0, rainEnv, newPonchoCloth.waterproof, 60), 0)
 			exposure:ApplyEffects(bot, char, 0, 80, 3600, false)
-			Expect(fail, "new poncho resists soaked wear", ix.wear.GetCondition(poncho), 100)
+			Expect(fail, "new poncho resists soaked wear", gr.wear.GetCondition(poncho), 100)
 
-			ix.wear.SetCondition(poncho, 15)
+			gr.wear.SetCondition(poncho, 15)
 			local tatteredPonchoCloth = exposure:GetClothing(bot)
 			if (!(tatteredPonchoCloth.waterproof < 0.5)) then
 				fail("tattered poncho waterproof stayed >= 0.5: " .. tostring(tatteredPonchoCloth.waterproof))
@@ -855,15 +855,15 @@ GWH.Check("body: worn garments degrade rain, warmth and armour together while ke
 				fail("tattered poncho did not let rain through")
 			end
 			exposure:ApplyEffects(bot, char, 0, 80, 3600, false)
-			if (!(ix.wear.GetCondition(poncho) < 15)) then
+			if (!(gr.wear.GetCondition(poncho) < 15)) then
 				fail("tattered poncho letting rain through did not suffer soaked wear")
 			end
 
-			ix.wear.SetCondition(poncho, 0)
-			local ruinedPonchoGroups = ix.datapad.Layout(inv)
+			gr.wear.SetCondition(poncho, 0)
+			local ruinedPonchoGroups = gr.datapad.Layout(inv)
 			local ruinedPouch = FindPlace(ruinedPonchoGroups, pouchKey)
 			Expect(fail, "ruined poncho pouch stays intact", ruinedPouch != nil, true)
-			local bandageInPouch = ix.datapad.Locate(ruinedPonchoGroups, bandage.id)
+			local bandageInPouch = gr.datapad.Locate(ruinedPonchoGroups, bandage.id)
 			Expect(fail, "bandage stays in ruined poncho pouch", bandageInPouch and bandageInPouch.key, pouchKey)
 			poncho:SetData("equip", false)
 
@@ -871,23 +871,23 @@ GWH.Check("body: worn garments degrade rain, warmth and armour together while ke
 			local uniform = GiveItem(inv, "resistance_uniform")
 			uniform:SetData("equip", true)
 			local uniKey = "pkt_" .. uniform.id .. "_chest"
-			Expect(fail, "stow vial in uniform chest", ix.datapad.Move(bot, vial.id, uniKey), true)
+			Expect(fail, "stow vial in uniform chest", gr.datapad.Move(bot, vial.id, uniKey), true)
 
 			local newUniWarmth = exposure:GetClothing(bot).warmth
 			Expect(fail, "new uniform armour capacity", uniform:GetArmorCapacity(), 50)
 
-			ix.wear.SetCondition(uniform, 30)
+			gr.wear.SetCondition(uniform, 30)
 			Expect(fail, "worn uniform armour capacity", uniform:GetArmorCapacity(), math.floor(50 * 0.75))
 			if (!(exposure:GetClothing(bot).warmth < newUniWarmth)) then
 				fail("worn uniform did not lose warmth alongside armour")
 			end
 
-			ix.wear.SetCondition(uniform, 0)
+			gr.wear.SetCondition(uniform, 0)
 			Expect(fail, "ruined uniform armour capacity", uniform:GetArmorCapacity(), 0)
 			Near(fail, "ruined uniform warmth back to faction base", exposure:GetClothing(bot).warmth, 8)
-			local uniGroups = ix.datapad.Layout(inv)
+			local uniGroups = gr.datapad.Layout(inv)
 			Expect(fail, "ruined uniform keeps pocket", FindPlace(uniGroups, uniKey) != nil, true)
-			local vialInUni = ix.datapad.Locate(uniGroups, vial.id)
+			local vialInUni = gr.datapad.Locate(uniGroups, vial.id)
 			Expect(fail, "vial stays in ruined uniform pocket", vialInUni and vialInUni.key, uniKey)
 		end)
 	end)
@@ -896,7 +896,7 @@ end)
 GWH.Check("body: winter coat in summer drains thirst and stamina; dry smelter route vs wet route", function(fail)
 	local exposure = Plugin("exposure", fail)
 	local survival = Plugin("survivaladditions", fail)
-	if (!exposure or !survival or !ix.weather or !ix.smelting) then
+	if (!exposure or !survival or !gr.weather or !gr.smelting) then
 		return fail("exposure, survivaladditions, weather or smelting missing")
 	end
 
@@ -923,8 +923,8 @@ GWH.Check("body: winter coat in summer drains thirst and stamina; dry smelter ro
 			hungerthirstEnabled = true, thirstLossTime = 90,
 			needsLowThreshold = 25, needsLowStaminaScale = 0.5
 		}, function()
-			local clear = ix.weather.types.clear
-			local summerAir = ix.weather.ComputeTemperature(15, 7.5, clear.temperature)
+			local clear = gr.weather.types.clear
+			local summerAir = gr.weather.ComputeTemperature(15, 7.5, clear.temperature)
 			local summerWalk = {air = summerAir, outdoors = true, precipitation = 0, wind = clear.wind, heat = 0, sprinting = false, water = 0}
 			local summerSprint = {air = summerAir, outdoors = true, precipitation = 0, wind = clear.wind, heat = 0, sprinting = true, water = 0}
 
@@ -933,7 +933,7 @@ GWH.Check("body: winter coat in summer drains thirst and stamina; dry smelter ro
 			char:SetThirst(100)
 			char:SetTemperature(0)
 			local bareTarget = exposure:GetTarget(exposure:GetStress(exposure:GetFeltTemperature(summerWalk, 0), exposure:GetClothing(bot).warmth))
-			Expect(fail, "bare summer level comfortable", ix.exposure.GetLevel(bareTarget), 0)
+			Expect(fail, "bare summer level comfortable", gr.exposure.GetLevel(bareTarget), 0)
 			Expect(fail, "comfortable stamina regen unchanged", hook.Run("AdjustStaminaOffset", bot, 2), nil)
 
 			-- Wearing a winter coat in summer sun pushes into hot (standing) and overheating (sprinting)
@@ -943,10 +943,10 @@ GWH.Check("body: winter coat in summer drains thirst and stamina; dry smelter ro
 			local coatWarmth = exposure:GetClothing(bot).warmth
 			local standTarget = exposure:GetTarget(exposure:GetStress(exposure:GetFeltTemperature(summerWalk, 0), coatWarmth))
 			local sprintTarget = exposure:GetTarget(exposure:GetStress(exposure:GetFeltTemperature(summerSprint, 0), coatWarmth))
-			if (!(ix.exposure.GetLevel(standTarget) >= 2)) then
+			if (!(gr.exposure.GetLevel(standTarget) >= 2)) then
 				fail("winter coat standing in summer sun only reached target " .. tostring(standTarget))
 			end
-			if (!(ix.exposure.GetLevel(sprintTarget) >= 3)) then
+			if (!(gr.exposure.GetLevel(sprintTarget) >= 3)) then
 				fail("winter coat sprinting in summer sun only reached target " .. tostring(sprintTarget))
 			end
 
@@ -975,16 +975,16 @@ GWH.Check("body: winter coat in summer drains thirst and stamina; dry smelter ro
 			end
 
 			-- Dry route past a running smelter vs wet route
-			local smelter = ents.Create("ix_station_smelter")
-			if (!IsValid(smelter)) then return fail("could not spawn ix_station_smelter") end
+			local smelter = ents.Create("gr_station_smelter")
+			if (!IsValid(smelter)) then return fail("could not spawn gr_station_smelter") end
 			smelter:SetPos(bot:GetPos() + Vector(60, 0, 0))
 			smelter:Spawn()
 			defer(function() if (IsValid(smelter)) then smelter:Remove() end end)
 
 			-- Idle smelter adds no heat; fueled running smelter warms nearby character
-			Near(fail, "idle smelter adds no heat", ix.exposure.GetHeatAt(bot:WorldSpaceCenter(), bot), 0, 1e-2)
-			ix.smelting.Restore(smelter, {fuel = 20, queue = {{"iron_ore", 1}}})
-			local smelterHeat = ix.exposure.GetHeatAt(bot:WorldSpaceCenter(), bot)
+			Near(fail, "idle smelter adds no heat", gr.exposure.GetHeatAt(bot:WorldSpaceCenter(), bot), 0, 1e-2)
+			gr.smelting.Restore(smelter, {fuel = 20, queue = {{"iron_ore", 1}}})
+			local smelterHeat = gr.exposure.GetHeatAt(bot:WorldSpaceCenter(), bot)
 			if (!(smelterHeat > 5)) then
 				fail("running smelter gave too little heat at 60 units: " .. tostring(smelterHeat))
 			end
@@ -1011,7 +1011,7 @@ GWH.Check("body: winter coat in summer drains thirst and stamina; dry smelter ro
 			local workshopEnv = {air = 15, outdoors = false, precipitation = 0, wind = 0, heat = smelterHeat, water = 0}
 			local bareBySmelter = exposure:GetTarget(exposure:GetStress(exposure:GetFeltTemperature(workshopEnv, 0), 8))
 			local coatBySmelter = exposure:GetTarget(exposure:GetStress(exposure:GetFeltTemperature(workshopEnv, 0), coatWarmth))
-			if (!(ix.exposure.GetLevel(bareBySmelter) < 2 and ix.exposure.GetLevel(coatBySmelter) >= 2)) then
+			if (!(gr.exposure.GetLevel(bareBySmelter) < 2 and gr.exposure.GetLevel(coatBySmelter) >= 2)) then
 				fail(string.format("smelter workshop bare=%.1f vs coat=%.1f", bareBySmelter, coatBySmelter))
 			end
 		end)
@@ -1020,27 +1020,27 @@ end)
 
 GWH.Check("body: exposureLethal stays off while extreme exposure impairs combat readiness", function(fail)
 	local exposure = Plugin("exposure", fail)
-	if (!exposure or !ix.exposure) then return fail("exposure plugin missing") end
+	if (!exposure or !gr.exposure) then return fail("exposure plugin missing") end
 
 	-- exposureLethal must default to false
-	local stored = ix.config.stored.exposureLethal
+	local stored = gr.config.stored.exposureLethal
 	Expect(fail, "exposureLethal default is false", stored and stored.default, false)
 
 	-- Stamina regen scale across the full temperature spectrum
-	Expect(fail, "regen scale comfortable", ix.exposure.GetStaminaRegenScale(0), 1)
-	Expect(fail, "regen scale warm", ix.exposure.GetStaminaRegenScale(30), 1)
-	Expect(fail, "regen scale chilly", ix.exposure.GetStaminaRegenScale(-30), 1)
-	Expect(fail, "regen scale hot", ix.exposure.GetStaminaRegenScale(60), 0.70)
-	Expect(fail, "regen scale overheating", ix.exposure.GetStaminaRegenScale(80), 0.50)
-	Expect(fail, "regen scale freezing", ix.exposure.GetStaminaRegenScale(-80), 0.50)
-	Expect(fail, "regen scale heatstroke", ix.exposure.GetStaminaRegenScale(95), 0.30)
-	Expect(fail, "regen scale hypothermic", ix.exposure.GetStaminaRegenScale(-95), 0.30)
+	Expect(fail, "regen scale comfortable", gr.exposure.GetStaminaRegenScale(0), 1)
+	Expect(fail, "regen scale warm", gr.exposure.GetStaminaRegenScale(30), 1)
+	Expect(fail, "regen scale chilly", gr.exposure.GetStaminaRegenScale(-30), 1)
+	Expect(fail, "regen scale hot", gr.exposure.GetStaminaRegenScale(60), 0.70)
+	Expect(fail, "regen scale overheating", gr.exposure.GetStaminaRegenScale(80), 0.50)
+	Expect(fail, "regen scale freezing", gr.exposure.GetStaminaRegenScale(-80), 0.50)
+	Expect(fail, "regen scale heatstroke", gr.exposure.GetStaminaRegenScale(95), 0.30)
+	Expect(fail, "regen scale hypothermic", gr.exposure.GetStaminaRegenScale(-95), 0.30)
 
 	-- Speed scale still slows freezing/hypothermic and keeps 1 in heat
-	if (!(ix.exposure.GetSpeedScale(-80) < 1 and ix.exposure.GetSpeedScale(-100) < ix.exposure.GetSpeedScale(-80))) then
+	if (!(gr.exposure.GetSpeedScale(-80) < 1 and gr.exposure.GetSpeedScale(-100) < gr.exposure.GetSpeedScale(-80))) then
 		fail("freezing/hypothermic did not slow movement")
 	end
-	Expect(fail, "speed scale in heat remains 1", ix.exposure.GetSpeedScale(100), 1)
+	Expect(fail, "speed scale in heat remains 1", gr.exposure.GetSpeedScale(100), 1)
 
 	Scoped(function(defer)
 		local bot = Setup(defer)
@@ -1064,7 +1064,7 @@ GWH.Check("body: exposureLethal stays off while extreme exposure impairs combat 
 			exposure:ApplyEffects(bot, char, -100, 0, 5, false)
 			exposure:ApplyEffects(bot, char, -100, 0, 5, false)
 			exposure:ApplyEffects(bot, char, -100, 0, 5, false)
-			Expect(fail, "hypothermia stops at health floor", bot:Health(), ix.exposure.tuning.healthFloor)
+			Expect(fail, "hypothermia stops at health floor", bot:Health(), gr.exposure.tuning.healthFloor)
 			Expect(fail, "hypothermia does not kill with exposureLethal off", bot:Alive(), true)
 			Near(fail, "hypothermic stamina regen heavily impaired", hook.Run("AdjustStaminaOffset", bot, 2), 2 * 0.30)
 
@@ -1074,7 +1074,7 @@ GWH.Check("body: exposureLethal stays off while extreme exposure impairs combat 
 			exposure:ApplyEffects(bot, char, 100, 0, 5, false)
 			exposure:ApplyEffects(bot, char, 100, 0, 5, false)
 			exposure:ApplyEffects(bot, char, 100, 0, 5, false)
-			Expect(fail, "heatstroke stops at health floor", bot:Health(), ix.exposure.tuning.healthFloor)
+			Expect(fail, "heatstroke stops at health floor", bot:Health(), gr.exposure.tuning.healthFloor)
 			Expect(fail, "heatstroke does not kill with exposureLethal off", bot:Alive(), true)
 			Near(fail, "heatstroke stamina regen heavily impaired", hook.Run("AdjustStaminaOffset", bot, 2), 2 * 0.30)
 
@@ -1096,12 +1096,12 @@ end)
 
 GWH.Check("body: quick pocket/belt access vs slow bag and hidden pocket rummaging", function(fail)
 	local datapad = Plugin("datapad", fail)
-	if (!datapad or !ix.datapad) then return fail("datapad plugin missing") end
+	if (!datapad or !gr.datapad) then return fail("datapad plugin missing") end
 
 	Scoped(function(defer)
 		local bot, inv = Setup(defer)
 		defer(function()
-			ix.datapad.CancelTimedAccess(bot)
+			gr.datapad.CancelTimedAccess(bot)
 			bot:SetNetVar("restricted", nil)
 		end)
 
@@ -1111,7 +1111,7 @@ GWH.Check("body: quick pocket/belt access vs slow bag and hidden pocket rummagin
 		coat:SetData("equip", true)
 		boots:SetData("equip", true)
 
-		local groups = ix.datapad.Layout(inv)
+		local groups = gr.datapad.Layout(inv)
 		local belt = FindPlace(groups, "belt")
 		local sling = FindPlace(groups, "sling")
 		local hands = FindPlace(groups, "hands")
@@ -1126,33 +1126,33 @@ GWH.Check("body: quick pocket/belt access vs slow bag and hidden pocket rummagin
 		end
 
 		-- Quick access (0s): belt, sling, hands, trouser pockets, outer garment pockets
-		Expect(fail, "belt accessTime", ix.datapad.GetAccessTime(belt), 0)
-		Expect(fail, "sling accessTime", ix.datapad.GetAccessTime(sling), 0)
-		Expect(fail, "hands accessTime", ix.datapad.GetAccessTime(hands), 0)
-		Expect(fail, "pockets accessTime", ix.datapad.GetAccessTime(pockets), 0)
-		Expect(fail, "winter coat outer accessTime", ix.datapad.GetAccessTime(outer), 0)
+		Expect(fail, "belt accessTime", gr.datapad.GetAccessTime(belt), 0)
+		Expect(fail, "sling accessTime", gr.datapad.GetAccessTime(sling), 0)
+		Expect(fail, "hands accessTime", gr.datapad.GetAccessTime(hands), 0)
+		Expect(fail, "pockets accessTime", gr.datapad.GetAccessTime(pockets), 0)
+		Expect(fail, "winter coat outer accessTime", gr.datapad.GetAccessTime(outer), 0)
 
 		-- Hidden pockets (1.2s) and bags (>= 2s, 2.8s)
-		Near(fail, "winter coat lining accessTime", ix.datapad.GetAccessTime(lining), 1.2)
-		Near(fail, "boot lining accessTime", ix.datapad.GetAccessTime(boot), 1.2)
-		Near(fail, "suitcase bag accessTime", ix.datapad.GetAccessTime(bagPlace), ix.datapad.BAG_ACCESS_TIME)
-		if (!(ix.datapad.GetAccessTime(bagPlace) >= 2)) then
-			fail("bag access time should be >= 2s, got " .. tostring(ix.datapad.GetAccessTime(bagPlace)))
+		Near(fail, "winter coat lining accessTime", gr.datapad.GetAccessTime(lining), 1.2)
+		Near(fail, "boot lining accessTime", gr.datapad.GetAccessTime(boot), 1.2)
+		Near(fail, "suitcase bag accessTime", gr.datapad.GetAccessTime(bagPlace), gr.datapad.BAG_ACCESS_TIME)
+		if (!(gr.datapad.GetAccessTime(bagPlace) >= 2)) then
+			fail("bag access time should be >= 2s, got " .. tostring(gr.datapad.GetAccessTime(bagPlace)))
 		end
 
 		for _, place in ipairs(groups) do
-			Near(fail, "layout stored accessTime for " .. place.key, place.accessTime, ix.datapad.GetAccessTime(place))
+			Near(fail, "layout stored accessTime for " .. place.key, place.accessTime, gr.datapad.GetAccessTime(place))
 		end
 
 		-- Quick StartTimedAccess executes immediately without rummaging state
 		local quickRan = false
-		ix.datapad.StartTimedAccess(bot, pockets, "Quick", function() quickRan = true end)
+		gr.datapad.StartTimedAccess(bot, pockets, "Quick", function() quickRan = true end)
 		Expect(fail, "quick access ran immediately", quickRan, true)
 		Expect(fail, "quick access does not set datapadRummaging", bot:GetNetVar("datapadRummaging"), nil)
 
 		-- Slow StartTimedAccess sets datapadRummaging and strips attack/sprint in StartCommand
 		local slowRan = false
-		ix.datapad.StartTimedAccess(bot, bagPlace, "Digging into suitcase...", function() slowRan = true end)
+		gr.datapad.StartTimedAccess(bot, bagPlace, "Digging into suitcase...", function() slowRan = true end)
 		Expect(fail, "bag access deferred", slowRan, false)
 		Expect(fail, "bag access sets datapadRummaging", bot:GetNetVar("datapadRummaging"), bagPlace.name)
 
@@ -1171,7 +1171,7 @@ GWH.Check("body: quick pocket/belt access vs slow bag and hidden pocket rummagin
 		Expect(fail, "heavy hit cancels datapadRummaging", bot:GetNetVar("datapadRummaging"), nil)
 
 		-- Restraint cancels rummaging
-		ix.datapad.StartTimedAccess(bot, boot, "Reaching into boot...", function() end)
+		gr.datapad.StartTimedAccess(bot, boot, "Reaching into boot...", function() end)
 		Expect(fail, "boot access sets datapadRummaging", bot:GetNetVar("datapadRummaging"), boot.name)
 		datapad:OnPlayerRestricted(bot)
 		Expect(fail, "restraint cancels datapadRummaging", bot:GetNetVar("datapadRummaging"), nil)
@@ -1179,41 +1179,41 @@ GWH.Check("body: quick pocket/belt access vs slow bag and hidden pocket rummagin
 		-- Wrapped PerformInventoryAction: using a quick pocket item runs immediately, bag item starts rummaging
 		local quickVial = GiveItem(inv, "health_vial")
 		local bagVial = GiveItem(inv, "health_vial")
-		local quickPlace = ix.datapad.Locate(ix.datapad.Layout(inv), quickVial.id)
+		local quickPlace = gr.datapad.Locate(gr.datapad.Layout(inv), quickVial.id)
 		if (!quickPlace or quickPlace.key != "pockets") then
-			Expect(fail, "move quickVial to pockets", ix.datapad.Move(bot, quickVial.id, "pockets"), true)
+			Expect(fail, "move quickVial to pockets", gr.datapad.Move(bot, quickVial.id, "pockets"), true)
 		end
-		Expect(fail, "move bagVial to suitcase", ix.datapad.Move(bot, bagVial.id, bagPlace.key), true)
+		Expect(fail, "move bagVial to suitcase", gr.datapad.Move(bot, bagVial.id, bagPlace.key), true)
 
 		bot:SetHealth(50)
-		ix.item.PerformInventoryAction(bot, "Apply", quickVial.id, quickVial.invID)
+		gr.item.PerformInventoryAction(bot, "Apply", quickVial.id, quickVial.invID)
 		Expect(fail, "pocket health_vial applied immediately", bot:Health() > 50, true)
 		Expect(fail, "pocket action does not set rummaging", bot:GetNetVar("datapadRummaging"), nil)
 
 		bot:SetHealth(50)
-		ix.item.PerformInventoryAction(bot, "Apply", bagVial.id, bagVial.invID)
+		gr.item.PerformInventoryAction(bot, "Apply", bagVial.id, bagVial.invID)
 		Expect(fail, "bag health_vial waits for rummage", bot:Health(), 50)
 		Expect(fail, "bag action sets datapadRummaging", bot:GetNetVar("datapadRummaging"), bagPlace.name)
-		ix.datapad.CancelTimedAccess(bot)
+		gr.datapad.CancelTimedAccess(bot)
 
 		-- RequestMove out of a bag starts timed rummaging rather than moving instantly
-		ix.datapad.RequestMove(bot, bagVial.id, "pockets")
+		gr.datapad.RequestMove(bot, bagVial.id, "pockets")
 		Expect(fail, "RequestMove from bag sets datapadRummaging", bot:GetNetVar("datapadRummaging"), bagPlace.name)
-		ix.datapad.CancelTimedAccess(bot)
+		gr.datapad.CancelTimedAccess(bot)
 	end)
 end)
 
 GWH.Check("body: timed carry access queues batches, times both ends and stays bound to its storage", function(fail)
-	if (!ix.datapad) then return fail("ix.datapad missing") end
+	if (!gr.datapad) then return fail("gr.datapad missing") end
 
 	Scoped(function(defer)
 		local bot, inv = Setup(defer)
 
 		defer(function()
 			if (IsValid(bot)) then
-				ix.datapad.CancelTimedAccess(bot)
-				timer.Remove("ixAct" .. bot:SteamID64())
-				if (bot.ixOpenStorage) then ix.storage.Close(bot.ixOpenStorage, bot) end
+				gr.datapad.CancelTimedAccess(bot)
+				timer.Remove("grAct" .. bot:SteamID64())
+				if (bot.grOpenStorage) then gr.storage.Close(bot.grOpenStorage, bot) end
 			end
 		end)
 
@@ -1223,7 +1223,7 @@ GWH.Check("body: timed carry access queues batches, times both ends and stays bo
 		coat:SetData("equip", true)
 		boots:SetData("equip", true)
 
-		local groups = ix.datapad.Layout(inv)
+		local groups = gr.datapad.Layout(inv)
 		local boot = FindPlace(groups, "boot")
 		local bagPlace = FindPlace(groups, "bag" .. bag.id)
 		if (!boot or !bagPlace) then return fail("expected boot and bag places missing") end
@@ -1235,11 +1235,11 @@ GWH.Check("body: timed carry access queues batches, times both ends and stays bo
 			prop:Spawn()
 			local physics = prop:GetPhysicsObject()
 			if (IsValid(physics)) then physics:EnableMotion(false) end
-			local crate = ix.inventory.Create(4, 4, id)
+			local crate = gr.inventory.Create(4, 4, id)
 			defer(function()
-				if (crate.storageInfo) then ix.storage.Close(crate) end
+				if (crate.storageInfo) then gr.storage.Close(crate) end
 				for _, item in pairs(crate:GetItems()) do item:Remove() end
-				ix.item.inventories[crate:GetID()] = nil
+				gr.item.inventories[crate:GetID()] = nil
 				if (IsValid(prop)) then prop:Remove() end
 			end)
 			return prop, crate
@@ -1248,24 +1248,24 @@ GWH.Check("body: timed carry access queues batches, times both ends and stays bo
 		-- A batch (Shift+T sends one move per item): starting more timed accesses queues them
 		-- instead of cancelling all but the last. Same-bag entries share the one rummage.
 		local ran = {}
-		ix.datapad.StartTimedAccess(bot, bagPlace, "one", function() ran[1] = true end)
-		ix.datapad.StartTimedAccess(bot, bagPlace, "two", function() ran[2] = true end)
-		ix.datapad.StartTimedAccess(bot, boot, "three", function() ran[3] = true end)
+		gr.datapad.StartTimedAccess(bot, bagPlace, "one", function() ran[1] = true end)
+		gr.datapad.StartTimedAccess(bot, bagPlace, "two", function() ran[2] = true end)
+		gr.datapad.StartTimedAccess(bot, boot, "three", function() ran[3] = true end)
 		Expect(fail, "first access is the active rummage", bot:GetNetVar("datapadRummaging"), bagPlace.name)
-		Expect(fail, "later accesses are queued, not cancelled", bot.ixPadRummageQueue and #bot.ixPadRummageQueue, 2)
+		Expect(fail, "later accesses are queued, not cancelled", bot.grPadRummageQueue and #bot.grPadRummageQueue, 2)
 
-		if (!ix.datapad.FinishTimedAccess) then
-			fail("ix.datapad.FinishTimedAccess missing: queued accesses cannot complete")
-			ix.datapad.CancelTimedAccess(bot)
+		if (!gr.datapad.FinishTimedAccess) then
+			fail("gr.datapad.FinishTimedAccess missing: queued accesses cannot complete")
+			gr.datapad.CancelTimedAccess(bot)
 			return
 		end
 
-		ix.datapad.FinishTimedAccess(bot)
+		gr.datapad.FinishTimedAccess(bot)
 		Expect(fail, "first queued access ran", ran[1], true)
 		Expect(fail, "same-bag access shared the rummage", ran[2], true)
 		Expect(fail, "different-place access still waiting", ran[3], nil)
 		Expect(fail, "next place now rummaging", bot:GetNetVar("datapadRummaging"), boot.name)
-		ix.datapad.FinishTimedAccess(bot)
+		gr.datapad.FinishTimedAccess(bot)
 		Expect(fail, "queued boot access ran", ran[3], true)
 		Expect(fail, "queue drained", bot:GetNetVar("datapadRummaging"), nil)
 
@@ -1275,32 +1275,32 @@ GWH.Check("body: timed carry access queues batches, times both ends and stays bo
 		local propB, crateB = Crate(2100400003)
 		local bootVial = GiveItem(inv, "health_vial")
 		bootVial:SetData("carryPlace", "boot")
-		local bootFrom = ix.datapad.Locate(ix.datapad.Layout(inv), bootVial.id)
+		local bootFrom = gr.datapad.Locate(gr.datapad.Layout(inv), bootVial.id)
 		Expect(fail, "vial filed in boot lining", bootFrom and bootFrom.key, "boot")
 
-		ix.storage.Open(bot, crateA, {entity = propA, name = "crate A"})
-		ix.datapad.RequestMove(bot, bootVial.id, "storage")
+		gr.storage.Open(bot, crateA, {entity = propA, name = "crate A"})
+		gr.datapad.RequestMove(bot, bootVial.id, "storage")
 		Expect(fail, "deposit from boot lining is timed by the source end", bot:GetNetVar("datapadRummaging"), boot.name)
 		Expect(fail, "vial has not moved yet", bootVial.invID, inv:GetID())
 
-		ix.storage.Close(crateA, bot)
-		ix.storage.Open(bot, crateB, {entity = propB, name = "crate B"})
-		ix.datapad.FinishTimedAccess(bot)
+		gr.storage.Close(crateA, bot)
+		gr.storage.Open(bot, crateB, {entity = propB, name = "crate B"})
+		gr.datapad.FinishTimedAccess(bot)
 		Expect(fail, "delayed deposit did not land in the new storage", bootVial.invID, inv:GetID())
 
 		-- Taking from storage with the auto plan is timed by the destination it actually picks:
 		-- a stackable files into the suitcase, so the bag's time applies.
 		local scrap = GiveItem(crateB, "metal_scrap")
-		ix.datapad.RequestMove(bot, scrap.id, "auto")
+		gr.datapad.RequestMove(bot, scrap.id, "auto")
 		Expect(fail, "auto take into suitcase is timed by the destination end", bot:GetNetVar("datapadRummaging"), bagPlace.name)
-		ix.datapad.FinishTimedAccess(bot)
-		local filed = ix.datapad.Locate(ix.datapad.Layout(inv), scrap.id)
+		gr.datapad.FinishTimedAccess(bot)
+		local filed = gr.datapad.Locate(gr.datapad.Layout(inv), scrap.id)
 		Expect(fail, "auto take filed the stackable into the suitcase", filed and filed.key, bagPlace.key)
 	end)
 end)
 
 GWH.Check("body: slung rifle is visible on sling and clears when bagged or held", function(fail)
-	if (!ix.datapad) then return fail("ix.datapad missing") end
+	if (!gr.datapad) then return fail("gr.datapad missing") end
 
 	Scoped(function(defer)
 		local bot, inv = Setup(defer)
@@ -1308,37 +1308,37 @@ GWH.Check("body: slung rifle is visible on sling and clears when bagged or held"
 		local ar2 = GiveItem(inv, "ar2")
 		if (!bag or !ar2) then return fail("could not create suitcase or ar2") end
 
-		local ar2Place = ix.datapad.Locate(ix.datapad.Layout(inv), ar2.id)
+		local ar2Place = gr.datapad.Locate(gr.datapad.Layout(inv), ar2.id)
 		Expect(fail, "ar2 auto-files onto sling", ar2Place and ar2Place.key, "sling")
-		ix.datapad.UpdateSlungWeapon(bot)
-		local slung = bot:GetNetVar("ixSlungWeapon")
+		gr.datapad.UpdateSlungWeapon(bot)
+		local slung = bot:GetNetVar("grSlungWeapon")
 		if (!istable(slung)) then
-			return fail("expected ixSlungWeapon to be set when rifle is on sling")
+			return fail("expected grSlungWeapon to be set when rifle is on sling")
 		end
 		Expect(fail, "slung weapon class", slung.class, ar2.class)
 		Expect(fail, "slung weapon model", slung.model, ar2:GetModel())
 		Expect(fail, "slung weapon name", slung.name, ar2:GetName())
 
 		-- Holding the rifle as active weapon hides the slung copy on the back
-		ix.datapad.UpdateSlungWeapon(bot, ar2.class)
-		Expect(fail, "holding active rifle clears ixSlungWeapon", bot:GetNetVar("ixSlungWeapon"), nil)
+		gr.datapad.UpdateSlungWeapon(bot, ar2.class)
+		Expect(fail, "holding active rifle clears grSlungWeapon", bot:GetNetVar("grSlungWeapon"), nil)
 
 		-- Switching back to hands restores the slung rifle
-		ix.datapad.UpdateSlungWeapon(bot, "ix_hands")
-		local restored = bot:GetNetVar("ixSlungWeapon")
-		Expect(fail, "unholstered back to hands restores ixSlungWeapon", istable(restored) and restored.class, ar2.class)
+		gr.datapad.UpdateSlungWeapon(bot, "gr_hands")
+		local restored = bot:GetNetVar("grSlungWeapon")
+		Expect(fail, "unholstered back to hands restores grSlungWeapon", istable(restored) and restored.class, ar2.class)
 
-		-- Moving the rifle into a suitcase clears ixSlungWeapon, moving back to sling restores it
-		Expect(fail, "move ar2 into suitcase", ix.datapad.Move(bot, ar2.id, "bag" .. bag.id), true)
-		Expect(fail, "bagged rifle clears ixSlungWeapon", bot:GetNetVar("ixSlungWeapon"), nil)
-		Expect(fail, "move ar2 back to sling", ix.datapad.Move(bot, ar2.id, "sling"), true)
-		local reslung = bot:GetNetVar("ixSlungWeapon")
-		Expect(fail, "re-slung rifle restores ixSlungWeapon", istable(reslung) and reslung.class, ar2.class)
+		-- Moving the rifle into a suitcase clears grSlungWeapon, moving back to sling restores it
+		Expect(fail, "move ar2 into suitcase", gr.datapad.Move(bot, ar2.id, "bag" .. bag.id), true)
+		Expect(fail, "bagged rifle clears grSlungWeapon", bot:GetNetVar("grSlungWeapon"), nil)
+		Expect(fail, "move ar2 back to sling", gr.datapad.Move(bot, ar2.id, "sling"), true)
+		local reslung = bot:GetNetVar("grSlungWeapon")
+		Expect(fail, "re-slung rifle restores grSlungWeapon", istable(reslung) and reslung.class, ar2.class)
 	end)
 end)
 
 GWH.Check("body: thorough frisk finds hidden and boot lining last; hasty frisk misses and blocks them", function(fail)
-	if (!ix.datapad) then return fail("ix.datapad missing") end
+	if (!gr.datapad) then return fail("gr.datapad missing") end
 
 	Scoped(function(defer)
 		local searcher = GWH.Bot()
@@ -1354,7 +1354,7 @@ GWH.Check("body: thorough frisk finds hidden and boot lining last; hasty frisk m
 		subject:SetNetVar("restricted", true)
 
 		defer(function()
-			ix.datapad.EndFrisk(searcher)
+			gr.datapad.EndFrisk(searcher)
 			subject:SetNetVar("restricted", savedRestricted)
 			subject:SetPos(savedPos)
 			Clear(searcher)
@@ -1381,20 +1381,20 @@ GWH.Check("body: thorough frisk finds hidden and boot lining last; hasty frisk m
 		vial:SetData("carryPlace", liningKey)
 		cid:SetData("carryPlace", "boot")
 
-		local subGroups = ix.datapad.Layout(subInv)
+		local subGroups = gr.datapad.Layout(subInv)
 		local beltPlace = FindPlace(subGroups, "belt")
 		local liningPlace = FindPlace(subGroups, liningKey)
 		local bootPlace = FindPlace(subGroups, "boot")
 
-		Expect(fail, "FriskFindsPlace belt thorough", ix.datapad.FriskFindsPlace(beltPlace, "thorough"), true)
-		Expect(fail, "FriskFindsPlace belt hasty", ix.datapad.FriskFindsPlace(beltPlace, "hasty"), true)
-		Expect(fail, "FriskFindsPlace coat lining thorough", ix.datapad.FriskFindsPlace(liningPlace, "thorough"), true)
-		Expect(fail, "FriskFindsPlace coat lining hasty", ix.datapad.FriskFindsPlace(liningPlace, "hasty"), false)
-		Expect(fail, "FriskFindsPlace boot lining thorough", ix.datapad.FriskFindsPlace(bootPlace, "thorough"), true)
-		Expect(fail, "FriskFindsPlace boot lining hasty", ix.datapad.FriskFindsPlace(bootPlace, "hasty"), false)
+		Expect(fail, "FriskFindsPlace belt thorough", gr.datapad.FriskFindsPlace(beltPlace, "thorough"), true)
+		Expect(fail, "FriskFindsPlace belt hasty", gr.datapad.FriskFindsPlace(beltPlace, "hasty"), true)
+		Expect(fail, "FriskFindsPlace coat lining thorough", gr.datapad.FriskFindsPlace(liningPlace, "thorough"), true)
+		Expect(fail, "FriskFindsPlace coat lining hasty", gr.datapad.FriskFindsPlace(liningPlace, "hasty"), false)
+		Expect(fail, "FriskFindsPlace boot lining thorough", gr.datapad.FriskFindsPlace(bootPlace, "thorough"), true)
+		Expect(fail, "FriskFindsPlace boot lining hasty", gr.datapad.FriskFindsPlace(bootPlace, "hasty"), false)
 
-		local thoroughPlan, thoroughStep = ix.datapad.BuildFriskPlan(subInv, "thorough")
-		local hastyPlan, hastyStep = ix.datapad.BuildFriskPlan(subInv, "hasty")
+		local thoroughPlan, thoroughStep = gr.datapad.BuildFriskPlan(subInv, "thorough")
+		local hastyPlan, hastyStep = gr.datapad.BuildFriskPlan(subInv, "hasty")
 		Expect(fail, "hasty plan has 6 standard stages", #hastyPlan, 6)
 		if (!(#thoroughPlan > #hastyPlan)) then
 			fail("thorough plan should append hidden pocket stages after standard regions")
@@ -1406,13 +1406,13 @@ GWH.Check("body: thorough frisk finds hidden and boot lining last; hasty frisk m
 		Expect(fail, "second-to-last thorough stage is hidden coat lining", thoroughPlan[#thoroughPlan - 1].hidden and thoroughPlan[#thoroughPlan - 1].placeKey, liningKey)
 
 		-- Run thorough frisk to completion: visible items first, coat lining then boot lining LAST
-		Expect(fail, "begin thorough frisk", ix.datapad.BeginFrisk(searcher, subject, "thorough"), true)
-		local session = ix.datapad.GetFriskSession(searcher)
+		Expect(fail, "begin thorough frisk", gr.datapad.BeginFrisk(searcher, subject, "thorough"), true)
+		local session = gr.datapad.GetFriskSession(searcher)
 		if (!session) then return fail("thorough frisk session missing") end
 		local t = CurTime()
 		for _ = 1, #thoroughPlan + 1 do
 			t = t + thoroughStep + 0.1
-			ix.datapad.UpdateFrisks(t)
+			gr.datapad.UpdateFrisks(t)
 		end
 		Expect(fail, "thorough frisk completed", session.complete, true)
 		local indexByID = {}
@@ -1429,31 +1429,31 @@ GWH.Check("body: thorough frisk finds hidden and boot lining last; hasty frisk m
 			fail("thorough frisk did not find coat lining (0.75) before work boot lining (0.90)")
 		end
 		Expect(fail, "thorough storage has no foundIDs filter", subInv.storageInfo and subInv.storageInfo.datapadFoundIDs, nil)
-		ix.datapad.EndFrisk(searcher)
+		gr.datapad.EndFrisk(searcher)
 
 		-- Run hasty frisk to completion: misses coat lining and boot lining and blocks taking them
-		ix.body.AddWound(subject, "legs", "gunshot", 60)
-		Expect(fail, "begin hasty frisk", ix.datapad.BeginFrisk(searcher, subject, "hasty"), true)
-		local hastySession = ix.datapad.GetFriskSession(searcher)
+		gr.body.AddWound(subject, "legs", "gunshot", 60)
+		Expect(fail, "begin hasty frisk", gr.datapad.BeginFrisk(searcher, subject, "hasty"), true)
+		local hastySession = gr.datapad.GetFriskSession(searcher)
 		if (!hastySession) then return fail("hasty frisk session missing") end
 
 		-- The searcher's body snapshot only reveals a region's wound once its stage is done;
 		-- the subject's own snapshot is always complete.
-		if (!ix.datapad.FriskBodyFor) then
-			fail("ix.datapad.FriskBodyFor missing: frisk snapshots are not staged")
+		if (!gr.datapad.FriskBodyFor) then
+			fail("gr.datapad.FriskBodyFor missing: frisk snapshots are not staged")
 		else
-			local early = ix.datapad.FriskBodyFor(hastySession, searcher)
+			local early = gr.datapad.FriskBodyFor(hastySession, searcher)
 			Expect(fail, "searcher snapshot hides unsearched leg wound", early.wounds and early.wounds.legs, nil)
-			local ownEarly = ix.datapad.FriskBodyFor(hastySession, subject)
+			local ownEarly = gr.datapad.FriskBodyFor(hastySession, subject)
 			Expect(fail, "subject snapshot keeps own leg wound", ownEarly.wounds and ownEarly.wounds.legs and ownEarly.wounds.legs.state, "open")
 		end
 		for _ = 1, #hastyPlan + 1 do
 			t = t + hastyStep + 0.1
-			ix.datapad.UpdateFrisks(t)
+			gr.datapad.UpdateFrisks(t)
 		end
 		Expect(fail, "hasty frisk completed", hastySession.complete, true)
-		if (ix.datapad.FriskBodyFor) then
-			local late = ix.datapad.FriskBodyFor(hastySession, searcher)
+		if (gr.datapad.FriskBodyFor) then
+			local late = gr.datapad.FriskBodyFor(hastySession, searcher)
 			Expect(fail, "searcher snapshot reveals leg wound after its stage", late.wounds and late.wounds.legs and late.wounds.legs.state, "open")
 		end
 		Expect(fail, "hasty frisk finds belt pistol", hastySession.foundIDs[pistol.id], true)
@@ -1461,21 +1461,21 @@ GWH.Check("body: thorough frisk finds hidden and boot lining last; hasty frisk m
 		Expect(fail, "hasty frisk misses coat lining vial", hastySession.foundIDs[vial.id], nil)
 		Expect(fail, "hasty frisk misses boot lining cid", hastySession.foundIDs[cid.id], nil)
 
-		local okVial, whyVial = ix.datapad.Move(searcher, vial.id, "auto")
+		local okVial, whyVial = gr.datapad.Move(searcher, vial.id, "auto")
 		Expect(fail, "hasty frisk blocks taking missed coat lining item", okVial, false)
 		Expect(fail, "hasty frisk refusal reason", whyVial, "notAllowed")
-		local okCid = ix.datapad.Move(searcher, cid.id, "auto")
+		local okCid = gr.datapad.Move(searcher, cid.id, "auto")
 		Expect(fail, "hasty frisk blocks taking missed boot lining item", okCid, false)
 		Expect(fail, "CanPlayerInteractItem blocks missed boot item", hook.Run("CanPlayerInteractItem", searcher, "move", cid.id), false)
 
 		-- Server side, the searcher is never even sent the missed items; the subject keeps the full sync.
-		if (!ix.datapad.FriskCanSee) then
-			fail("ix.datapad.FriskCanSee missing: quick frisk discovery is not enforced on the server")
+		if (!gr.datapad.FriskCanSee) then
+			fail("gr.datapad.FriskCanSee missing: quick frisk discovery is not enforced on the server")
 		else
-			Expect(fail, "searcher can see discovered pistol", ix.datapad.FriskCanSee(searcher, subInv, pistol.id), true)
-			Expect(fail, "searcher cannot see missed vial", ix.datapad.FriskCanSee(searcher, subInv, vial.id), false)
-			Expect(fail, "searcher cannot see missed cid", ix.datapad.FriskCanSee(searcher, subInv, cid.id), false)
-			Expect(fail, "subject can see own missed vial", ix.datapad.FriskCanSee(subject, subInv, vial.id), true)
+			Expect(fail, "searcher can see discovered pistol", gr.datapad.FriskCanSee(searcher, subInv, pistol.id), true)
+			Expect(fail, "searcher cannot see missed vial", gr.datapad.FriskCanSee(searcher, subInv, vial.id), false)
+			Expect(fail, "searcher cannot see missed cid", gr.datapad.FriskCanSee(searcher, subInv, cid.id), false)
+			Expect(fail, "subject can see own missed vial", gr.datapad.FriskCanSee(subject, subInv, vial.id), true)
 		end
 
 		local netStart, netWriteTable, netWriteUInt, netWriteType, netSend =
@@ -1509,31 +1509,31 @@ GWH.Check("body: thorough frisk finds hidden and boot lining last; hasty frisk m
 		Expect(fail, "Helix transfer blocks missed vial", vial:Transfer(searcherInv:GetID(), nil, nil, searcher), false)
 		Expect(fail, "missed vial stayed with subject", vial.invID, subInv:GetID())
 
-		Expect(fail, "hasty frisk allows taking discovered bandage", ix.datapad.Move(searcher, bandage.id, "auto"), true)
+		Expect(fail, "hasty frisk allows taking discovered bandage", gr.datapad.Move(searcher, bandage.id, "auto"), true)
 	end)
 end)
 
 GWH.Check("body: heavier carry load scales footstep sound and triggers heavy breathing", function(fail)
-	if (!ix.datapad) then return fail("ix.datapad missing") end
+	if (!gr.datapad) then return fail("gr.datapad missing") end
 
 	-- Band 1 (Light): quiet steps, no heavy breath
-	Expect(fail, "light band footstep quiet", ix.datapad.GetFootstepSound(1, 0, false), nil)
-	Expect(fail, "light band no heavy breath", ix.datapad.ShouldEmitHeavyBreath(1, 20, 120), false)
+	Expect(fail, "light band footstep quiet", gr.datapad.GetFootstepSound(1, 0, false), nil)
+	Expect(fail, "light band no heavy breath", gr.datapad.ShouldEmitHeavyBreath(1, 20, 120), false)
 
 	-- Band 2 (Loaded): louder step on foot 0 when uncrouched, silent when crouched, heavy breath only when winded
-	local loaded0 = ix.datapad.GetFootstepSound(2, 0, false)
+	local loaded0 = gr.datapad.GetFootstepSound(2, 0, false)
 	if (!istable(loaded0)) then return fail("loaded band foot 0 should emit gear sound") end
 	Expect(fail, "loaded band foot 0 level", loaded0.level, 65)
 	Near(fail, "loaded band foot 0 volume", loaded0.volume, 0.38)
-	Expect(fail, "loaded band foot 1 silent", ix.datapad.GetFootstepSound(2, 1, false), nil)
-	Expect(fail, "loaded band crouched silent", ix.datapad.GetFootstepSound(2, 0, true), nil)
-	Expect(fail, "loaded band steady breath at high stamina", ix.datapad.ShouldEmitHeavyBreath(2, 60, 100), false)
-	Expect(fail, "loaded band heavy breath when winded", ix.datapad.ShouldEmitHeavyBreath(2, 30, 0), true)
+	Expect(fail, "loaded band foot 1 silent", gr.datapad.GetFootstepSound(2, 1, false), nil)
+	Expect(fail, "loaded band crouched silent", gr.datapad.GetFootstepSound(2, 0, true), nil)
+	Expect(fail, "loaded band steady breath at high stamina", gr.datapad.ShouldEmitHeavyBreath(2, 60, 100), false)
+	Expect(fail, "loaded band heavy breath when winded", gr.datapad.ShouldEmitHeavyBreath(2, 30, 0), true)
 
 	-- Band 3 (Heavy): louder on BOTH feet, crouched creak on foot 0, heavy breath when moving or below 65 stamina
-	local heavy0 = ix.datapad.GetFootstepSound(3, 0, false)
-	local heavy1 = ix.datapad.GetFootstepSound(3, 1, false)
-	local heavyCrouch0 = ix.datapad.GetFootstepSound(3, 0, true)
+	local heavy0 = gr.datapad.GetFootstepSound(3, 0, false)
+	local heavy1 = gr.datapad.GetFootstepSound(3, 1, false)
+	local heavyCrouch0 = gr.datapad.GetFootstepSound(3, 0, true)
 	if (!istable(heavy0) or !istable(heavy1) or !istable(heavyCrouch0)) then
 		return fail("heavy band missing expected footstep sounds")
 	end
@@ -1543,18 +1543,18 @@ GWH.Check("body: heavier carry load scales footstep sound and triggers heavy bre
 	Expect(fail, "heavy band foot 0 level", heavy0.level, 76)
 	Expect(fail, "heavy band foot 1 level", heavy1.level, 76)
 	Expect(fail, "heavy band crouched foot 0 creak level", heavyCrouch0.level, 56)
-	Expect(fail, "heavy band crouched foot 1 silent", ix.datapad.GetFootstepSound(3, 1, true), nil)
+	Expect(fail, "heavy band crouched foot 1 silent", gr.datapad.GetFootstepSound(3, 1, true), nil)
 
-	Expect(fail, "heavy band calm when standing at full stamina", ix.datapad.ShouldEmitHeavyBreath(3, 100, 0), false)
-	Expect(fail, "heavy band heavy breath while moving", ix.datapad.ShouldEmitHeavyBreath(3, 100, 80), true)
-	Expect(fail, "heavy band heavy breath when winded", ix.datapad.ShouldEmitHeavyBreath(3, 55, 0), true)
+	Expect(fail, "heavy band calm when standing at full stamina", gr.datapad.ShouldEmitHeavyBreath(3, 100, 0), false)
+	Expect(fail, "heavy band heavy breath while moving", gr.datapad.ShouldEmitHeavyBreath(3, 100, 80), true)
+	Expect(fail, "heavy band heavy breath when winded", gr.datapad.ShouldEmitHeavyBreath(3, 55, 0), true)
 end)
 
 GWH.Check("body: unified colour language palette and private line tones", function(fail)
 	local bodyPlugin = Plugin("body", fail)
 	local exposure = Plugin("exposure", fail)
 	local immersion = Plugin("immersion", fail)
-	if (!bodyPlugin or !exposure or !immersion or !ix.body) then
+	if (!bodyPlugin or !exposure or !immersion or !gr.body) then
 		return fail("body, exposure or immersion plugin missing")
 	end
 
@@ -1568,21 +1568,21 @@ GWH.Check("body: unified colour language palette and private line tones", functi
 		sick = {180, 212, 117}
 	}
 
-	if (!istable(ix.body.COLORS)) then return fail("ix.body.COLORS missing") end
+	if (!istable(gr.body.COLORS)) then return fail("gr.body.COLORS missing") end
 
 	for key, rgb in SortedPairs(expectedColors) do
-		local col = ix.body.COLORS[key]
+		local col = gr.body.COLORS[key]
 		if (!istable(col)) then
-			fail("ix.body.COLORS missing " .. key)
+			fail("gr.body.COLORS missing " .. key)
 		else
 			Expect(fail, "COLORS." .. key .. ".r", col.r, rgb[1])
 			Expect(fail, "COLORS." .. key .. ".g", col.g, rgb[2])
 			Expect(fail, "COLORS." .. key .. ".b", col.b, rgb[3])
-			Expect(fail, "GetColor(" .. key .. ")", ix.body.GetColor(key), col)
+			Expect(fail, "GetColor(" .. key .. ")", gr.body.GetColor(key), col)
 		end
 	end
 
-	Expect(fail, "GetColor fallback to amber", ix.body.GetColor("unknownTone"), ix.body.COLORS.amber)
+	Expect(fail, "GetColor fallback to amber", gr.body.GetColor("unknownTone"), gr.body.COLORS.amber)
 
 	Scoped(function(defer)
 		local bot = Setup(defer)
@@ -1612,7 +1612,7 @@ end)
 GWH.Check("body: world cues synced for others (limp, shivering, soaked, raised datapad)", function(fail)
 	local exposure = Plugin("exposure", fail)
 	local datapad = Plugin("datapad", fail)
-	if (!exposure or !datapad or !ix.body) then return fail("exposure, datapad or ix.body missing") end
+	if (!exposure or !datapad or !gr.body) then return fail("exposure, datapad or gr.body missing") end
 
 	Scoped(function(defer)
 		local bot = Setup(defer)
@@ -1632,27 +1632,27 @@ GWH.Check("body: world cues synced for others (limp, shivering, soaked, raised d
 
 		WithConfig({bodyWoundsEnabled = true, exposureEnabled = true}, function()
 			-- Leg and arm wounds sync bodyWoundEffects for others to see limp / arm favour
-			ix.body.AddWound(bot, "legs", "gunshot", 70)
-			ix.body.AddWound(bot, "arms", "cut", 50)
+			gr.body.AddWound(bot, "legs", "gunshot", 70)
+			gr.body.AddWound(bot, "arms", "cut", 50)
 			local fx = bot:GetNetVar("bodyWoundEffects")
 			if (!istable(fx) or !(fx.legs > 0) or !(fx.arms > 0)) then
 				fail("bodyWoundEffects did not sync legs/arms cues")
 			end
 
-			-- Cold temperature syncs ixShivering for others, warm clears it
+			-- Cold temperature syncs grShivering for others, warm clears it
 			exposure:SyncExternalState(bot, -60, 80)
-			Expect(fail, "cold syncs ixShivering", bot:GetNetVar("ixShivering"), true)
-			Expect(fail, "soaked syncs ixSoaked", bot:GetNetVar("ixSoaked"), true)
+			Expect(fail, "cold syncs grShivering", bot:GetNetVar("grShivering"), true)
+			Expect(fail, "soaked syncs grSoaked", bot:GetNetVar("grSoaked"), true)
 
 			exposure:SyncExternalState(bot, 0, 0)
-			Expect(fail, "warm clears ixShivering", bot:GetNetVar("ixShivering"), nil)
-			Expect(fail, "dry clears ixSoaked", bot:GetNetVar("ixSoaked"), nil)
+			Expect(fail, "warm clears grShivering", bot:GetNetVar("grShivering"), nil)
+			Expect(fail, "dry clears grSoaked", bot:GetNetVar("grSoaked"), nil)
 
 			-- Death clears shivering, soaked and wound cues
 			exposure:SyncExternalState(bot, -80, 90)
 			hook.Run("PlayerDeath", bot, bot, bot)
-			Expect(fail, "death clears ixShivering", bot:GetNetVar("ixShivering"), nil)
-			Expect(fail, "death clears ixSoaked", bot:GetNetVar("ixSoaked"), nil)
+			Expect(fail, "death clears grShivering", bot:GetNetVar("grShivering"), nil)
+			Expect(fail, "death clears grSoaked", bot:GetNetVar("grSoaked"), nil)
 			local fxDead = bot:GetNetVar("bodyWoundEffects")
 			Expect(fail, "death clears bodyWoundEffects legs", istable(fxDead) and fxDead.legs or 0, 0)
 			Expect(fail, "death clears bodyWoundEffects arms", istable(fxDead) and fxDead.arms or 0, 0)
@@ -1673,16 +1673,16 @@ end)
 
 GWH.Check("body: /Feel and FindDressing report wounded regions and which pocket holds a dressing", function(fail)
 	local immersion = Plugin("immersion", fail)
-	if (!immersion or !ix.body or !ix.datapad) then return fail("immersion, ix.body or ix.datapad missing") end
+	if (!immersion or !gr.body or !gr.datapad) then return fail("immersion, gr.body or gr.datapad missing") end
 
 	Scoped(function(defer)
 		local bot, inv = Setup(defer)
 
 		WithConfig({bodyWoundsEnabled = true}, function()
-			ix.body.AddWound(bot, "legs", "gunshot", 75)
+			gr.body.AddWound(bot, "legs", "gunshot", 75)
 
 			-- No bandage carried
-			Expect(fail, "FindDressing nil when carrying none", ix.body.FindDressing(bot), nil)
+			Expect(fail, "FindDressing nil when carrying none", gr.body.FindDressing(bot), nil)
 			local feelNone = immersion:DescribeCondition(bot)
 			if (!string.find(feelNone, "legs", 1, true) or !string.find(feelNone, "gunshot", 1, true)) then
 				fail("/Feel missing leg gunshot detail: " .. tostring(feelNone))
@@ -1694,12 +1694,12 @@ GWH.Check("body: /Feel and FindDressing report wounded regions and which pocket 
 			-- Bandage packed in suitcase (slow access)
 			local bag = GiveItem(inv, "suitcase")
 			local bagBandage = GiveItem(inv, "bandage")
-			Expect(fail, "move bandage to suitcase", ix.datapad.Move(bot, bagBandage.id, "bag" .. bag.id), true)
+			Expect(fail, "move bandage to suitcase", gr.datapad.Move(bot, bagBandage.id, "bag" .. bag.id), true)
 
-			local packed = ix.body.FindDressing(bot)
+			local packed = gr.body.FindDressing(bot)
 			if (!istable(packed)) then return fail("FindDressing missed bandage in suitcase") end
 			Expect(fail, "packed dressing item", packed.item and packed.item.id, bagBandage.id)
-			Near(fail, "packed dressing accessTime", packed.accessTime, ix.datapad.BAG_ACCESS_TIME)
+			Near(fail, "packed dressing accessTime", packed.accessTime, gr.datapad.BAG_ACCESS_TIME)
 
 			local feelPacked = immersion:DescribeCondition(bot)
 			if (!string.find(feelPacked, "packed", 1, true) or !string.find(string.lower(feelPacked), "suitcase", 1, true)) then
@@ -1708,12 +1708,12 @@ GWH.Check("body: /Feel and FindDressing report wounded regions and which pocket 
 
 			-- Second bandage in trouser pockets (instant access) is preferred over suitcase
 			local pocketBandage = GiveItem(inv, "bandage")
-			local pocketPlace = ix.datapad.Locate(ix.datapad.Layout(inv), pocketBandage.id)
+			local pocketPlace = gr.datapad.Locate(gr.datapad.Layout(inv), pocketBandage.id)
 			if (!pocketPlace or pocketPlace.key != "pockets") then
-				Expect(fail, "move bandage to pockets", ix.datapad.Move(bot, pocketBandage.id, "pockets"), true)
+				Expect(fail, "move bandage to pockets", gr.datapad.Move(bot, pocketBandage.id, "pockets"), true)
 			end
 
-			local quick = ix.body.FindDressing(bot)
+			local quick = gr.body.FindDressing(bot)
 			if (!istable(quick)) then return fail("FindDressing missed bandage in pockets") end
 			Expect(fail, "FindDressing prefers quickest pocket", quick.item and quick.item.id, pocketBandage.id)
 			Expect(fail, "quick dressing accessTime", quick.accessTime, 0)
@@ -1724,7 +1724,7 @@ GWH.Check("body: /Feel and FindDressing report wounded regions and which pocket 
 			end
 
 			-- Once dressed, /Feel no longer appends dressing hint
-			ix.body.TreatWound(bot, "legs")
+			gr.body.TreatWound(bot, "legs")
 			local feelBound = immersion:DescribeCondition(bot)
 			if (string.find(feelBound, "dressing", 1, true)) then
 				fail("/Feel still appended dressing hint after binding: " .. tostring(feelBound))
@@ -1735,7 +1735,7 @@ end)
 
 GWH.Check("body: datapad shows qualitative self-impressions, observable-only frisk, and OTA-only biomonitor", function(fail)
 	local exposure = Plugin("exposure", fail)
-	if (!exposure or !ix.body or !ix.datapad) then return fail("exposure, ix.body or ix.datapad missing") end
+	if (!exposure or !gr.body or !gr.datapad) then return fail("exposure, gr.body or gr.datapad missing") end
 
 	Scoped(function(defer)
 		local searcher = GWH.Bot()
@@ -1771,19 +1771,19 @@ GWH.Check("body: datapad shows qualitative self-impressions, observable-only fri
 		WithConfig({bodyWoundsEnabled = true, exposureEnabled = true, hungerthirstEnabled = true}, function()
 			-- 1. Citizen: qualitative self-reading, no biometrics
 			S.Become(subject, FACTION_CITIZEN)
-			Expect(fail, "citizen HasBiomonitor false", ix.body.HasBiomonitor(subject), false)
+			Expect(fail, "citizen HasBiomonitor false", gr.body.HasBiomonitor(subject), false)
 
 			local subInv = subChar:GetInventory()
 			local bandage = GiveItem(subInv, "bandage")
-			ix.datapad.Move(subject, bandage.id, "pockets")
-			ix.body.AddWound(subject, "legs", "gunshot", 75)
+			gr.datapad.Move(subject, bandage.id, "pockets")
+			gr.body.AddWound(subject, "legs", "gunshot", 75)
 			subChar:SetTemperature(-60)
 			subChar:SetWetness(80)
 			if (subChar.SetThirst) then subChar:SetThirst(25) end
 			if (subChar.SetHunger) then subChar:SetHunger(30) end
 			exposure:SyncExternalState(subject, -60, 80)
 
-			local selfCitizen = ix.datapad.ReadBody(subject, subject)
+			local selfCitizen = gr.datapad.ReadBody(subject, subject)
 			Expect(fail, "citizen self biomonitor false", selfCitizen.biomonitor, false)
 			Expect(fail, "citizen self observableOnly false", selfCitizen.observableOnly, false)
 			Expect(fail, "citizen self has no biometrics", selfCitizen.biometrics, nil)
@@ -1799,7 +1799,7 @@ GWH.Check("body: datapad shows qualitative self-impressions, observable-only fri
 			end
 
 			-- 2. Frisking a citizen (viewer != subject): observable signs only, no internal needs/HP/temp
-			local friskCitizen = ix.datapad.ReadBody(subject, searcher)
+			local friskCitizen = gr.datapad.ReadBody(subject, searcher)
 			Expect(fail, "frisk citizen biomonitor false", friskCitizen.biomonitor, false)
 			Expect(fail, "frisk citizen observableOnly true", friskCitizen.observableOnly, true)
 			Expect(fail, "frisk citizen no biometrics", friskCitizen.biometrics, nil)
@@ -1815,16 +1815,16 @@ GWH.Check("body: datapad shows qualitative self-impressions, observable-only fri
 
 			-- 3. Civil Protection (unsealed Combine): still NO biomonitor
 			S.Become(subject, FACTION_MPF)
-			Expect(fail, "MPF HasBiomonitor false", ix.body.HasBiomonitor(subject), false)
-			local selfMPF = ix.datapad.ReadBody(subject, subject)
+			Expect(fail, "MPF HasBiomonitor false", gr.body.HasBiomonitor(subject), false)
+			local selfMPF = gr.datapad.ReadBody(subject, subject)
 			Expect(fail, "MPF self biomonitor false", selfMPF.biomonitor, false)
 			Expect(fail, "MPF self has no biometrics", selfMPF.biometrics, nil)
 
 			-- 4. Overwatch (sealed Combine suit): real biomedical readings + suit seal + numeric wound %
 			S.Become(subject, FACTION_OTA)
-			Expect(fail, "OTA HasBiomonitor true", ix.body.HasBiomonitor(subject), true)
+			Expect(fail, "OTA HasBiomonitor true", gr.body.HasBiomonitor(subject), true)
 
-			local selfOTA = ix.datapad.ReadBody(subject, subject)
+			local selfOTA = gr.datapad.ReadBody(subject, subject)
 			Expect(fail, "OTA self biomonitor true", selfOTA.biomonitor, true)
 			if (!istable(selfOTA.biometrics)) then return fail("OTA self missing biometrics") end
 			if (!isnumber(selfOTA.biometrics.vitality) or !isnumber(selfOTA.biometrics.pulse)
@@ -1834,27 +1834,27 @@ GWH.Check("body: datapad shows qualitative self-impressions, observable-only fri
 			Expect(fail, "OTA suitSeal breached with open wound", selfOTA.biometrics.suitSeal, "BREACHED")
 			Expect(fail, "OTA wound exposes numeric severity", selfOTA.wounds.legs and selfOTA.wounds.legs.severity, 75)
 
-			ix.body.TreatWound(subject, "legs")
-			local selfOTADressed = ix.datapad.ReadBody(subject, subject)
+			gr.body.TreatWound(subject, "legs")
+			local selfOTADressed = gr.datapad.ReadBody(subject, subject)
 			Expect(fail, "OTA suitSeal sealed once wound dressed", selfOTADressed.biometrics and selfOTADressed.biometrics.suitSeal, "SEALED")
 
 			-- 5. The feed is for sealed viewers: a citizen frisking an OTA subject still gets
 			-- observable signs only, an OTA searcher reads the telemetry, and naming no
 			-- viewer at all never grants the self view.
 			S.Become(searcher, FACTION_CITIZEN)
-			local citizenOnOTA = ix.datapad.ReadBody(subject, searcher)
+			local citizenOnOTA = gr.datapad.ReadBody(subject, searcher)
 			Expect(fail, "citizen on OTA biomonitor false", citizenOnOTA.biomonitor, false)
 			Expect(fail, "citizen on OTA observableOnly true", citizenOnOTA.observableOnly, true)
 			Expect(fail, "citizen on OTA no biometrics", citizenOnOTA.biometrics, nil)
 			Expect(fail, "citizen on OTA wound omits numeric severity", citizenOnOTA.wounds.legs and citizenOnOTA.wounds.legs.severity, nil)
 
 			S.Become(searcher, FACTION_OTA)
-			local otaOnOTA = ix.datapad.ReadBody(subject, searcher)
+			local otaOnOTA = gr.datapad.ReadBody(subject, searcher)
 			Expect(fail, "OTA on OTA biomonitor true", otaOnOTA.biomonitor, true)
 			if (!istable(otaOnOTA.biometrics)) then fail("OTA on OTA missing biometrics") end
 			Expect(fail, "OTA on OTA wound exposes numeric severity", otaOnOTA.wounds.legs and otaOnOTA.wounds.legs.severity, 75)
 
-			local noViewer = ix.datapad.ReadBody(subject)
+			local noViewer = gr.datapad.ReadBody(subject)
 			Expect(fail, "no viewer is not a self view", noViewer.observableOnly, true)
 			Expect(fail, "no viewer gets no biometrics", noViewer.biometrics, nil)
 		end)

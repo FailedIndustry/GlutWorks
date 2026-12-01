@@ -2,22 +2,22 @@ PLUGIN.name = "Field Datapad"
 PLUGIN.author = "GlutWorks"
 PLUGIN.description = "Carry, body readings and searches on a handheld field terminal."
 
-ix.datapad = ix.datapad or {}
-local pad = ix.datapad
+gr.datapad = gr.datapad or {}
+local pad = gr.datapad
 
 function pad.Available(client)
 	return IsValid(client) and client:GetCharacter() and client:Alive() and !client:IsRestricted()
-		and client:GetLocalVar("ragdoll", 0) == 0 and !IsValid(client.ixRagdoll)
+		and client:GetLocalVar("ragdoll", 0) == 0 and !IsValid(client.grRagdoll)
 end
 
-ix.util.Include("sh_carry.lua")
-ix.util.Include("sh_bones.lua")
-ix.util.Include("sh_body.lua")
-ix.util.Include("sv_device.lua")
-ix.util.Include("sv_frisk.lua")
-ix.util.Include("cl_device.lua")
-ix.util.Include("cl_hologram.lua")
-ix.util.Include("cl_display.lua")
+gr.util.Include("sh_carry.lua")
+gr.util.Include("sh_bones.lua")
+gr.util.Include("sh_body.lua")
+gr.util.Include("sv_device.lua")
+gr.util.Include("sv_frisk.lua")
+gr.util.Include("cl_device.lua")
+gr.util.Include("cl_hologram.lua")
+gr.util.Include("cl_display.lua")
 
 function PLUGIN:StartCommand(client, cmd)
 	if (client:GetNetVar("datapadRaised")) then

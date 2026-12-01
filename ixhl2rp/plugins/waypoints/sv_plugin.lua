@@ -10,7 +10,7 @@ function PLUGIN:GetPlayers()
 	local players = {}
 
 	for _, client in ipairs(player.GetAll()) do
-		local faction = ix.faction.Get(client:Team())
+		local faction = gr.faction.Get(client:Team())
 
 		if (faction and faction.canSeeWaypoints) then
 			players[#players + 1] = client

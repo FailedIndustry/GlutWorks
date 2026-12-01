@@ -10,8 +10,8 @@ PLUGIN.description = "PAC3 integration for item parts."
 
 if (!pace) then return end
 
-ix.pac = ix.pac or {}
-ix.pac.list = ix.pac.list or {}
+gr.pac = gr.pac or {}
+gr.pac.list = gr.pac.list or {}
 
 CAMI.RegisterPrivilege({
 	Name = "Helix - Manage PAC",
@@ -19,8 +19,8 @@ CAMI.RegisterPrivilege({
 })
 
 -- this stores pac3 part information to plugin's table'
-function ix.pac.RegisterPart(id, outfit)
-	ix.pac.list[id] = outfit
+function gr.pac.RegisterPart(id, outfit)
+	gr.pac.list[id] = outfit
 end
 
 -- Fixing the PAC3's default stuffs to fit on Helix.
@@ -62,9 +62,9 @@ function meta:GetParts()
 end
 
 if (SERVER) then
-	util.AddNetworkString("ixPartWear")
-	util.AddNetworkString("ixPartRemove")
-	util.AddNetworkString("ixPartReset")
+	util.AddNetworkString("grPartWear")
+	util.AddNetworkString("grPartRemove")
+	util.AddNetworkString("grPartReset")
 
 	function meta:AddPart(uniqueID, item)
 		if (!pac) then return end
@@ -72,7 +72,7 @@ if (SERVER) then
 		local curParts = self:GetParts()
 
 		-- wear the parts.
-		net.Start("ixPartWear")
+		net.Start("grPartWear")
 			net.WriteEntity(self)
 			net.WriteString(uniqueID)
 		net.Broadcast()
@@ -88,7 +88,7 @@ if (SERVER) then
 		local curParts = self:GetParts()
 
 		-- remove the parts.
-		net.Start("ixPartRemove")
+		net.Start("grPartRemove")
 			net.WriteEntity(self)
 			net.WriteString(uniqueID)
 		net.Broadcast()
@@ -101,7 +101,7 @@ if (SERVER) then
 	function meta:ResetParts()
 		if (!pac) then return end
 
-		net.Start("ixPartReset")
+		net.Start("grPartReset")
 			net.WriteEntity(self)
 			net.WriteTable(self:GetParts())
 		net.Broadcast()
@@ -130,8 +130,8 @@ if (SERVER) then
 	end
 
 	function PLUGIN:PlayerSwitchWeapon(client, oldWeapon, newWeapon)
-		local oldItem = IsValid(oldWeapon) and oldWeapon.ixItem
-		local newItem = IsValid(newWeapon) and newWeapon.ixItem
+		local oldItem = IsValid(oldWeapon) and oldWeapon.grItem
+		local newItem = IsValid(newWeapon) and newWeapon.grItem
 
 		if (oldItem and oldItem.isWeapon and oldItem:GetData("equip") and oldItem.pacData) then
 			oldItem:WearPAC(client)
@@ -165,8 +165,8 @@ if (SERVER) then
 	end
 else
 	local function AttachPart(client, uniqueID)
-		local itemTable = ix.item.list[uniqueID]
-		local pacData = ix.pac.list[uniqueID]
+		local itemTable = gr.item.list[uniqueID]
+		local pacData = gr.pac.list[uniqueID]
 
 		if (pacData) then
 			if (itemTable and itemTable.pacAdjust) then
@@ -189,8 +189,8 @@ else
 	end
 
 	local function RemovePart(client, uniqueID)
-		local itemTable = ix.item.list[uniqueID]
-		local pacData = ix.pac.list[uniqueID]
+		local itemTable = gr.item.list[uniqueID]
+		local pacData = gr.pac.list[uniqueID]
 
 		if (pacData) then
 			if (itemTable and itemTable.pacAdjust) then
@@ -206,9 +206,9 @@ else
 		end
 	end
 
-	hook.Add("Think", "ix_pacupdate", function()
+	hook.Add("Think", "gr_pacupdate", function()
 		if (!pac) then
-			hook.Remove("Think", "ix_pacupdate")
+			hook.Remove("Think", "gr_pacupdate")
 			return
 		end
 
@@ -225,11 +225,11 @@ else
 				end
 			end
 
-			hook.Remove("Think", "ix_pacupdate")
+			hook.Remove("Think", "gr_pacupdate")
 		end
 	end)
 
-	net.Receive("ixPartWear", function(length)
+	net.Receive("grPartWear", function(length)
 		if (!pac) then return end
 
 		local wearer = net.ReadEntity()
@@ -242,7 +242,7 @@ else
 		AttachPart(wearer, uid)
 	end)
 
-	net.Receive("ixPartRemove", function(length)
+	net.Receive("grPartRemove", function(length)
 		if (!pac) then return end
 
 		local wearer = net.ReadEntity()
@@ -255,7 +255,7 @@ else
 		RemovePart(wearer, uid)
 	end)
 
-	net.Receive("ixPartReset", function(length)
+	net.Receive("grPartReset", function(length)
 		if (!pac) then return end
 
 		local wearer = net.ReadEntity()
@@ -347,11 +347,11 @@ else
 end
 
 function PLUGIN:InitializedPlugins()
-	local items = ix.item.list
+	local items = gr.item.list
 
 	for _, v in pairs(items) do
 		if (v.pacData) then
-			ix.pac.list[v.uniqueID] = v.pacData
+			gr.pac.list[v.uniqueID] = v.pacData
 		end
 	end
 end

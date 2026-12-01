@@ -40,7 +40,7 @@ end
 if( SERVER ) then
 	util.AddNetworkString( "spawnmenuspawnitem" );
 
-	ix.log.AddType( "spawnmenuspawnitem", function( client, name )
+	gr.log.AddType( "spawnmenuspawnitem", function( client, name )
 		return string.format( "%s has spawned \"%s\".", client:GetCharacter():GetName(), tostring( name ) )
 	end );
 
@@ -49,11 +49,11 @@ if( SERVER ) then
 		if( !CAMI.PlayerHasAccess( client, "Spawn Menu: Items - Spawning", nil ) ) then return end;
 
 		-- the log entry names the character, so there has to be one
-		local t = ix.item.list[u];
+		local t = gr.item.list[u];
 		if( !t or !client:GetCharacter() ) then return end;
 
-		ix.item.Spawn( t.uniqueID, client:GetShootPos() + client:GetAimVector() * 84 + Vector( 0, 0, 16 ) );
-		ix.log.Add( client, "spawnmenuspawnitem", t.name )
+		gr.item.Spawn( t.uniqueID, client:GetShootPos() + client:GetAimVector() * 84 + Vector( 0, 0, 16 ) );
+		gr.log.Add( client, "spawnmenuspawnitem", t.name )
 	end );
 else
 
@@ -69,7 +69,7 @@ else
 		local t, n = p.ContentNavBar.Tree, p.OldSpawnlists;
 	
 		local l = {};
-		for uid, i in pairs( ix.item.list ) do
+		for uid, i in pairs( gr.item.list ) do
 			local c = i.category;
 			l[c] = l[c] or {};
 			table.insert( l[c], i );
@@ -118,7 +118,7 @@ else
 		
 		local n = data.nicename;
 		local u = data.spawnname;
-		local t = ix.item.list;
+		local t = gr.item.list;
 		local i = t[u];
 
 		-- a saved spawnlist can still name an item that has since been deleted

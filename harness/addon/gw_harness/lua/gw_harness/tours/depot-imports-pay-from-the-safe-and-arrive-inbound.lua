@@ -3,20 +3,20 @@ return {
 		local scene = include("gw_harness/economy_tour_scene.lua")(client)
 		scene:Role(FACTION_MPF)
 		scene:Watch("bandage")
-		local pad = scene:Spawn("ix_depot_pad", 66)
-		local safe = scene:Spawn("ix_city_safe", 68, -76)
+		local pad = scene:Spawn("gr_depot_pad", 66)
+		local safe = scene:Spawn("gr_city_safe", 68, -76)
 		scene:Stock(safe, {token = 135})
 		scene:Aim(pad)
 		scene:Config("depotInterval", 15)
 		scene:Config("depotImportMarkup", 1.5)
-		scene:When(function() return IsValid(pad) and #pad.ixImportQueue > 0 end, function()
-			pad.ixNextDeparture = os.time() + 5
+		scene:When(function() return IsValid(pad) and #pad.grImportQueue > 0 end, function()
+			pad.grNextDeparture = os.time() + 5
 		end)
 		local existingCrates = {}
-		for _, crate in ipairs(ents.FindByClass("ix_shipping_crate")) do existingCrates[crate] = true end
+		for _, crate in ipairs(ents.FindByClass("gr_shipping_crate")) do existingCrates[crate] = true end
 		local padPosition = pad:GetPos()
 		scene:Restore(function()
-			for _, crate in ipairs(ents.FindByClass("ix_shipping_crate")) do
+			for _, crate in ipairs(ents.FindByClass("gr_shipping_crate")) do
 				if not existingCrates[crate] and crate:GetPos():DistToSqr(padPosition) < 120 ^ 2 then
 					crate:Remove()
 				end

@@ -18,10 +18,10 @@ end
 -- holds, with a faction and/or class allow-list that the character matches, or, for an item
 -- gated by nothing but a flag, with that flag.
 function Schema:CanPlayerUseBusiness(client, uniqueID)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 	local character = client:GetCharacter()
 
-	if (!itemTable or !character or itemTable.noBusiness or !ix.config.Get("allowBusiness", true)) then
+	if (!itemTable or !character or itemTable.noBusiness or !gr.config.Get("allowBusiness", true)) then
 		return false
 	end
 

@@ -19,7 +19,7 @@ PLUGIN.tuning = {
 	damage = {
 		full = 30, -- a hit of this much health gives the full pulse
 		vignette = 0.9,
-		blur = 4, -- blur amount (ix.util.DrawBlurAt scale) at a full pulse
+		blur = 4, -- blur amount (gr.util.DrawBlurAt scale) at a full pulse
 		decay = 2.5 -- per second
 	},
 	stamina = {
@@ -78,7 +78,7 @@ PLUGIN.tuning = {
 }
 
 local tuning = PLUGIN.tuning
-local vignette = ix.util.GetMaterial("helix/gui/vignette.png")
+local vignette = gr.util.GetMaterial("helix/gui/vignette.png")
 
 local function Range(pair, fraction)
 	return Lerp(math.Clamp(fraction, 0, 1), pair[1], pair[2])
@@ -94,13 +94,13 @@ local function Envelope(start, length, now)
 	return math.sin(fraction * math.pi)
 end
 
--- Kept on ix so a Lua refresh can stop the sounds the previous load started.
-ix.immersionSounds = ix.immersionSounds or {}
+-- Kept on gr so a Lua refresh can stop the sounds the previous load started.
+gr.immersionSounds = gr.immersionSounds or {}
 
 local function StopSounds()
-	for k, v in pairs(ix.immersionSounds) do
+	for k, v in pairs(gr.immersionSounds) do
 		v:Stop()
-		ix.immersionSounds[k] = nil
+		gr.immersionSounds[k] = nil
 	end
 end
 
@@ -151,7 +151,7 @@ function PLUGIN:CanFeelBody(client)
 		return false
 	end
 
-	if (IsValid(ix.gui.characterMenu) and !ix.gui.characterMenu:IsClosing()) then
+	if (IsValid(gr.gui.characterMenu) and !gr.gui.characterMenu:IsClosing()) then
 		return false
 	end
 
@@ -163,9 +163,9 @@ function PLUGIN:CanFeelBody(client)
 end
 
 local function NeedSeverity(levels, amount)
-	local survival = ix.plugin.Get("survivaladditions")
+	local survival = gr.plugin.Get("survivaladditions")
 
-	if (!survival or !ix.config.Get("hungerthirstEnabled", false)) then
+	if (!survival or !gr.config.Get("hungerthirstEnabled", false)) then
 		return 0
 	end
 
@@ -212,7 +212,7 @@ local function PlayOnce(path, volume, pitch)
 end
 
 local function UpdateBreath(client, severity, bExhausted)
-	local breath = ix.immersionSounds.breath
+	local breath = gr.immersionSounds.breath
 
 	if (severity <= 0.01) then
 		if (breath and breath:IsPlaying()) then
@@ -231,7 +231,7 @@ local function UpdateBreath(client, severity, bExhausted)
 
 	if (!breath) then
 		breath = CreateSound(client, tuning.sounds.breath)
-		ix.immersionSounds.breath = breath
+		gr.immersionSounds.breath = breath
 	end
 
 	if (!breath:IsPlaying()) then
@@ -251,7 +251,7 @@ local function UpdateDrift(client, now)
 	local amount = state.drift
 	local offset
 
-	if (amount <= 0.001 or ix.option.Get("reduceMotionEffects", false) or client:InVehicle() or
+	if (amount <= 0.001 or gr.option.Get("reduceMotionEffects", false) or client:InVehicle() or
 		IsValid(Entity(client:GetLocalVar("ragdoll", 0)))) then
 		offset = Angle(0, 0, 0)
 	else
@@ -288,7 +288,7 @@ function PLUGIN:Think()
 	concentration.value = math.Approach(concentration.value, concentration.target, RealFrameTime() * concentration.speed)
 
 	if (!self:CanFeelBody(client)) then
-		if (state.character or next(ix.immersionSounds)) then
+		if (state.character or next(gr.immersionSounds)) then
 			StopSounds()
 			ResetState()
 		end
@@ -406,10 +406,10 @@ local colorModify = {
 }
 
 local gradients = {
-	left = ix.util.GetMaterial("vgui/gradient-l"),
-	right = ix.util.GetMaterial("vgui/gradient-r"),
-	up = ix.util.GetMaterial("vgui/gradient-u"),
-	down = ix.util.GetMaterial("vgui/gradient-d")
+	left = gr.util.GetMaterial("vgui/gradient-l"),
+	right = gr.util.GetMaterial("vgui/gradient-r"),
+	up = gr.util.GetMaterial("vgui/gradient-u"),
+	down = gr.util.GetMaterial("vgui/gradient-d")
 }
 
 -- Darkens the edges: Helix's soft corner vignette, then dark bands closing in from each edge.
@@ -454,7 +454,7 @@ function PLUGIN:GetScreenEffects()
 	end
 
 	local wave = state.thirst > 0 and Envelope(state.waveStart, state.waveLength, now) or 0
-	local bWaves = !ix.option.Get("reduceMotionEffects", false)
+	local bWaves = !gr.option.Get("reduceMotionEffects", false)
 
 	local effects = {
 		colour = 1 - state.health * tuning.health.desaturate,
@@ -514,7 +514,7 @@ function PLUGIN:RenderScreenspaceEffects()
 
 	cam.Start2D()
 		if (bBlur) then
-			ix.util.DrawBlurAt(0, 0, width, height, effects.blur, 0.2, 255 * effects.blurAlpha)
+			gr.util.DrawBlurAt(0, 0, width, height, effects.blur, 0.2, 255 * effects.blurAlpha)
 		end
 
 		if (bVignette) then
@@ -544,7 +544,7 @@ function PLUGIN:PlayerBindPress(client, bind, bPressed)
 		return
 	end
 
-	net.Start("ixCheckMagazine")
+	net.Start("grCheckMagazine")
 	net.SendToServer()
 
 	return true
@@ -597,9 +597,9 @@ end
 -- TFA's hit markers are queued by these messages and drawn from a HUDPaint hook that has no
 -- way to be told not to. While the HUD is hidden the messages are dropped, so nothing queues.
 local function WrapHitmarkers()
-	ix.immersionHitmarkers = ix.immersionHitmarkers or {}
+	gr.immersionHitmarkers = gr.immersionHitmarkers or {}
 
-	local wrapped = ix.immersionHitmarkers
+	local wrapped = gr.immersionHitmarkers
 
 	for _, name in ipairs({"tfahitmarker", "tfahitmarker3d"}) do
 		local receiver = net.Receivers[name]
@@ -610,7 +610,7 @@ local function WrapHitmarkers()
 			wrapped[name] = function(...)
 				local client = LocalPlayer()
 
-				if (ix.config.Get("immersionHideHUD", true) and IsValid(client) and client:GetCharacter()) then
+				if (gr.config.Get("immersionHideHUD", true) and IsValid(client) and client:GetCharacter()) then
 					return
 				end
 

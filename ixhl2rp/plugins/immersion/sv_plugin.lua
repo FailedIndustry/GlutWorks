@@ -1,7 +1,7 @@
 
 local PLUGIN = PLUGIN
 
-util.AddNetworkString("ixCheckMagazine")
+util.AddNetworkString("grCheckMagazine")
 
 -- Seconds between two magazine checks by the same player.
 PLUGIN.magazineCheckDelay = 1
@@ -23,7 +23,7 @@ PLUGIN.magazineWords = {
 }
 
 local function Survival()
-	return ix.plugin.Get("survivaladditions")
+	return gr.plugin.Get("survivaladditions")
 end
 
 --- The sentence for one need, or nil when it is not worth mentioning (above the second step).
@@ -74,7 +74,7 @@ function PLUGIN:DescribeCondition(client, state)
 
 	local survival = Survival()
 
-	if (survival and ix.config.Get("hungerthirstEnabled", false)) then
+	if (survival and gr.config.Get("hungerthirstEnabled", false)) then
 		local hunger = NeedWord(survival.hungerLevels, state.hunger, "feelHunger", client)
 		local thirst = NeedWord(survival.thirstLevels, state.thirst, "feelThirst", client)
 
@@ -107,30 +107,30 @@ end
 do
 	local PLAYER = FindMetaTable("Player")
 
-	ix.immersionSetRestricted = ix.immersionSetRestricted or PLAYER.SetRestricted
+	gr.immersionSetRestricted = gr.immersionSetRestricted or PLAYER.SetRestricted
 
 	function PLAYER:SetRestricted(bState, bNoMessage, ...)
 		if (bState) then
-			self.ixRestrictAskedNoMessage = bNoMessage and true or nil
+			self.grRestrictAskedNoMessage = bNoMessage and true or nil
 
-			if (ix.config.Get("immersionHideHUD", true)) then
+			if (gr.config.Get("immersionHideHUD", true)) then
 				bNoMessage = true
 			end
 		else
-			self.ixRestrictAskedNoMessage = nil
+			self.grRestrictAskedNoMessage = nil
 		end
 
-		return ix.immersionSetRestricted(self, bState, bNoMessage, ...)
+		return gr.immersionSetRestricted(self, bState, bNoMessage, ...)
 	end
 end
 
 --- Brings the restrained text back, or takes it away, for every tied player after the config changes.
 function PLUGIN:UpdateRestraintText()
-	local bHidden = ix.config.Get("immersionHideHUD", true)
+	local bHidden = gr.config.Get("immersionHideHUD", true)
 
 	for _, client in player.Iterator() do
 		if (client:IsRestricted()) then
-			client:SetLocalVar("restrictNoMsg", (bHidden or client.ixRestrictAskedNoMessage) and true or nil)
+			client:SetLocalVar("restrictNoMsg", (bHidden or client.grRestrictAskedNoMessage) and true or nil)
 		end
 	end
 end
@@ -171,7 +171,7 @@ end
 function PLUGIN:SendPrivate(client, text, tone)
 	local data = isstring(tone) and {tone = tone} or nil
 
-	ix.chat.Send(client, "feel", text, false, {client}, data)
+	gr.chat.Send(client, "feel", text, false, {client}, data)
 end
 
 function PLUGIN:SendFeeling(client)
@@ -185,15 +185,15 @@ end
 --- Tells a player how full their weapon's magazine feels. `bAsked` is true for /CheckAmmo, which
 -- answers with a short line for a weapon without a magazine; Walk + Reload stays silent then.
 function PLUGIN:CheckMagazine(client, bAsked)
-	if (!IsValid(client) or !client:GetCharacter() or !client:Alive() or IsValid(client.ixRagdoll)) then
+	if (!IsValid(client) or !client:GetCharacter() or !client:Alive() or IsValid(client.grRagdoll)) then
 		return
 	end
 
-	if ((client.ixNextMagazineCheck or 0) > CurTime()) then
+	if ((client.grNextMagazineCheck or 0) > CurTime()) then
 		return
 	end
 
-	client.ixNextMagazineCheck = CurTime() + self.magazineCheckDelay
+	client.grNextMagazineCheck = CurTime() + self.magazineCheckDelay
 
 	local weapon = client:GetActiveWeapon()
 
@@ -211,6 +211,6 @@ function PLUGIN:CheckMagazine(client, bAsked)
 end
 
 -- Walk + Reload on the client (see PlayerBindPress in cl_plugin.lua). Everything is checked here.
-net.Receive("ixCheckMagazine", function(length, client)
+net.Receive("grCheckMagazine", function(length, client)
 	PLUGIN:CheckMagazine(client)
 end)

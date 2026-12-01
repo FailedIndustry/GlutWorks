@@ -4,14 +4,14 @@ return function(client)
 	local inventory = character:GetInventory()
 	local position, angles = client:GetPos(), client:EyeAngles()
 	local faction, team = character:GetFaction(), client:Team()
-	local arriving = ix.plugin.list.arriving
+	local arriving = gr.plugin.list.arriving
 	local arrival = arriving and arriving:GetState(character)
 	local origin = game.GetMap() == "gm_construct" and Vector(400, 600, -143) or position
 	local yaw = game.GetMap() == "gm_construct" and 0 or angles.y
 	local heading = Angle(0, yaw, 0)
 	local entities, timers, restore, counts = {}, {}, {}, {}
 	local worldItems = {}
-	for _, item in ipairs(ents.FindByClass("ix_item")) do
+	for _, item in ipairs(ents.FindByClass("gr_item")) do
 		worldItems[item] = true
 	end
 
@@ -26,9 +26,9 @@ return function(client)
 	end
 
 	function scene:Config(key, value)
-		local before = ix.config.Get(key)
-		ix.config.Set(key, value)
-		self:Restore(function() ix.config.Set(key, before) end)
+		local before = gr.config.Get(key)
+		gr.config.Set(key, value)
+		self:Restore(function() gr.config.Set(key, before) end)
 	end
 
 	function scene:Role(value)
@@ -39,14 +39,14 @@ return function(client)
 	function scene:Watch(...)
 		for _, id in ipairs({...}) do
 			if counts[id] == nil then
-				counts[id] = ix.stack.Count(inventory, id)
+				counts[id] = gr.stack.Count(inventory, id)
 			end
 		end
 	end
 
 	function scene:Give(id, amount)
 		self:Watch(id)
-		ix.stack.Give(inventory, id, amount)
+		gr.stack.Give(inventory, id, amount)
 	end
 
 	function scene:Weapon(class, ammo)
@@ -95,7 +95,7 @@ return function(client)
 			local stock = IsValid(entity) and getInventory(entity)
 			return stock and stock:GetID() > 0
 		end, function()
-			for id, count in pairs(goods) do ix.stack.Give(getInventory(entity), id, count) end
+			for id, count in pairs(goods) do gr.stack.Give(getInventory(entity), id, count) end
 		end)
 	end
 
@@ -104,18 +104,18 @@ return function(client)
 		for _, entity in ipairs(entities) do
 			if IsValid(entity) then entity:Remove() end
 		end
-		for _, entity in ipairs(ents.FindByClass("ix_item")) do
+		for _, entity in ipairs(ents.FindByClass("gr_item")) do
 			if not worldItems[entity] and entity:GetPos():DistToSqr(origin) < 400 ^ 2 then
-				local item = ix.stack.FromEntity(entity)
+				local item = gr.stack.FromEntity(entity)
 				if item and counts[item.uniqueID] ~= nil then
 					entity:Remove()
 				end
 			end
 		end
 		for id, before in pairs(counts) do
-			local delta = ix.stack.Count(inventory, id) - before
-			if delta > 0 then ix.stack.Take(inventory, id, delta) end
-			if delta < 0 then ix.stack.Give(inventory, id, -delta) end
+			local delta = gr.stack.Count(inventory, id) - before
+			if delta > 0 then gr.stack.Take(inventory, id, delta) end
+			if delta < 0 then gr.stack.Give(inventory, id, -delta) end
 		end
 		for index = #restore, 1, -1 do restore[index]() end
 		character:SetFaction(faction)

@@ -6,7 +6,7 @@ PLUGIN.description = "Where you leave from matters: somewhere safe you leave cle
 PLUGIN.readme = [[
 Quitting is never blocked; what it does depends on where you are (the owner, 2026-11-28).
 
-- `ix.logoff.GetSafety(client[, pos])` says how safe it is to leave from a place: "safe", "ordinary" or
+- `gr.logoff.GetSafety(client[, pos])` says how safe it is to leave from a place: "safe", "ordinary" or
   "dangerous". Dangerous beats safe wherever both apply.
 - Helix areas of two more types say so for a place: `safe` and `dangerous`, drawn with Helix's own
   area editor (`/AreaEdit`).
@@ -28,40 +28,40 @@ Quitting is never blocked; what it does depends on where you are (the owner, 202
   model, skin and bodygroups but not what's worn over them.
 ]]
 
-ix.config.Add("logoffSleepTime", 300, "How long a body left asleep somewhere ordinary stays (seconds).", nil, {
+gr.config.Add("logoffSleepTime", 300, "How long a body left asleep somewhere ordinary stays (seconds).", nil, {
 	data = {min = 0, max = 3600},
 	category = "Logging off"
 })
 
-ix.config.Add("logoffFightMemory", 300, "For how long after hurting another player, or being hurt by one, a body left asleep stays the whole time away (seconds).", nil, {
+gr.config.Add("logoffFightMemory", 300, "For how long after hurting another player, or being hurt by one, a body left asleep stays the whole time away (seconds).", nil, {
 	data = {min = 0, max = 3600},
 	category = "Logging off"
 })
 
-ix.logoff = ix.logoff or {}
+gr.logoff = gr.logoff or {}
 
-ix.logoff.SAFE = "safe"
-ix.logoff.ORDINARY = "ordinary"
-ix.logoff.DANGEROUS = "dangerous"
+gr.logoff.SAFE = "safe"
+gr.logoff.ORDINARY = "ordinary"
+gr.logoff.DANGEROUS = "dangerous"
 
 function PLUGIN:SetupAreaProperties()
-	ix.area.AddType("safe", "Safe (leave cleanly, switch characters)")
-	ix.area.AddType("dangerous", "Dangerous (leaving always leaves you asleep)")
+	gr.area.AddType("safe", "Safe (leave cleanly, switch characters)")
+	gr.area.AddType("dangerous", "Dangerous (leaving always leaves you asleep)")
 end
 
---- How safe it is for a player to leave from where they are (or from `pos`): ix.logoff.SAFE, ORDINARY or
+--- How safe it is for a player to leave from where they are (or from `pos`): gr.logoff.SAFE, ORDINARY or
 -- DANGEROUS. Areas of type `safe` or `dangerous` and the GetLogOffSafety hook decide; dangerous wins. Staff
 -- watching in noclip are where they were before it (the place Spawn Saver keeps).
-function ix.logoff.GetSafety(client, pos)
-	pos = pos or ((client.ixObsData and client.ixObsData[1] or client:GetPos()) + client:OBBCenter())
+function gr.logoff.GetSafety(client, pos)
+	pos = pos or ((client.grObsData and client.grObsData[1] or client:GetPos()) + client:OBBCenter())
 
 	local bSafe = false
 
-	for _, area in pairs(ix.area and ix.area.stored or {}) do
+	for _, area in pairs(gr.area and gr.area.stored or {}) do
 		if (pos:WithinAABox(area.startPosition, area.endPosition)) then
-			if (area.type == ix.logoff.DANGEROUS) then
-				return ix.logoff.DANGEROUS
-			elseif (area.type == ix.logoff.SAFE) then
+			if (area.type == gr.logoff.DANGEROUS) then
+				return gr.logoff.DANGEROUS
+			elseif (area.type == gr.logoff.SAFE) then
 				bSafe = true
 			end
 		end
@@ -69,20 +69,20 @@ function ix.logoff.GetSafety(client, pos)
 
 	local said = hook.Run("GetLogOffSafety", client, pos)
 
-	if (said == ix.logoff.DANGEROUS) then
-		return ix.logoff.DANGEROUS
-	elseif (bSafe or said == ix.logoff.SAFE) then
-		return ix.logoff.SAFE
+	if (said == gr.logoff.DANGEROUS) then
+		return gr.logoff.DANGEROUS
+	elseif (bSafe or said == gr.logoff.SAFE) then
+		return gr.logoff.SAFE
 	end
 
-	return ix.logoff.ORDINARY
+	return gr.logoff.ORDINARY
 end
 
 --- Whether a player is somewhere they may leave cleanly from (and switch characters).
-function ix.logoff.IsSafe(client, pos)
-	return ix.logoff.GetSafety(client, pos) == ix.logoff.SAFE
+function gr.logoff.IsSafe(client, pos)
+	return gr.logoff.GetSafety(client, pos) == gr.logoff.SAFE
 end
 
 -- the body left asleep by leaving anywhere else
-ix.util.Include("sv_sleep.lua")
-ix.util.Include("cl_sleep.lua")
+gr.util.Include("sv_sleep.lua")
+gr.util.Include("cl_sleep.lua")

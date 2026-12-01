@@ -7,25 +7,25 @@ function CLASS:CanSwitchTo(client)
 end
 
 function CLASS:OnSpawn(client)
-	if (IsValid(client.ixScanner) and !client.ixScanner.bPendingRemove) then
-		client.ixScanner.position = client:GetPos()
-		client.ixScanner.bPendingRemove = true
-		client.ixScanner:Remove()
+	if (IsValid(client.grScanner) and !client.grScanner.bPendingRemove) then
+		client.grScanner.position = client:GetPos()
+		client.grScanner.bPendingRemove = true
+		client.grScanner:Remove()
 	else
 		Schema:CreateScanner(client, Schema:IsCombineRank(client:Name(), "SHIELD") and "npc_clawscanner" or nil)
 	end
 end
 
 function CLASS:OnLeave(client)
-	if (IsValid(client.ixScanner)) then
+	if (IsValid(client.grScanner)) then
 		local data = {}
-			data.start = client.ixScanner:GetPos()
+			data.start = client.grScanner:GetPos()
 			data.endpos = data.start - Vector(0, 0, 1024)
-			data.filter = {client, client.ixScanner}
+			data.filter = {client, client.grScanner}
 		local position = util.TraceLine(data).HitPos
 
-		client.ixScanner.position = position
-		client.ixScanner:Remove()
+		client.grScanner.position = position
+		client.grScanner:Remove()
 	end
 end
 

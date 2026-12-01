@@ -1,18 +1,18 @@
 
 --- Canonical body regions, hitgroup mapping, garment coverage and pocket definitions.
 -- Shared across hits, clothing wear, exposure, carry pockets and frisks with no translation.
--- @module ix.body
+-- @module gr.body
 
-ix.body = ix.body or {}
+gr.body = gr.body or {}
 
-ix.body.REGIONS = {"head", "chest", "waist", "arms", "legs", "feet"}
+gr.body.REGIONS = {"head", "chest", "waist", "arms", "legs", "feet"}
 
-ix.body.REGION_SET = {}
-for _, region in ipairs(ix.body.REGIONS) do
-	ix.body.REGION_SET[region] = true
+gr.body.REGION_SET = {}
+for _, region in ipairs(gr.body.REGIONS) do
+	gr.body.REGION_SET[region] = true
 end
 
-ix.body.REGION_LABELS = {
+gr.body.REGION_LABELS = {
 	head = "Head",
 	chest = "Chest",
 	waist = "Waist",
@@ -22,7 +22,7 @@ ix.body.REGION_LABELS = {
 }
 
 -- One unified colour language across body, datapad, wear, exposure and immersion.
-ix.body.COLORS = {
+gr.body.COLORS = {
 	amber = Color(240, 179, 89),
 	cold = Color(145, 203, 245),
 	wet = Color(91, 206, 186),
@@ -32,9 +32,9 @@ ix.body.COLORS = {
 	sick = Color(180, 212, 117)
 }
 
-ix.body.FRISK_ORDER = {"waist", "chest", "arms", "legs", "head", "feet"}
+gr.body.FRISK_ORDER = {"waist", "chest", "arms", "legs", "head", "feet"}
 
-ix.body.BASE_PLACES = {
+gr.body.BASE_PLACES = {
 	belt = {key = "belt", name = "Utility belt", region = "waist", limit = 2, concealment = 0.0},
 	sling = {key = "sling", name = "Shoulder sling", region = "chest", limit = 2, concealment = 0.0},
 	pockets = {key = "pockets", name = "Trouser pockets", region = "legs", limit = 4, concealment = 0.2},
@@ -43,7 +43,7 @@ ix.body.BASE_PLACES = {
 }
 
 -- Fallback regions for wearables/outfits that only specify wearPart or outfitCategory == "model".
-ix.body.WEAR_PART_REGIONS = {
+gr.body.WEAR_PART_REGIONS = {
 	head = {"head"},
 	outer = {"chest", "waist", "arms"},
 	body = {"chest", "waist", "arms", "legs"},
@@ -69,24 +69,24 @@ local LAYER_ORDER = {
 
 local function Definition(item)
 	if (isstring(item)) then
-		return ix.item.list[item]
+		return gr.item.list[item]
 	end
 
 	return item
 end
 
 --- Whether region is a canonical body region ID.
-function ix.body.IsRegion(region)
-	return isstring(region) and ix.body.REGION_SET[region] == true
+function gr.body.IsRegion(region)
+	return isstring(region) and gr.body.REGION_SET[region] == true
 end
 
 --- Human-readable label for a canonical body region.
-function ix.body.GetRegionLabel(region)
-	return ix.body.REGION_LABELS[region] or tostring(region or "")
+function gr.body.GetRegionLabel(region)
+	return gr.body.REGION_LABELS[region] or tostring(region or "")
 end
 
 --- Maps an engine hitgroup and damage type bitmask to a canonical body region.
-function ix.body.HitGroupToRegion(hitGroup, damageType)
+function gr.body.HitGroupToRegion(hitGroup, damageType)
 	if (isnumber(damageType) and bit.band(damageType, DMG_FALL) != 0) then
 		return "feet"
 	end
@@ -95,7 +95,7 @@ function ix.body.HitGroupToRegion(hitGroup, damageType)
 end
 
 --- Returns the validated list of canonical regions covered by an item definition, instance or uniqueID.
-function ix.body.GetItemRegions(item)
+function gr.body.GetItemRegions(item)
 	item = Definition(item)
 
 	if (!istable(item)) then
@@ -106,10 +106,10 @@ function ix.body.GetItemRegions(item)
 
 	if (istable(item.regions)) then
 		source = item.regions
-	elseif (isstring(item.wearPart) and ix.body.WEAR_PART_REGIONS[item.wearPart]) then
-		source = ix.body.WEAR_PART_REGIONS[item.wearPart]
+	elseif (isstring(item.wearPart) and gr.body.WEAR_PART_REGIONS[item.wearPart]) then
+		source = gr.body.WEAR_PART_REGIONS[item.wearPart]
 	elseif (item.outfitCategory == "model") then
-		source = ix.body.WEAR_PART_REGIONS.body
+		source = gr.body.WEAR_PART_REGIONS.body
 	end
 
 	if (!source) then
@@ -119,7 +119,7 @@ function ix.body.GetItemRegions(item)
 	local result, seen = {}, {}
 
 	for _, region in ipairs(source) do
-		if (ix.body.IsRegion(region) and !seen[region]) then
+		if (gr.body.IsRegion(region) and !seen[region]) then
 			seen[region] = true
 			result[#result + 1] = region
 		end
@@ -129,12 +129,12 @@ function ix.body.GetItemRegions(item)
 end
 
 --- Whether the item covers the given canonical region.
-function ix.body.CoversRegion(item, region)
-	if (!ix.body.IsRegion(region)) then
+function gr.body.CoversRegion(item, region)
+	if (!gr.body.IsRegion(region)) then
 		return false
 	end
 
-	for _, covered in ipairs(ix.body.GetItemRegions(item)) do
+	for _, covered in ipairs(gr.body.GetItemRegions(item)) do
 		if (covered == region) then
 			return true
 		end
@@ -144,7 +144,7 @@ function ix.body.CoversRegion(item, region)
 end
 
 --- Damage wear share for an item on a specific canonical region (defaults to 1).
-function ix.body.GetRegionWearShare(item, region)
+function gr.body.GetRegionWearShare(item, region)
 	item = Definition(item)
 
 	if (istable(item) and istable(item.regionWearShare) and isnumber(item.regionWearShare[region])) then
@@ -155,15 +155,15 @@ function ix.body.GetRegionWearShare(item, region)
 end
 
 --- Returns worn garments covering region, ordered outer -> body -> other.
-function ix.body.GetCoveringGarments(client, region)
+function gr.body.GetCoveringGarments(client, region)
 	local result = {}
 
-	if (!ix.wear or !ix.body.IsRegion(region)) then
+	if (!gr.wear or !gr.body.IsRegion(region)) then
 		return result
 	end
 
-	for _, item in ipairs(ix.wear.GetWorn(client)) do
-		if (ix.body.CoversRegion(item, region)) then
+	for _, item in ipairs(gr.wear.GetWorn(client)) do
+		if (gr.body.CoversRegion(item, region)) then
 			result[#result + 1] = item
 		end
 	end
@@ -184,7 +184,7 @@ end
 
 --- Returns validated pocket definitions for an item definition, instance or uniqueID.
 -- Each returned entry has id, name, region (canonical), capacity (> 0), concealment (0..1) and optional key.
-function ix.body.GetItemPockets(item)
+function gr.body.GetItemPockets(item)
 	item = Definition(item)
 
 	if (!istable(item) or !istable(item.pockets)) then
@@ -195,7 +195,7 @@ function ix.body.GetItemPockets(item)
 	local baseName = (isfunction(item.GetName) and item:GetName()) or item.name or "Garment"
 
 	for index, pocket in ipairs(item.pockets) do
-		if (istable(pocket) and ix.body.IsRegion(pocket.region)
+		if (istable(pocket) and gr.body.IsRegion(pocket.region)
 			and isnumber(pocket.capacity) and pocket.capacity > 0) then
 			result[#result + 1] = {
 				id = isstring(pocket.id) and pocket.id or tostring(index),
@@ -213,20 +213,20 @@ function ix.body.GetItemPockets(item)
 end
 
 --- Returns the canonical colour for `key`, defaulting to amber.
-function ix.body.GetColor(key)
-	return (isstring(key) and ix.body.COLORS[key]) or ix.body.COLORS.amber
+function gr.body.GetColor(key)
+	return (isstring(key) and gr.body.COLORS[key]) or gr.body.COLORS.amber
 end
 
 --- Whether the player wears a sealed Combine suit with real biomedical telemetry.
 -- Only factions with `bClimateSealed == true` (e.g. Overwatch Transhuman Arm) return true.
-function ix.body.HasBiomonitor(client)
+function gr.body.HasBiomonitor(client)
 	if (!IsValid(client)) then
 		return false
 	end
 
 	local character = client:GetCharacter()
 	local factionIndex = character and character:GetFaction() or client:Team()
-	local faction = ix.faction and ix.faction.indices and ix.faction.indices[factionIndex]
+	local faction = gr.faction and gr.faction.indices and gr.faction.indices[factionIndex]
 
 	return faction != nil and faction.bClimateSealed == true
 end

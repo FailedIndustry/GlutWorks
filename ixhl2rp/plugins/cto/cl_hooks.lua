@@ -81,13 +81,13 @@ function PLUGIN:HUDPaint()
 
 		local requestColor = Color(175, 125, 100, 255)
 
-		local bUnobstruct = ix.config.Get("biosignalUnobstruct")
-		local biosignalDist = ix.config.Get("biosignalDistance")
+		local bUnobstruct = gr.config.Get("biosignalUnobstruct")
+		local biosignalDist = gr.config.Get("biosignalDistance")
 
 		local beholder = client
 		local beholderEyePos = beholder:EyePos()
 
-		local biosignalExpiry = ix.config.Get("expireBiosignals")
+		local biosignalExpiry = gr.config.Get("expireBiosignals")
 
 		local socioColor = self.sociostatusColors[self.socioStatus] or color_white
 
@@ -162,7 +162,7 @@ function PLUGIN:HUDPaint()
 			end
 		end
 
-		local requestExpiry = ix.config.Get("expireRequests")
+		local requestExpiry = gr.config.Get("expireRequests")
 
 		-- Draw help requests.
 		for i, data in ipairs(self.requestLocations) do
@@ -246,7 +246,7 @@ function PLUGIN:HUDPaint()
 			end
 		end
 
-		local maximumDistance = ix.config.Get("citizenDistance")
+		local maximumDistance = gr.config.Get("citizenDistance")
 
 		-- If we are using suit zoom.
 		if (client:GetFOV() < 40) then
@@ -276,7 +276,7 @@ function PLUGIN:HUDPaint()
 					local showDetail = (Vector(toScreen.x, toScreen.y):Distance(halfScrVector) <= lowDetailBox)
 					local CID = v:GetNetVar("ctoCIDTag")
 
-					if (CID and ix.config.Get("useTagSystem") and beholderEyePos:Distance(v:GetPos()) <= (maximumDistance / 6)) then
+					if (CID and gr.config.Get("useTagSystem") and beholderEyePos:Distance(v:GetPos()) <= (maximumDistance / 6)) then
 						local text = "<:: c#" .. CID .. " ::>"
 						local color = team.GetColor(v:Team()) or color_white
 

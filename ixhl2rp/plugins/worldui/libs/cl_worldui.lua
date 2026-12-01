@@ -12,7 +12,7 @@ While a panel is open, left click confirms the aimed row, right click goes back 
 or closes the panel, and the mouse wheel scrolls a list longer than `maxRows` (the weapon switch is
 swallowed; see GuardBinds at the end). A caller adds its own confirm key by calling `panel:Select()`.
 
-	local panel = ix.worldui.Open({
+	local panel = gr.worldui.Open({
 		anchor = entity,                       -- an entity, or `position = Vector(...)` for a spot
 		title = "Smelter",                     -- optional
 		rows = {
@@ -25,13 +25,13 @@ swallowed; see GuardBinds at the end). A caller adds its own confirm key by call
 		OnSelect = function(panel, row, index)
 			print("chose " .. row.label)
 		end,
-		OnClose = function(panel, reason) end, -- reason: one of ix.worldui.reasons
+		OnClose = function(panel, reason) end, -- reason: one of gr.worldui.reasons
 		OnBack = function(panel) return false end -- optional: right click; true when it went back a level
 	})
 
 	-- held in front of the player at chest height instead of beside a thing: it moves with them and turns
 	-- only once the view turns well away from it; there is no reach, and looking away means looking up
-	local bag = ix.worldui.Open({held = true, title = "Bag", rows = rows})
+	local bag = gr.worldui.Open({held = true, title = "Bag", rows = rows})
 
 	panel:SetRows(rows)     -- replace the rows; the aimed row is kept by its label
 	panel:SetLevel(rows, title) -- another level of the same panel: new rows and title, scrolled to the top
@@ -49,11 +49,11 @@ Other options: `reach` (distance from the eye to the anchor before it closes, de
 short name for tools: the harness reports it). A panel at a `position` can be moved by setting
 `panel.position`.
 ]]
--- @module ix.worldui
+-- @module gr.worldui
 
-ix.worldui = ix.worldui or {}
+gr.worldui = gr.worldui or {}
 
-local worldui = ix.worldui
+local worldui = gr.worldui
 
 --- Why a panel closed, as passed to OnClose.
 worldui.reasons = {
@@ -116,17 +116,17 @@ local resolution = 1
 local function CreateFonts()
 	resolution = math.Clamp(ScrH() / 1080, 0.6, 2.5)
 
-	local title = ix.config.Get("font", "Roboto")
-	local generic = ix.config.Get("genericFont", "Roboto")
+	local title = gr.config.Get("font", "Roboto")
+	local generic = gr.config.Get("genericFont", "Roboto")
 
-	surface.CreateFont("ixWorldUITitle", {font = title, size = math.Round(40 * resolution), weight = 500, antialias = true, extended = true})
-	surface.CreateFont("ixWorldUIRow", {font = generic, size = math.Round(38 * resolution), weight = 600, antialias = true, extended = true})
-	surface.CreateFont("ixWorldUIDetail", {font = generic, size = math.Round(30 * resolution), weight = 500, antialias = true, extended = true})
+	surface.CreateFont("grWorldUITitle", {font = title, size = math.Round(40 * resolution), weight = 500, antialias = true, extended = true})
+	surface.CreateFont("grWorldUIRow", {font = generic, size = math.Round(38 * resolution), weight = 600, antialias = true, extended = true})
+	surface.CreateFont("grWorldUIDetail", {font = generic, size = math.Round(30 * resolution), weight = 500, antialias = true, extended = true})
 end
 
 CreateFonts()
-hook.Add("LoadFonts", "ixWorldUI", CreateFonts)
-hook.Add("OnScreenSizeChanged", "ixWorldUI", CreateFonts)
+hook.Add("LoadFonts", "grWorldUI", CreateFonts)
+hook.Add("OnScreenSizeChanged", "grWorldUI", CreateFonts)
 
 -- Text width in panel units.
 local function TextWidth(font, text)
@@ -152,7 +152,7 @@ end
 
 -- The view the world was last drawn from (the camera, which is behind the player in third person),
 -- taken while the main view is drawn: a render target (a camera screen, a mirror) is skipped.
-hook.Add("PostDrawOpaqueRenderables", "ixWorldUIView", function(bDepth, bSkybox)
+hook.Add("PostDrawOpaqueRenderables", "grWorldUIView", function(bDepth, bSkybox)
 	if (bDepth or bSkybox or render.GetRenderTarget() != nil) then
 		return
 	end
@@ -180,7 +180,7 @@ PANEL.__index = PANEL
 -- @treturn table The panel
 function worldui.Open(info)
 	if (!istable(info) or (info.anchor == nil and !isvector(info.position) and !info.held)) then
-		error("ix.worldui.Open needs an `anchor` entity, a `position` vector or `held`", 2)
+		error("gr.worldui.Open needs an `anchor` entity, a `position` vector or `held`", 2)
 	end
 
 	if (worldui.panel) then
@@ -243,19 +243,19 @@ function PANEL:SetRows(rows)
 	self.rows = rows
 	self.lines = {}
 
-	local contentWidth = self.title and TextWidth("ixWorldUITitle", self.title) or 0
+	local contentWidth = self.title and TextWidth("grWorldUITitle", self.title) or 0
 	local available = layout.maxWidth - layout.padding * 2
 
 	for i, row in ipairs(rows) do
-		local font = row.heading and "ixWorldUIDetail" or "ixWorldUIRow"
+		local font = row.heading and "grWorldUIDetail" or "grWorldUIRow"
 		-- a heading is drawn in capitals, so it is measured and shortened that way
 		local label = row.heading and tostring(row.label or ""):utf8upper() or tostring(row.label or "")
 		local detail = row.detail and tostring(row.detail) or nil
-		local detailWidth = detail and math.min(TextWidth("ixWorldUIDetail", detail), available * (row.heading and 0.55 or 0.4)) or 0
+		local detailWidth = detail and math.min(TextWidth("grWorldUIDetail", detail), available * (row.heading and 0.55 or 0.4)) or 0
 		local labelSpace = available - (detail and detailWidth + layout.detailGap or 0)
 
 		if (detail) then
-			detail = Fit("ixWorldUIDetail", detail, detailWidth)
+			detail = Fit("grWorldUIDetail", detail, detailWidth)
 		end
 
 		label = Fit(font, label, labelSpace)
@@ -265,7 +265,7 @@ function PANEL:SetRows(rows)
 		contentWidth = math.max(contentWidth, TextWidth(font, label) + (detail and detailWidth + layout.detailGap or 0))
 	end
 
-	self.titleText = self.title and Fit("ixWorldUITitle", self.title, available) or nil
+	self.titleText = self.title and Fit("grWorldUITitle", self.title, available) or nil
 
 	self.width = math.Clamp(contentWidth + layout.padding * 2, layout.minWidth, layout.maxWidth)
 	self.visible = math.min(#rows, self.maxRows)
@@ -540,8 +540,8 @@ function PANEL:ShouldClose(client)
 		return reasons.incapacitated
 	end
 
-	if (!client:GetCharacter() or (IsValid(ix.gui.characterMenu) and !ix.gui.characterMenu:IsClosing()) or
-		(IsValid(ix.gui.menu) and !ix.gui.menu.bClosing) or vgui.CursorVisible() or gui.IsGameUIVisible()) then
+	if (!client:GetCharacter() or (IsValid(gr.gui.characterMenu) and !gr.gui.characterMenu:IsClosing()) or
+		(IsValid(gr.gui.menu) and !gr.gui.menu.bClosing) or vgui.CursorVisible() or gui.IsGameUIVisible()) then
 		return reasons.interrupted
 	end
 
@@ -565,7 +565,7 @@ function PANEL:ShouldClose(client)
 	end
 end
 
-hook.Add("Think", "ixWorldUI", function()
+hook.Add("Think", "grWorldUI", function()
 	local drawing = worldui.drawing
 
 	if (#drawing == 0) then
@@ -633,7 +633,7 @@ function PANEL:Draw()
 	if (self.titleText) then
 		local titleBottom = top + padding + layout.titleHeight * r
 
-		draw.SimpleText(self.titleText, "ixWorldUITitle", left + padding, titleBottom - layout.titleHeight * r * 0.5 - 2 * r,
+		draw.SimpleText(self.titleText, "grWorldUITitle", left + padding, titleBottom - layout.titleHeight * r * 0.5 - 2 * r,
 			COLOR_TITLE, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
 		surface.SetDrawColor(COLOR_DIVIDER)
@@ -641,7 +641,7 @@ function PANEL:Draw()
 	end
 
 	local rowsTop = top + self.rowsTop * r
-	local accent = ix.config.Get("color")
+	local accent = gr.config.Get("color")
 
 	for i = 1, self.visible do
 		local index = self.scroll + i
@@ -663,7 +663,7 @@ function PANEL:Draw()
 			draw.SimpleText(line.label, line.font, x, middle + 4 * r, COLOR_DETAIL, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
 			if (line.detail) then
-				draw.SimpleText(line.detail, "ixWorldUIDetail", left + width - padding, middle + 4 * r, COLOR_DETAIL,
+				draw.SimpleText(line.detail, "grWorldUIDetail", left + width - padding, middle + 4 * r, COLOR_DETAIL,
 					TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
 			end
 		else
@@ -683,7 +683,7 @@ function PANEL:Draw()
 			draw.SimpleText(line.label, line.font, x, middle, color, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
 			if (line.detail) then
-				draw.SimpleText(line.detail, "ixWorldUIDetail", left + width - padding, middle, COLOR_DETAIL,
+				draw.SimpleText(line.detail, "grWorldUIDetail", left + width - padding, middle, COLOR_DETAIL,
 					TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
 			end
 		end
@@ -702,7 +702,7 @@ function PANEL:Draw()
 	end
 end
 
-hook.Add("PostDrawTranslucentRenderables", "ixWorldUI", function(bDepth, bSkybox)
+hook.Add("PostDrawTranslucentRenderables", "grWorldUI", function(bDepth, bSkybox)
 	local drawing = worldui.drawing
 
 	if (bDepth or bSkybox or #drawing == 0) then

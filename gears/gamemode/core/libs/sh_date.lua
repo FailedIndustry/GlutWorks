@@ -10,48 +10,48 @@ since the epoch.
 This library makes use of a third-party date library found at https://github.com/Tieske/date - you can find all documentation
 regarding the `date` object and its methods there.
 ]]
--- @module ix.date
+-- @module gr.date
 
-ix.date = ix.date or {}
-ix.date.lib = ix.date.lib or include("thirdparty/sh_date.lua")
-ix.date.timeScale = ix.date.timeScale or ix.config.Get("secondsPerMinute", 60) -- seconds per minute
-ix.date.current = ix.date.current or ix.date.lib() -- current in-game date/time
-ix.date.start = ix.date.start or CurTime() -- arbitrary start time for calculating date/time offset
+gr.date = gr.date or {}
+gr.date.lib = gr.date.lib or include("thirdparty/sh_date.lua")
+gr.date.timeScale = gr.date.timeScale or gr.config.Get("secondsPerMinute", 60) -- seconds per minute
+gr.date.current = gr.date.current or gr.date.lib() -- current in-game date/time
+gr.date.start = gr.date.start or CurTime() -- arbitrary start time for calculating date/time offset
 
 if (SERVER) then
-	util.AddNetworkString("ixDateSync")
+	util.AddNetworkString("grDateSync")
 
 	--- Loads the date from disk.
 	-- @realm server
 	-- @internal
-	function ix.date.Initialize()
-		local currentDate = ix.data.Get("date", nil, false, true)
+	function gr.date.Initialize()
+		local currentDate = gr.data.Get("date", nil, false, true)
 
 		-- construct new starting date if we don't have it saved already
 		if (!currentDate) then
 			currentDate = {
-				year = ix.config.Get("year"),
-				month = ix.config.Get("month"),
-				day = ix.config.Get("day"),
+				year = gr.config.Get("year"),
+				month = gr.config.Get("month"),
+				day = gr.config.Get("day"),
 				hour = tonumber(os.date("%H")) or 0,
 				min = tonumber(os.date("%M")) or 0,
 				sec = tonumber(os.date("%S")) or 0
 			}
 
-			currentDate = ix.date.lib.serialize(ix.date.lib(currentDate))
-			ix.data.Set("date", currentDate, false, true)
+			currentDate = gr.date.lib.serialize(gr.date.lib(currentDate))
+			gr.data.Set("date", currentDate, false, true)
 		end
 
-		ix.date.timeScale = ix.config.Get("secondsPerMinute", 60)
-		ix.date.current = ix.date.lib.construct(currentDate)
+		gr.date.timeScale = gr.config.Get("secondsPerMinute", 60)
+		gr.date.current = gr.date.lib.construct(currentDate)
 	end
 
 	--- Updates the internal in-game date/time representation and resets the offset.
 	-- @realm server
 	-- @internal
-	function ix.date.ResolveOffset()
-		ix.date.current = ix.date.Get()
-		ix.date.start = CurTime()
+	function gr.date.ResolveOffset()
+		gr.date.current = gr.date.Get()
+		gr.date.start = CurTime()
 	end
 
 	--- Updates the time scale of the in-game date/time. The time scale is given in seconds per minute (i.e how many real life
@@ -60,21 +60,21 @@ if (SERVER) then
 	-- @realm server
 	-- @internal
 	-- @number secondsPerMinute New time scale
-	function ix.date.UpdateTimescale(secondsPerMinute)
-		ix.date.ResolveOffset()
-		ix.date.timeScale = secondsPerMinute
+	function gr.date.UpdateTimescale(secondsPerMinute)
+		gr.date.ResolveOffset()
+		gr.date.timeScale = secondsPerMinute
 	end
 
 	--- Sends the current date to a player. This is done automatically when the player joins the server.
 	-- @realm server
 	-- @internal
 	-- @player[opt=nil] client Player to send the date to, or `nil` to send to everyone
-	function ix.date.Send(client)
-		net.Start("ixDateSync")
+	function gr.date.Send(client)
+		net.Start("grDateSync")
 
-		net.WriteFloat(ix.date.timeScale)
-		net.WriteTable(ix.date.current)
-		net.WriteFloat(ix.date.start)
+		net.WriteFloat(gr.date.timeScale)
+		net.WriteTable(gr.date.current)
+		net.WriteFloat(gr.date.start)
 
 		if (client) then
 			net.Send(client)
@@ -86,38 +86,38 @@ if (SERVER) then
 	--- Saves the current in-game date to disk.
 	-- @realm server
 	-- @internal
-	function ix.date.Save()
-		ix.date.bSaving = true
+	function gr.date.Save()
+		gr.date.bSaving = true
 
-		ix.date.ResolveOffset() -- resolve offset so we save the actual time to disk
-		ix.data.Set("date", ix.date.lib.serialize(ix.date.current), false, true)
+		gr.date.ResolveOffset() -- resolve offset so we save the actual time to disk
+		gr.data.Set("date", gr.date.lib.serialize(gr.date.current), false, true)
 
 		-- update config to reflect current saved date
-		ix.config.Set("year", ix.date.current:getyear())
-		ix.config.Set("month", ix.date.current:getmonth())
-		ix.config.Set("day", ix.date.current:getday())
+		gr.config.Set("year", gr.date.current:getyear())
+		gr.config.Set("month", gr.date.current:getmonth())
+		gr.config.Set("day", gr.date.current:getday())
 
-		ix.date.bSaving = nil
+		gr.date.bSaving = nil
 	end
 else
-	net.Receive("ixDateSync", function()
+	net.Receive("grDateSync", function()
 		local timeScale = net.ReadFloat()
-		local currentDate = ix.date.lib.construct(net.ReadTable())
+		local currentDate = gr.date.lib.construct(net.ReadTable())
 		local startTime = net.ReadFloat()
 
-		ix.date.timeScale = timeScale
-		ix.date.current = currentDate
-		ix.date.start = startTime
+		gr.date.timeScale = timeScale
+		gr.date.current = currentDate
+		gr.date.start = startTime
 	end)
 end
 
 --- Returns the currently set date.
 -- @realm shared
 -- @treturn date Current in-game date
-function ix.date.Get()
-	local minutesSinceStart = (CurTime() - ix.date.start) / ix.date.timeScale
+function gr.date.Get()
+	local minutesSinceStart = (CurTime() - gr.date.start) / gr.date.timeScale
 
-	return ix.date.current:copy():addminutes(minutesSinceStart)
+	return gr.date.current:copy():addminutes(minutesSinceStart)
 end
 
 --- Returns a string formatted version of a date.
@@ -125,22 +125,22 @@ end
 -- @string format Format string
 -- @date[opt=nil] currentDate Date to format. If nil, it will use the currently set date
 -- @treturn string Formatted date
-function ix.date.GetFormatted(format, currentDate)
-	return (currentDate or ix.date.Get()):fmt(format)
+function gr.date.GetFormatted(format, currentDate)
+	return (currentDate or gr.date.Get()):fmt(format)
 end
 
 --- Returns a serialized version of a date. This is useful when you need to network a date to clients, or save a date to disk.
 -- @realm shared
 -- @date[opt=nil] currentDate Date to serialize. If nil, it will use the currently set date
 -- @treturn table Serialized date
-function ix.date.GetSerialized(currentDate)
-	return ix.date.lib.serialize(currentDate or ix.date.Get())
+function gr.date.GetSerialized(currentDate)
+	return gr.date.lib.serialize(currentDate or gr.date.Get())
 end
 
 --- Returns a date object from a table or serialized date.
 -- @realm shared
 -- @param currentDate Date to construct
 -- @treturn date Constructed date object
-function ix.date.Construct(currentDate)
-	return ix.date.lib.construct(currentDate)
+function gr.date.Construct(currentDate)
+	return gr.date.lib.construct(currentDate)
 end

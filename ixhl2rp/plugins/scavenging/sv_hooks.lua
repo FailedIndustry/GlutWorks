@@ -5,7 +5,7 @@ function PLUGIN:SaveProps()
 	local data = table.Copy(self.unloaded or {})
 
 	for _, entity in ents.Iterator() do
-		if (entity.IsScavengeable and entity:GetClass() != "ix_scavengeable" and !entity:IsMarkedForDeletion()) then
+		if (entity.IsScavengeable and entity:GetClass() != "gr_scavengeable" and !entity:IsMarkedForDeletion()) then
 			data[#data + 1] = {
 				class = entity:GetClass(),
 				pos = entity:GetPos(),
@@ -23,8 +23,8 @@ function PLUGIN:SaveProps()
 end
 
 function PLUGIN:QueueSave()
-	if (!ix.shuttingDown) then
-		timer.Create("ixScavengingSave", 1, 1, function()
+	if (!gr.shuttingDown) then
+		timer.Create("grScavengingSave", 1, 1, function()
 			self:SaveProps()
 		end)
 	end
@@ -39,11 +39,11 @@ function PLUGIN:LoadData()
 	self.unloaded = {}
 
 	for _, v in ipairs(self:GetData()) do
-		if (!istable(v) or !isstring(v.class) or v.class == "ix_scavengeable" or !isvector(v.pos)) then
+		if (!istable(v) or !isstring(v.class) or v.class == "gr_scavengeable" or !isvector(v.pos)) then
 			continue
 		end
 
-		local entity = scripted_ents.IsBasedOn(v.class, "ix_scavengeable") and ents.Create(v.class)
+		local entity = scripted_ents.IsBasedOn(v.class, "gr_scavengeable") and ents.Create(v.class)
 
 		if (!IsValid(entity)) then
 			self.unloaded[#self.unloaded + 1] = v

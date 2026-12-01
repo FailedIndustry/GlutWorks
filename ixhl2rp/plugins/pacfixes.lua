@@ -15,7 +15,7 @@ end
 
 -- Which part variant a character wears is decided in one place, the PAC plugin override.
 local function GetPartID(client, character, item)
-	return ix.plugin.Get("pac"):GetItemPartID(client, item)
+	return gr.plugin.Get("pac"):GetItemPartID(client, item)
 end
 
 local function GetEquippedPACItems(client)
@@ -61,16 +61,16 @@ function PLUGIN:OnCharacterFallover(client, ragdoll, bFallenOver)
 		return
 	end
 
-	ragdoll:CallOnRemove("ixPACRestore", function(entity)
-		-- Removed for a respawn or a death (ixIgnoreDelete), or kept as a corpse (no ixPlayer):
+	ragdoll:CallOnRemove("grPACRestore", function(entity)
+		-- Removed for a respawn or a death (grIgnoreDelete), or kept as a corpse (no grPlayer):
 		-- nothing is handed back, and loading or dying deals with the parts.
-		if (entity.ixIgnoreDelete or entity.ixPlayer != client) then
+		if (entity.grIgnoreDelete or entity.grPlayer != client) then
 			return
 		end
 
 		-- the other remove callbacks, Helix's re-equip among them, run in this same pass
 		timer.Simple(0, function()
-			if (IsValid(client) and client:Alive() and !IsValid(client.ixRagdoll)) then
+			if (IsValid(client) and client:Alive() and !IsValid(client.grRagdoll)) then
 				self:RestoreParts(client)
 			end
 		end)

@@ -22,4 +22,4 @@ PLUGIN.drops = {
 	}
 }
 
-ix.util.Include("sv_plugin.lua")
+gr.util.Include("sv_plugin.lua")

@@ -1,7 +1,7 @@
--- Saving (ix.data.SaveSoon, CHAR:SaveSoon and the storage money handlers, our changes to Helix in UPSTREAM.md): a
+-- Saving (gr.data.SaveSoon, CHAR:SaveSoon and the storage money handlers, our changes to Helix in UPSTREAM.md): a
 -- saved character var, and the container on the other side of a money transfer, are saved at the end of the tick
 -- they change in, once however often they change, and a character's own save doesn't queue another. The checks run
--- the end-of-tick queue themselves (ix.data.SaveQueued), with the saves replaced by counters.
+-- the end-of-tick queue themselves (gr.data.SaveQueued), with the saves replaced by counters.
 
 local Lib = GWH.Lib
 local Scoped, Replace, ReceiveReads, Expect = Lib.Scoped, Lib.Replace, Lib.ReceiveReads, Lib.Expect
@@ -16,7 +16,7 @@ local function Counted(defer, bot)
 	character.isBot = false
 	character.Save = function() saves = saves + 1 end
 
-	defer(function() ix.char.loaded[character:GetID()] = nil end)
+	defer(function() gr.char.loaded[character:GetID()] = nil end)
 
 	return character, function() return saves end
 end
@@ -26,18 +26,18 @@ GWH.Check("saving: the end-of-tick queue runs each save once, in order, past an 
 		local ran, errors = {}, {}
 
 		Replace(defer, _G, "ErrorNoHalt", function(text) errors[#errors + 1] = text end)
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 
-		ix.data.SaveSoon("gwh first", function() ran[#ran + 1] = "first, early" end)
-		ix.data.SaveSoon("gwh broken", function() error("a broken save") end)
-		ix.data.SaveSoon("gwh second", function() ran[#ran + 1] = "second" end)
-		ix.data.SaveSoon("gwh first", function() ran[#ran + 1] = "first" end)
-		ix.data.SaveQueued()
+		gr.data.SaveSoon("gwh first", function() ran[#ran + 1] = "first, early" end)
+		gr.data.SaveSoon("gwh broken", function() error("a broken save") end)
+		gr.data.SaveSoon("gwh second", function() ran[#ran + 1] = "second" end)
+		gr.data.SaveSoon("gwh first", function() ran[#ran + 1] = "first" end)
+		gr.data.SaveQueued()
 
 		Expect(fail, "saves run", table.concat(ran, ", "), "first, second")
 		Expect(fail, "errors reported", #errors, 1)
 
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 		Expect(fail, "saves run by a second flush", #ran, 2)
 	end)
 end)
@@ -48,7 +48,7 @@ GWH.Check("saving: a character's saved vars are saved in the tick they change, o
 
 	Scoped(function(defer)
 		ResetBot(bot)
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 
 		local character, saves = Counted(defer, bot)
 
@@ -56,7 +56,7 @@ GWH.Check("saving: a character's saved vars are saved in the tick they change, o
 		-- items now (cityeconomy), saved as item data, so it no longer writes the character row.
 		character:SetDescription("gwh 77")
 		Expect(fail, "saves before the tick ends", saves(), 0)
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 		Expect(fail, "saves after a saved var changes", saves(), 1)
 
 		for i = 1, 50 do
@@ -64,18 +64,18 @@ GWH.Check("saving: a character's saved vars are saved in the tick they change, o
 			character:SetData("gwhSaving", i)
 		end
 
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 		Expect(fail, "saves after 100 changes in one tick", saves(), 2)
 
 		-- a var with no database field (CHAR:SetVar) isn't saved for
 		character:SetVar("gwhSaving", 1)
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 		Expect(fail, "saves after a var that isn't kept", saves(), 2)
 
 		-- a bot's character is never saved
 		character.isBot = true
 		character:SetDescription("gwh bot")
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 		Expect(fail, "saves of a bot's character", saves(), 2)
 	end)
 end)
@@ -86,18 +86,18 @@ GWH.Check("saving: what a character's own save sets doesn't queue another", func
 
 	Scoped(function(defer)
 		ResetBot(bot)
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 
 		-- the real Save, of a stand-in with no database row: its CharacterPreSave hooks set position, health,
 		-- stamina and ammo
 		local character = NewCharacter(bot)
 		character.isBot = false
-		defer(function() ix.char.loaded[character:GetID()] = nil end)
+		defer(function() gr.char.loaded[character:GetID()] = nil end)
 
 		local queued = 0
-		local saveSoon = ix.data.SaveSoon
+		local saveSoon = gr.data.SaveSoon
 
-		Replace(defer, ix.data, "SaveSoon", function(key, callback)
+		Replace(defer, gr.data, "SaveSoon", function(key, callback)
 			if (key == "character " .. character:GetID()) then queued = queued + 1 end
 			return saveSoon(key, callback)
 		end)
@@ -112,18 +112,18 @@ GWH.Check("saving: a container's money is saved in the tick a player moves it", 
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
 
-	local plugin = ix.plugin.list.containers
+	local plugin = gr.plugin.list.containers
 	if (!plugin) then return fail("the containers plugin isn't loaded") end
 
 	Scoped(function(defer)
 		ResetBot(bot)
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 
 		local saves = 0
 		Replace(defer, plugin, "SaveContainer", function() saves = saves + 1 end)
 
-		local inventory = ix.inventory.Create(4, 4, 2100400001)
-		local container = ents.Create("ix_container")
+		local inventory = gr.inventory.Create(4, 4, 2100400001)
+		local container = ents.Create("gr_container")
 		container:SetModel("models/props_junk/wood_crate001a.mdl")
 		container:SetPos(bot:GetPos() + Vector(50, 0, 10))
 		container:Spawn()
@@ -131,38 +131,38 @@ GWH.Check("saving: a container's money is saved in the tick a player moves it", 
 		container:SetMoney(100)
 
 		defer(function()
-			if (inventory.storageInfo) then ix.storage.Close(inventory) end
+			if (inventory.storageInfo) then gr.storage.Close(inventory) end
 
-			-- ixIsSafe: removed without its OnRemove deleting any inventory rows
+			-- grIsSafe: removed without its OnRemove deleting any inventory rows
 			if (IsValid(container)) then
-				container.ixIsSafe = true
+				container.grIsSafe = true
 				container:Remove()
 			end
 
-			ix.item.inventories[inventory:GetID()] = nil
+			gr.item.inventories[inventory:GetID()] = nil
 		end)
 
 		local money = bot:GetCharacter():GetMoney()
 		defer(function() bot:GetCharacter():SetMoney(money) end)
 
-		ix.storage.Open(bot, inventory, {entity = container, name = "crate", searchTime = 0})
+		gr.storage.Open(bot, inventory, {entity = container, name = "crate", searchTime = 0})
 
-		bot.ixStorageMoneyTimer = nil
-		ReceiveReads("ixStorageMoneyTake", bot, {ReadUInt = {inventory:GetID(), 30}})
+		bot.grStorageMoneyTimer = nil
+		ReceiveReads("grStorageMoneyTake", bot, {ReadUInt = {inventory:GetID(), 30}})
 		Expect(fail, "the container's money after taking 30", container:GetMoney(), 70)
 
-		ix.data.SaveQueued()
+		gr.data.SaveQueued()
 		Expect(fail, "container saves at the end of the tick", saves, 1)
 
-		bot.ixStorageMoneyTimer = nil
-		ReceiveReads("ixStorageMoneyGive", bot, {ReadUInt = {inventory:GetID(), 10}})
-		ix.data.SaveQueued()
+		bot.grStorageMoneyTimer = nil
+		ReceiveReads("grStorageMoneyGive", bot, {ReadUInt = {inventory:GetID(), 10}})
+		gr.data.SaveQueued()
 		Expect(fail, "container saves after paying 10 back in", saves, 2)
 	end)
 end)
 
 -- The engine's rename (Helix to Gears, UPSTREAM.md): what it saved under data/helix is copied to data/gears once, at
--- load (ix.data.CarryOver). Tried on folders of its own under data/gw_harness/carryover, removed before and after.
+-- load (gr.data.CarryOver). Tried on folders of its own under data/gw_harness/carryover, removed before and after.
 GWH.Check("saving: data saved under the engine's old name is carried over once, keeping what is there", function(fail)
 	local from, to = "gw_harness/carryover/helix", "gw_harness/carryover/gears"
 	local files = {
@@ -195,7 +195,7 @@ GWH.Check("saving: data saved under the engine's old name is carried over once, 
 		Write(from .. "/logs/01-01-26.txt", "a log")
 		Write(to .. "/ixhl2rp/config.txt", "newer")
 
-		local copied, failed = ix.data.CarryOver(from, to, {logs = true})
+		local copied, failed = gr.data.CarryOver(from, to, {logs = true})
 
 		Expect(fail, "files copied", copied, 2)
 		Expect(fail, "files that could not be written", failed and #failed, 0)
@@ -206,16 +206,304 @@ GWH.Check("saving: data saved under the engine's old name is carried over once, 
 		Expect(fail, "the source", file.Read(from .. "/ixhl2rp/config.txt", "DATA"), "older")
 
 		Write(from .. "/later.txt", "later")
-		Expect(fail, "a second carry-over", ix.data.CarryOver(from, to, {logs = true}), nil)
+		Expect(fail, "a second carry-over", gr.data.CarryOver(from, to, {logs = true}), nil)
 		Expect(fail, "a file saved after it copied", file.Exists(to .. "/later.txt", "DATA"), false)
+	end)
+end)
+
+-- A class's name in saves made before the rename. It is written as the substitution the carry makes: a literal old
+-- name is one harness/names.py would move with the code.
+local function Before(name) return (name:gsub("^gr_", "ix_")) end
+
+-- Every class moved to gr_ (AGENTS.md), and saves made before then still name it with the old prefix: at every start,
+-- gr.data.CarryClasses rewrites a JSON string that is exactly such a class, and nothing else. Tried on a folder of its
+-- own under data/gw_harness/classes, removed before and after. gr_barrel stands for a class of ours and gr_item for one
+-- of Helix's; gr_gwh_kept is a weapon registered here under both names, as an addon beside ours could have the old one
+-- (weapons can't be unregistered, and no check walks them), and gr_gwh_gone a class nothing registers.
+GWH.Check("saving: a save naming a class by its old name loads as its gr_ class, and nothing else changes", function(fail)
+	local root = "gw_harness/classes/"
+	local saves = root .. "ixhl2rp/gm_construct/plugins/gwh_classes.txt"
+	local lookalikes = root .. "ixhl2rp/gwh_lookalikes.txt"
+	local log = root .. "logs/01-01-26.txt"
+	local files = {saves, lookalikes, log}
+	local folders = {root .. "ixhl2rp/gm_construct/plugins", root .. "ixhl2rp/gm_construct", root .. "ixhl2rp",
+		root .. "logs", root:sub(1, -2)}
+	local moved, old = "gr_barrel", Before("gr_barrel")
+	local kept, gone = "gr_gwh_kept", Before("gr_gwh_gone")
+
+	for _, class in ipairs({moved, "gr_item"}) do
+		if (!scripted_ents.GetStored(class) or scripted_ents.GetStored(Before(class))) then
+			return fail("the classes this check stands on changed: " .. class .. " should be registered, " ..
+				Before(class) .. " not")
+		end
+	end
+
+	for _, class in ipairs({kept, Before(kept)}) do
+		if (!weapons.GetStored(class)) then
+			weapons.Register({Base = "weapon_base", PrintName = "gw_harness carry check"}, class)
+		end
+	end
+
+	local function Clear()
+		for _, path in ipairs(files) do file.Delete(path) end
+		for _, path in ipairs(folders) do file.Delete(path) end
+	end
+
+	local function Write(path, value)
+		file.CreateDir(string.GetPathFromFilename(path))
+		file.Write(path, util.TableToJSON({value}))
+	end
+
+	local function Read(path)
+		return (util.JSONToTable(file.Read(path, "DATA") or "") or {})[1] or {}
+	end
+
+	Scoped(function(defer)
+		Clear()
+		defer(Clear)
+		defer(function() gr.data.stored["plugins/gwh_classes"] = nil end)
+
+		Write(saves, {
+			{class = old, pos = Vector(1, 2, 3), damage = 2},
+			{class = Before("gr_item"), pos = Vector(4, 5, 6)},
+			{class = Before(kept)},
+			{class = gone}
+		})
+		Write(lookalikes, {
+			sentence = "an " .. old .. " stood here",
+			quoted = "the label said \"" .. old .. "\"",
+			ending = "it read \"" .. old,
+			longer = old .. "_old",
+			upper = old:upper(),
+			counts = {[old] = 3}
+		})
+		Write(log, {old})
+		gr.data.stored["plugins/gwh_classes"] = {{class = old}}
+
+		local rewritten, changed = gr.data.CarryClasses(root)
+
+		Expect(fail, "files rewritten", rewritten, 2)
+		Expect(fail, "names carried", changed, 3)
+
+		local records = Read(saves)
+		Expect(fail, "a class of ours", records[1] and records[1].class, moved)
+		Expect(fail, "what else the record held", records[1] and records[1].damage, 2)
+		Expect(fail, "a class of Helix's", records[2] and records[2].class, "gr_item")
+		Expect(fail, "a class still registered under its old name", records[3] and records[3].class, Before(kept))
+		Expect(fail, "a class nothing registers", records[4] and records[4].class, gone)
+		Expect(fail, "the cached value read before it carried", gr.data.stored["plugins/gwh_classes"], nil)
+
+		local text = Read(lookalikes)
+		Expect(fail, "a sentence naming the class", text.sentence, "an " .. old .. " stood here")
+		Expect(fail, "the class quoted inside a string", text.quoted, "the label said \"" .. old .. "\"")
+		Expect(fail, "a string ending in a quoted class", text.ending, "it read \"" .. old)
+		Expect(fail, "a longer name", text.longer, old .. "_old")
+		Expect(fail, "another spelling", text.upper, old:upper())
+		Expect(fail, "a key that is the class", text.counts and text.counts[moved], 3)
+		Expect(fail, "the logs", Read(log)[1], old)
+
+		Expect(fail, "a second run's rewrites", gr.data.CarryClasses(root), 0)
+
+		-- a save older code writes after a start had carried the rest
+		Write(saves, {{class = old}})
+		gr.data.CarryClasses(root)
+		Expect(fail, "a save written after an earlier run", Read(saves)[1] and Read(saves)[1].class, moved)
+	end)
+end)
+
+-- What gr.data.CarryClasses costs at a start: the server's own data/gears as this run left it, and 200 files of 70
+-- records each (about 1 MB, more than a live server's saves) with a moved class in half of them, carried and then read
+-- again as every later start reads them. Measured 2026-11-30: 10 ms to carry them, 2.4 ms at each later start.
+GWH.Check("saving: carrying classes at a start costs little", function(fail)
+	local root = "gw_harness/classload/"
+	local count, detail = 200, {}
+	local old = Before("gr_barrel")
+
+	local function Clear()
+		for i = 1, count do file.Delete(root .. "f" .. i .. ".txt") end
+		file.Delete(root:sub(1, -2))
+	end
+
+	Scoped(function(defer)
+		Clear()
+		defer(Clear)
+
+		local start = SysTime()
+		local _, _, read = gr.data.CarryClasses()
+		detail.ownFiles, detail.ownMs = read, math.Round((SysTime() - start) * 1000, 2)
+
+		file.CreateDir(root)
+
+		for i = 1, count do
+			local records = {}
+
+			for j = 1, 70 do
+				records[j] = {class = (i % 2 == 0 and j == 1) and old or "gr_station_smelter",
+					pos = Vector(i, j, 0), ang = angle_zero, stage = j}
+			end
+
+			file.Write(root .. "f" .. i .. ".txt", util.TableToJSON({records}))
+		end
+
+		start = SysTime()
+		local rewritten = gr.data.CarryClasses(root)
+		detail.firstMs = math.Round((SysTime() - start) * 1000, 2)
+
+		start = SysTime()
+		local again, _, read2 = gr.data.CarryClasses(root)
+		detail.laterMs = math.Round((SysTime() - start) * 1000, 2)
+
+		local bytes = 0
+		for i = 1, count do bytes = bytes + file.Size(root .. "f" .. i .. ".txt", "DATA") end
+		detail.files, detail.kilobytes = read2, math.Round(bytes / 1024)
+
+		Expect(fail, "files carried", rewritten, count / 2)
+		Expect(fail, "files carried at a later start", again, 0)
+
+		if (detail.laterMs > 100) then
+			fail("reading " .. detail.kilobytes .. " KB of saves took " .. detail.laterMs .. " ms")
+		end
+	end)
+
+	return detail
+end)
+
+-- Every table moved to gr_ too: mysql:Create("gr_<name>") renames the old table first when it exists and gr_<name>
+-- doesn't, so its rows come along. Tried on gwh_ tables of its own, dropped before and after.
+GWH.Check("saving: a table keeps its rows when it moves to gr_", function(fail)
+	if (mysql.module != "sqlite") then
+		return fail("this check runs on SQLite; the database here is " .. tostring(mysql.module))
+	end
+
+	local new = "gr_gwh_carry"
+	local old = Before(new)
+
+	local function Drop()
+		sql.Query("DROP TABLE IF EXISTS " .. old)
+		sql.Query("DROP TABLE IF EXISTS " .. new)
+	end
+
+	local function Create()
+		local query = mysql:Create(new)
+			query:Create("id", "INTEGER")
+			query:Create("note", "TEXT")
+		query:Execute()
+	end
+
+	local function Count(name)
+		return tonumber(sql.QueryValue("SELECT COUNT(*) FROM " .. name))
+	end
+
+	Scoped(function(defer)
+		Drop()
+		defer(Drop)
+
+		sql.Query("CREATE TABLE " .. old .. " (id INTEGER, note TEXT)")
+		sql.Query("INSERT INTO " .. old .. " VALUES (1, 'kept'), (2, 'kept too')")
+
+		Create()
+		Expect(fail, "the old table", sql.TableExists(old), false)
+		Expect(fail, "rows in the new table", Count(new), 2)
+		Expect(fail, "a row's text", sql.QueryValue("SELECT note FROM " .. new .. " WHERE id = 2"), "kept too")
+
+		Create()
+		Expect(fail, "rows after a second start", Count(new), 2)
+
+		-- an old table made again beside the new one (older code run after the move) is left for a person
+		sql.Query("CREATE TABLE " .. old .. " (id INTEGER, note TEXT)")
+		sql.Query("INSERT INTO " .. old .. " VALUES (3, 'older code')")
+		Create()
+		Expect(fail, "the new table when both exist", Count(new), 2)
+		Expect(fail, "the old table when both exist", Count(old), 1)
+	end)
+end)
+
+-- A row of gr_schema lists the columns added to a table, and one saved before the rename names the table by its old
+-- name: gr.db.CarrySchemaRows points it at the new name, keeping the columns, so they aren't added again. Tried on a
+-- gwh_ row of its own, deleted before and after.
+GWH.Check("saving: a schema row saved under a table's old name moves to its gr_ name", function(fail)
+	if (mysql.module != "sqlite") then
+		return fail("this check runs on SQLite; the database here is " .. tostring(mysql.module))
+	end
+
+	local new = "gr_gwh_schema"
+	local old = Before(new)
+
+	local function Delete()
+		sql.Query("DELETE FROM gr_schema WHERE `table` IN (" .. sql.SQLStr(old) .. ", " .. sql.SQLStr(new) .. ")")
+	end
+
+	local function Columns(name)
+		return sql.QueryValue("SELECT columns FROM gr_schema WHERE `table` = " .. sql.SQLStr(name))
+	end
+
+	Expect(fail, "the characters' row under its old name", Columns(Before("gr_characters")), nil)
+	Expect(fail, "the characters' row", Columns("gr_characters") != nil, true)
+
+	Scoped(function(defer)
+		Delete()
+		defer(Delete)
+
+		sql.Query("INSERT INTO gr_schema (`table`, columns) VALUES (" .. sql.SQLStr(old) .. ", '{\"note\":true}')")
+
+		gr.db.CarrySchemaRows({new})
+		Expect(fail, "the row under the old name", Columns(old), nil)
+		Expect(fail, "the columns under the new name", Columns(new), "{\"note\":true}")
+
+		gr.db.CarrySchemaRows({new})
+		Expect(fail, "the row after a second start", Columns(new), "{\"note\":true}")
+	end)
+end)
+
+-- The engine's persisted entities are saved per page (sbox_persist), and the page was named with the old prefix:
+-- gr.data.CarryPersist copies the map's file to the gr_ page when that has none, and carries the classes in it. Tried on
+-- a page of its own, its files removed before and after.
+GWH.Check("saving: the engine's persisted entities move to the gr_ page", function(fail)
+	local page = "gr_gwh_persist"
+	local from = "persist/" .. game.GetMap() .. "_" .. Before(page) .. ".txt"
+	local to = "persist/" .. game.GetMap() .. "_" .. page .. ".txt"
+	local moved = "gr_barrel"
+
+	local function Clear()
+		file.Delete(from)
+		file.Delete(to)
+	end
+
+	local function Save(path, class)
+		file.Write(path, util.TableToJSON({Entities = {{Class = class, Pos = Vector(1, 2, 3)}}, Constraints = {}}))
+	end
+
+	local function Class(path)
+		local saved = util.JSONToTable(file.Read(path, "DATA") or "") or {}
+		local _, entity = next(saved.Entities or {})
+
+		return entity and entity.Class
+	end
+
+	Expect(fail, "the page this server persists to", GetConVar("sbox_persist"):GetString(), "gr_" .. Schema.folder)
+
+	Scoped(function(defer)
+		Clear()
+		defer(Clear)
+
+		file.CreateDir("persist")
+		Save(from, Before(moved))
+
+		Expect(fail, "copied", gr.data.CarryPersist(page), true)
+		Expect(fail, "the class in the new page's file", Class(to), moved)
+		Expect(fail, "the old page's file", file.Exists(from, "DATA"), true)
+
+		Save(to, "gr_item")
+		Expect(fail, "copied over the new page's own file", gr.data.CarryPersist(page), false)
+		Expect(fail, "the new page's own file", Class(to), "gr_item")
 	end)
 end)
 
 GWH.Check("saving: the engine saves under data/gears", function(fail)
 	Scoped(function(defer)
-		defer(function() ix.data.Delete("gwh_probe", true, true) end)
+		defer(function() gr.data.Delete("gwh_probe", true, true) end)
 
-		Expect(fail, "the folder saved to", ix.data.Set("gwh_probe", true, true, true), "gears/")
+		Expect(fail, "the folder saved to", gr.data.Set("gwh_probe", true, true, true), "gears/")
 		Expect(fail, "the saved file", file.Exists("gears/gwh_probe.txt", "DATA"), true)
 	end)
 end)

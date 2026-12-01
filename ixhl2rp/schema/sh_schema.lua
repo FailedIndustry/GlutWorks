@@ -4,30 +4,30 @@ Schema.author = "nebulous.cloud"
 Schema.description = "A schema based on Half-Life 2."
 
 -- Include netstream
-ix.util.Include("libs/thirdparty/sh_netstream2.lua")
+gr.util.Include("libs/thirdparty/sh_netstream2.lua")
 
-ix.util.Include("sh_configs.lua")
-ix.util.Include("sh_commands.lua")
+gr.util.Include("sh_configs.lua")
+gr.util.Include("sh_commands.lua")
 
-ix.util.Include("cl_schema.lua")
-ix.util.Include("cl_hooks.lua")
-ix.util.Include("sh_hooks.lua")
-ix.util.Include("sh_voices.lua")
-ix.util.Include("sv_schema.lua")
-ix.util.Include("sv_hooks.lua")
+gr.util.Include("cl_schema.lua")
+gr.util.Include("cl_hooks.lua")
+gr.util.Include("sh_hooks.lua")
+gr.util.Include("sh_voices.lua")
+gr.util.Include("sv_schema.lua")
+gr.util.Include("sv_hooks.lua")
 
-ix.util.Include("meta/sh_player.lua")
-ix.util.Include("meta/sv_player.lua")
-ix.util.Include("meta/sh_character.lua")
+gr.util.Include("meta/sh_player.lua")
+gr.util.Include("meta/sv_player.lua")
+gr.util.Include("meta/sh_character.lua")
 
-ix.flag.Add("v", "flagLightBlackmarket")
-ix.flag.Add("V", "flagHeavyBlackmarket")
+gr.flag.Add("v", "flagLightBlackmarket")
+gr.flag.Add("V", "flagHeavyBlackmarket")
 
-ix.anim.SetModelClass("models/eliteghostcp.mdl", "metrocop")
-ix.anim.SetModelClass("models/eliteshockcp.mdl", "metrocop")
-ix.anim.SetModelClass("models/leet_police2.mdl", "metrocop")
-ix.anim.SetModelClass("models/sect_police2.mdl", "metrocop")
-ix.anim.SetModelClass("models/policetrench.mdl", "metrocop")
+gr.anim.SetModelClass("models/eliteghostcp.mdl", "metrocop")
+gr.anim.SetModelClass("models/eliteshockcp.mdl", "metrocop")
+gr.anim.SetModelClass("models/leet_police2.mdl", "metrocop")
+gr.anim.SetModelClass("models/sect_police2.mdl", "metrocop")
+gr.anim.SetModelClass("models/policetrench.mdl", "metrocop")
 
 function Schema:ZeroNumber(number, length)
 	local amount = math.max(0, length - string.len(number))
@@ -104,15 +104,15 @@ function Schema:GiveLoadout(character, loadout)
 	for _, entry in ipairs(loadout) do
 		local uniqueID, quantity, data = entry[1], entry[2] or 1, entry[3]
 
-		if (!ix.item.list[uniqueID]) then
+		if (!gr.item.list[uniqueID]) then
 			LoadoutWarning(string.format("loadout item '%s' for %s is not registered; skipping it",
 				uniqueID, character:GetName()))
 		else
 			local bSuccess, err
 
 			-- the stacking plugin owns quantities for stackable items
-			if (ix.stack and !data and ix.stack.IsStackable(ix.item.list[uniqueID])) then
-				bSuccess, err = ix.stack.Give(inventory, uniqueID, quantity)
+			if (gr.stack and !data and gr.stack.IsStackable(gr.item.list[uniqueID])) then
+				bSuccess, err = gr.stack.Give(inventory, uniqueID, quantity)
 			else
 				bSuccess, err = inventory:Add(uniqueID, quantity, data)
 			end
@@ -142,7 +142,7 @@ do
 		chat.AddText(self.color, string.format(self.format, text))
 	end
 
-	ix.chat.Register("dispatch", CLASS)
+	gr.chat.Register("dispatch", CLASS)
 end
 
 do
@@ -170,7 +170,7 @@ do
 		chat.AddText(self.color, string.format(self.format, speaker:Name(), text))
 	end
 
-	ix.chat.Register("radio", CLASS)
+	gr.chat.Register("radio", CLASS)
 end
 
 do
@@ -187,11 +187,11 @@ do
 	end
 
 	function CLASS:CanHear(speaker, listener)
-		if (ix.chat.classes.radio:CanHear(speaker, listener)) then
+		if (gr.chat.classes.radio:CanHear(speaker, listener)) then
 			return false
 		end
 
-		local chatRange = ix.config.Get("chatRange", 280)
+		local chatRange = gr.config.Get("chatRange", 280)
 
 		return (speaker:GetPos() - listener:GetPos()):LengthSqr() <= (chatRange * chatRange)
 	end
@@ -201,7 +201,7 @@ do
 		chat.AddText(self.color, string.format(self.format, speaker:Name(), text))
 	end
 
-	ix.chat.Register("radio_eavesdrop", CLASS)
+	gr.chat.Register("radio_eavesdrop", CLASS)
 end
 
 do
@@ -217,7 +217,7 @@ do
 		chat.AddText(self.color, string.format(self.format, speaker:Name(), text))
 	end
 
-	ix.chat.Register("request", CLASS)
+	gr.chat.Register("request", CLASS)
 end
 
 do
@@ -226,11 +226,11 @@ do
 	CLASS.format = "%s requests \"%s\""
 
 	function CLASS:CanHear(speaker, listener)
-		if (ix.chat.classes.request:CanHear(speaker, listener)) then
+		if (gr.chat.classes.request:CanHear(speaker, listener)) then
 			return false
 		end
 
-		local chatRange = ix.config.Get("chatRange", 280)
+		local chatRange = gr.config.Get("chatRange", 280)
 
 		return (speaker:Team() == FACTION_CITIZEN and listener:Team() == FACTION_CITIZEN)
 		and (speaker:GetPos() - listener:GetPos()):LengthSqr() <= (chatRange * chatRange)
@@ -240,7 +240,7 @@ do
 		chat.AddText(self.color, string.format(self.format, speaker:Name(), text))
 	end
 
-	ix.chat.Register("request_eavesdrop", CLASS)
+	gr.chat.Register("request_eavesdrop", CLASS)
 end
 
 do
@@ -260,5 +260,5 @@ do
 		chat.AddText(self.color, string.format(self.format, speaker:Name(), text))
 	end
 
-	ix.chat.Register("broadcast", CLASS)
+	gr.chat.Register("broadcast", CLASS)
 end

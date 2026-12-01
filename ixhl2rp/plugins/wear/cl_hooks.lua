@@ -25,12 +25,12 @@ local function AddRow(tooltip, id, text, color)
 end
 
 function PLUGIN:PopulateItemTooltip(tooltip, item)
-	if (!ix.wear.IsWearable(item)) then
+	if (!gr.wear.IsWearable(item)) then
 		return
 	end
 
-	local level, phrase = ix.wear.GetLevel(item)
-	local effectiveness = ix.wear.GetEffectiveness(item)
+	local level, phrase = gr.wear.GetLevel(item)
+	local effectiveness = gr.wear.GetEffectiveness(item)
 	local rawWarmth = tonumber(item.warmth) or 0
 	local rawWaterproof = tonumber(item.waterproof) or 0
 	local effRain = rawWaterproof * effectiveness
@@ -41,14 +41,14 @@ function PLUGIN:PopulateItemTooltip(tooltip, item)
 	local warmth = Pick(self.WARMTH_WORDS, effWarmth) or (effWarmth > 0.1 and "wearWarmthLow")
 
 	local pocketCapacity = 0
-	if (ix.body and isfunction(ix.body.GetItemPockets)) then
-		for _, pocket in ipairs(ix.body.GetItemPockets(item)) do
+	if (gr.body and isfunction(gr.body.GetItemPockets)) then
+		for _, pocket in ipairs(gr.body.GetItemPockets(item)) do
 			pocketCapacity = pocketCapacity + (tonumber(pocket.capacity) or 0)
 		end
 	end
 
-	local weight = ix.wear.GetWeight(item)
-	local dryWeight = ix.wear.GetWeight(item, 0)
+	local weight = gr.wear.GetWeight(item)
+	local dryWeight = gr.wear.GetWeight(item, 0)
 	local weightText = weight > dryWeight + 0.05
 		and L("wearWeightWet", string.format("%.1f", weight), string.format("%.1f", dryWeight))
 		or L("wearWeight", string.format("%.1f", weight))
@@ -81,16 +81,16 @@ function PLUGIN:PopulateItemTooltip(tooltip, item)
 
 	local text = L(phrase)
 
-	if (ix.wear.GetCeiling(item) < 100) then
+	if (gr.wear.GetCeiling(item) < 100) then
 		text = L("wearPatched", text)
 	end
 
 	local conditionColor
 
-	if (level >= ix.wear.LEVEL_RUINED) then
-		conditionColor = (ix.body and ix.body.COLORS and ix.body.COLORS.harm) or derma.GetColor("Warning", tooltip)
+	if (level >= gr.wear.LEVEL_RUINED) then
+		conditionColor = (gr.body and gr.body.COLORS and gr.body.COLORS.harm) or derma.GetColor("Warning", tooltip)
 	elseif (level >= 3) then
-		conditionColor = ix.body and ix.body.COLORS and ix.body.COLORS.pale
+		conditionColor = gr.body and gr.body.COLORS and gr.body.COLORS.pale
 	end
 
 	AddRow(tooltip, "wearCondition", text, conditionColor)

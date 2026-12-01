@@ -320,7 +320,7 @@ harness/gw play choose "Pick Up" # aim at that option and confirm it, as a playe
 harness/gw play xdo keyup e      # let go of Use (on no option: cancel)
 harness/gw play look '{"ent": 123}'
 harness/gw play move '{"forward": 1, "seconds": 2, "buttons": ["IN_USE"]}'
-harness/gw play sv 'ix.item.Spawn("metal_scrap", Entity(1):GetPos())'
+harness/gw play sv 'gr.item.Spawn("metal_scrap", Entity(1):GetPos())'
 harness/gw play errors           # Lua errors on both sides since last asked
 harness/gw mark "the vendor menu flickered" --last 10 --claim trade-in-world
 harness/gw playtest              # the playtest agent plays the claims in this session
@@ -437,7 +437,7 @@ near-twin to pick; take them as locals instead of copying them.
 
 ```lua
 GWH.Check("ores can be smelted", function(fail)
-	if (!ix.item.list.iron_ore) then fail("iron_ore is not registered") end
+	if (!gr.item.list.iron_ore) then fail("iron_ore is not registered") end
 end)
 ```
 

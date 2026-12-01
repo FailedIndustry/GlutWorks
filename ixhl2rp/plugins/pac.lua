@@ -61,14 +61,14 @@ end
 if (!pace) then return end
 
 function PLUGIN:InitializedPlugins()
-	for _, v in pairs(ix.item.list) do
+	for _, v in pairs(gr.item.list) do
 		if (v.pacData) then
-			ix.pac.list[v.uniqueID] = v.pacData
+			gr.pac.list[v.uniqueID] = v.pacData
 		end
 
 		for suffix, field in pairs(self.partVariants) do
 			if (v[field]) then
-				ix.pac.list[v.uniqueID .. suffix] = v[field]
+				gr.pac.list[v.uniqueID .. suffix] = v[field]
 			end
 		end
 	end
@@ -118,7 +118,7 @@ if (SERVER) then
 	--- The stock weapon base wears and removes only uniqueID, which would leave a gendered or
 	-- Civil Protection part on the player after unequipping. Items that override these keep theirs.
 	function PLUGIN:PatchWeaponItems()
-		local base = ix.item.base["base_weapons"]
+		local base = gr.item.base["base_weapons"]
 
 		if (!base or base.WearPAC == WearPAC) then
 			return
@@ -126,7 +126,7 @@ if (SERVER) then
 
 		local stockWear, stockRemove = base.WearPAC, base.RemovePAC
 
-		for _, v in pairs(ix.item.list) do
+		for _, v in pairs(gr.item.list) do
 			if (v.WearPAC == stockWear) then
 				v.WearPAC = WearPAC
 			end
@@ -150,12 +150,12 @@ if (SERVER) then
 
 	function PLUGIN:PlayerSwitchWeapon(client, oldWeapon, newWeapon)
 		-- Parts are hidden while observing and restored by OnPlayerObserve.
-		if (client.ixObsData) then
+		if (client.grObsData) then
 			return
 		end
 
-		local oldItem = IsValid(oldWeapon) and oldWeapon.ixItem
-		local newItem = IsValid(newWeapon) and newWeapon.ixItem
+		local oldItem = IsValid(oldWeapon) and oldWeapon.grItem
+		local newItem = IsValid(newWeapon) and newWeapon.grItem
 
 		if (oldItem and oldItem.isWeapon and oldItem:GetData("equip") and PLUGIN:GetItemPartIDs(oldItem)[1]) then
 			oldItem:WearPAC(client)

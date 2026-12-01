@@ -11,10 +11,10 @@ local HasNotice, OtherBot, Scoped, Live = Lib.HasNotice, Lib.OtherBot, Lib.Scope
 
 local S = Lib.NewS()
 
-local function CountShipments() return #ents.FindByClass("ix_shipment") end
+local function CountShipments() return #ents.FindByClass("gr_shipment") end
 
 local function ClearShipments()
-	for _, v in ipairs(ents.FindByClass("ix_shipment")) do v:Remove() end
+	for _, v in ipairs(ents.FindByClass("gr_shipment")) do v:Remove() end
 end
 
 -- Buys one of uniqueID through the real receiver; returns whether a shipment came and what it cost.
@@ -22,10 +22,10 @@ local function Buy(client, uniqueID, money)
 	local character = client:GetCharacter()
 
 	character:SetMoney(money)
-	client.ixNextBusiness = nil
+	client.grNextBusiness = nil
 
 	local before = CountShipments()
-	S.Net("ixBusinessBuy", client, {1, uniqueID, 1})
+	S.Net("grBusinessBuy", client, {1, uniqueID, 1})
 
 	return CountShipments() > before, money - character:GetMoney()
 end
@@ -48,7 +48,7 @@ GWH.Check("schema: business menu only lists items that opt in", function(fail)
 		S.Become(bot, faction)
 		listed[team.GetName(faction)] = 0
 
-		for uniqueID, itemTable in pairs(ix.item.list) do
+		for uniqueID, itemTable in pairs(gr.item.list) do
 			if (hook.Run("CanPlayerUseBusiness", bot, uniqueID) != false) then
 				listed[team.GetName(faction)] = listed[team.GetName(faction)] + 1
 
@@ -62,7 +62,7 @@ GWH.Check("schema: business menu only lists items that opt in", function(fail)
 	-- plugin items that do not opt in, unpriced and priced, through the real purchase receiver
 	local free, priced
 
-	for uniqueID, itemTable in SortedPairs(ix.item.list) do
+	for uniqueID, itemTable in SortedPairs(gr.item.list) do
 		if (itemTable.plugin and !OptsIn(itemTable)) then
 			if (!itemTable.price) then
 				free = free or uniqueID
@@ -72,17 +72,17 @@ GWH.Check("schema: business menu only lists items that opt in", function(fail)
 		end
 	end
 
-	local function Shipments() return #ents.FindByClass("ix_shipment") end
+	local function Shipments() return #ents.FindByClass("gr_shipment") end
 
 	for _, faction in ipairs({FACTION_CITIZEN, FACTION_MPF, FACTION_OTA, FACTION_ADMIN}) do
 		S.Become(bot, faction)
 
 		for _, probe in ipairs({free, priced}) do
 			character:SetMoney(1000)
-			bot.ixNextBusiness = nil
+			bot.grNextBusiness = nil
 
 			local before = Shipments()
-			S.Net("ixBusinessBuy", bot, {1, probe, 1})
+			S.Net("grBusinessBuy", bot, {1, probe, 1})
 
 			if (Shipments() != before) then
 				fail(team.GetName(faction) .. " received a shipment of '" .. tostring(probe) .. "', which does not opt in")
@@ -93,18 +93,18 @@ GWH.Check("schema: business menu only lists items that opt in", function(fail)
 	-- a faction allow-list item is sold, at its price, to that faction only
 	S.Become(bot, FACTION_MPF)
 	character:SetMoney(100)
-	bot.ixNextBusiness = nil
+	bot.grNextBusiness = nil
 
 	local before = Shipments()
-	S.Net("ixBusinessBuy", bot, {1, "zip_tie", 1})
+	S.Net("grBusinessBuy", bot, {1, "zip_tie", 1})
 
 	if (Shipments() != before + 1) then
 		fail("Civil Protection could not buy zip_tie")
-	elseif (character:GetMoney() != 100 - ix.item.list.zip_tie.price) then
-		fail("zip_tie cost " .. (100 - character:GetMoney()) .. ", expected " .. ix.item.list.zip_tie.price)
+	elseif (character:GetMoney() != 100 - gr.item.list.zip_tie.price) then
+		fail("zip_tie cost " .. (100 - character:GetMoney()) .. ", expected " .. gr.item.list.zip_tie.price)
 	end
 
-	for _, v in ipairs(ents.FindByClass("ix_shipment")) do v:Remove() end
+	for _, v in ipairs(ents.FindByClass("gr_shipment")) do v:Remove() end
 
 	S.Become(bot, FACTION_CITIZEN)
 
@@ -138,7 +138,7 @@ GWH.Check("schema review: business items need a positive price", function(fail)
 	if (!bot) then return fail("no bot") end
 
 	local state = S.SnapshotWithFlags(bot)
-	local itemTable = ix.item.list.zip_tie
+	local itemTable = gr.item.list.zip_tie
 	local price = itemTable.price
 
 	S.Become(bot, FACTION_MPF, "MPF-04.51001")
@@ -165,7 +165,7 @@ GWH.Check("schema review: business items need a positive price", function(fail)
 
 	-- the schema's allow-listed items that had no price
 	for _, uniqueID in ipairs({"ar2ammo", "pistolammo", "smg1ammo", "resistance_uniform", "rmedic_uniform"}) do
-		local item = ix.item.list[uniqueID]
+		local item = gr.item.list[uniqueID]
 
 		if (item and !(isnumber(item.price) and item.price > 0)) then
 			fail(uniqueID .. " has no price")
@@ -182,7 +182,7 @@ GWH.Check("schema review: a held flag opts a flag-only item in", function(fail)
 
 	local state = S.SnapshotWithFlags(bot)
 	local character = bot:GetCharacter()
-	local uniform = ix.item.list.resistance_uniform
+	local uniform = gr.item.list.resistance_uniform
 
 	S.Become(bot, FACTION_CITIZEN)
 	character:SetFlags("")
@@ -276,7 +276,7 @@ GWH.Check("schema: every faction's starting loadout is given", function(fail)
 	}
 	local given = {}
 
-	for index, faction in ipairs(ix.faction.indices) do
+	for index, faction in ipairs(gr.faction.indices) do
 		if (faction.OnCharacterCreated) then
 			local before = {}
 
@@ -292,7 +292,7 @@ GWH.Check("schema: every faction's starting loadout is given", function(fail)
 				local count = S.Count(inventory, uniqueID)
 				given[faction.name][uniqueID] = count
 
-				if (ix.item.list[uniqueID] and count < amount) then
+				if (gr.item.list[uniqueID] and count < amount) then
 					fail(faction.name .. " got " .. count .. " of " .. uniqueID .. ", expected " .. amount)
 				end
 			end
@@ -359,7 +359,7 @@ GWH.Check("schema: data and objective receivers validate their input", function(
 
 	-- objectives need a command rank, and are rate limited
 	Schema.CombineObjectives = {text = "before"}
-	bot.ixNextObjectivesEdit = nil
+	bot.grNextObjectivesEdit = nil
 	S.Stream("ViewObjectivesUpdate", bot, "recruit")
 
 	if (Schema.CombineObjectives.text != "before") then
@@ -387,8 +387,8 @@ GWH.Check("schema: data and objective receivers validate their input", function(
 	end
 
 	Schema.CombineObjectives = objectives
-	ix.data.Set("combineObjectives", objectives, false, true)
-	bot.ixNextObjectivesEdit = nil
+	gr.data.Set("combineObjectives", objectives, false, true)
+	bot.grNextObjectivesEdit = nil
 	targetCharacter:SetData("combineData", nil)
 	S.Restore(bot, state)
 	S.Restore(target, targetState)
@@ -403,15 +403,15 @@ GWH.Check("schema review: Overwatch may edit the objectives", function(fail)
 
 	S.Become(bot, FACTION_OTA, "OTA-OWS.51002")
 	Schema.CombineObjectives = {text = "before"}
-	bot.ixNextObjectivesEdit = nil
+	bot.grNextObjectivesEdit = nil
 
 	S.Stream("ViewObjectivesUpdate", bot, "overwatch")
 
 	if (Schema.CombineObjectives.text != "overwatch") then fail("an Overwatch soldier could not edit the objectives") end
 
 	Schema.CombineObjectives = objectives
-	ix.data.Set("combineObjectives", objectives, false, true)
-	bot.ixNextObjectivesEdit = nil
+	gr.data.Set("combineObjectives", objectives, false, true)
+	bot.grNextObjectivesEdit = nil
 	S.RestoreWithFlags(bot, state)
 end)
 
@@ -425,7 +425,7 @@ GWH.Check("schema review: Combine data edits are rate limited", function(fail)
 	S.Become(bot, FACTION_MPF, "MPF-04.51003")
 	S.Become(target, FACTION_CITIZEN)
 	targetCharacter:SetData("combineData", nil)
-	bot.ixNextDataEdit = nil
+	bot.grNextDataEdit = nil
 
 	S.Stream("ViewDataUpdate", bot, target, "first")
 
@@ -441,13 +441,13 @@ GWH.Check("schema review: Combine data edits are rate limited", function(fail)
 
 	if (!HasNotice(notices, "wait")) then fail("a refused Combine data edit sent no notice") end
 
-	bot.ixNextDataEdit = nil
+	bot.grNextDataEdit = nil
 	S.Stream("ViewDataUpdate", bot, target, "later")
 
 	if (targetCharacter:GetData("combineData", {}).text != "later") then fail("an edit after the cooldown was refused") end
 
 	targetCharacter:SetData("combineData", nil)
-	bot.ixNextDataEdit = nil
+	bot.grNextDataEdit = nil
 	S.RestoreWithFlags(bot, state)
 	S.RestoreWithFlags(target, targetState)
 end)
@@ -510,7 +510,7 @@ end)
 
 -- Last of the feature checks (only 90_teardown.lua runs after it): a real map cleanup also clears every
 -- other check's entities.
--- A vending machine (ix_vendingmachine) says why it will not sell; a sale is only seen and heard (the drink drops
+-- A vending machine (gr_vendingmachine) says why it will not sell; a sale is only seen and heard (the drink drops
 -- out, the machine sounds, the price is on its face), and an empty button refilled by the Combine is heard too. The
 -- spawn is made synchronous and the aimed button fixed, so the check needs no database round trip or aim.
 GWH.Check("schema: a vending machine says why it refuses, and a sale or restock is not announced", function(fail)
@@ -520,7 +520,7 @@ GWH.Check("schema: a vending machine says why it refuses, and a sale or restock 
 	local character = bot:GetCharacter()
 	local state = S.Snapshot(bot)
 
-	local machine = ents.Create("ix_vendingmachine")
+	local machine = ents.Create("gr_vendingmachine")
 	machine:SetPos(Vector(0, 0, 3000))
 	machine:Spawn()
 
@@ -531,7 +531,7 @@ GWH.Check("schema: a vending machine says why it refuses, and a sale or restock 
 		end)
 
 		Lib.Replace(defer, machine, "GetClosestButton", function() return 1 end)
-		Lib.Replace(defer, ix.item, "Spawn", function(uniqueID, position, callback)
+		Lib.Replace(defer, gr.item, "Spawn", function(uniqueID, position, callback)
 			if (callback) then callback({}, NULL) end
 			return true
 		end)
@@ -565,7 +565,7 @@ GWH.Check("schema: a vending machine says why it refuses, and a sale or restock 
 		Lib.Expect(fail, "restocked: full again", machine:GetStock(1), machine.MaxStock)
 	end)
 
-	if (ix.lang.stored.english.vendingPurchased or ix.lang.stored.english.vendingRestocked) then
+	if (gr.lang.stored.english.vendingPurchased or gr.lang.stored.english.vendingRestocked) then
 		fail("the pruned vending phrases are still defined")
 	end
 end)
@@ -577,7 +577,7 @@ GWH.Check("schema: a crowbar breaks a vending machine open and a Combine restock
 	local character = bot:GetCharacter()
 	local state = S.Snapshot(bot)
 
-	local machine = ents.Create("ix_vendingmachine")
+	local machine = ents.Create("gr_vendingmachine")
 	machine:SetPos(Vector(0, 0, 3200))
 	machine:Spawn()
 
@@ -590,7 +590,7 @@ GWH.Check("schema: a crowbar breaks a vending machine open and a Combine restock
 		local spawned = {}
 
 		Lib.Replace(defer, machine, "GetClosestButton", function() return 1 end)
-		Lib.Replace(defer, ix.item, "Spawn", function(uniqueID, position, callback)
+		Lib.Replace(defer, gr.item, "Spawn", function(uniqueID, position, callback)
 			spawned[#spawned + 1] = uniqueID
 			if (callback) then callback({}, NULL) end
 			return true
@@ -658,8 +658,8 @@ GWH.Check("schema: a crowbar breaks a vending machine open and a Combine restock
 	end)
 end)
 
-local CLEANUP_CLASSES = {"ix_rationdispenser", "ix_vendingmachine", "ix_forcefield"}
-local CLEANUP_SAVES = {ix_rationdispenser = "rationDispensers", ix_vendingmachine = "vendingMachines", ix_forcefield = "forceFields"}
+local CLEANUP_CLASSES = {"gr_rationdispenser", "gr_vendingmachine", "gr_forcefield"}
+local CLEANUP_SAVES = {gr_rationdispenser = "rationDispensers", gr_vendingmachine = "vendingMachines", gr_forcefield = "forceFields"}
 
 GWH.Check("schema review: a map cleanup keeps the saved dispensers, vending machines and forcefields", function(fail)
 	local base = Vector(5100, 5100, 64)
@@ -689,24 +689,24 @@ GWH.Check("schema review: a map cleanup keeps the saved dispensers, vending mach
 	for _, err in ipairs(errors) do fail("game.CleanUpMap: " .. err) end
 
 	for _, class in ipairs(CLEANUP_CLASSES) do
-		local saved = #(ix.data.Get(CLEANUP_SAVES[class]) or {})
+		local saved = #(gr.data.Get(CLEANUP_SAVES[class]) or {})
 
 		if (#Live(class) != before[class]) then fail("after a cleanup " .. #Live(class) .. " " .. class .. " remain, expected " .. before[class]) end
 		if (saved != before[class]) then fail("after a cleanup " .. saved .. " " .. class .. " are saved, expected " .. before[class]) end
 	end
 
 	-- an entity removed this frame is not saved again
-	local removed = Live("ix_rationdispenser")[1]
+	local removed = Live("gr_rationdispenser")[1]
 
 	if (IsValid(removed)) then
-		local count = #Live("ix_rationdispenser")
+		local count = #Live("gr_rationdispenser")
 
 		Schema.bCleaningUp = true
 		removed:Remove()
 		Schema.bCleaningUp = false
 		Schema:SaveRationDispensers()
 
-		if (#(ix.data.Get("rationDispensers") or {}) != count - 1) then fail("a ration dispenser removed this frame was saved again") end
+		if (#(gr.data.Get("rationDispensers") or {}) != count - 1) then fail("a ration dispenser removed this frame was saved again") end
 	end
 
 	-- remove the ones made here, then save what is left

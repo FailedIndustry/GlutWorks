@@ -2,7 +2,7 @@
 local Lib = GWH.Lib
 GWH.Check("fieldworks: cut angled stock, attach, restore, reclaim and place a bench", function()
 	Lib.Scoped(function(defer)
-		local plugin = ix.plugin.list.fieldworks
+		local plugin = gr.plugin.list.fieldworks
 		assert(plugin, "fieldworks is unavailable")
 		local bot = GWH.Bot()
 		Lib.ResetBotFully(bot)
@@ -13,24 +13,24 @@ GWH.Check("fieldworks: cut angled stock, attach, restore, reclaim and place a be
 		Lib.Replace(defer, plugin, "SetData", function(_, data) saved = data end)
 		Lib.Replace(defer, plugin, "GetData", function() return saved end)
 		local function live()
-			return Lib.Live("ix_build_stock")
+			return Lib.Live("gr_build_stock")
 		end
 		defer(function() for _, e in ipairs(live()) do e:Remove() end end)
 		for _, id in ipairs({"wooden_scrap", "metal_scrap"}) do
-			local before = ix.stack.Count(inv, id)
+			local before = gr.stack.Count(inv, id)
 			defer(function()
-				local extra = ix.stack.Count(inv, id) - before
-				if (extra > 0) then ix.stack.Take(inv, id, extra) end
-				if (extra < 0) then ix.stack.Give(inv, id, -extra) end
+				local extra = gr.stack.Count(inv, id) - before
+				if (extra > 0) then gr.stack.Take(inv, id, extra) end
+				if (extra < 0) then gr.stack.Give(inv, id, -extra) end
 			end)
-			assert(ix.stack.Give(inv, id, 12))
+			assert(gr.stack.Give(inv, id, 12))
 		end
-		local craft = ix.plugin.list.ixcraft.craft
+		local craft = gr.plugin.list.ixcraft.craft
 		local scrap = inv:GetItemsByUniqueID("metal_scrap")[1]
-		ix.item.PerformInventoryAction(bot, "handTools", scrap.id, scrap.invID)
+		gr.item.PerformInventoryAction(bot, "handTools", scrap.id, scrap.invID)
 		local tools = inv:GetItemsByUniqueID("carpentry_tools")[1]
 		assert(tools, "metal scrap did not craft tools")
-		defer(function() if (ix.item.instances[tools.id]) then tools:Remove() end end)
+		defer(function() if (gr.item.instances[tools.id]) then tools:Remove() end end)
 		assert(craft.CraftRecipe(bot, "pack_workbench"), "hand tools could not make first bench")
 		local kit = inv:GetItemsByUniqueID("workbench")[1]
 		assert(kit, "kit did not arrive")
@@ -46,25 +46,25 @@ GWH.Check("fieldworks: cut angled stock, attach, restore, reclaim and place a be
 			data.kind, data.step, data.yaw = kind, step or 0, 0
 			data.target = IsValid(target) and target:EntIndex() or 0
 			if (edge) then data.edge, data.width, data.mode, data.cost = coords(edge), coords(width), mode, cost end
-			return ix.item.PerformInventoryAction(bot, kind == "workbench" and "place" or "build", item.id, item.invID, data)
+			return gr.item.PerformInventoryAction(bot, kind == "workbench" and "place" or "build", item.id, item.invID, data)
 		end
 		local stand = ground - Vector(65, 20, 0)
-		local wood = ix.stack.Count(inv, "wooden_scrap")
-		local metal = ix.stack.Count(inv, "metal_scrap")
+		local wood = gr.stack.Count(inv, "wooden_scrap")
+		local metal = gr.stack.Count(inv, "metal_scrap")
 		local along, side = Vector(0.8, 0.6, 0), Vector(-0.6, 0.8, 0)
 		local b, c = ground + along * 74, ground + side * 26
 		local function deck(cost)
 			return act("timber", ground, stand, 0, nil, "surface", b, c, cost)
 		end
 		deck(0.1)
-		assert(#live() == 0 and ix.stack.Count(inv, "wooden_scrap") == wood, "charged a different price than quoted")
+		assert(#live() == 0 and gr.stack.Count(inv, "wooden_scrap") == wood, "charged a different price than quoted")
 		local feedback = Lib.NewS().Notices(bot, function() deck(0.7) end)
 		local floor = live()[1]
 		assert(floor and floor:GetSize():Distance(Vector(74, 26, 5)) < 0.1, "custom deck missing: " .. table.concat(feedback, ", "))
 		assert(math.abs(floor:GetForward():Dot(along)) > 0.999, "deck was rotated onto a grid")
-		assert(math.abs(ix.stack.Count(inv, "wooden_scrap") - (wood - 0.7)) < 0.001)
+		assert(math.abs(gr.stack.Count(inv, "wooden_scrap") - (wood - 0.7)) < 0.001)
 		deck(0.7)
-		assert(#live() == 1 and math.abs(ix.stack.Count(inv, "wooden_scrap") - (wood - 0.7)) < 0.001, "overlap spent scrap")
+		assert(#live() == 1 and math.abs(gr.stack.Count(inv, "wooden_scrap") - (wood - 0.7)) < 0.001, "overlap spent scrap")
 
 		local anchor = ground + along * 8 + side * 8 + Vector(0, 0, 5)
 		local anchorTrace = util.TraceLine({start = anchor + Vector(0, 0, 20), endpos = anchor - Vector(0, 0, 2)})
@@ -86,7 +86,7 @@ GWH.Check("fieldworks: cut angled stock, attach, restore, reclaim and place a be
 		for _, ent in ipairs(live()) do ent:Remove() end
 		saved[#saved + 1] = {kind = "frame", foot = ground + Vector(0, 300, 0), turn = 1, owner = bot:GetCharacter():GetID()}
 		plugin:LoadData()
-		local legacy = Lib.Live("ix_fieldpiece")[1]
+		local legacy = Lib.Live("gr_fieldpiece")[1]
 		assert(legacy and legacy:GetKind() == "frame", "old frame did not restore")
 		defer(function() legacy:Remove() end)
 		for _, ent in ipairs(live()) do
@@ -97,7 +97,7 @@ GWH.Check("fieldworks: cut angled stock, attach, restore, reclaim and place a be
 		panel:OnOptionSelected(bot, "", "recover")
 		panel:OnOptionSelected(bot, "", "recover")
 		floor:OnOptionSelected(bot, "", "recover")
-		assert(#live() == 0 and ix.stack.Count(inv, "wooden_scrap") == wood and ix.stack.Count(inv, "metal_scrap") == metal,
+		assert(#live() == 0 and gr.stack.Count(inv, "wooden_scrap") == wood and gr.stack.Count(inv, "metal_scrap") == metal,
 			"recovery did not return the original charge exactly once")
 
 		act("workbench", ground, ground + Vector(330, 0, 0), 1)
@@ -106,7 +106,7 @@ GWH.Check("fieldworks: cut angled stock, attach, restore, reclaim and place a be
 		act("workbench", spot, spot - Vector(60, 0, 0), 1)
 		assert(!inv:GetItemByID(kit.id), "successful placement kept kit")
 		local bench
-		for _, entity in ipairs(Lib.Live("ix_station_workbench")) do
+		for _, entity in ipairs(Lib.Live("gr_station_workbench")) do
 			if (entity:GetPos():Distance(spot) < 10) then bench = entity end
 		end
 		assert(bench and bench:IsBench() and bench:CanPickUp(bot) and math.abs(bench:GetAngles().y - 90) < 1)

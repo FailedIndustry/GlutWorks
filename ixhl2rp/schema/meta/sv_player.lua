@@ -1,7 +1,7 @@
 local playerMeta = FindMetaTable("Player")
 
 function playerMeta:IsScanner()
-	return IsValid(self.ixScanner)
+	return IsValid(self.grScanner)
 end
 
 function playerMeta:AddCombineDisplayMessage(text, color, ...)

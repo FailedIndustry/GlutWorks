@@ -34,18 +34,18 @@ PLUGIN.hiddenElements = {
 
 -- Notices ---------------------------------------------------------------------------------------------------
 
--- Helix's client ix.util.Notify (its NotifyLocalized only calls it), kept across a Lua refresh of this file alone:
+-- Helix's client gr.util.Notify (its NotifyLocalized only calls it), kept across a Lua refresh of this file alone:
 -- a refresh of the whole gamemode defines it again first.
-ix.immersionNotify = ix.immersionNotify or {own = setmetatable({}, {__mode = "k"})}
+gr.immersionNotify = gr.immersionNotify or {own = setmetatable({}, {__mode = "k"})}
 
-local notices = ix.immersionNotify
+local notices = gr.immersionNotify
 
-if (!notices.own[ix.util.Notify]) then
-	notices.Notify = ix.util.Notify
+if (!notices.own[gr.util.Notify]) then
+	notices.Notify = gr.util.Notify
 end
 
 local function PlayRefusal()
-	local interaction = ix.plugin.list.interaction
+	local interaction = gr.plugin.list.interaction
 
 	if (interaction and interaction.PlayActionSound) then
 		interaction:PlayActionSound("cancel")
@@ -58,13 +58,13 @@ end
 -- gears/plugins/chatbox/derma/cl_chatbox.lua). They are exceptions to the no-HUD rule, and a notice shown while one
 -- is up is Helix's own corner notice, or it would not be seen at all.
 function PLUGIN:IsChatHidden()
-	return IsValid(ix.gui.menu) or IsValid(ix.gui.characterMenu)
+	return IsValid(gr.gui.menu) or IsValid(gr.gui.characterMenu)
 end
 
 --- Shows a notice as Helix's corner notice (the stock way), whatever the chatNotices option says.
 function PLUGIN:AddNoticeToast(text)
-	if (IsValid(ix.gui.notices)) then
-		ix.gui.notices:AddNotice(text)
+	if (IsValid(gr.gui.notices)) then
+		gr.gui.notices:AddNotice(text)
 	end
 
 	MsgC(Color(0, 255, 255), text .. "\n")
@@ -83,7 +83,7 @@ function PLUGIN:AddNoticeLine(text, bRefusal)
 
 	chat.AddText(self.noticeColor, text)
 
-	local chatbox = ix.gui.chat
+	local chatbox = gr.gui.chat
 	local tab = IsValid(chatbox) and chatbox.tabs and chatbox.tabs:GetActiveTab()
 
 	if (IsValid(tab) and tab:GetFilter()["notice"]) then
@@ -104,13 +104,13 @@ end
 -- library loads (sh_chatbox.lua), before the plugins; registering it again (a Lua refresh of that file) makes a new
 -- table, so this checks again whenever a notice is shown.
 function PLUGIN:WrapNoticeClass()
-	local class = ix.chat.classes.notice
+	local class = gr.chat.classes.notice
 
-	if (!class or class.ixImmersionOnChatAdd) then
+	if (!class or class.grImmersionOnChatAdd) then
 		return class
 	end
 
-	class.ixImmersionOnChatAdd = class.OnChatAdd
+	class.grImmersionOnChatAdd = class.OnChatAdd
 
 	function class:OnChatAdd(speaker, text, bAnonymous, data)
 		if (PLUGIN:IsHUDHidden(LocalPlayer())) then
@@ -118,7 +118,7 @@ function PLUGIN:WrapNoticeClass()
 			return
 		end
 
-		return self:ixImmersionOnChatAdd(speaker, text, bAnonymous, data)
+		return self:grImmersionOnChatAdd(speaker, text, bAnonymous, data)
 	end
 
 	return class
@@ -142,7 +142,7 @@ function PLUGIN:ShowNotice(text, phrase)
 	end
 
 	if (self:WrapNoticeClass()) then
-		ix.chat.Send(client, "notice", text, false, {bError = bRefusal})
+		gr.chat.Send(client, "notice", text, false, {bError = bRefusal})
 	else
 		self:AddNoticeLine(text, bRefusal)
 	end
@@ -159,9 +159,9 @@ end
 notices.own[Notify] = true
 notices.own[NotifyLocalized] = true
 
--- Player:Notify, Player:NotifyLocalized and Helix's ixNotify/ixNotifyLocalized receivers all call these.
-ix.util.Notify = Notify
-ix.util.NotifyLocalized = NotifyLocalized
+-- Player:Notify, Player:NotifyLocalized and Helix's grNotify/grNotifyLocalized receivers all call these.
+gr.util.Notify = Notify
+gr.util.NotifyLocalized = NotifyLocalized
 
 -- The chat --------------------------------------------------------------------------------------------------
 
@@ -185,11 +185,11 @@ end
 function PLUGIN:QuietChatSkin()
 	local skin = derma.GetNamedSkin("gears")
 
-	if (!skin or skin.ixImmersionChat) then
+	if (!skin or skin.grImmersionChat) then
 		return
 	end
 
-	skin.ixImmersionChat = true
+	skin.grImmersionChat = true
 
 	function skin:PaintChatboxBackground(panel, width, height)
 	end
@@ -204,8 +204,8 @@ function PLUGIN:QuietChatSkin()
 			color = panel:GetActive() and TAB_ACTIVE or (panel:GetUnread() and TAB_UNREAD or TAB_INACTIVE)
 		end
 
-		if (panel.ixImmersionColor != color) then
-			panel.ixImmersionColor = color
+		if (panel.grImmersionColor != color) then
+			panel.grImmersionColor = color
 			panel:SetTextColor(color)
 		end
 	end
@@ -214,7 +214,7 @@ function PLUGIN:QuietChatSkin()
 		surface.SetDrawColor(0, 0, 0, 110)
 		surface.DrawRect(0, 0, width, height)
 
-		panel:DrawTextEntryText(color_white, ix.config.Get("color"), color_white)
+		panel:DrawTextEntryText(color_white, gr.config.Get("color"), color_white)
 	end
 end
 
@@ -223,13 +223,13 @@ PLUGIN:QuietChatSkin()
 -- The command list under a slash keeps its dark backing, but only behind the commands it lists, not over the
 -- whole chat area.
 function PLUGIN:TrimAutocomplete()
-	local PANEL = vgui.GetControlTable("ixChatboxAutocomplete")
+	local PANEL = vgui.GetControlTable("grChatboxAutocomplete")
 
-	if (!PANEL or PANEL.ixImmersionPaint) then
+	if (!PANEL or PANEL.grImmersionPaint) then
 		return
 	end
 
-	PANEL.ixImmersionPaint = PANEL.Paint
+	PANEL.grImmersionPaint = PANEL.Paint
 
 	function PANEL:Paint(width, height)
 		local used = math.min(height, self:GetCanvas():GetTall())
@@ -255,20 +255,20 @@ end
 
 -- The death screen -------------------------------------------------------------------------------------------
 
--- Dying fades to black and back with the same timing (Helix's ixDeathScreen, driven by spawnTime), without
+-- Dying fades to black and back with the same timing (Helix's grDeathScreen, driven by spawnTime), without
 -- "You are dead" in the middle. The body feedback stops on its own: nothing is felt while dead (CanFeelBody).
 function PLUGIN:QuietDeathScreen()
-	local PANEL = vgui.GetControlTable("ixDeathScreen")
+	local PANEL = vgui.GetControlTable("grDeathScreen")
 
-	if (!PANEL or PANEL.ixImmersionPaint) then
+	if (!PANEL or PANEL.grImmersionPaint) then
 		return
 	end
 
-	PANEL.ixImmersionPaint = PANEL.Paint
+	PANEL.grImmersionPaint = PANEL.Paint
 
 	function PANEL:Paint(width, height)
 		if (!PLUGIN:IsHUDHidden(LocalPlayer())) then
-			return self:ixImmersionPaint(width, height)
+			return self:grImmersionPaint(width, height)
 		end
 
 		derma.SkinFunc("PaintDeathScreenBackground", self, width, height, self.progress)
@@ -282,7 +282,7 @@ PLUGIN:QuietDeathScreen()
 
 -- Helix's recognition (F3, gm_showspare1) popped a menu up in the middle of the screen asking whom to introduce
 -- yourself to. While the HUD is hidden the same four choices are held in front of the player on a world panel and
--- sent through Helix's own ixRecognize; with immersionHideHUD off, or without worldui, Helix's menu opens as before.
+-- sent through Helix's own grRecognize; with immersionHideHUD off, or without worldui, Helix's menu opens as before.
 PLUGIN.recognizeRows = {
 	{phrase = "rgnLookingAt", level = 0},
 	{phrase = "rgnWhisper", level = 1},
@@ -297,12 +297,12 @@ function PLUGIN:OpenRecognition()
 		rows[#rows + 1] = {label = L(v.phrase), level = v.level}
 	end
 
-	return ix.worldui.Open({
+	return gr.worldui.Open({
 		held = true,
 		name = "recognize",
 		rows = rows,
 		OnSelect = function(panel, row)
-			net.Start("ixRecognize")
+			net.Start("grRecognize")
 				net.WriteUInt(row.level, 2)
 			net.SendToServer()
 		end
@@ -310,7 +310,7 @@ function PLUGIN:OpenRecognition()
 end
 
 function PLUGIN:WrapRecognition()
-	local current = net.Receivers.ixrecognizemenu
+	local current = net.Receivers.grrecognizemenu
 
 	if (!current or current == self.recognizeReceiver) then
 		return
@@ -318,7 +318,7 @@ function PLUGIN:WrapRecognition()
 
 	self.stockRecognize = current
 	self.recognizeReceiver = function(...)
-		if (ix.worldui and PLUGIN:IsHUDHidden(LocalPlayer())) then
+		if (gr.worldui and PLUGIN:IsHUDHidden(LocalPlayer())) then
 			PLUGIN:OpenRecognition()
 			return
 		end
@@ -326,7 +326,7 @@ function PLUGIN:WrapRecognition()
 		return PLUGIN.stockRecognize(...)
 	end
 
-	net.Receivers.ixrecognizemenu = self.recognizeReceiver
+	net.Receivers.grrecognizemenu = self.recognizeReceiver
 end
 
 PLUGIN:WrapRecognition()
@@ -361,32 +361,32 @@ local function ForQueuedHints(fn)
 	end
 end
 
-if (!ix.immersionHintsSettled) then
+if (!gr.immersionHintsSettled) then
 	ForQueuedHints(timer.Pause)
 end
 
 -- The server's config list arrived (Helix runs this hook with the list; its own load at startup passes nothing).
 function PLUGIN:InitializedConfig(data)
-	if (data == nil or ix.immersionHintsSettled) then
+	if (data == nil or gr.immersionHintsSettled) then
 		return
 	end
 
-	ix.immersionHintsSettled = true
-	ForQueuedHints(ix.config.Get("immersionHideHUD", true) and timer.Remove or timer.UnPause)
+	gr.immersionHintsSettled = true
+	ForQueuedHints(gr.config.Get("immersionHideHUD", true) and timer.Remove or timer.UnPause)
 end
 
 -- The wrappers this file has made, so a Lua refresh of it wraps the gamemode's own AddHint and not an old wrapper.
-ix.immersionHintWrappers = ix.immersionHintWrappers or setmetatable({}, {__mode = "k"})
+gr.immersionHintWrappers = gr.immersionHintWrappers or setmetatable({}, {__mode = "k"})
 
 local function AddHint(self, name, delay)
-	if (ix.config.Get("immersionHideHUD", true)) then
+	if (gr.config.Get("immersionHideHUD", true)) then
 		return
 	end
 
-	return self:ixImmersionAddHint(name, delay)
+	return self:grImmersionAddHint(name, delay)
 end
 
-ix.immersionHintWrappers[AddHint] = true
+gr.immersionHintWrappers[AddHint] = true
 
 function PLUGIN:WrapHints()
 	-- GM while the gamemode loads or reloads (registering it afterwards copies GM over GAMEMODE), GAMEMODE after
@@ -396,8 +396,8 @@ function PLUGIN:WrapHints()
 		return
 	end
 
-	if (!ix.immersionHintWrappers[gamemode.AddHint]) then
-		gamemode.ixImmersionAddHint = gamemode.AddHint
+	if (!gr.immersionHintWrappers[gamemode.AddHint]) then
+		gamemode.grImmersionAddHint = gamemode.AddHint
 	end
 
 	gamemode.AddHint = AddHint

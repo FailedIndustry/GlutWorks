@@ -2,13 +2,13 @@ return {
 	setup = function(client)
 		local character = client:GetCharacter()
 		local before = table.Copy(character:GetData("wounds", {}))
-		ix.body.SetWound(client, "arms", "cut", 85)
-		ix.body.SetWound(client, "legs", "gunshot", 50)
-		ix.body.SetWound(client, "chest", "cut", 65)
-		ix.body.TreatWound(client, "chest")
+		gr.body.SetWound(client, "arms", "cut", 85)
+		gr.body.SetWound(client, "legs", "gunshot", 50)
+		gr.body.SetWound(client, "chest", "cut", 65)
+		gr.body.TreatWound(client, "chest")
 		return function()
 			character:SetData("wounds", before)
-			if IsValid(client) then ix.body.SyncWounds(client) end
+			if IsValid(client) then gr.body.SyncWounds(client) end
 		end
 	end,
 	steps = {

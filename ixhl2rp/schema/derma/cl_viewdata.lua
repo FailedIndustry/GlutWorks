@@ -1,6 +1,6 @@
 
-hook.Add("LoadFonts", "ixCombineViewData", function()
-	surface.CreateFont("ixCombineViewData", {
+hook.Add("LoadFonts", "grCombineViewData", function()
+	surface.CreateFont("grCombineViewData", {
 		font = "Courier New",
 		size = 16,
 		antialias = true,
@@ -39,7 +39,7 @@ function PANEL:Init()
 	self.textEntry = vgui.Create("DTextEntry", self)
 	self.textEntry:SetMultiline(true)
 	self.textEntry:Dock(FILL)
-	self.textEntry:SetFont("ixCombineViewData")
+	self.textEntry:SetFont("grCombineViewData")
 end
 
 function PANEL:Populate(target, cid, data, bDontShow)
@@ -122,4 +122,4 @@ function PANEL:Close()
 	})
 end
 
-vgui.Register("ixViewData", PANEL, "DFrame")
+vgui.Register("grViewData", PANEL, "DFrame")

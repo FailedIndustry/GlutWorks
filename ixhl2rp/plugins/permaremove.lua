@@ -50,13 +50,13 @@ do
 			client:Notify("Map entity removed.")
 
 			-- some map entities, such as triggers, have no model
-			ix.log.Add(client, "mapEntRemoved", index, model or "no model")
+			gr.log.Add(client, "mapEntRemoved", index, model or "no model")
 		else
 			client:Notify("That is not a valid map entity!")
 		end
 	end
 
-	ix.command.Add("MapEntRemove", COMMAND)
+	gr.command.Add("MapEntRemove", COMMAND)
 end
 
 if (SERVER) then
@@ -70,7 +70,7 @@ if (SERVER) then
 		end
 	end
 
-	ix.log.AddType("mapEntRemoved", function(client, index, model)
+	gr.log.AddType("mapEntRemoved", function(client, index, model)
 		return string.format("%s has removed map entity #%d (%s).", client:Name(), index, model)
 	end)
 end

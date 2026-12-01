@@ -1,4 +1,4 @@
-local pad = ix.datapad
+local pad = gr.datapad
 local holo = pad.hologram or {}
 pad.hologram = holo
 
@@ -37,7 +37,7 @@ holo.cache, holo.queue, holo.job = {}, {}, nil
 
 local function regionIndex()
 	local index = {}
-	for i, region in ipairs(ix.body.REGIONS) do index[region] = i end
+	for i, region in ipairs(gr.body.REGIONS) do index[region] = i end
 	return index
 end
 
@@ -203,7 +203,7 @@ local function build(entry)
 		local t = move:ToTable()
 		skin[b] = {t[1][1], t[1][2], t[1][3], t[1][4], t[2][1], t[2][2], t[2][3], t[2][4], t[3][1], t[3][2], t[3][3], t[3][4]}
 	end
-	local regions, index = ix.body.REGIONS, regionIndex()
+	local regions, index = gr.body.REGIONS, regionIndex()
 	local boneRegion = {}
 	for b = 0, map.count - 1 do boneRegion[b] = index[map.region[b]] or index.chest end
 
@@ -313,7 +313,7 @@ local function build(entry)
 		if (#fabric > 0) then
 			local texture = Material(each.material):GetTexture("$basetexture")
 			if (texture and !texture:IsError()) then
-				local material = CreateMaterial("ixDatapadFabric_" .. util.CRC(texture:GetName()), "VertexLitGeneric", {
+				local material = CreateMaterial("grDatapadFabric_" .. util.CRC(texture:GetName()), "VertexLitGeneric", {
 					["$basetexture"] = texture:GetName()
 				})
 				entry.fabric[#entry.fabric + 1] = {material = material, meshes = chunks(fabric)}
@@ -364,7 +364,7 @@ local function evict()
 	end
 end
 
-hook.Add("Think", "ixDatapadHologramBuild", function()
+hook.Add("Think", "grDatapadHologramBuild", function()
 	local job = holo.job
 	if (!job) then
 		local entry = table.remove(holo.queue, 1)
@@ -385,7 +385,7 @@ hook.Add("Think", "ixDatapadHologramBuild", function()
 end)
 
 -- The character's own hologram is built ahead, so the pad shows it the moment it is raised.
-timer.Create("ixDatapadHologramWarm", 2, 0, function()
+timer.Create("grDatapadHologramWarm", 2, 0, function()
 	local client = LocalPlayer()
 	if (IsValid(client) and client:GetCharacter()) then holo.For(client) end
 end)
@@ -441,7 +441,7 @@ function holo.Pick(view, mx, my)
 			end
 		end
 	end
-	return best and ix.body.REGIONS[best]
+	return best and gr.body.REGIONS[best]
 end
 
 -- A spot kept as a bone and a point in its frame (pad.StruckPoint), on this hologram's
@@ -506,16 +506,16 @@ end
 -- each of its nine copies' share of the light.
 local SIZE, GLOW, GLOW_TAP = 1024, 128, 12
 local CLAMP = bit.bor(4, 8)
-local target = GetRenderTargetEx("ixDatapadHologram", SIZE, SIZE, RT_SIZE_NO_CHANGE, MATERIAL_RT_DEPTH_SEPARATE,
+local target = GetRenderTargetEx("grDatapadHologram", SIZE, SIZE, RT_SIZE_NO_CHANGE, MATERIAL_RT_DEPTH_SEPARATE,
 	CLAMP, 0, IMAGE_FORMAT_RGBA8888)
-local glow = GetRenderTargetEx("ixDatapadHologramHalo", GLOW, GLOW, RT_SIZE_NO_CHANGE, MATERIAL_RT_DEPTH_NONE,
+local glow = GetRenderTargetEx("grDatapadHologramHalo", GLOW, GLOW, RT_SIZE_NO_CHANGE, MATERIAL_RT_DEPTH_NONE,
 	CLAMP, 0, IMAGE_FORMAT_RGBA8888)
 -- One period of the contour lines, eight texels tall: a thin bright line, its falloff, a dark gap.
-local lines = GetRenderTargetEx("ixDatapadHologramRules", 4, 8, RT_SIZE_NO_CHANGE, MATERIAL_RT_DEPTH_NONE,
+local lines = GetRenderTargetEx("grDatapadHologramRules", 4, 8, RT_SIZE_NO_CHANGE, MATERIAL_RT_DEPTH_NONE,
 	0, 0, IMAGE_FORMAT_RGBA8888)
-local diffuse = GetRenderTargetEx("ixDatapadDiffuse", SIZE, SIZE, RT_SIZE_NO_CHANGE, MATERIAL_RT_DEPTH_NONE,
+local diffuse = GetRenderTargetEx("grDatapadDiffuse", SIZE, SIZE, RT_SIZE_NO_CHANGE, MATERIAL_RT_DEPTH_NONE,
 	CLAMP, 0, IMAGE_FORMAT_RGBA8888)
-local monochrome = CreateMaterial("ixDatapadDiffuseMono", "g_colourmodify", {
+local monochrome = CreateMaterial("grDatapadDiffuseMono", "g_colourmodify", {
 	["$fbtexture"] = diffuse:GetName(), ["$pp_colour_colour"] = "0", ["$pp_colour_contrast"] = "1"
 })
 local LINE_ROWS = {255, 110, 52, 38, 34, 38, 52, 110}
@@ -526,26 +526,26 @@ local SHEEN = 0.30
 local function light(name, texture)
 	return CreateMaterial(name, "UnlitGeneric", {["$basetexture"] = texture:GetName(), ["$additive"] = "1", ["$vertexcolor"] = "1"})
 end
-local screen = CreateMaterial("ixDatapadSurfaceScreen", "UnlitGeneric", {["$basetexture"] = target:GetName(), ["$translucent"] = "1"})
-local rim = CreateMaterial("ixDatapadSurfaceRim", "UnlitGeneric", {
+local screen = CreateMaterial("grDatapadSurfaceScreen", "UnlitGeneric", {["$basetexture"] = target:GetName(), ["$translucent"] = "1"})
+local rim = CreateMaterial("grDatapadSurfaceRim", "UnlitGeneric", {
 	["$basetexture"] = target:GetName(), ["$translucent"] = "1", ["$color"] = "[2.4 1.65 0.8]"
 })
-local phosphorRows = CreateMaterial("ixDatapadPhosphorRows", "UnlitGeneric", {
+local phosphorRows = CreateMaterial("grDatapadPhosphorRows", "UnlitGeneric", {
 	["$basetexture"] = lines:GetName(), ["$vertexcolor"] = "1", ["$vertexalpha"] = "1"
 })
-local screenGlow = light("ixDatapadHologramHaloLight", glow)
-local copy = light("ixDatapadHologramCopyLight", target)
+local screenGlow = light("grDatapadHologramHaloLight", glow)
+local copy = light("grDatapadHologramCopyLight", target)
 -- Solid, for writing the body's depth before its light.
-local depthMaterial = CreateMaterial("ixDatapadHologramDepth", "UnlitGeneric", {["$basetexture"] = "color/white"})
-local worldMaterial = CreateMaterial("ixDatapadHologramWorld", "UnlitGeneric", {["$basetexture"] = "color/white",
+local depthMaterial = CreateMaterial("grDatapadHologramDepth", "UnlitGeneric", {["$basetexture"] = "color/white"})
+local worldMaterial = CreateMaterial("grDatapadHologramWorld", "UnlitGeneric", {["$basetexture"] = "color/white",
 	["$additive"] = "1", ["$vertexcolor"] = "1"})
 -- The body: its lines and an unruled sheen, both added as light. Lit, unlike the rest: the light
 -- (set in renderView) makes the figure dim where it faces the viewer and bright at its edges.
 -- (The texture is set again after creating it: a material of that name made before comes back as
 -- it was.)
-local bodyLines = CreateMaterial("ixDatapadHologramBodyLines", "VertexLitGeneric", {["$basetexture"] = lines:GetName(), ["$additive"] = "1"})
+local bodyLines = CreateMaterial("grDatapadHologramBodyLines", "VertexLitGeneric", {["$basetexture"] = lines:GetName(), ["$additive"] = "1"})
 bodyLines:SetTexture("$basetexture", lines)
-local bodySheen = CreateMaterial("ixDatapadHologramBodySheen", "VertexLitGeneric", {["$basetexture"] = "color/white", ["$additive"] = "1"})
+local bodySheen = CreateMaterial("grDatapadHologramBodySheen", "VertexLitGeneric", {["$basetexture"] = "color/white", ["$additive"] = "1"})
 -- The effects are soft points of light.
 local glowSprite = Material("sprites/light_glow02_add")
 
@@ -585,7 +585,7 @@ end
 local marks = {}
 for _, name in ipairs({"contusion", "puncture", "puncture_deep", "split", "split_deep", "gauze", "rivulets", "rime"}) do
 	local source = Material("ix/datapad/" .. name .. ".png", "smooth")
-	marks[name] = CreateMaterial("ixDatapadSkin_" .. name, "UnlitGeneric", {
+	marks[name] = CreateMaterial("grDatapadSkin_" .. name, "UnlitGeneric", {
 		["$basetexture"] = source:GetTexture("$basetexture"):GetName(), ["$translucent"] = "1"
 	})
 end
@@ -594,7 +594,7 @@ end
 -- the normal and reduced-motion paths show the same anatomy at the same location.
 local FILM_FRAMES = 36
 for _, name in ipairs({"cut_flow", "impact_wave", "water_beads", "ice_front", "binding"}) do
-	marks[name] = CreateMaterial("ixDatapadFilm_" .. name, "UnlitGeneric", {
+	marks[name] = CreateMaterial("grDatapadFilm_" .. name, "UnlitGeneric", {
 		["$basetexture"] = "ix/datapad/" .. name, ["$translucent"] = "1"
 	})
 end
@@ -753,7 +753,7 @@ local function renderView(view)
 	local entry, camera = view.entry, view.cam
 	local pixels = math.min(SIZE, view.pixels * 2)
 	view.drawnPixels = pixels
-	local phase = ix.option.Get("reduceMotionEffects", false) and 0 or RealTime()
+	local phase = gr.option.Get("reduceMotionEffects", false) and 0 or RealTime()
 	-- The stripes are drawn every frame: a render target's contents can be lost to a mode change.
 	render.PushRenderTarget(lines)
 		cam.Start2D()
@@ -912,7 +912,7 @@ function holo.Blit(view)
 	return true
 end
 
-hook.Add("PreRender", "ixDatapadHologram", function()
+hook.Add("PreRender", "grDatapadHologram", function()
 	local s = pad.screen
 	local view = s and s.holo
 	-- The previous frame requested a scan. A slow frame must still show changed wounds.
@@ -921,7 +921,7 @@ hook.Add("PreRender", "ixDatapadHologram", function()
 	local now = RealTime()
 	local dt = math.min(now - (view.last or now), 0.1)
 	view.last = now
-	if (!ix.option.Get("reduceMotionEffects", false) and now - (s.holoHeld or 0) > HOLD) then
+	if (!gr.option.Get("reduceMotionEffects", false) and now - (s.holoHeld or 0) > HOLD) then
 		view.spin = (view.spin + dt * SPIN) % 360
 	end
 	view.cam = holo.Camera(view.entry, view.spin + (s.holoYaw or 0))

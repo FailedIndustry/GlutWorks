@@ -1,7 +1,7 @@
 -- Generic checks: the framework, schema and every plugin loaded, and all Lua parses.
 
 GWH.Check("framework loaded", function(fail)
-	if (!ix) then return fail("global `ix` is missing: the engine did not load") end
+	if (!gr) then return fail("global `gr` is missing: the engine did not load") end
 	if (!Schema) then return fail("global `Schema` is missing: the schema did not load") end
 
 	if (engine.ActiveGamemode() != (GWH.cfg.gamemode or "ixhl2rp")) then
@@ -10,30 +10,30 @@ GWH.Check("framework loaded", function(fail)
 
 	return {
 		schema = Schema.name,
-		factions = table.Count(ix.faction.indices),
-		classes = table.Count(ix.class.list),
-		items = table.Count(ix.item.list),
-		itemBases = table.Count(ix.item.base),
-		commands = table.Count(ix.command.list),
-		plugins = table.Count(ix.plugin.list)
+		factions = table.Count(gr.faction.indices),
+		classes = table.Count(gr.class.list),
+		items = table.Count(gr.item.list),
+		itemBases = table.Count(gr.item.base),
+		commands = table.Count(gr.command.list),
+		plugins = table.Count(gr.plugin.list)
 	}
 end)
 
 GWH.Check("plugins on disk are loaded", function(fail)
-	local loaded = ix.plugin.list
+	local loaded = gr.plugin.list
 	local missing = {}
 
 	for _, root in ipairs(GWH.cfg.roots or {"gears", engine.ActiveGamemode()}) do
 		local files, folders = file.Find("gamemodes/" .. root .. "/plugins/*", "GAME")
 
 		for _, v in ipairs(folders or {}) do
-			if (!loaded[v] and !ix.plugin.unloaded[v]) then missing[#missing + 1] = root .. "/plugins/" .. v end
+			if (!loaded[v] and !gr.plugin.unloaded[v]) then missing[#missing + 1] = root .. "/plugins/" .. v end
 		end
 
 		for _, v in ipairs(files or {}) do
 			local id = string.StripExtension(v)
 
-			if (string.GetExtensionFromFilename(v) == "lua" and !loaded[id] and !ix.plugin.unloaded[id]) then
+			if (string.GetExtensionFromFilename(v) == "lua" and !loaded[id] and !gr.plugin.unloaded[id]) then
 				missing[#missing + 1] = root .. "/plugins/" .. v
 			end
 		end

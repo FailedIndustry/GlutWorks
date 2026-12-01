@@ -9,25 +9,25 @@ interval, and during specific events (e.g when the owning player switches away f
 
 They contain all information that is not persistent with the player; names, descriptions, model, currency, etc. For the most
 part, you'll want to keep all information stored on the character since it will probably be different or change if the
-player switches to another character. An easy way to do this is to use `ix.char.RegisterVar` to easily create accessor functions
+player switches to another character. An easy way to do this is to use `gr.char.RegisterVar` to easily create accessor functions
 for variables that automatically save to the character object.
 ]]
 -- @classmod Character
 
-local CHAR = ix.meta.character or {}
+local CHAR = gr.meta.character or {}
 CHAR.__index = CHAR
 CHAR.id = CHAR.id or 0
 CHAR.vars = CHAR.vars or {}
 
 -- @todo not this
-if (!ix.db) then
-	ix.util.Include("../libs/sv_database.lua")
+if (!gr.db) then
+	gr.util.Include("../libs/sv_database.lua")
 end
 
 --- Returns a string representation of this character
 -- @realm shared
 -- @treturn string String representation
--- @usage print(ix.char.loaded[1])
+-- @usage print(gr.char.loaded[1])
 -- > "character[1]"
 function CHAR:__tostring()
 	return "character["..(self.id or 0).."]"
@@ -37,7 +37,7 @@ end
 -- @realm shared
 -- @char other Character to compare to
 -- @treturn bool Whether or not this character is equal to the given character
--- @usage print(ix.char.loaded[1] == ix.char.loaded[2])
+-- @usage print(gr.char.loaded[1] == gr.char.loaded[2])
 -- > false
 function CHAR:__eq(other)
 	return self:GetID() == other:GetID()
@@ -54,7 +54,7 @@ if (SERVER) then
 	--- Saves this character's info to the database.
 	-- @realm server
 	-- @func[opt=nil] callback Function to call when the save has completed.
-	-- @usage ix.char.loaded[1]:Save(function()
+	-- @usage gr.char.loaded[1]:Save(function()
 	-- 	print("done!")
 	-- end)
 	-- > done! -- after a moment
@@ -66,9 +66,9 @@ if (SERVER) then
 
 		-- Let plugins/schema determine if the character should be saved. What they set here (position, ammo, health,
 		-- stamina) is written by this save, so it doesn't queue another (CHAR:SaveSoon).
-		self.ixSaving = true
+		self.grSaving = true
 		local bPreSaved, shouldSave = xpcall(hook.Run, debug.traceback, "CharacterPreSave", self)
-		self.ixSaving = nil
+		self.grSaving = nil
 
 		if (!bPreSaved) then
 			ErrorNoHalt("[Helix] CharacterPreSave failed for character " .. tostring(self:GetID()) .. ": " ..
@@ -78,9 +78,9 @@ if (SERVER) then
 
 		if (shouldSave != false) then
 			-- Run a query to save the character to the database.
-			local query = mysql:Update("ix_characters")
+			local query = mysql:Update("gr_characters")
 				-- update all character vars
-				for k, v in pairs(ix.char.vars) do
+				for k, v in pairs(gr.char.vars) do
 					if (v.field and self.vars[k] != nil and !v.bSaveLoadInitialOnly) then
 						local value = self.vars[k]
 
@@ -100,16 +100,16 @@ if (SERVER) then
 		end
 	end
 
-	--- Saves this character at the end of the tick (`ix.data.SaveSoon`), with whatever else changed in it. Every setter of
+	--- Saves this character at the end of the tick (`gr.data.SaveSoon`), with whatever else changed in it. Every setter of
 	-- a saved character var calls this, so a change is in the database a tick after it's made, not at the next
 	-- `saveInterval`.
 	-- @realm server
 	function CHAR:SaveSoon()
-		if (self.isBot or self.ixSaving) then
+		if (self.isBot or self.grSaving) then
 			return
 		end
 
-		ix.data.SaveSoon("character " .. self:GetID(), function()
+		gr.data.SaveSoon("character " .. self:GetID(), function()
 			self:Save()
 		end)
 	end
@@ -131,12 +131,12 @@ if (SERVER) then
 			local data = {}
 
 			for k, v in pairs(self.vars) do
-				if (ix.char.vars[k] != nil and !ix.char.vars[k].bNoNetworking) then
+				if (gr.char.vars[k] != nil and !gr.char.vars[k].bNoNetworking) then
 					data[k] = v
 				end
 			end
 
-			net.Start("ixCharacterInfo")
+			net.Start("grCharacterInfo")
 				net.WriteTable(data)
 				net.WriteUInt(self:GetID(), 32)
 				net.WriteUInt(self.player:EntIndex(), 8)
@@ -144,13 +144,13 @@ if (SERVER) then
 		else
 			local data = {}
 
-			for k, v in pairs(ix.char.vars) do
+			for k, v in pairs(gr.char.vars) do
 				if (!v.bNoNetworking and !v.isLocal) then
 					data[k] = self.vars[k]
 				end
 			end
 
-			net.Start("ixCharacterInfo")
+			net.Start("grCharacterInfo")
 				net.WriteTable(data)
 				net.WriteUInt(self:GetID(), 32)
 				net.WriteUInt(self.player:EntIndex(), 8)
@@ -202,9 +202,9 @@ if (SERVER) then
 
 			local id = self:GetID()
 
-			hook.Run("CharacterLoaded", ix.char.loaded[id])
+			hook.Run("CharacterLoaded", gr.char.loaded[id])
 
-			net.Start("ixCharacterLoaded")
+			net.Start("grCharacterLoaded")
 				net.WriteUInt(id, 32)
 			net.Send(client)
 
@@ -225,7 +225,7 @@ if (SERVER) then
 
 		-- Return the player to the character menu.
 		if (self and self.steamID == steamID) then
-			net.Start("ixCharacterKick")
+			net.Start("grCharacterKick")
 				net.WriteBool(isCurrentChar)
 			net.Send(client)
 
@@ -284,16 +284,16 @@ function CHAR:GetPlayer()
 end
 
 -- Sets up a new character variable.
-function ix.char.RegisterVar(key, data)
+function gr.char.RegisterVar(key, data)
 	-- Store information for the variable.
-	ix.char.vars[key] = data
-	data.index = data.index or table.Count(ix.char.vars)
+	gr.char.vars[key] = data
+	data.index = data.index or table.Count(gr.char.vars)
 
 	local upperName = key:sub(1, 1):upper() .. key:sub(2)
 
 	if (SERVER) then
 		if (data.field) then
-			ix.db.AddToSchema("ix_characters", data.field, data.fieldType or ix.type.string)
+			gr.db.AddToSchema("gr_characters", data.field, data.fieldType or gr.type.string)
 		end
 
 		-- Provide functions to change the variable if allowed.
@@ -312,7 +312,7 @@ function ix.char.RegisterVar(key, data)
 					local oldVar = self.vars[key]
 					self.vars[key] = value
 
-					net.Start("ixCharacterVarChanged")
+					net.Start("grCharacterVarChanged")
 						net.WriteUInt(self:GetID(), 32)
 						net.WriteString(key)
 						net.WriteType(value)
@@ -326,7 +326,7 @@ function ix.char.RegisterVar(key, data)
 					local oldVar = self.vars[key]
 					self.vars[key] = value
 
-					net.Start("ixCharacterVarChanged")
+					net.Start("grCharacterVarChanged")
 						net.WriteUInt(self:GetID(), 32)
 						net.WriteString(key)
 						net.WriteType(value)
@@ -365,8 +365,8 @@ function ix.char.RegisterVar(key, data)
 			end
 
 			if (default == nil) then
-				return ix.char.vars[key] and (istable(ix.char.vars[key].default) and table.Copy(ix.char.vars[key].default)
-					or ix.char.vars[key].default)
+				return gr.char.vars[key] and (istable(gr.char.vars[key].default) and table.Copy(gr.char.vars[key].default)
+					or gr.char.vars[key].default)
 			end
 
 			return default
@@ -395,5 +395,5 @@ function ix.char.RegisterVar(key, data)
 	CHAR.vars[key] = data.default
 end
 
--- Allows access to the character metatable using ix.meta.character
-ix.meta.character = CHAR
+-- Allows access to the character metatable using gr.meta.character
+gr.meta.character = CHAR

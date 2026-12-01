@@ -4,7 +4,7 @@ local PLUGIN = PLUGIN
 PLUGIN.waypointThink = 0
 
 function PLUGIN:PlayerLoadedCharacter(client, character, currentChar)
-	local faction = ix.faction.Get(character:GetFaction())
+	local faction = gr.faction.Get(character:GetFaction())
 
 	if (faction.canSeeWaypoints) then
 		net.Start("SetupWaypoints")

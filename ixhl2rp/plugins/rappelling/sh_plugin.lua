@@ -11,9 +11,9 @@ This work is licensed under the Creative Commons Attribution-NonCommercial-Share
 To view a copy of this license, visit http://creativecommons.org/licenses/by-nc-sa/4.0/.
 ]]
 
-ix.util.Include("sv_plugin.lua")
-ix.util.Include("sh_hooks.lua")
-ix.util.Include("sv_hooks.lua")
+gr.util.Include("sv_plugin.lua")
+gr.util.Include("sh_hooks.lua")
+gr.util.Include("sv_hooks.lua")
 
 function PLUGIN:StartRappel(client)
 	client.rappelling = true

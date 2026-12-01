@@ -2,23 +2,23 @@
 --[[--
 Inventory manipulation and helper functions.
 ]]
--- @module ix.inventory
+-- @module gr.inventory
 
-ix.inventory = ix.inventory or {}
+gr.inventory = gr.inventory or {}
 
-ix.util.Include("gears/gamemode/core/meta/sh_inventory.lua")
+gr.util.Include("gears/gamemode/core/meta/sh_inventory.lua")
 
 --- Retrieves an inventory table.
 -- @realm shared
 -- @number invID Index of the inventory
 -- @treturn Inventory Inventory table
-function ix.inventory.Get(invID)
-	return ix.item.inventories[invID]
+function gr.inventory.Get(invID)
+	return gr.item.inventories[invID]
 end
 
-function ix.inventory.Create(width, height, id)
-	local inventory = ix.meta.inventory:New(id, width, height)
-		ix.item.inventories[id] = inventory
+function gr.inventory.Create(width, height, id)
+	local inventory = gr.meta.inventory:New(id, width, height)
+		gr.item.inventories[id] = inventory
 	return inventory
 end
 
@@ -30,12 +30,12 @@ end
 -- @number width Width of inventory (this is not used when passing a table to `invID`)
 -- @number height Height of inventory (this is not used when passing a table to `invID`)
 -- @func callback Function to call when inventory is restored
--- @usage ix.inventory.Restore({
+-- @usage gr.inventory.Restore({
 -- 	[10] = {5, 5},
 -- 	[11] = {7, 4}
 -- })
 -- -- inventories 10 and 11 with sizes (5, 5) and (7, 4) will be loaded
-function ix.inventory.Restore(invID, width, height, callback)
+function gr.inventory.Restore(invID, width, height, callback)
 	local inventories = {}
 
 	if (!istable(invID)) then
@@ -44,15 +44,15 @@ function ix.inventory.Restore(invID, width, height, callback)
 		end
 
 		inventories[invID] = {width, height}
-		ix.inventory.Create(width, height, invID)
+		gr.inventory.Create(width, height, invID)
 	else
 		for k, v in pairs(invID) do
 			inventories[k] = {v[1], v[2]}
-			ix.inventory.Create(v[1], v[2], k)
+			gr.inventory.Create(v[1], v[2], k)
 		end
 	end
 
-	local query = mysql:Select("ix_items")
+	local query = mysql:Select("gr_items")
 		query:Select("item_id")
 		query:Select("inventory_id")
 		query:Select("unique_id")
@@ -75,7 +75,7 @@ function ix.inventory.Restore(invID, width, height, callback)
 						continue
 					end
 
-					local inventory = ix.item.inventories[itemInvID]
+					local inventory = gr.item.inventories[itemInvID]
 					local x, y = tonumber(item.x), tonumber(item.y)
 					local itemID = tonumber(item.item_id)
 					local data = util.JSONToTable(item.data or "[]")
@@ -83,7 +83,7 @@ function ix.inventory.Restore(invID, width, height, callback)
 
 					if (x and y and itemID) then
 						if (x <= inventory.w and x > 0 and y <= inventory.h and y > 0) then
-							local item2 = ix.item.New(item.unique_id, itemID)
+							local item2 = gr.item.New(item.unique_id, itemID)
 
 							if (item2) then
 								invSlots[itemInvID] = invSlots[itemInvID] or {}
@@ -123,34 +123,34 @@ function ix.inventory.Restore(invID, width, height, callback)
 				end
 
 				for k, v in pairs(invSlots) do
-					ix.item.inventories[k].slots = v
+					gr.item.inventories[k].slots = v
 				end
 			end
 
 			if (callback) then
 				for k, _ in pairs(inventories) do
-					callback(ix.item.inventories[k])
+					callback(gr.item.inventories[k])
 				end
 			end
 		end)
 	query:Execute()
 end
 
-function ix.inventory.New(owner, invType, callback)
-	local invData = ix.item.inventoryTypes[invType] or {w = 1, h = 1}
+function gr.inventory.New(owner, invType, callback)
+	local invData = gr.item.inventoryTypes[invType] or {w = 1, h = 1}
 
-	local query = mysql:Insert("ix_inventories")
+	local query = mysql:Insert("gr_inventories")
 		query:Insert("inventory_type", invType)
 		query:Insert("character_id", owner)
 		query:Callback(function(result, status, lastID)
-			local inventory = ix.inventory.Create(invData.w, invData.h, lastID)
+			local inventory = gr.inventory.Create(invData.w, invData.h, lastID)
 
 			if (invType) then
 				inventory.vars.isBag = invType
 			end
 
 			if (isnumber(owner) and owner > 0) then
-				local character = ix.char.loaded[owner]
+				local character = gr.char.loaded[owner]
 				local client = character:GetPlayer()
 
 				inventory:SetOwner(owner)
@@ -167,12 +167,12 @@ function ix.inventory.New(owner, invType, callback)
 	query:Execute()
 end
 
-function ix.inventory.Register(invType, w, h, isBag)
-	ix.item.inventoryTypes[invType] = {w = w, h = h}
+function gr.inventory.Register(invType, w, h, isBag)
+	gr.item.inventoryTypes[invType] = {w = w, h = h}
 
 	if (isBag) then
-		ix.item.inventoryTypes[invType].isBag = invType
+		gr.item.inventoryTypes[invType].isBag = invType
 	end
 
-	return ix.item.inventoryTypes[invType]
+	return gr.item.inventoryTypes[invType]
 end

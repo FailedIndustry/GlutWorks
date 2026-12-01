@@ -80,7 +80,7 @@ GWH.Check("survival: NPC drop tables only produce existing items", function(fail
 		end
 
 		for uniqueID in pairs(rolled) do
-			if (!ix.item.list[uniqueID]) then fail(class .. " drops unknown item " .. uniqueID) end
+			if (!gr.item.list[uniqueID]) then fail(class .. " drops unknown item " .. uniqueID) end
 		end
 
 		if (!next(rolled)) then fail(class .. " dropped nothing in 500 kills") end
@@ -103,7 +103,7 @@ GWH.Check("survival: NPC drop tables only produce existing items", function(fail
 		local found = {}
 
 		for _, v in ipairs(ents.FindInSphere(position, 96)) do
-			if (v:GetClass() == "ix_item" and v:GetItemTable()) then
+			if (v:GetClass() == "gr_item" and v:GetItemTable()) then
 				found[v:GetItemTable().uniqueID] = true
 				v:Remove()
 			end

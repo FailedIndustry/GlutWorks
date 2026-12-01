@@ -6,9 +6,9 @@ PLUGIN.author = "Black Tea"
 PLUGIN.description = "Saves the ammo of a character."
 PLUGIN.ammoList = {}
 
-ix.ammo = ix.ammo or {}
+gr.ammo = gr.ammo or {}
 
-function ix.ammo.Register(name)
+function gr.ammo.Register(name)
 	name = name:lower()
 
 	if (!table.HasValue(PLUGIN.ammoList, name)) then
@@ -17,30 +17,30 @@ function ix.ammo.Register(name)
 end
 
 -- Register Default HL2 Ammunition.
-ix.ammo.Register("ar2")
-ix.ammo.Register("pistol")
-ix.ammo.Register("357")
-ix.ammo.Register("smg1")
-ix.ammo.Register("xbowbolt")
-ix.ammo.Register("buckshot")
-ix.ammo.Register("rpg_round")
-ix.ammo.Register("smg1_grenade")
-ix.ammo.Register("grenade")
-ix.ammo.Register("ar2altfire")
-ix.ammo.Register("slam")
+gr.ammo.Register("ar2")
+gr.ammo.Register("pistol")
+gr.ammo.Register("357")
+gr.ammo.Register("smg1")
+gr.ammo.Register("xbowbolt")
+gr.ammo.Register("buckshot")
+gr.ammo.Register("rpg_round")
+gr.ammo.Register("smg1_grenade")
+gr.ammo.Register("grenade")
+gr.ammo.Register("ar2altfire")
+gr.ammo.Register("slam")
 
 -- Register Cut HL2 Ammunition.
-ix.ammo.Register("alyxgun")
-ix.ammo.Register("sniperround")
-ix.ammo.Register("sniperpenetratedround")
-ix.ammo.Register("thumper")
-ix.ammo.Register("gravity")
-ix.ammo.Register("battery")
-ix.ammo.Register("gaussenergy")
-ix.ammo.Register("combinecannon")
-ix.ammo.Register("airboatgun")
-ix.ammo.Register("striderminigun")
-ix.ammo.Register("helicoptergun")
+gr.ammo.Register("alyxgun")
+gr.ammo.Register("sniperround")
+gr.ammo.Register("sniperpenetratedround")
+gr.ammo.Register("thumper")
+gr.ammo.Register("gravity")
+gr.ammo.Register("battery")
+gr.ammo.Register("gaussenergy")
+gr.ammo.Register("combinecannon")
+gr.ammo.Register("airboatgun")
+gr.ammo.Register("striderminigun")
+gr.ammo.Register("helicoptergun")
 
 -- Called right before the character has its information save.
 function PLUGIN:CharacterPreSave(character)

@@ -76,7 +76,7 @@ function PLUGIN:PlayerMessageSend(speaker, chatType, text, anonymous, receivers,
 						end
 
 
-						ix.util.EmitQueuedSounds(speaker, sounds, nil, nil, volume)
+						gr.util.EmitQueuedSounds(speaker, sounds, nil, nil, volume)
 					end
 				end
 

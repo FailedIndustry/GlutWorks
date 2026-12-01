@@ -43,7 +43,7 @@ local function DoorWorld(defer)
 end
 
 local function DoorSaver(defer)
-	local plugin = ix.plugin.list.door_saver
+	local plugin = gr.plugin.list.door_saver
 
 	for _, key in ipairs({"DOORS_BUFFER", "DOORS_ACCESS_BUFFER", "DOORS_TITLES_BUFFER"}) do
 		Replace(defer, plugin, key, {})
@@ -59,14 +59,14 @@ end
 local function DoorCommand(defer, name, client, door)
 	return Scoped(function(inner)
 		Replace(inner, util, "TraceLine", function() return {Entity = door} end)
-		return ix.command.list[name]:OnRun(client)
+		return gr.command.list[name]:OnRun(client)
 	end)
 end
 
 -- Throws away everything in memory, as a server restart would, and loads the save.
 local function Restart(plugin, makeDoor, id)
 	plugin.DOORS_BUFFER, plugin.DOORS_ACCESS_BUFFER, plugin.DOORS_TITLES_BUFFER = {}, {}, {}
-	ix.data.stored.door_saver = nil
+	gr.data.stored.door_saver = nil
 
 	local door = makeDoor(id)
 	plugin:LoadData()
@@ -103,7 +103,7 @@ GWH.Check("survival: door plugins work on a spawned door", function(fail)
 	-- kickdoor: per-player cooldown and stamina, impact through the validity-checked path
 	bot:SetTeam(FACTION_MPF)
 	bot:SetLocalVar("stm", 100)
-	bot.ixNextKick = nil
+	bot.grNextKick = nil
 
 	local bCanKick, message = kick:CanKick(bot, door)
 
@@ -114,19 +114,19 @@ GWH.Check("survival: door plugins work on a spawned door", function(fail)
 
 		if (bot:GetLocalVar("stm", 0) != 100 - kick.staminaCost) then fail("kicking did not cost stamina") end
 		if (kick:CanKick(bot, door)) then fail("no cooldown after a kick") end
-		if (!bot.ixNextKick) then fail("the cooldown is not stored on the player") end
+		if (!bot.grNextKick) then fail("the cooldown is not stored on the player") end
 
 		kick:KickImpact(bot, door, true)
 
-		if (!IsValid(door.ixDummy)) then
+		if (!IsValid(door.grDummy)) then
 			fail("a breaking kick did not blast the door")
 		else
-			door.ixDummy:Remove()
+			door.grDummy:Remove()
 		end
 	end
 
 	bot:SetTeam(FACTION_CITIZEN)
-	bot.ixNextKick = nil
+	bot.grNextKick = nil
 	if (kick:CanKick(bot, door)) then fail("a citizen can kick doors") end
 	bot:SetTeam(team)
 
@@ -151,10 +151,10 @@ GWH.Check("survival: door plugins work on a spawned door", function(fail)
 
 	shoot:BreachDoor(bot, door, door:GetPos())
 
-	if (!IsValid(door.ixDummy)) then
+	if (!IsValid(door.grDummy)) then
 		fail("a shotgun breach did not blast the door")
 	else
-		door.ixDummy:Remove()
+		door.grDummy:Remove()
 	end
 
 	-- stealthability: a use alternates the per-door flag and records who used it
@@ -173,7 +173,7 @@ end)
 
 GWH.Check("world review: /KickDoor refuses a downed, dead or tied player", function(fail)
 	local bot = GWH.Bot()
-	local kick = ix.plugin.list.kickdoor
+	local kick = gr.plugin.list.kickdoor
 	if (!bot or !kick) then return fail("no bot or kickdoor") end
 
 	ScopedLenient(function(defer)
@@ -196,7 +196,7 @@ GWH.Check("world review: /KickDoor refuses a downed, dead or tied player", funct
 
 		local function Ready()
 			bot:SetLocalVar("stm", 100)
-			bot.ixNextKick = nil
+			bot.grNextKick = nil
 			bot:SetLocalVelocity(vector_origin)
 		end
 
@@ -251,14 +251,14 @@ GWH.Check("hygiene: door ownership and access survive a restart", function(fail)
 		Expect(plugin.DOORS_BUFFER[ID] == ownerChar:GetID(), "the purchase was not recorded")
 
 		-- the owner grants tenant access through the doors plugin's own receiver
-		Receive(net.Receivers.ixdoorpermission, owner, {door, guest, DOOR_TENANT})
-		Expect(door.ixAccess[guest] == DOOR_TENANT, "granting access had no effect")
+		Receive(net.Receivers.grdoorpermission, owner, {door, guest, DOOR_TENANT})
+		Expect(door.grAccess[guest] == DOOR_TENANT, "granting access had no effect")
 
 		plugin:SaveData()
 
 		local ownerAlt, guestAlt = NewCharacter(owner), NewCharacter(guest)
 		Switch(guest, guestAlt)
-		Expect((door.ixAccess[guest] or 0) == 0, "another character of the guest inherited their access")
+		Expect((door.grAccess[guest] or 0) == 0, "another character of the guest inherited their access")
 
 		Switch(owner, ownerAlt)
 		Expect(!IsValid(door:GetDTEntity(0)), "the door is still held after the owner switched character")
@@ -273,32 +273,32 @@ GWH.Check("hygiene: door ownership and access survive a restart", function(fail)
 		Switch(owner, ownerChar)
 		Expect(door:GetDTEntity(0) == owner, "the owner did not get the door back")
 		Expect(door:GetNetVar("ownable") == true, "the returned door was not marked ownable")
-		Expect(door.ixAccess and door.ixAccess[owner] == DOOR_OWNER, "the owner has no owner access")
-		Expect(door.ixAccess and (door.ixAccess[guest] or 0) == 0, "the wrong character of the guest got access")
+		Expect(door.grAccess and door.grAccess[owner] == DOOR_OWNER, "the owner has no owner access")
+		Expect(door.grAccess and (door.grAccess[guest] or 0) == 0, "the wrong character of the guest got access")
 
 		Switch(guest, guestChar)
-		Expect(door.ixAccess and door.ixAccess[guest] == DOOR_TENANT, "access did not return with the guest's character")
+		Expect(door.grAccess and door.grAccess[guest] == DOOR_TENANT, "access did not return with the guest's character")
 
 		Switch(guest, guestAlt)
 		Switch(guest, guestChar)
-		Expect(door.ixAccess and door.ixAccess[guest] == DOOR_TENANT, "access was lost by switching away and back")
+		Expect(door.grAccess and door.grAccess[guest] == DOOR_TENANT, "access was lost by switching away and back")
 
 		-- hook order is undefined: the doors plugin may strip the door before door_saver sees the disconnect
-		ix.plugin.list.doors:PlayerDisconnected(owner)
+		gr.plugin.list.doors:PlayerDisconnected(owner)
 		plugin:PlayerDisconnected(owner)
 		Expect(!door:GetNetVar("ownable"), "the door can be bought after its owner disconnected")
 
 		door = Restart(plugin, makeDoor, ID)
 		Expect(door:GetDTEntity(0) == owner, "a load with the owner connected (map cleanup) did not return the door")
-		Expect(door.ixAccess and door.ixAccess[guest] == DOOR_TENANT, "access was lost across a disconnect")
+		Expect(door.grAccess and door.grAccess[guest] == DOOR_TENANT, "access was lost across a disconnect")
 
 		-- revoking sticks
-		Receive(net.Receivers.ixdoorpermission, owner, {door, guest, DOOR_NONE})
+		Receive(net.Receivers.grdoorpermission, owner, {door, guest, DOOR_NONE})
 		Switch(owner, ownerAlt)
 		Switch(owner, ownerChar)
-		Expect((door.ixAccess[guest] or 0) == 0, "revoked access came back")
+		Expect((door.grAccess[guest] or 0) == 0, "revoked access came back")
 
-		Receive(net.Receivers.ixdoorpermission, owner, {door, guest, DOOR_GUEST})
+		Receive(net.Receivers.grdoorpermission, owner, {door, guest, DOOR_GUEST})
 		plugin:SaveData()
 		plugin:CharacterDeleted(guest, guestChar:GetID())
 		Expect(!(plugin.DOORS_ACCESS_BUFFER[ID] or {})[guestChar:GetID()], "a deleted character keeps saved access")
@@ -335,7 +335,7 @@ GWH.Check("hygiene: old door save loads without errors", function(fail)
 			string.format([[{"%d":{"Player [1][Bot01]":3}}]], ID),
 			string.format([[{"%d":[]}]], ID)
 		}) do
-			local path = ix.data.Set("door_saver", {})
+			local path = gr.data.Set("door_saver", {})
 			file.Write(path .. "door_saver.txt", string.format(
 				[=[[{"doors_buff":{"%d":%d},"doors_acc_buff":%s,"titles":{"%d":"Old"}}]]=],
 				ID, ownerChar:GetID(), access, ID))
@@ -353,7 +353,7 @@ GWH.Check("hygiene: old door save loads without errors", function(fail)
 end)
 
 GWH.Check("schema review: door_saver forgets owners on a database wipe", function(fail)
-	local plugin = ix.plugin.list.door_saver
+	local plugin = gr.plugin.list.door_saver
 	if (!plugin) then return {skipped = "door_saver not loaded"} end
 
 	local doors, access, titles = plugin.DOORS_BUFFER, plugin.DOORS_ACCESS_BUFFER, plugin.DOORS_TITLES_BUFFER
@@ -419,7 +419,7 @@ GWH.Check("interaction: Examine says what a door's label said", function(fail)
 		door:SetNetVar("ownable", nil)
 		Says("unownable", Phrase("dTitle") .. ". " .. Phrase("dIsNotOwnable"))
 
-		local faction = ix.faction.indices[FACTION_MPF]
+		local faction = gr.faction.indices[FACTION_MPF]
 
 		if (faction) then
 			door:SetNetVar("faction", FACTION_MPF)

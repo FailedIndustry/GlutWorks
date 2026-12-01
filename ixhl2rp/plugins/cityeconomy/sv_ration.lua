@@ -19,7 +19,7 @@ function PLUGIN:IsOperator(client)
 end
 
 --- Whether the player stands close enough to act on this entity: eyes to its nearest point,
--- the ix_station/menu reach. Every terminal, seal and import action checks it server-side.
+-- the gr_station/menu reach. Every terminal, seal and import action checks it server-side.
 function PLUGIN:InReach(client, entity)
 	if (!IsValid(client) or !IsValid(entity)) then
 		return false
@@ -38,7 +38,7 @@ function PLUGIN:DefaultRationConfig()
 			{uniqueID = "supplements", amount = 1},
 			{uniqueID = "water", amount = 1}
 		},
-		tokensPerRation = math.Clamp(math.floor(tonumber(ix.config.Get("rationTokens", 20)) or 20), 0, 500),
+		tokensPerRation = math.Clamp(math.floor(tonumber(gr.config.Get("rationTokens", 20)) or 20), 0, 500),
 		interval = 0
 	}
 end
@@ -68,7 +68,7 @@ function PLUGIN:ValidateRationConfig(raw)
 		local uniqueID = istable(entry) and (entry.uniqueID or entry[1])
 		local amount = istable(entry) and BoundedInt(entry.amount or entry[2], 1, 50)
 
-		if (!isstring(uniqueID) or !ix.item.list[uniqueID] or !amount or seen[uniqueID]) then
+		if (!isstring(uniqueID) or !gr.item.list[uniqueID] or !amount or seen[uniqueID]) then
 			return
 		end
 
@@ -88,11 +88,11 @@ end
 
 --- The station's ration config, set up with the defaults the first time it is asked for.
 function PLUGIN:GetRationConfig(entity)
-	if (!entity.ixRationConfig) then
-		entity.ixRationConfig = self:DefaultRationConfig()
+	if (!entity.grRationConfig) then
+		entity.grRationConfig = self:DefaultRationConfig()
 	end
 
-	return entity.ixRationConfig
+	return entity.grRationConfig
 end
 
 --- Replaces the station's config with a validated one and saves the dispensers at once.
@@ -104,7 +104,7 @@ function PLUGIN:SetRationConfig(entity, raw)
 		return
 	end
 
-	entity.ixRationConfig = config
+	entity.grRationConfig = config
 	Schema:SaveRationDispensers()
 
 	return config
@@ -118,7 +118,7 @@ function PLUGIN:GetRationInterval(entity)
 		return interval
 	end
 
-	return ix.config.Get("rationInterval", 300)
+	return gr.config.Get("rationInterval", 300)
 end
 
 --- The station's stocked inventory, or nil while it has none (being made or restored).
@@ -132,7 +132,7 @@ end
 function PLUGIN:SetupRationDispenser(entity)
 	self:GetRationConfig(entity)
 
-	ix.inventory.New(0, "ration_station", function(inventory)
+	gr.inventory.New(0, "ration_station", function(inventory)
 		inventory.vars.isBag = true
 		inventory.vars.isContainer = true
 		inventory.vars.isRationStation = true
@@ -144,7 +144,7 @@ function PLUGIN:SetupRationDispenser(entity)
 	end)
 end
 
---- How many of an item the station holds, through ix.stack (stacks count by quantity, plain
+--- How many of an item the station holds, through gr.stack (stacks count by quantity, plain
 -- items one per instance).
 function PLUGIN:RationStockCount(entity, uniqueID)
 	local inventory = self:GetRationStock(entity)
@@ -153,7 +153,7 @@ function PLUGIN:RationStockCount(entity, uniqueID)
 		return 0
 	end
 
-	return ix.stack.Count(inventory, uniqueID)
+	return gr.stack.Count(inventory, uniqueID)
 end
 
 --- Whether the station's stock covers one ration of its config: every contents entry and the
@@ -168,12 +168,12 @@ function PLUGIN:CanDispenseRation(entity)
 	local config = self:GetRationConfig(entity)
 
 	for _, entry in ipairs(config.contents) do
-		if (ix.stack.Count(inventory, entry.uniqueID) < entry.amount) then
+		if (gr.stack.Count(inventory, entry.uniqueID) < entry.amount) then
 			return false
 		end
 	end
 
-	return ix.stack.Count(inventory, "token") >= config.tokensPerRation
+	return gr.stack.Count(inventory, "token") >= config.tokensPerRation
 end
 
 --- Takes one ration out of the station's stock and puts the CID on cooldown, all or nothing:
@@ -189,11 +189,11 @@ function PLUGIN:CommitRationDraw(entity, cid)
 	local config = self:GetRationConfig(entity)
 
 	for _, entry in ipairs(config.contents) do
-		ix.stack.Take(inventory, entry.uniqueID, entry.amount)
+		gr.stack.Take(inventory, entry.uniqueID, entry.amount)
 	end
 
 	if (config.tokensPerRation > 0) then
-		ix.stack.Take(inventory, "token", config.tokensPerRation)
+		gr.stack.Take(inventory, "token", config.tokensPerRation)
 	end
 
 	if (cid) then
@@ -214,7 +214,7 @@ function PLUGIN:GetRationTerminalData(entity)
 	local function Add(uniqueID)
 		if (!listed[uniqueID]) then
 			listed[uniqueID] = true
-			stock[#stock + 1] = {uniqueID = uniqueID, amount = inventory and ix.stack.Count(inventory, uniqueID) or 0}
+			stock[#stock + 1] = {uniqueID = uniqueID, amount = inventory and gr.stack.Count(inventory, uniqueID) or 0}
 		end
 	end
 
@@ -235,7 +235,7 @@ function PLUGIN:GetRationTerminalData(entity)
 		enabled = entity:GetEnabled(),
 		config = table.Copy(config),
 		stock = stock,
-		tokens = inventory and math.floor(ix.stack.Count(inventory, "token")) or 0
+		tokens = inventory and math.floor(gr.stack.Count(inventory, "token")) or 0
 	}
 end
 
@@ -243,7 +243,7 @@ end
 -- deposited and withdrawn physically under the storage rules. A citizen never becomes a
 -- receiver (what every later item move checks), so no client can open the stock this way.
 function PLUGIN:OpenRationStock(client, entity)
-	if (!IsValid(entity) or entity:GetClass() != "ix_rationdispenser" or !self:IsOperator(client) or
+	if (!IsValid(entity) or entity:GetClass() != "gr_rationdispenser" or !self:IsOperator(client) or
 		!self:InReach(client, entity)) then
 		return false
 	end
@@ -254,10 +254,10 @@ function PLUGIN:OpenRationStock(client, entity)
 		return false
 	end
 
-	ix.storage.Open(client, inventory, {
+	gr.storage.Open(client, inventory, {
 		name = "Ration Station Stock",
 		entity = entity,
-		searchTime = ix.config.Get("containerOpenTime", 0.7)
+		searchTime = gr.config.Get("containerOpenTime", 0.7)
 	})
 
 	return true
@@ -267,12 +267,12 @@ end
 -- dispenser). The panel is a Combine terminal, the documented screen-UI exception; citizens
 -- keep the draw flow and never see it.
 function PLUGIN:OpenRationTerminal(client, entity)
-	if (!IsValid(entity) or entity:GetClass() != "ix_rationdispenser" or !self:IsOperator(client) or
+	if (!IsValid(entity) or entity:GetClass() != "gr_rationdispenser" or !self:IsOperator(client) or
 		!self:InReach(client, entity)) then
 		return false
 	end
 
-	netstream.Start(client, "ixRationTerminalOpen", self:GetRationTerminalData(entity))
+	netstream.Start(client, "grRationTerminalOpen", self:GetRationTerminalData(entity))
 
 	return true
 end
@@ -281,7 +281,7 @@ end
 -- config validated whole before anything changes. The enable toggle moved in here from the
 -- dispenser's old Combine Use. Returns true when the edit was applied (and saved).
 function PLUGIN:ApplyRationTerminal(client, entity, data)
-	if (!IsValid(entity) or entity:GetClass() != "ix_rationdispenser" or !istable(data) or
+	if (!IsValid(entity) or entity:GetClass() != "gr_rationdispenser" or !istable(data) or
 		!self:IsOperator(client) or !self:InReach(client, entity)) then
 		return false
 	end
@@ -302,7 +302,7 @@ function PLUGIN:ApplyRationTerminal(client, entity, data)
 	return true
 end
 
-netstream.Hook("ixRationTerminalSet", function(client, data)
+netstream.Hook("grRationTerminalSet", function(client, data)
 	if (!istable(data)) then
 		return
 	end
@@ -314,6 +314,6 @@ netstream.Hook("ixRationTerminalSet", function(client, data)
 	end
 end)
 
-netstream.Hook("ixRationTerminalStock", function(client, entity)
+netstream.Hook("grRationTerminalStock", function(client, entity)
 	PLUGIN:OpenRationStock(client, entity)
 end)

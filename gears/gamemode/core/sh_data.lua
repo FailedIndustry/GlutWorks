@@ -1,9 +1,9 @@
 
 --- Helper library for reading/writing files to the data folder.
--- @module ix.data
+-- @module gr.data
 
-ix.data = ix.data or {}
-ix.data.stored = ix.data.stored or {}
+gr.data = gr.data or {}
+gr.data.stored = gr.data.stored or {}
 
 --- Copies the files saved under one folder of `data/` to another, once. A file the destination already has is kept,
 -- the source is left as it was, and `carried-over.txt` in the destination records that it was done, so calling it
@@ -15,7 +15,7 @@ ix.data.stored = ix.data.stored or {}
 -- @tab[opt] skip The source's top-level folders not to copy, as keys: `{logs = true}`
 -- @treturn number How many files were copied, or nil when there is no `from` or it was carried over before
 -- @treturn table The files that could not be written, relative to `from`
-function ix.data.CarryOver(from, to, skip)
+function gr.data.CarryOver(from, to, skip)
 	local record = to .. "/carried-over.txt"
 
 	if (!file.IsDir(from, "DATA") or file.Exists(record, "DATA")) then
@@ -64,7 +64,7 @@ end
 -- player's options) is carried over to data/gears; its logs, which it never reads, and its icon cache, drawn again
 -- when missing, stay where they are.
 do
-	local copied, failed = ix.data.CarryOver("helix", "gears", {logs = true, icons = true})
+	local copied, failed = gr.data.CarryOver("helix", "gears", {logs = true, icons = true})
 
 	if (copied) then
 		MsgC(Color(0, 255, 100), "[Gears] carried " .. copied .. " saved files over from data/helix to data/gears\n")
@@ -86,7 +86,7 @@ file.CreateDir("gears")
 -- where `schema` is the name of the current schema.
 -- @bool[opt=false] bIgnoreMap Whether or not to ignore the map and save in the schema folder, rather than
 -- `data/gears/schema/map`, where `map` is the name of the current map.
-function ix.data.Set(key, value, bGlobal, bIgnoreMap)
+function gr.data.Set(key, value, bGlobal, bIgnoreMap)
 	-- Get the base path to write to.
 	local path = "gears/" .. (bGlobal and "" or Schema.folder .. "/") .. (bIgnoreMap and "" or game.GetMap() .. "/")
 
@@ -101,7 +101,7 @@ function ix.data.Set(key, value, bGlobal, bIgnoreMap)
 	file.Write(path .. key .. ".txt", util.TableToJSON({value}))
 
 	-- Cache the data value here.
-	ix.data.stored[key] = value
+	gr.data.stored[key] = value
 
 	return path
 end
@@ -116,10 +116,10 @@ end
 -- `data/gears/schema/map`, where `map` is the name of the current map.
 -- @bool[opt=false] bRefresh Whether or not to skip the cache and forcefully load from disk.
 -- @return Value associated with the key, or the default that was given if it doesn't exists
-function ix.data.Get(key, default, bGlobal, bIgnoreMap, bRefresh)
+function gr.data.Get(key, default, bGlobal, bIgnoreMap, bRefresh)
 	-- If it exists in the cache, return the cached value so it is faster.
 	if (!bRefresh) then
-		local stored = ix.data.stored[key]
+		local stored = gr.data.stored[key]
 
 		if (stored != nil) then
 			return stored
@@ -166,7 +166,7 @@ end
 -- @bool[opt=false] bIgnoreMap Whether or not to ignore the map and delete from the schema folder, rather than
 -- `data/gears/schema/map`, where `map` is the name of the current map.
 -- @treturn bool Whether or not the deletion has succeeded
-function ix.data.Delete(key, bGlobal, bIgnoreMap)
+function gr.data.Delete(key, bGlobal, bIgnoreMap)
 	-- Get the path to read from.
 	local path = "gears/" .. (bGlobal and "" or Schema.folder .. "/") .. (bIgnoreMap and "" or game.GetMap() .. "/")
 	-- Read the data from a local file.
@@ -174,7 +174,7 @@ function ix.data.Delete(key, bGlobal, bIgnoreMap)
 
 	if (contents and contents != "") then
 		file.Delete(path .. key .. ".txt")
-		ix.data.stored[key] = nil
+		gr.data.stored[key] = nil
 		return true
 	end
 
@@ -182,7 +182,7 @@ function ix.data.Delete(key, bGlobal, bIgnoreMap)
 end
 
 if (SERVER) then
-	timer.Create("ixSaveData", 600, 0, function()
+	timer.Create("grSaveData", 600, 0, function()
 		hook.Run("SaveData")
 	end)
 
@@ -195,23 +195,23 @@ if (SERVER) then
 	-- @realm server
 	-- @string key What is being saved, e.g. `"character 12"`: a later request under the same key replaces the earlier
 	-- @func callback Function that saves it
-	function ix.data.SaveSoon(key, callback)
+	function gr.data.SaveSoon(key, callback)
 		if (!queued[key]) then
 			order[#order + 1] = key
 
 			if (#order == 1) then
-				timer.Simple(0, function() ix.data.SaveQueued() end)
+				timer.Simple(0, function() gr.data.SaveQueued() end)
 			end
 		end
 
 		queued[key] = callback
 	end
 
-	--- Runs the saves queued with `ix.data.SaveSoon` now, in the order they were first asked for. Called at the end of
+	--- Runs the saves queued with `gr.data.SaveSoon` now, in the order they were first asked for. Called at the end of
 	-- each tick that queued any; an error in one is reported and the rest still run.
 	-- @realm server
 	-- @internal
-	function ix.data.SaveQueued()
+	function gr.data.SaveQueued()
 		local keys, callbacks = order, queued
 		order, queued = {}, {}
 
@@ -222,5 +222,126 @@ if (SERVER) then
 				ErrorNoHalt("[Helix] saving " .. tostring(key) .. " failed: " .. tostring(fault) .. "\n")
 			end
 		end
+	end
+
+	-- The classes no scripted entity or weapon has any more, each with the class that took its place: the old prefix
+	-- and `<name>` for every `gr_<name>` registered while that is not.
+	local function MovedClasses()
+		local moved, classes = {}, {}
+
+		for class in pairs(scripted_ents.GetList()) do
+			classes[#classes + 1] = class
+		end
+
+		for _, weapon in ipairs(weapons.GetList()) do
+			classes[#classes + 1] = weapon.ClassName
+		end
+
+		for _, class in ipairs(classes) do
+			if (isstring(class) and class:sub(1, 3) == "gr_") then
+				local old = class:gsub("^gr_", "ix_")
+
+				if (!scripted_ents.GetStored(old) and !weapons.GetStored(old)) then
+					moved[old] = class
+				end
+			end
+		end
+
+		return moved
+	end
+
+	--- Carries saved files over to the classes that replaced the ones they name. Every name is `gr` (AGENTS.md), where
+	-- Helix's were `ix_`, so a save made before the rename (a persisted prop, a container, an ore node) still names its
+	-- class with the old prefix. In every `.txt` file under `root` but its `logs`, a JSON string that is exactly the old
+	-- prefix and a name becomes `gr_<name>` when no scripted entity or weapon has the old class and one is
+	-- `gr_<name>`; a string that only contains such a name is left as it is. It runs at every start, so a save that
+	-- older code wrote after it last ran (a rollback) is carried too.
+	-- @realm server
+	-- @internal
+	-- @string[opt="gears/"] root Folder in `data/` to carry over, ending in `/`
+	-- @treturn number How many files were rewritten
+	-- @treturn number How many strings were changed
+	-- @treturn number How many files were read
+	function gr.data.CarryClasses(root)
+		root = root or "gears/"
+
+		local moved = MovedClasses()
+
+		if (!next(moved)) then
+			return 0, 0, 0
+		end
+
+		local rewritten, changed, read = 0, 0, 0
+
+		local function Carry(path)
+			local files, folders = file.Find(path .. "*", "DATA")
+
+			for _, name in ipairs(files or {}) do
+				if (name:sub(-4) == ".txt") then
+					local contents = file.Read(path .. name, "DATA")
+					read = read + 1
+
+					if (contents and contents:find("\"ix_", 1, true)) then
+						local count = 0
+
+						-- a quote with a backslash before it is inside a string: the name is only part of that string
+						local result = contents:gsub("()\"(ix_[%w_]+)\"", function(at, class)
+							if (moved[class] and contents:sub(at - 1, at - 1) != "\\") then
+								count = count + 1
+								return "\"" .. moved[class] .. "\""
+							end
+						end)
+
+						if (count > 0) then
+							file.Write(path .. name, result)
+							rewritten, changed = rewritten + 1, changed + count
+
+							-- the cache holds what Get read before: drop it under every key this file could have
+							local key = (path .. name):sub(#root + 1, -5)
+
+							while (key) do
+								gr.data.stored[key] = nil
+								key = key:match("^[^/]+/(.+)$")
+							end
+						end
+					end
+				end
+			end
+
+			for _, name in ipairs(folders or {}) do
+				if (path != root or name != "logs") then
+					Carry(path .. name .. "/")
+				end
+			end
+		end
+
+		Carry(root)
+
+		return rewritten, changed, read
+	end
+
+	--- Carries the engine's persisted entities (`data/persist/<map>_<page>.txt`, what `sbox_persist` names) over to a
+	-- page named `gr_`: the map's file under the page's old name is copied to the new one when the new one isn't there
+	-- (the old is kept), and the classes in every persisted file are carried as `gr.data.CarryClasses` does. Nothing
+	-- here marks an entity persistent the engine's way, so the file is all but always empty; an admin could have. Runs
+	-- just before the page loads, at every start.
+	-- @realm server
+	-- @internal
+	-- @string page The page about to load
+	-- @treturn bool Whether the map's file was copied from the old page
+	function gr.data.CarryPersist(page)
+		local old = page:gsub("^gr_", "ix_")
+		local from = "persist/" .. game.GetMap() .. "_" .. old .. ".txt"
+		local to = "persist/" .. game.GetMap() .. "_" .. page .. ".txt"
+		local bCopied = false
+
+		if (old != page and file.Exists(from, "DATA") and !file.Exists(to, "DATA")) then
+			file.Write(to, file.Read(from, "DATA") or "")
+			bCopied = file.Exists(to, "DATA")
+		end
+
+		gr.data.CarryClasses("persist/")
+
+		return bCopied
 	end
 end

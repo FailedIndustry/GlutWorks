@@ -118,7 +118,7 @@ local function Item(item)
 	out.functions = SortedKeys(item.functions)
 	out.hooks = #SortedKeys(item.hooks) > 0 and SortedKeys(item.hooks) or nil
 	out.postHooks = #SortedKeys(item.postHooks) > 0 and SortedKeys(item.postHooks) or nil
-	out.stackable = ix.stack and ix.stack.IsStackable(item) or nil
+	out.stackable = gr.stack and gr.stack.IsStackable(item) or nil
 
 	return out
 end
@@ -126,8 +126,8 @@ end
 local function Items()
 	local out = {}
 
-	for id, item in pairs(ix.item.base) do out[id] = Item(item) end
-	for id, item in pairs(ix.item.list) do out[id] = Item(item) end
+	for id, item in pairs(gr.item.base) do out[id] = Item(item) end
+	for id, item in pairs(gr.item.list) do out[id] = Item(item) end
 
 	return out
 end
@@ -157,10 +157,10 @@ local function Plugins()
 		out[id] = entry
 	end
 
-	for id, plugin in pairs(ix.plugin.list) do Add(id, plugin) end
+	for id, plugin in pairs(gr.plugin.list) do Add(id, plugin) end
 	if (Schema) then Add("schema", Schema) out.schema.folder = engine.ActiveGamemode() .. "/schema" end
 
-	for id in pairs(ix.plugin.unloaded or {}) do
+	for id in pairs(gr.plugin.unloaded or {}) do
 		if (!out[id]) then out[id] = {uniqueID = id, disabled = true} end
 	end
 
@@ -170,7 +170,7 @@ end
 local RECIPE_TABLES = {requirements = true, interchangeable_req = true, results = true, tools = true}
 
 local function Crafting()
-	local craft = ix.plugin.list.ixcraft and ix.plugin.list.ixcraft.craft
+	local craft = gr.plugin.list.ixcraft and gr.plugin.list.ixcraft.craft
 
 	if (!craft) then return {}, {} end
 
@@ -201,7 +201,7 @@ local function Crafting()
 		entry.name = station.name
 		entry.description = station.description
 		entry.model = station.model
-		entry.entity = "ix_station_" .. id
+		entry.entity = "gr_station_" .. id
 		entry.recipes = {}
 
 		for recipeID, recipe in SortedPairs(craft.recipes or {}) do
@@ -217,7 +217,7 @@ end
 local function Commands()
 	local out = {}
 
-	for key, command in pairs(ix.command.list) do
+	for key, command in pairs(gr.command.list) do
 		out[key] = {
 			name = command.name,
 			aliasOf = (isstring(command.name) and command.name:lower() != key) and command.name:lower() or nil,
@@ -237,12 +237,12 @@ end
 local function Config()
 	local out = {}
 
-	for key, config in pairs(ix.config.stored) do
+	for key, config in pairs(gr.config.stored) do
 		local data = istable(config.data) and config.data or {}
 
 		out[key] = {
 			key = key,
-			type = ix.type and ix.type[config.type] or config.type,
+			type = gr.type and gr.type[config.type] or config.type,
 			default = Plain(config.default),
 			value = Plain(config.value),
 			description = config.description,
@@ -257,7 +257,7 @@ end
 local function Factions()
 	local out = {}
 
-	for _, faction in pairs(ix.faction.indices) do
+	for _, faction in pairs(gr.faction.indices) do
 		local entry = Describe(faction, {models = true})
 
 		entry.uniqueID = faction.uniqueID
@@ -271,9 +271,9 @@ end
 local function Classes()
 	local out = {}
 
-	for index, class in pairs(ix.class.list) do
+	for index, class in pairs(gr.class.list) do
 		local entry = Describe(class)
-		local faction = ix.faction.indices[class.faction]
+		local faction = gr.faction.indices[class.faction]
 
 		entry.index = index
 		entry.faction = faction and faction.uniqueID or class.faction
@@ -286,7 +286,7 @@ end
 local function Flags()
 	local out = {}
 
-	for flag, info in pairs(ix.flag.list) do
+	for flag, info in pairs(gr.flag.list) do
 		out[flag] = {flag = flag, description = info.description}
 	end
 

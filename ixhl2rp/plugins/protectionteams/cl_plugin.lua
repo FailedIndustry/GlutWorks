@@ -2,23 +2,23 @@
 local PLUGIN = PLUGIN
 
 function PLUGIN:UpdateTeamMenu()
-	if (IsValid(ix.gui.teams) and IsValid(ix.gui.menu)) then
+	if (IsValid(gr.gui.teams) and IsValid(gr.gui.menu)) then
 		local subpanel = nil
 		local tabs = {}
 		hook.Run("CreateMenuButtons", tabs)
 
-		for k, v in pairs(ix.gui.menu.subpanels) do
+		for k, v in pairs(gr.gui.menu.subpanels) do
 			if v.subpanelName == "tabProtectionTeam" then
 				subpanel = v
 				break
 			end
 		end
 
-		if (ix.gui.teams:IsVisible() and ix.gui.menu:GetActiveTab() == "tabProtectionTeam") then
-			ix.gui.teams:Remove()
-			tabs["tabProtectionTeam"](ix.gui.menu:GetActiveSubpanel())
+		if (gr.gui.teams:IsVisible() and gr.gui.menu:GetActiveTab() == "tabProtectionTeam") then
+			gr.gui.teams:Remove()
+			tabs["tabProtectionTeam"](gr.gui.menu:GetActiveSubpanel())
 		elseif (subpanel) then
-			ix.gui.teams:Remove()
+			gr.gui.teams:Remove()
 			tabs["tabProtectionTeam"](subpanel)
 		end
 	end

@@ -5,7 +5,7 @@ PLUGIN.name = "Immersion"
 PLUGIN.author = "GlutWorks"
 PLUGIN.description = "Nothing is drawn over the screen during play: the body is felt, notices are private lines, and players check themselves and their magazine in words."
 
-ix.config.Add("immersionHideHUD", true, "Hide the stock HUD: info bars, ammo box, crosshairs, hit markers, damage indicator, notices (they become private chat lines), the weapon list, area names, the death screen's text, the restrained text, door labels, the vendor bubble, the recognition menu (a world panel instead) and the engine's hints, voice list and other HUD elements.", function(oldValue, value)
+gr.config.Add("immersionHideHUD", true, "Hide the stock HUD: info bars, ammo box, crosshairs, hit markers, damage indicator, notices (they become private chat lines), the weapon list, area names, the death screen's text, the restrained text, door labels, the vendor bubble, the recognition menu (a world panel instead) and the engine's hints, voice list and other HUD elements.", function(oldValue, value)
 	if (SERVER) then
 		PLUGIN:UpdateRestraintText()
 	end
@@ -13,13 +13,13 @@ end, {
 	category = "Immersion"
 })
 
-ix.option.Add("reduceMotionEffects", ix.type.bool, false, {
+gr.option.Add("reduceMotionEffects", gr.type.bool, false, {
 	category = "immersion"
 })
 
 -- Private lines for /Feel and checking a magazine: only the player it is sent to sees it, with
 -- no name in front of it.
-ix.chat.Register("feel", {
+gr.chat.Register("feel", {
 	color = Color(165, 160, 145),
 	deadCanChat = true,
 	CanHear = function(self, speaker, listener)
@@ -30,13 +30,13 @@ ix.chat.Register("feel", {
 	end,
 	OnChatAdd = function(self, speaker, text, bAnonymous, data)
 		local tone = istable(data) and data.tone
-		local color = (isstring(tone) and ix.body and ix.body.COLORS and ix.body.COLORS[tone]) or self.color
+		local color = (isstring(tone) and gr.body and gr.body.COLORS and gr.body.COLORS[tone]) or self.color
 
 		chat.AddText(color, text)
 	end
 })
 
--- Notices (ix.util.Notify, Player:Notify and their localized forms) become private lines in this colour, the
+-- Notices (gr.util.Notify, Player:Notify and their localized forms) become private lines in this colour, the
 -- one Examine and the vendor and inventory panels use (cl_screen.lua).
 PLUGIN.noticeColor = Color(175, 170, 152)
 
@@ -81,7 +81,7 @@ end
 
 --- Whether the always-on HUD is hidden for this player right now.
 function PLUGIN:IsHUDHidden(client)
-	return ix.config.Get("immersionHideHUD", true) and IsValid(client) and client:GetCharacter() != nil
+	return gr.config.Get("immersionHideHUD", true) and IsValid(client) and client:GetCharacter() != nil
 end
 
 --- A weapon whose magazine can be checked: it has a clip and fires ammunition.
@@ -89,18 +89,18 @@ function PLUGIN:HasMagazine(weapon)
 	return IsValid(weapon) and weapon:GetMaxClip1() > 0 and weapon:GetPrimaryAmmoType() >= 0
 end
 
-ix.util.Include("sv_plugin.lua")
-ix.util.Include("cl_plugin.lua")
-ix.util.Include("cl_screen.lua")
+gr.util.Include("sv_plugin.lua")
+gr.util.Include("cl_plugin.lua")
+gr.util.Include("cl_screen.lua")
 
-ix.command.Add("Feel", {
+gr.command.Add("Feel", {
 	description = "@cmdFeel",
 	OnRun = function(self, client)
 		PLUGIN:SendFeeling(client)
 	end
 })
 
-ix.command.Add("CheckAmmo", {
+gr.command.Add("CheckAmmo", {
 	description = "@cmdCheckAmmo",
 	OnRun = function(self, client)
 		PLUGIN:CheckMagazine(client, true)

@@ -1,25 +1,25 @@
 
 function PLUGIN:LoadData()
 	hook.Run("SetupAreaProperties")
-	ix.area.stored = self:GetData() or {}
+	gr.area.stored = self:GetData() or {}
 
-	timer.Create("ixAreaThink", ix.config.Get("areaTickTime"), 0, function()
+	timer.Create("grAreaThink", gr.config.Get("areaTickTime"), 0, function()
 		self:AreaThink()
 	end)
 end
 
 function PLUGIN:SaveData()
-	self:SetData(ix.area.stored)
+	self:SetData(gr.area.stored)
 end
 
 function PLUGIN:PlayerInitialSpawn(client)
 	timer.Simple(1, function()
 		if (IsValid(client)) then
-			local json = util.TableToJSON(ix.area.stored)
+			local json = util.TableToJSON(gr.area.stored)
 			local compressed = util.Compress(json)
 			local length = compressed:len()
 
-			net.Start("ixAreaSync")
+			net.Start("grAreaSync")
 				net.WriteUInt(length, 32)
 				net.WriteData(compressed, length)
 			net.Send(client)
@@ -28,13 +28,13 @@ function PLUGIN:PlayerInitialSpawn(client)
 end
 
 function PLUGIN:PlayerLoadedCharacter(client)
-	client.ixArea = ""
-	client.ixInArea = nil
+	client.grArea = ""
+	client.grInArea = nil
 end
 
 function PLUGIN:PlayerSpawn(client)
-	client.ixArea = ""
-	client.ixInArea = nil
+	client.grArea = ""
+	client.grInArea = nil
 end
 
 function PLUGIN:AreaThink()
@@ -48,7 +48,7 @@ function PLUGIN:AreaThink()
 		local overlappingBoxes = {}
 		local position = client:GetPos() + client:OBBCenter()
 
-		for id, info in pairs(ix.area.stored) do
+		for id, info in pairs(gr.area.stored) do
 			if (position:WithinAABox(info.startPosition, info.endPosition)) then
 				overlappingBoxes[#overlappingBoxes + 1] = id
 			end
@@ -59,25 +59,25 @@ function PLUGIN:AreaThink()
 			local id = overlappingBoxes[1]
 
 			if (oldID != id) then
-				hook.Run("OnPlayerAreaChanged", client, client.ixArea, id)
-				client.ixArea = id
+				hook.Run("OnPlayerAreaChanged", client, client.grArea, id)
+				client.grArea = id
 			end
 
-			client.ixInArea = true
+			client.grInArea = true
 		else
-			client.ixInArea = false
+			client.grInArea = false
 		end
 	end
 end
 
 function PLUGIN:OnPlayerAreaChanged(client, oldID, newID)
-	net.Start("ixAreaChanged")
+	net.Start("grAreaChanged")
 		net.WriteString(oldID)
 		net.WriteString(newID)
 	net.Send(client)
 end
 
-net.Receive("ixAreaAdd", function(length, client)
+net.Receive("grAreaAdd", function(length, client)
 	if (!client:Alive() or !CAMI.PlayerHasAccess(client, "Helix - AreaEdit", nil)) then
 		return
 	end
@@ -87,40 +87,40 @@ net.Receive("ixAreaAdd", function(length, client)
 	local startPosition, endPosition = net.ReadVector(), net.ReadVector()
 	local properties = net.ReadTable()
 
-	if (!ix.area.types[type]) then
+	if (!gr.area.types[type]) then
 		client:NotifyLocalized("areaInvalidType")
 		return
 	end
 
-	if (ix.area.stored[id]) then
+	if (gr.area.stored[id]) then
 		client:NotifyLocalized("areaAlreadyExists")
 		return
 	end
 
 	for k, v in pairs(properties) do
-		if (!isstring(k) or !ix.area.properties[k]) then
+		if (!isstring(k) or !gr.area.properties[k]) then
 			continue
 		end
 
-		properties[k] = ix.util.SanitizeType(ix.area.properties[k].type, v)
+		properties[k] = gr.util.SanitizeType(gr.area.properties[k].type, v)
 	end
 
-	ix.area.Create(id, type, startPosition, endPosition, nil, properties)
-	ix.log.Add(client, "areaAdd", id)
+	gr.area.Create(id, type, startPosition, endPosition, nil, properties)
+	gr.log.Add(client, "areaAdd", id)
 end)
 
-net.Receive("ixAreaRemove", function(length, client)
+net.Receive("grAreaRemove", function(length, client)
 	if (!client:Alive() or !CAMI.PlayerHasAccess(client, "Helix - AreaEdit", nil)) then
 		return
 	end
 
 	local id = net.ReadString()
 
-	if (!ix.area.stored[id]) then
+	if (!gr.area.stored[id]) then
 		client:NotifyLocalized("areaDoesntExist")
 		return
 	end
 
-	ix.area.Remove(id)
-	ix.log.Add(client, "areaRemove", id)
+	gr.area.Remove(id)
+	gr.log.Add(client, "areaRemove", id)
 end)

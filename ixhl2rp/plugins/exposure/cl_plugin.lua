@@ -52,10 +52,10 @@ PLUGIN.visual = {
 }
 
 local visual = PLUGIN.visual
-local vignette = ix.util.GetMaterial("helix/gui/vignette.png")
+local vignette = gr.util.GetMaterial("helix/gui/vignette.png")
 
 local function ResetShiverBones(ply)
-	if (!IsValid(ply) or !ply.ixExposureShiverBone) then
+	if (!IsValid(ply) or !ply.grExposureShiverBone) then
 		return
 	end
 
@@ -67,7 +67,7 @@ local function ResetShiverBones(ply)
 		end
 	end
 
-	ply.ixExposureShiverBone = nil
+	ply.grExposureShiverBone = nil
 end
 
 local function ClearAllShiverBones()
@@ -76,13 +76,13 @@ local function ClearAllShiverBones()
 	end
 end
 
--- Handles are kept on ix.exposure so a Lua refresh can finish what the previous load started.
+-- Handles are kept on gr.exposure so a Lua refresh can finish what the previous load started.
 local function Cleanup()
 	ClearAllShiverBones()
 
-	if (ix.exposure.emitter) then
-		ix.exposure.emitter:Finish()
-		ix.exposure.emitter = nil
+	if (gr.exposure.emitter) then
+		gr.exposure.emitter:Finish()
+		gr.exposure.emitter = nil
 	end
 end
 
@@ -102,15 +102,15 @@ function PLUGIN:GetBodyState()
 end
 
 local function Emitter()
-	if (!ix.exposure.emitter) then
-		ix.exposure.emitter = ParticleEmitter(vector_origin)
+	if (!gr.exposure.emitter) then
+		gr.exposure.emitter = ParticleEmitter(vector_origin)
 	end
 
-	return ix.exposure.emitter
+	return gr.exposure.emitter
 end
 
 local function IsSealedTeam(client)
-	local faction = ix.faction.indices[client:Team()]
+	local faction = gr.faction.indices[client:Team()]
 
 	return faction != nil and faction.bClimateSealed == true
 end
@@ -124,7 +124,7 @@ end
 local function UpdateHeatSway(client, now)
 	local offset = Angle(0, 0, 0)
 
-	if (!ix.option.Get("reduceMotionEffects", false) and !client:InVehicle() and
+	if (!gr.option.Get("reduceMotionEffects", false) and !client:InVehicle() and
 		!IsValid(Entity(client:GetLocalVar("ragdoll", 0)))) then
 		if (state.heatSway > 0.001) then
 			local degrees = Lerp(state.heatSway, visual.heatSway.degrees[1], visual.heatSway.degrees[2])
@@ -170,12 +170,12 @@ local function MouthPosition(client)
 end
 
 local function AirAt(client, now)
-	if (!client.ixExposureAirTime or now - client.ixExposureAirTime > visual.breath.airCache) then
-		client.ixExposureAirTime = now
-		client.ixExposureAir = ix.weather and ix.weather.GetTemperatureAt(client:EyePos()) or 15
+	if (!client.grExposureAirTime or now - client.grExposureAirTime > visual.breath.airCache) then
+		client.grExposureAirTime = now
+		client.grExposureAir = gr.weather and gr.weather.GetTemperatureAt(client:EyePos()) or 15
 	end
 
-	return client.ixExposureAir
+	return client.grExposureAir
 end
 
 --- One breath of vapour at a player's mouth. `coldness` 0..1 makes it denser.
@@ -231,9 +231,9 @@ local function UpdateOthers(viewer, now)
 	local origin = EyePos()
 	local breathRange, dripRange = visual.breath.range ^ 2, visual.drips.range ^ 2
 	local bFirstPerson = !viewer:ShouldDrawLocalPlayer()
-	local breathBelow = ix.exposure.tuning.breathBelow
+	local breathBelow = gr.exposure.tuning.breathBelow
 
-	if (!ix.config.Get("exposureEnabled", true)) then
+	if (!gr.config.Get("exposureEnabled", true)) then
 		ClearAllShiverBones()
 		return
 	end
@@ -243,7 +243,7 @@ local function UpdateOthers(viewer, now)
 			and !IsSealedTeam(client) and client:GetMoveType() != MOVETYPE_NOCLIP and !client:GetNoDraw()
 
 		if (!bVisible) then
-			if (client.ixExposureShiverBone) then
+			if (client.grExposureShiverBone) then
 				ResetShiverBones(client)
 			end
 
@@ -251,7 +251,7 @@ local function UpdateOthers(viewer, now)
 		end
 
 		local distance = origin:DistToSqr(client:EyePos())
-		local bShivering = distance <= dripRange and client:GetNetVar("ixShivering") == true and !client:InVehicle()
+		local bShivering = distance <= dripRange and client:GetNetVar("grShivering") == true and !client:InVehicle()
 
 		if (bShivering) then
 			local t = now * 28 + client:EntIndex() * 1.7
@@ -272,8 +272,8 @@ local function UpdateOthers(viewer, now)
 				client:ManipulateBoneAngles(rClav, Angle(-jitter * 2.2, 0, -jitter * 1.5))
 			end
 
-			client.ixExposureShiverBone = true
-		elseif (client.ixExposureShiverBone) then
+			client.grExposureShiverBone = true
+		elseif (client.grExposureShiverBone) then
 			ResetShiverBones(client)
 		end
 
@@ -281,23 +281,23 @@ local function UpdateOthers(viewer, now)
 			continue
 		end
 
-		if (distance <= breathRange and now >= (client.ixExposureNextBreath or 0)) then
+		if (distance <= breathRange and now >= (client.grExposureNextBreath or 0)) then
 			local air = AirAt(client, now)
 			local speed = client:GetVelocity():Length2D()
 			local carryBand = math.max(client:GetLocalVar("carryBand", 1), client:GetNetVar("carryBand", 1))
 			local bHard = speed > client:GetWalkSpeed() + 20 or client:GetNetVar("brth", false) or (carryBand >= 3 and speed > 40)
 			local interval = bHard and visual.breath.hardInterval or visual.breath.interval
 
-			client.ixExposureNextBreath = now + math.Rand(interval[1], interval[2])
+			client.grExposureNextBreath = now + math.Rand(interval[1], interval[2])
 
 			if (air <= breathBelow and client:WaterLevel() < 3) then
 				PLUGIN:EmitBreath(client, math.Clamp((breathBelow - air) / 15, 0, 1))
 			end
 		end
 
-		if (distance <= dripRange and client:GetNetVar("ixSoaked") and client:WaterLevel() < 2 and
-			now >= (client.ixExposureNextDrip or 0)) then
-			client.ixExposureNextDrip = now + math.Rand(visual.drips.interval[1], visual.drips.interval[2])
+		if (distance <= dripRange and client:GetNetVar("grSoaked") and client:WaterLevel() < 2 and
+			now >= (client.grExposureNextDrip or 0)) then
+			client.grExposureNextDrip = now + math.Rand(visual.drips.interval[1], visual.drips.interval[2])
 			PLUGIN:EmitDrip(client)
 		end
 	end
@@ -323,8 +323,8 @@ function PLUGIN:Think()
 	UpdateOthers(client, now)
 
 	local character = client:GetCharacter()
-	local bFeels = ix.exposure.Applies(client) and client:GetViewEntity() == client and
-		!(IsValid(ix.gui.characterMenu) and !ix.gui.characterMenu:IsClosing())
+	local bFeels = gr.exposure.Applies(client) and client:GetViewEntity() == client and
+		!(IsValid(gr.gui.characterMenu) and !gr.gui.characterMenu:IsClosing())
 
 	if (!bFeels) then
 		if (state.character) then
@@ -432,27 +432,27 @@ function PLUGIN:RenderScreenspaceEffects()
 end
 
 function PLUGIN:PopulateCharacterInfo(client, character, tooltip)
-	if (!ix.config.Get("exposureEnabled", true) or !IsValid(client) or !client:Alive() or IsSealedTeam(client)) then
+	if (!gr.config.Get("exposureEnabled", true) or !IsValid(client) or !client:Alive() or IsSealedTeam(client)) then
 		return
 	end
 
-	if (client:GetNetVar("ixShivering")) then
-		local row = tooltip:AddRowAfter("description", "ixExposureShivering")
+	if (client:GetNetVar("grShivering")) then
+		local row = tooltip:AddRowAfter("description", "grExposureShivering")
 		row:SetText("Shivering from the cold.")
 
-		if (ix.body and ix.body.COLORS) then
-			row:SetBackgroundColor(ix.body.COLORS.cold)
+		if (gr.body and gr.body.COLORS) then
+			row:SetBackgroundColor(gr.body.COLORS.cold)
 		end
 
 		row:SizeToContents()
 	end
 
-	if (client:GetNetVar("ixSoaked")) then
-		local row = tooltip:AddRowAfter("description", "ixExposureSoaked")
+	if (client:GetNetVar("grSoaked")) then
+		local row = tooltip:AddRowAfter("description", "grExposureSoaked")
 		row:SetText("Clothes are dripping wet.")
 
-		if (ix.body and ix.body.COLORS) then
-			row:SetBackgroundColor(ix.body.COLORS.wet)
+		if (gr.body and gr.body.COLORS) then
+			row:SetBackgroundColor(gr.body.COLORS.wet)
 		end
 
 		row:SizeToContents()

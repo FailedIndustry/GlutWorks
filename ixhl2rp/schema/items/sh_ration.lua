@@ -23,16 +23,16 @@ ITEM.functions.Open = {
 				local uniqueID = istable(entry) and (entry.uniqueID or entry[1])
 				local amount = math.floor(tonumber(istable(entry) and (entry.amount or entry[2])) or 0)
 
-				if (!isstring(uniqueID) or !ix.item.list[uniqueID] or amount <= 0) then
+				if (!isstring(uniqueID) or !gr.item.list[uniqueID] or amount <= 0) then
 					continue
 				end
 
-				if (ix.stack and ix.stack.IsStackable(uniqueID)) then
-					ix.stack.GiveOrDrop(client, uniqueID, amount)
+				if (gr.stack and gr.stack.IsStackable(uniqueID)) then
+					gr.stack.GiveOrDrop(client, uniqueID, amount)
 				else
 					for _ = 1, amount do
 						if (!inventory:Add(uniqueID)) then
-							ix.item.Spawn(uniqueID, client)
+							gr.item.Spawn(uniqueID, client)
 						end
 					end
 				end
@@ -40,13 +40,13 @@ ITEM.functions.Open = {
 
 			tokens = math.max(math.floor(tonumber(tokens) or 0), 0)
 
-			if (tokens > 0 and ix.stack) then
-				ix.stack.GiveOrDrop(client, "token", tokens)
+			if (tokens > 0 and gr.stack) then
+				gr.stack.GiveOrDrop(client, "token", tokens)
 			end
 		else
 			for _, v in ipairs(itemTable.items) do
 				if (!inventory:Add(v)) then
-					ix.item.Spawn(v, client)
+					gr.item.Spawn(v, client)
 				end
 			end
 		end

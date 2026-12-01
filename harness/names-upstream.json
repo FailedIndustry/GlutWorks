@@ -1,0 +1,6902 @@
+{
+"names": {
+"IX_RELOADED": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix": {
+"defs": [
+"78098d27e1a4eb25",
+"8bdcd55fada697d2"
+],
+"in": [
+"helix"
+]
+},
+"ix.OnScreenSizeChanged": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.act": {
+"defs": [
+"3c29f36ccc32b292"
+],
+"in": [
+"helix"
+]
+},
+"ix.act.Register": {
+"defs": [
+"5b4e9a66b003bb23"
+],
+"in": [
+"helix"
+]
+},
+"ix.act.Remove": {
+"defs": [
+"93d7ce2cc6309d10"
+],
+"in": [
+"helix"
+]
+},
+"ix.act.stored": {
+"defs": [
+"2aac92f9835db72e"
+],
+"in": [
+"helix"
+]
+},
+"ix.allowedHoldableClasses": {
+"defs": [
+"e403c9866de5a5f4"
+],
+"in": [
+"helix"
+]
+},
+"ix.ammo": {
+"defs": [
+"38d1980f06460fb4"
+],
+"in": [
+"helix"
+]
+},
+"ix.ammo.Register": {
+"defs": [
+"e733f20c61da62b4"
+],
+"in": [
+"helix"
+]
+},
+"ix.anim": {
+"defs": [
+"81d05ddf283b0917"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.anim.GetModelClass": {
+"defs": [
+"e8e4200926887622"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.anim.SetModelClass": {
+"defs": [
+"7bfda96742940c25"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.anim.citizen_female": {
+"defs": [
+"8c101759570b6b7e"
+],
+"in": [
+"helix"
+]
+},
+"ix.anim.citizen_male": {
+"defs": [
+"ac029f9dcd9a04c1"
+],
+"in": [
+"helix"
+]
+},
+"ix.anim.citizen_male.vehicle": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.anim.fastZombie": {
+"defs": [
+"8c8a38e9a2742264"
+],
+"in": [
+"helix"
+]
+},
+"ix.anim.metrocop": {
+"defs": [
+"a329548b670cbabf"
+],
+"in": [
+"helix"
+]
+},
+"ix.anim.overwatch": {
+"defs": [
+"805588ec71f77e35"
+],
+"in": [
+"helix"
+]
+},
+"ix.anim.player": {
+"defs": [
+"efcc8d74a97e0537"
+],
+"in": [
+"helix"
+]
+},
+"ix.anim.vortigaunt": {
+"defs": [
+"72222f1d4c79ff5d"
+],
+"in": [
+"helix"
+]
+},
+"ix.anim.zombie": {
+"defs": [
+"9995519c375e7542"
+],
+"in": [
+"helix"
+]
+},
+"ix.area": {
+"defs": [
+"6067c41700697557"
+],
+"in": [
+"helix"
+]
+},
+"ix.area.AddProperty": {
+"defs": [
+"687c29a54694dd84"
+],
+"in": [
+"helix"
+]
+},
+"ix.area.AddType": {
+"defs": [
+"66612d03062f0a71"
+],
+"in": [
+"helix"
+]
+},
+"ix.area.Create": {
+"defs": [
+"c0ba849c145c964b"
+],
+"in": [
+"helix"
+]
+},
+"ix.area.Remove": {
+"defs": [
+"fcda46ee012160f0"
+],
+"in": [
+"helix"
+]
+},
+"ix.area.bEditing": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.area.properties": {
+"defs": [
+"05489d9e8b6642fe"
+],
+"in": [
+"helix"
+]
+},
+"ix.area.stored": {
+"defs": [
+"9dbbcf29c481f959"
+],
+"in": [
+"helix"
+]
+},
+"ix.area.types": {
+"defs": [
+"7b6f79296275402d"
+],
+"in": [
+"helix"
+]
+},
+"ix.attributes": {
+"defs": [
+"24f6efbd8d93051d"
+],
+"in": [
+"helix"
+]
+},
+"ix.attributes.LoadFromDir": {
+"defs": [
+"42355784b1768eb3"
+],
+"in": [
+"helix"
+]
+},
+"ix.attributes.Setup": {
+"defs": [
+"5e0036aa8cc7ddf8"
+],
+"in": [
+"helix"
+]
+},
+"ix.attributes.list": {
+"defs": [
+"4319b844e4239621"
+],
+"in": [
+"helix"
+]
+},
+"ix.bar": {
+"defs": [
+"bca1e523eb1e3b59"
+],
+"in": [
+"helix"
+]
+},
+"ix.bar.Add": {
+"defs": [
+"68995a26c6a2d324"
+],
+"in": [
+"helix"
+]
+},
+"ix.bar.DrawAction": {
+"defs": [
+"d412e50df6220435"
+],
+"in": [
+"helix"
+]
+},
+"ix.bar.Get": {
+"defs": [
+"485185a4bd405123"
+],
+"in": [
+"helix"
+]
+},
+"ix.bar.Remove": {
+"defs": [
+"6bdaf37ea326ac7c"
+],
+"in": [
+"helix"
+]
+},
+"ix.bar.actionEnd": {
+"defs": [
+"b6589fc6ab0dc82c"
+],
+"in": [
+"helix"
+]
+},
+"ix.bar.actionStart": {
+"defs": [
+"b6589fc6ab0dc82c"
+],
+"in": [
+"helix"
+]
+},
+"ix.bar.actionText": {
+"defs": [
+"b6ee60926c0a426a"
+],
+"in": [
+"helix"
+]
+},
+"ix.bar.delta": {
+"defs": [
+"7ff88b1eae46ecdb"
+],
+"in": [
+"helix"
+]
+},
+"ix.bar.list": {
+"defs": [
+"4448e1dbcb7f6e8f"
+],
+"in": [
+"helix"
+]
+},
+"ix.bar.totalHeight": {
+"defs": [
+"b6589fc6ab0dc82c"
+],
+"in": [
+"helix"
+]
+},
+"ix.blurRenderQueue": {
+"defs": [
+"4448e1dbcb7f6e8f"
+],
+"in": [
+"helix"
+]
+},
+"ix.char": {
+"defs": [
+"5dce4e4d815b6dd8"
+],
+"in": [
+"helix"
+]
+},
+"ix.char.Create": {
+"defs": [
+"7b281e69296fcce9"
+],
+"in": [
+"helix"
+]
+},
+"ix.char.HookVar": {
+"defs": [
+"edc3cd7bf8940462"
+],
+"in": [
+"helix"
+]
+},
+"ix.char.New": {
+"defs": [
+"c51ee319ec017220"
+],
+"in": [
+"helix"
+]
+},
+"ix.char.RegisterVar": {
+"defs": [
+"22385f3ef152fcfb"
+],
+"in": [
+"helix"
+]
+},
+"ix.char.Restore": {
+"defs": [
+"a19fc55f924b1ee3"
+],
+"in": [
+"helix"
+]
+},
+"ix.char.RestoreVars": {
+"defs": [
+"402323ec96c24f11"
+],
+"in": [
+"helix"
+]
+},
+"ix.char.cache": {
+"defs": [
+"ab7765fb7327d800"
+],
+"in": [
+"helix"
+]
+},
+"ix.char.loaded": {
+"defs": [
+"8be391f2b80a9dee"
+],
+"in": [
+"helix"
+]
+},
+"ix.char.varHooks": {
+"defs": [
+"c3ca94fadc9fc17f"
+],
+"in": [
+"helix"
+]
+},
+"ix.char.vars": {
+"defs": [
+"cb67be9a6d3bd1d1"
+],
+"in": [
+"helix"
+]
+},
+"ix.char.vars.description": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.characters": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.chat": {
+"defs": [
+"9bedea7af5f0d3bb"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:cto",
+"plugin:fancyme"
+]
+},
+"ix.chat.Format": {
+"defs": [
+"bea1e4d5a274fef1"
+],
+"in": [
+"helix"
+]
+},
+"ix.chat.Parse": {
+"defs": [
+"b19f690db2df8d49"
+],
+"in": [
+"helix"
+]
+},
+"ix.chat.Register": {
+"defs": [
+"7975ff3e11f5ac3c"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:fancyme"
+]
+},
+"ix.chat.Send": {
+"defs": [
+"d8fe04ae59b2b2ea",
+"dd929a88c2bed4eb"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:cto"
+]
+},
+"ix.chat.classes": {
+"defs": [
+"9b1e4cec5c558366"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:fancyme"
+]
+},
+"ix.chat.classes.ic": {
+"defs": [],
+"in": [
+"helix",
+"plugin:fancyme"
+]
+},
+"ix.chat.classes.ic.GetColor": {
+"defs": [],
+"in": [
+"helix",
+"plugin:fancyme"
+]
+},
+"ix.chat.classes.radio": {
+"defs": [],
+"in": [
+"hl2rp"
+]
+},
+"ix.chat.classes.request": {
+"defs": [],
+"in": [
+"hl2rp"
+]
+},
+"ix.chat.currentArguments": {
+"defs": [
+"4448e1dbcb7f6e8f"
+],
+"in": [
+"helix"
+]
+},
+"ix.chat.currentCommand": {
+"defs": [
+"b6ee60926c0a426a"
+],
+"in": [
+"helix"
+]
+},
+"ix.chat.history": {
+"defs": [
+"452bb69858b80575"
+],
+"in": [
+"helix"
+]
+},
+"ix.class": {
+"defs": [
+"d7929525fe775fe7"
+],
+"in": [
+"helix"
+]
+},
+"ix.class.CanSwitchTo": {
+"defs": [
+"1c7ac2537d0c5045"
+],
+"in": [
+"helix"
+]
+},
+"ix.class.Get": {
+"defs": [
+"bb489bb644926b7b"
+],
+"in": [
+"helix"
+]
+},
+"ix.class.GetPlayers": {
+"defs": [
+"5cc2628699752960"
+],
+"in": [
+"helix"
+]
+},
+"ix.class.LoadFromDir": {
+"defs": [
+"952fab4fbbf37e72"
+],
+"in": [
+"helix"
+]
+},
+"ix.class.list": {
+"defs": [
+"4448e1dbcb7f6e8f"
+],
+"in": [
+"helix"
+]
+},
+"ix.command": {
+"defs": [
+"84e670d01d247f06"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:ixcraft",
+"plugin:itemspawner",
+"plugin:cto",
+"plugin:datafile",
+"plugin:protectionteams",
+"plugin:waypoints",
+"plugin:applicationsystem",
+"plugin:simple_nicknames",
+"plugin:mynotes",
+"plugin:npcspawner",
+"plugin:bodygroupmanager",
+"plugin:customitem",
+"plugin:permaremove"
+]
+},
+"ix.command.Add": {
+"defs": [
+"58554d05432b1897"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:ixcraft",
+"plugin:itemspawner",
+"plugin:cto",
+"plugin:datafile",
+"plugin:protectionteams",
+"plugin:waypoints",
+"plugin:applicationsystem",
+"plugin:simple_nicknames",
+"plugin:mynotes",
+"plugin:npcspawner",
+"plugin:bodygroupmanager",
+"plugin:customitem",
+"plugin:permaremove"
+]
+},
+"ix.command.ExtractArgs": {
+"defs": [
+"227cfdc1f40a572d"
+],
+"in": [
+"helix"
+]
+},
+"ix.command.FindAll": {
+"defs": [
+"bcb0c169276e0bb2"
+],
+"in": [
+"helix"
+]
+},
+"ix.command.FindPlayer": {
+"defs": [
+"5feb3ee6158ee142"
+],
+"in": [
+"helix"
+]
+},
+"ix.command.HasAccess": {
+"defs": [
+"bc9be5e5ab87f42b"
+],
+"in": [
+"helix",
+"plugin:bodygroupmanager"
+]
+},
+"ix.command.Parse": {
+"defs": [
+"98b298bd4ed6e9a2"
+],
+"in": [
+"helix"
+]
+},
+"ix.command.Run": {
+"defs": [
+"13b7d233228f1682"
+],
+"in": [
+"helix",
+"plugin:protectionteams"
+]
+},
+"ix.command.Send": {
+"defs": [
+"bece608a17c81689"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:protectionteams"
+]
+},
+"ix.command.list": {
+"defs": [
+"1b4a9707bc5a1562"
+],
+"in": [
+"helix"
+]
+},
+"ix.config": {
+"defs": [
+"9963fd714f144a95"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:ixcraft",
+"plugin:itemspawner",
+"plugin:cto",
+"plugin:protectionteams",
+"plugin:persistent_corpses",
+"plugin:dropitems",
+"plugin:fancyme",
+"plugin:stealthability",
+"plugin:npcspawner"
+]
+},
+"ix.config.Add": {
+"defs": [
+"2af9b183caf2f07e"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:itemspawner",
+"plugin:cto",
+"plugin:persistent_corpses",
+"plugin:dropitems",
+"plugin:fancyme",
+"plugin:stealthability",
+"plugin:npcspawner"
+]
+},
+"ix.config.ForceSet": {
+"defs": [
+"81227ca0353549cb"
+],
+"in": [
+"helix"
+]
+},
+"ix.config.Get": {
+"defs": [
+"151fe6210c66ffd7"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:ixcraft",
+"plugin:itemspawner",
+"plugin:cto",
+"plugin:protectionteams",
+"plugin:persistent_corpses",
+"plugin:dropitems",
+"plugin:fancyme",
+"plugin:stealthability",
+"plugin:npcspawner"
+]
+},
+"ix.config.GetChangedValues": {
+"defs": [
+"16a56df08a2e76e2"
+],
+"in": [
+"helix"
+]
+},
+"ix.config.Load": {
+"defs": [
+"70752ea84e6deb89"
+],
+"in": [
+"helix"
+]
+},
+"ix.config.Save": {
+"defs": [
+"bacdb1feca3e0f9c"
+],
+"in": [
+"helix"
+]
+},
+"ix.config.Send": {
+"defs": [
+"90c3520651bcba89"
+],
+"in": [
+"helix"
+]
+},
+"ix.config.Set": {
+"defs": [
+"7b142fc89148a12a"
+],
+"in": [
+"helix",
+"plugin:npcspawner"
+]
+},
+"ix.config.SetDefault": {
+"defs": [
+"0c84ae50a8ac7a0d"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.config.language": {
+"defs": [
+"6e3195d93bf226fc"
+],
+"in": [
+"helix"
+]
+},
+"ix.config.loaded": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.config.server": {
+"defs": [
+"9d04a5f633e53b18"
+],
+"in": [
+"helix"
+]
+},
+"ix.config.server.database": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.config.stored": {
+"defs": [
+"f60ffb6e8ae4b6c9"
+],
+"in": [
+"helix"
+]
+},
+"ix.container": {
+"defs": [
+"5efbbf6de53966af"
+],
+"in": [
+"helix"
+]
+},
+"ix.container.Register": {
+"defs": [
+"63408543610649b4"
+],
+"in": [
+"helix"
+]
+},
+"ix.container.stored": {
+"defs": [
+"97717f2dc7efceb2"
+],
+"in": [
+"helix"
+]
+},
+"ix.currency": {
+"defs": [
+"10ee927e89fcc48a"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.currency.Get": {
+"defs": [
+"02c979af2d92d230"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.currency.Set": {
+"defs": [
+"6f0a4c154bd03c8a"
+],
+"in": [
+"helix"
+]
+},
+"ix.currency.Spawn": {
+"defs": [
+"7893371fa2218290"
+],
+"in": [
+"helix"
+]
+},
+"ix.currency.model": {
+"defs": [
+"f4412a5173525aac"
+],
+"in": [
+"helix"
+]
+},
+"ix.currency.plural": {
+"defs": [
+"b210aff5f8fc1566",
+"e49adf9a1db8f305"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.currency.singular": {
+"defs": [
+"214cb1c22ff4e129",
+"5398b271a7a4534a"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.currency.symbol": {
+"defs": [
+"1ab41ef8763faf02",
+"b6ee60926c0a426a"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.data": {
+"defs": [
+"c35fb13b33c049fd"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.data.Delete": {
+"defs": [
+"3e14b2dc67b8c3ba"
+],
+"in": [
+"helix"
+]
+},
+"ix.data.Get": {
+"defs": [
+"1ae33e661e111352"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.data.Set": {
+"defs": [
+"5cae8d87b35ddcca"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.data.stored": {
+"defs": [
+"27d70f5f43c435ad"
+],
+"in": [
+"helix"
+]
+},
+"ix.date": {
+"defs": [
+"8380403a59fa4f0b"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.date.Construct": {
+"defs": [
+"f1d688cc7f4b3b0d"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.date.Get": {
+"defs": [
+"aee4a9f594fad57d"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.date.GetFormatted": {
+"defs": [
+"cb574a35cdc8f829"
+],
+"in": [
+"helix"
+]
+},
+"ix.date.GetSerialized": {
+"defs": [
+"ec3a0d4227433fe2"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.date.Initialize": {
+"defs": [
+"a1a6c91369f35139"
+],
+"in": [
+"helix"
+]
+},
+"ix.date.ResolveOffset": {
+"defs": [
+"9a27d23d314a4f4f"
+],
+"in": [
+"helix"
+]
+},
+"ix.date.Save": {
+"defs": [
+"a6a260168641bf59"
+],
+"in": [
+"helix"
+]
+},
+"ix.date.Send": {
+"defs": [
+"d9430a2f5d7a2201"
+],
+"in": [
+"helix"
+]
+},
+"ix.date.UpdateTimescale": {
+"defs": [
+"4004e73de15043a1"
+],
+"in": [
+"helix"
+]
+},
+"ix.date.bSaving": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.date.current": {
+"defs": [
+"f6e7882ed0a534cc"
+],
+"in": [
+"helix"
+]
+},
+"ix.date.lib": {
+"defs": [
+"4107389d13a522ed"
+],
+"in": [
+"helix"
+]
+},
+"ix.date.lib.construct": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.date.lib.serialize": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.date.start": {
+"defs": [
+"3a6ca7991960e530"
+],
+"in": [
+"helix"
+]
+},
+"ix.date.timeScale": {
+"defs": [
+"1edec562630540cc"
+],
+"in": [
+"helix"
+]
+},
+"ix.db": {
+"defs": [
+"7350d6079816ff9c"
+],
+"in": [
+"helix",
+"plugin:mynotes"
+]
+},
+"ix.db.AddToSchema": {
+"defs": [
+"eac0503791ea49c1"
+],
+"in": [
+"helix",
+"plugin:mynotes"
+]
+},
+"ix.db.Connect": {
+"defs": [
+"f8651ca3ea0978c3"
+],
+"in": [
+"helix"
+]
+},
+"ix.db.InsertSchema": {
+"defs": [
+"cd357623c292fc0f"
+],
+"in": [
+"helix"
+]
+},
+"ix.db.LoadTables": {
+"defs": [
+"6e488939943c269f"
+],
+"in": [
+"helix"
+]
+},
+"ix.db.WipeTables": {
+"defs": [
+"41e66b48d0f648f6"
+],
+"in": [
+"helix"
+]
+},
+"ix.db.config": {
+"defs": [
+"94d7a0a0503d278b"
+],
+"in": [
+"helix"
+]
+},
+"ix.db.config.adapter": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.db.config.database": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.db.config.hostname": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.db.config.password": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.db.config.port": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.db.config.username": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.db.schema": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.db.schemaQueue": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.db.type": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.entityDataLoaded": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.faction": {
+"defs": [
+"080442c5e8fc67a0"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:datafile",
+"plugin:waypoints"
+]
+},
+"ix.faction.Get": {
+"defs": [
+"2a886281c4621dc1"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:waypoints"
+]
+},
+"ix.faction.GetIndex": {
+"defs": [
+"5e917487d2cbc04a"
+],
+"in": [
+"helix"
+]
+},
+"ix.faction.HasWhitelist": {
+"defs": [
+"b402863b02a27b81"
+],
+"in": [
+"helix"
+]
+},
+"ix.faction.LoadFromDir": {
+"defs": [
+"3dbd9d81c0bfd58b"
+],
+"in": [
+"helix"
+]
+},
+"ix.faction.indices": {
+"defs": [
+"6ce819c1adfdb4cc"
+],
+"in": [
+"helix",
+"plugin:datafile"
+]
+},
+"ix.faction.teams": {
+"defs": [
+"73bb6604178a60d4"
+],
+"in": [
+"helix"
+]
+},
+"ix.flag": {
+"defs": [
+"8542a407ab1308f3"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.flag.Add": {
+"defs": [
+"22483a5f705a8fde"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.flag.OnSpawn": {
+"defs": [
+"4046ff51d2b5ce3e"
+],
+"in": [
+"helix"
+]
+},
+"ix.flag.list": {
+"defs": [
+"a50cdf89c1203bb1"
+],
+"in": [
+"helix"
+]
+},
+"ix.gui": {
+"defs": [],
+"in": [
+"helix",
+"hl2rp",
+"plugin:ixcraft",
+"plugin:protectionteams",
+"plugin:applicationsystem"
+]
+},
+"ix.gui.appview": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.appview.ListView": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.appviewviewer": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.appviewviewer.data": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.appviewviewer.data.appinfo": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.appviewviewer.data.appinfo.seen": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.area": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.areaEdit": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.bReceivedUnloadedPlugins": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.bars": {
+"defs": [
+"846fbf3fc42c86f3"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.gui.business": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.business.cart": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.business.checkout": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.characterMenu": {
+"defs": [
+"bec2d58a8d1e35d7"
+],
+"in": [
+"helix"
+]
+},
+"ix.gui.characterMenu.bClosing": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.characterMenu.channel": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.characterMenu.currentAlpha": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.characterMenu.mainPanel": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.chat": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.chat.OnMousePressed": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.chat.OnMouseReleased": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.chat.alpha": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.chat.bSizing": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.chatTabCustomize": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.checkout": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.classes": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.classes.classPanels": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.combine": {
+"defs": [],
+"in": [
+"hl2rp"
+]
+},
+"ix.gui.cpapp": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.cpapp.ComboBox": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.cpappsubmit": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.cpappsubmit.ApplicationForm1": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.cpappsubmit.ApplicationForm2": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.cpappsubmit.ApplicationForm3": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.cpappsubmit.ApplicationForm4": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.cpappsubmit.ApplicationForm5": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.cpappsubmit.ApplicationForm6": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.cpappsubmit.ApplicationForm7": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.cpappsubmit.ApplicationForm8": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.cpappsubmit.ApplicationForm9": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix.gui.crafting": {
+"defs": [],
+"in": [
+"plugin:ixcraft"
+]
+},
+"ix.gui.deathScreen": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.dev_icon": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.door": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.editorFaction": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.editorFaction.entity": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.editorFaction.updateVendor": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.entityInfo": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.intro": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.inv1": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.inv1.Close": {
+"defs": [
+"b259b7b965be258f"
+],
+"in": [
+"helix"
+]
+},
+"ix.gui.inv1.bNoBackgroundBlur": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.inv1.childPanels": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.lastHelpMenuTab": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.lastMenuTab": {
+"defs": [
+"b5366a2d2ac98dae"
+],
+"in": [
+"helix"
+]
+},
+"ix.gui.lastTeamMenuTab": {
+"defs": [],
+"in": [
+"plugin:protectionteams"
+]
+},
+"ix.gui.loading": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.menu": {
+"defs": [],
+"in": [
+"helix",
+"plugin:protectionteams"
+]
+},
+"ix.gui.menu.bClosing": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.menu.currentAlpha": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.menu.subpanels": {
+"defs": [],
+"in": [
+"plugin:protectionteams"
+]
+},
+"ix.gui.menuInventoryContainer": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.notices": {
+"defs": [
+"a4f21545315ebee1",
+"a4f21545315ebee1"
+],
+"in": [
+"helix"
+]
+},
+"ix.gui.openedStorage": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.pluginManager": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.pluginManager.searchEntry": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.properties": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.scoreboard": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.shipment": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.teams": {
+"defs": [],
+"in": [
+"plugin:protectionteams"
+]
+},
+"ix.gui.vendor": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.vendor.activeBuy": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.vendor.activeSell": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.vendor.entity": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.gui.vendorEditor": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.hud": {
+"defs": [
+"4448e1dbcb7f6e8f"
+],
+"in": [
+"helix"
+]
+},
+"ix.hud.DrawAll": {
+"defs": [
+"9955863ede99ff21"
+],
+"in": [
+"helix"
+]
+},
+"ix.hud.DrawItemPickup": {
+"defs": [
+"74a00b85ba2101ff"
+],
+"in": [
+"helix"
+]
+},
+"ix.hud.PopulateItemTooltip": {
+"defs": [
+"7eff17a8514f5783"
+],
+"in": [
+"helix"
+]
+},
+"ix.hud.PopulatePlayerTooltip": {
+"defs": [
+"fdb8b33d3888e830"
+],
+"in": [
+"helix"
+]
+},
+"ix.inventory": {
+"defs": [
+"8a3088491b4ba2b5"
+],
+"in": [
+"helix",
+"plugin:persistent_corpses"
+]
+},
+"ix.inventory.Create": {
+"defs": [
+"e67e607c8c5c0ebd"
+],
+"in": [
+"helix",
+"plugin:persistent_corpses"
+]
+},
+"ix.inventory.Get": {
+"defs": [
+"73ffb429b944160a"
+],
+"in": [
+"helix"
+]
+},
+"ix.inventory.New": {
+"defs": [
+"81cff5b4724b9758"
+],
+"in": [
+"helix"
+]
+},
+"ix.inventory.Register": {
+"defs": [
+"7d2568ff2f3dd8dc"
+],
+"in": [
+"helix"
+]
+},
+"ix.inventory.Restore": {
+"defs": [
+"a763efc8f5b6df29"
+],
+"in": [
+"helix"
+]
+},
+"ix.item": {
+"defs": [
+"b901ab7832b289a3"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:ixcraft",
+"plugin:itemspawner",
+"plugin:writing",
+"plugin:survivaladditions",
+"plugin:spawnmenu_itemtab"
+]
+},
+"ix.item.CreateInv": {
+"defs": [
+"14102dcebf7f846a"
+],
+"in": [
+"helix"
+]
+},
+"ix.item.Get": {
+"defs": [
+"285a72e7616c4a4b"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:ixcraft"
+]
+},
+"ix.item.GetInv": {
+"defs": [
+"26db2f1827a96569"
+],
+"in": [
+"helix"
+]
+},
+"ix.item.Instance": {
+"defs": [
+"7b8474463100e4a4"
+],
+"in": [
+"helix"
+]
+},
+"ix.item.Load": {
+"defs": [
+"2d6a585783b3ab4e"
+],
+"in": [
+"helix"
+]
+},
+"ix.item.LoadFromDir": {
+"defs": [
+"9d1d04aa94128cea"
+],
+"in": [
+"helix"
+]
+},
+"ix.item.LoadItemByID": {
+"defs": [
+"aaeeb4785b6421af"
+],
+"in": [
+"helix"
+]
+},
+"ix.item.New": {
+"defs": [
+"00c5cd72e59585b0"
+],
+"in": [
+"helix"
+]
+},
+"ix.item.NewInv": {
+"defs": [
+"b28391b5a0f52ff4"
+],
+"in": [
+"helix"
+]
+},
+"ix.item.PerformInventoryAction": {
+"defs": [
+"5ea71becd061fa42"
+],
+"in": [
+"helix"
+]
+},
+"ix.item.Register": {
+"defs": [
+"60524d2fc3f91565"
+],
+"in": [
+"helix"
+]
+},
+"ix.item.RegisterInv": {
+"defs": [
+"2919eb2928448beb"
+],
+"in": [
+"helix"
+]
+},
+"ix.item.RestoreInv": {
+"defs": [
+"149cfbdecee36d2a"
+],
+"in": [
+"helix"
+]
+},
+"ix.item.Spawn": {
+"defs": [
+"4e24a3a9b8c1eb12"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:ixcraft",
+"plugin:itemspawner",
+"plugin:survivaladditions",
+"plugin:spawnmenu_itemtab"
+]
+},
+"ix.item.base": {
+"defs": [
+"b09bf8f587fe1cbf"
+],
+"in": [
+"helix"
+]
+},
+"ix.item.instances": {
+"defs": [
+"8ed0a4e1e8a521be"
+],
+"in": [
+"helix",
+"plugin:writing"
+]
+},
+"ix.item.inventories": {
+"defs": [
+"5ef7bb2b45540346"
+],
+"in": [
+"helix"
+]
+},
+"ix.item.inventoryTypes": {
+"defs": [
+"1ea6e35a48659ef9"
+],
+"in": [
+"helix"
+]
+},
+"ix.item.list": {
+"defs": [
+"b6d064b1a4bc553c"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:spawnmenu_itemtab"
+]
+},
+"ix.joinTime": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.lang": {
+"defs": [
+"9932dee8ff52e260"
+],
+"in": [
+"helix",
+"plugin:persistent_corpses",
+"plugin:simple_nicknames",
+"plugin:legs",
+"plugin:bodygroupmanager"
+]
+},
+"ix.lang.AddTable": {
+"defs": [
+"f58ec8bb4fe09a04"
+],
+"in": [
+"helix",
+"plugin:persistent_corpses",
+"plugin:simple_nicknames",
+"plugin:legs",
+"plugin:bodygroupmanager"
+]
+},
+"ix.lang.LoadFromDir": {
+"defs": [
+"ca9e8fba5466baff"
+],
+"in": [
+"helix"
+]
+},
+"ix.lang.names": {
+"defs": [
+"b7010cdfe728fa6a"
+],
+"in": [
+"helix"
+]
+},
+"ix.lang.stored": {
+"defs": [
+"a3c714e8ed9dc367"
+],
+"in": [
+"helix"
+]
+},
+"ix.localData": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.localData.whitelists": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.log": {
+"defs": [
+"34e863de6b8d3d3a"
+],
+"in": [
+"helix",
+"plugin:datafile",
+"plugin:applicationsystem",
+"plugin:bodygroupmanager",
+"plugin:spawnmenu_itemtab",
+"plugin:permaremove"
+]
+},
+"ix.log.Add": {
+"defs": [
+"ff5d2025d73b17a7"
+],
+"in": [
+"helix",
+"plugin:datafile",
+"plugin:bodygroupmanager",
+"plugin:spawnmenu_itemtab",
+"plugin:permaremove"
+]
+},
+"ix.log.AddRaw": {
+"defs": [
+"ccbbc8af9f5621b5"
+],
+"in": [
+"helix",
+"plugin:applicationsystem"
+]
+},
+"ix.log.AddType": {
+"defs": [
+"348d6ac5ce50bcf8"
+],
+"in": [
+"helix",
+"plugin:datafile",
+"plugin:bodygroupmanager",
+"plugin:spawnmenu_itemtab",
+"plugin:permaremove"
+]
+},
+"ix.log.CallHandler": {
+"defs": [
+"f07fd1dc5f4a2e8a"
+],
+"in": [
+"helix"
+]
+},
+"ix.log.LoadTables": {
+"defs": [
+"f21c9feced73e6ca"
+],
+"in": [
+"helix"
+]
+},
+"ix.log.Parse": {
+"defs": [
+"449a385723bcc5ce"
+],
+"in": [
+"helix"
+]
+},
+"ix.log.RegisterHandler": {
+"defs": [
+"56825244f029a0bb"
+],
+"in": [
+"helix"
+]
+},
+"ix.log.Send": {
+"defs": [
+"cd8600ce9895b8aa"
+],
+"in": [
+"helix"
+]
+},
+"ix.log.color": {
+"defs": [
+"829cb6994ead86c0"
+],
+"in": [
+"helix"
+]
+},
+"ix.log.handlers": {
+"defs": [
+"da2e21ffafa84a38"
+],
+"in": [
+"helix"
+]
+},
+"ix.log.types": {
+"defs": [
+"bfc6ec3be8fe9fe5"
+],
+"in": [
+"helix"
+]
+},
+"ix.markup": {
+"defs": [
+"dcad2ed92b5f8c3d"
+],
+"in": [
+"helix"
+]
+},
+"ix.markup.Parse": {
+"defs": [
+"9db6e6ad93ad410c"
+],
+"in": [
+"helix"
+]
+},
+"ix.menu": {
+"defs": [
+"4d858af3cc3dfe4e"
+],
+"in": [
+"helix"
+]
+},
+"ix.menu.IsOpen": {
+"defs": [
+"77dea8eaa937e61b"
+],
+"in": [
+"helix"
+]
+},
+"ix.menu.NetworkChoice": {
+"defs": [
+"6378b88680fbb707"
+],
+"in": [
+"helix"
+]
+},
+"ix.menu.Open": {
+"defs": [
+"1f1e20c31d744bf4"
+],
+"in": [
+"helix"
+]
+},
+"ix.menu.panel": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.meta": {
+"defs": [],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.meta.character": {
+"defs": [
+"49279edf04879138"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.meta.inventory": {
+"defs": [
+"40bb78ac4a8f75b7"
+],
+"in": [
+"helix"
+]
+},
+"ix.meta.item": {
+"defs": [
+"e849c5f96439c1fe"
+],
+"in": [
+"helix"
+]
+},
+"ix.meta.tool": {
+"defs": [
+"a3a1644f1e13a05f"
+],
+"in": [
+"helix"
+]
+},
+"ix.middleclass": {
+"defs": [
+"ccf727cbb5c9ad7a"
+],
+"in": [
+"helix"
+]
+},
+"ix.net": {
+"defs": [
+"5d4481dbc3b684d5",
+"5d4481dbc3b684d5"
+],
+"in": [
+"helix"
+]
+},
+"ix.net.globals": {
+"defs": [
+"77a007cff0b932c2",
+"77a007cff0b932c2"
+],
+"in": [
+"helix"
+]
+},
+"ix.net.list": {
+"defs": [
+"f186d9bcf767fb47"
+],
+"in": [
+"helix"
+]
+},
+"ix.net.locals": {
+"defs": [
+"868da94b5d182c52"
+],
+"in": [
+"helix"
+]
+},
+"ix.option": {
+"defs": [
+"434b737004ff8d83"
+],
+"in": [
+"helix",
+"plugin:legs",
+"plugin:itemesp"
+]
+},
+"ix.option.Add": {
+"defs": [
+"58c03e8d8d0fdea0"
+],
+"in": [
+"helix",
+"plugin:legs",
+"plugin:itemesp"
+]
+},
+"ix.option.Get": {
+"defs": [
+"ea9f88e20c1f3a7b",
+"fd3052e37847c02c"
+],
+"in": [
+"helix",
+"plugin:legs",
+"plugin:itemesp"
+]
+},
+"ix.option.GetAll": {
+"defs": [
+"ef604b811683e668"
+],
+"in": [
+"helix"
+]
+},
+"ix.option.GetAllByCategories": {
+"defs": [
+"c20ed695e9194486"
+],
+"in": [
+"helix"
+]
+},
+"ix.option.Load": {
+"defs": [
+"de6228f4971e82e5"
+],
+"in": [
+"helix"
+]
+},
+"ix.option.Save": {
+"defs": [
+"cf6d5a40da6eede8"
+],
+"in": [
+"helix"
+]
+},
+"ix.option.Set": {
+"defs": [
+"10418001a84b63e1"
+],
+"in": [
+"helix"
+]
+},
+"ix.option.SetDefault": {
+"defs": [
+"334292a4a41f2e44"
+],
+"in": [
+"helix"
+]
+},
+"ix.option.Sync": {
+"defs": [
+"bd6a63ccd10d4a95"
+],
+"in": [
+"helix"
+]
+},
+"ix.option.categories": {
+"defs": [
+"6cab37ca6b99c244"
+],
+"in": [
+"helix"
+]
+},
+"ix.option.client": {
+"defs": [
+"851848b191db89b5"
+],
+"in": [
+"helix"
+]
+},
+"ix.option.clients": {
+"defs": [
+"53810c6d26d88e26"
+],
+"in": [
+"helix"
+]
+},
+"ix.option.stored": {
+"defs": [
+"c7148b6c92009fff"
+],
+"in": [
+"helix"
+]
+},
+"ix.pac": {
+"defs": [
+"95134cb2569c77e6"
+],
+"in": [
+"helix"
+]
+},
+"ix.pac.RegisterPart": {
+"defs": [
+"0d2e51b9a3b04834"
+],
+"in": [
+"helix"
+]
+},
+"ix.pac.list": {
+"defs": [
+"11b20b2a2f09c41e"
+],
+"in": [
+"helix"
+]
+},
+"ix.playTime": {
+"defs": [
+"de6c21fc8d1ddf2f"
+],
+"in": [
+"helix"
+]
+},
+"ix.plugin": {
+"defs": [
+"162b3df9075fb572"
+],
+"in": [
+"helix",
+"plugin:door_saver"
+]
+},
+"ix.plugin.Get": {
+"defs": [
+"f174952e07d506ac"
+],
+"in": [
+"helix",
+"plugin:door_saver"
+]
+},
+"ix.plugin.GetHook": {
+"defs": [
+"e8ef5e24512e9bb2"
+],
+"in": [
+"helix"
+]
+},
+"ix.plugin.Initialize": {
+"defs": [
+"3126b1f40af281fc"
+],
+"in": [
+"helix"
+]
+},
+"ix.plugin.Load": {
+"defs": [
+"56e6d3ec6b9bfebe"
+],
+"in": [
+"helix"
+]
+},
+"ix.plugin.LoadEntities": {
+"defs": [
+"f88c6b31c0cda5ba"
+],
+"in": [
+"helix"
+]
+},
+"ix.plugin.LoadFromDir": {
+"defs": [
+"d76a4a9377477a0a"
+],
+"in": [
+"helix"
+]
+},
+"ix.plugin.RunLoadData": {
+"defs": [
+"33b4bc4673fd2a40"
+],
+"in": [
+"helix"
+]
+},
+"ix.plugin.SetUnloaded": {
+"defs": [
+"eddf497649bbc658"
+],
+"in": [
+"helix"
+]
+},
+"ix.plugin.list": {
+"defs": [
+"53a0ea6803ed5d67"
+],
+"in": [
+"helix"
+]
+},
+"ix.plugin.unloaded": {
+"defs": [
+"aac822106890abe5"
+],
+"in": [
+"helix"
+]
+},
+"ix.shuttingDown": {
+"defs": [],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.storage": {
+"defs": [
+"9a5fc4b45788dff1"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:persistent_corpses"
+]
+},
+"ix.storage.AddReceiver": {
+"defs": [
+"c8dd93166f4e33c6"
+],
+"in": [
+"helix"
+]
+},
+"ix.storage.Close": {
+"defs": [
+"1228146a8a75e314"
+],
+"in": [
+"helix",
+"plugin:persistent_corpses"
+]
+},
+"ix.storage.CreateContext": {
+"defs": [
+"6ab6f6e357729832"
+],
+"in": [
+"helix"
+]
+},
+"ix.storage.InUse": {
+"defs": [
+"2bd672822ceed416"
+],
+"in": [
+"helix",
+"plugin:persistent_corpses"
+]
+},
+"ix.storage.InUseBy": {
+"defs": [
+"d269f72cb2059bed"
+],
+"in": [
+"helix"
+]
+},
+"ix.storage.Open": {
+"defs": [
+"ae99f7286ee45a5c"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:persistent_corpses"
+]
+},
+"ix.storage.RemoveContext": {
+"defs": [
+"c0423a924b5722a8"
+],
+"in": [
+"helix"
+]
+},
+"ix.storage.RemoveReceiver": {
+"defs": [
+"23af14642063334a"
+],
+"in": [
+"helix"
+]
+},
+"ix.storage.Sync": {
+"defs": [
+"c99ff3a095c267c1"
+],
+"in": [
+"helix"
+]
+},
+"ix.tween": {
+"defs": [
+"851f2f8c942242a3"
+],
+"in": [
+"helix"
+]
+},
+"ix.tween.new": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.type": {
+"defs": [
+"d386d72eb4282ab0",
+"d88a32c09b666799"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:ixcraft",
+"plugin:itemspawner",
+"plugin:cto",
+"plugin:datafile",
+"plugin:protectionteams",
+"plugin:waypoints",
+"plugin:simple_nicknames",
+"plugin:mynotes",
+"plugin:legs",
+"plugin:npcspawner",
+"plugin:bodygroupmanager",
+"plugin:customitem",
+"plugin:itemesp"
+]
+},
+"ix.type.array": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.type.bool": {
+"defs": [],
+"in": [
+"helix",
+"plugin:cto",
+"plugin:legs",
+"plugin:itemesp"
+]
+},
+"ix.type.character": {
+"defs": [],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.type.color": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.type.number": {
+"defs": [],
+"in": [
+"helix",
+"hl2rp",
+"plugin:cto",
+"plugin:protectionteams",
+"plugin:waypoints"
+]
+},
+"ix.type.optional": {
+"defs": [],
+"in": [
+"helix",
+"plugin:datafile",
+"plugin:protectionteams",
+"plugin:waypoints",
+"plugin:simple_nicknames",
+"plugin:bodygroupmanager"
+]
+},
+"ix.type.player": {
+"defs": [],
+"in": [
+"helix",
+"plugin:cto",
+"plugin:datafile",
+"plugin:protectionteams",
+"plugin:bodygroupmanager"
+]
+},
+"ix.type.steamid": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.type.string": {
+"defs": [],
+"in": [
+"helix",
+"plugin:ixcraft",
+"plugin:itemspawner",
+"plugin:cto",
+"plugin:datafile",
+"plugin:waypoints",
+"plugin:customitem"
+]
+},
+"ix.type.text": {
+"defs": [],
+"in": [
+"helix",
+"hl2rp",
+"plugin:cto",
+"plugin:simple_nicknames",
+"plugin:mynotes",
+"plugin:npcspawner"
+]
+},
+"ix.type.vector": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.util": {
+"defs": [],
+"in": [
+"helix",
+"hl2rp",
+"plugin:ixcraft",
+"plugin:itemspawner",
+"plugin:writing",
+"plugin:cto",
+"plugin:datafile",
+"plugin:protectionteams",
+"plugin:vocoder",
+"plugin:waypoints",
+"plugin:applicationsystem",
+"plugin:dropitems",
+"plugin:mynotes",
+"plugin:rappelling",
+"plugin:bodygroupmanager",
+"plugin:itemesp"
+]
+},
+"ix.util.Bind": {
+"defs": [
+"c1bb12490505b3e5"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.DimColor": {
+"defs": [
+"111777f026da7a6d"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.DrawArc": {
+"defs": [
+"15347523836db41e"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.DrawBlur": {
+"defs": [
+"adf77feeb95dc7c5"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.DrawBlurAt": {
+"defs": [
+"2ef61a6d2f415622"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.DrawPrecachedArc": {
+"defs": [
+"42b4587614a56876"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.DrawText": {
+"defs": [
+"51a7d1beaecd11d0"
+],
+"in": [
+"helix",
+"plugin:itemesp"
+]
+},
+"ix.util.EmitQueuedSounds": {
+"defs": [
+"2fc661191235fcdb"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:cto",
+"plugin:vocoder"
+]
+},
+"ix.util.ExpandCamelCase": {
+"defs": [
+"16ed1a821d92f5ed"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.FindEmptySpace": {
+"defs": [
+"1a7ccfc7993a3766"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.FindPlayer": {
+"defs": [
+"88761bada7d2a917"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.FindUseEntity": {
+"defs": [
+"719cde081a9b414d"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.FormatStringNamed": {
+"defs": [
+"79e91818fcdbed71"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.GetAddress": {
+"defs": [
+"41774142f3209113"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.GetCharacters": {
+"defs": [
+"7d4b7bf92f8e7d47"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.GetMaterial": {
+"defs": [
+"c68dec09a8618775"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ix.util.GetStringTime": {
+"defs": [
+"2089d2954ad85b05"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.GetTypeFromValue": {
+"defs": [
+"5034afcd2ea9f8ce"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.GetUTCTime": {
+"defs": [
+"80601a04304910c0"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.GridVector": {
+"defs": [
+"f0767f61f1f26805"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.Include": {
+"defs": [
+"0807aedec8cc1b88"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:ixcraft",
+"plugin:itemspawner",
+"plugin:writing",
+"plugin:cto",
+"plugin:datafile",
+"plugin:protectionteams",
+"plugin:waypoints",
+"plugin:applicationsystem",
+"plugin:dropitems",
+"plugin:mynotes",
+"plugin:rappelling",
+"plugin:bodygroupmanager"
+]
+},
+"ix.util.IncludeDir": {
+"defs": [
+"188a086be95d9b5c"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.InstallAnimationMethods": {
+"defs": [
+"f8e3f0d10a8d0fbc"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.IsColor": {
+"defs": [
+"6b4af78a3c965c9d"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.IsUseableEntity": {
+"defs": [
+"bd2b5f4d912966a5"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.MetatableSafeTableMerge": {
+"defs": [
+"ae22b0eab8a6be60"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.Notify": {
+"defs": [
+"6c62d0dcbf913dc3",
+"efba46fa8d1bee9d"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.NotifyLocalized": {
+"defs": [
+"95d0aac851d012c9",
+"c41bf94c006bb203"
+],
+"in": [
+"helix",
+"plugin:mynotes"
+]
+},
+"ix.util.PrecacheArc": {
+"defs": [
+"7a0b9b319538bf2c"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.PushBlur": {
+"defs": [
+"2af43edd89550edb"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.ResetStencilValues": {
+"defs": [
+"9d8f5bccc7025d3e"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.SanitizeType": {
+"defs": [
+"f080831c2698a23a"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.StringMatches": {
+"defs": [
+"e776d326f3d651e9"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.StripRealmPrefix": {
+"defs": [
+"e2a07cc040ab5fd2"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.WrapText": {
+"defs": [
+"60ec83a8569c9cef"
+],
+"in": [
+"helix"
+]
+},
+"ix.util.cachedMaterials": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix.yaml": {
+"defs": [
+"e87e846a2b2da5df"
+],
+"in": [
+"helix"
+]
+},
+"ix.yaml.Read": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix3D2DFont": {
+"defs": [
+"6f13207eb4390c1a"
+],
+"in": [
+"helix"
+]
+},
+"ix3D2DMediumFont": {
+"defs": [
+"6727d9fcecae42a2"
+],
+"in": [
+"helix"
+]
+},
+"ix3D2DSmallFont": {
+"defs": [
+"6e8f58ee82eb0f84"
+],
+"in": [
+"helix"
+]
+},
+"ix3dText": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixAccess": {
+"defs": [],
+"in": [
+"helix",
+"plugin:door_saver"
+]
+},
+"ixActEnter": {
+"defs": [
+"b3407513cec8502e"
+],
+"in": [
+"helix"
+]
+},
+"ixActLeave": {
+"defs": [
+"df8b5ae8e11791e9"
+],
+"in": [
+"helix"
+]
+},
+"ixActionBar": {
+"defs": [
+"2c3d881cc75bd38b"
+],
+"in": [
+"helix"
+]
+},
+"ixActionBarReset": {
+"defs": [
+"dce0774e4a65a66e"
+],
+"in": [
+"helix"
+]
+},
+"ixActiveWeapon": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixAddOption": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixAddSubMenu": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixAddText": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixAlpha": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixAnimGlide": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixAnimHoldType": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixAnimModelClass": {
+"defs": [],
+"in": [
+"helix",
+"plugin:rappelling"
+]
+},
+"ixAnimTable": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixAnimating": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixAnimation": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixArea": {
+"defs": [
+"4e233faf11310100"
+],
+"in": [
+"helix"
+]
+},
+"ixAreaAdd": {
+"defs": [
+"055f61c0c59d5288",
+"762c72696cd1ed49"
+],
+"in": [
+"helix"
+]
+},
+"ixAreaChanged": {
+"defs": [
+"a7fe2b3bd373a046"
+],
+"in": [
+"helix"
+]
+},
+"ixAreaEdit": {
+"defs": [
+"695bbc926e52fbca"
+],
+"in": [
+"helix"
+]
+},
+"ixAreaEditEnd": {
+"defs": [
+"d26fce6bf8f4894f"
+],
+"in": [
+"helix"
+]
+},
+"ixAreaEditStart": {
+"defs": [
+"2c969965d9068616"
+],
+"in": [
+"helix"
+]
+},
+"ixAreaEntry": {
+"defs": [
+"137a0982fdf2581e"
+],
+"in": [
+"helix"
+]
+},
+"ixAreaRemove": {
+"defs": [
+"1579cca588299561",
+"ad11fa4947bf74f4"
+],
+"in": [
+"helix"
+]
+},
+"ixAreaSync": {
+"defs": [
+"4a253e6a2cc564ab"
+],
+"in": [
+"helix"
+]
+},
+"ixAreaThink": {
+"defs": [
+"e4954cbbda584c99"
+],
+"in": [
+"helix"
+]
+},
+"ixAttributeBar": {
+"defs": [
+"e5317dc07ae238c1"
+],
+"in": [
+"helix"
+]
+},
+"ixAttributeUpdate": {
+"defs": [
+"f054c9e0955d6c59"
+],
+"in": [
+"helix"
+]
+},
+"ixBagDrop": {
+"defs": [
+"a24bbe28d7a91bef"
+],
+"in": [
+"helix"
+]
+},
+"ixBigFont": {
+"defs": [
+"8a9d717013140f67"
+],
+"in": [
+"helix",
+"plugin:applicationsystem"
+]
+},
+"ixBodygroupTableSet": {
+"defs": [
+"d0a1ef23bda04457"
+],
+"in": [
+"plugin:bodygroupmanager"
+]
+},
+"ixBodygroupView": {
+"defs": [
+"24402af8c863a8b3",
+"296fc7bee8822981"
+],
+"in": [
+"plugin:bodygroupmanager"
+]
+},
+"ixBusiness": {
+"defs": [
+"c3d29e074827e39c",
+"e7f86beb515693f2"
+],
+"in": [
+"helix"
+]
+},
+"ixBusinessBuy": {
+"defs": [
+"68104b65f147f8b7"
+],
+"in": [
+"helix"
+]
+},
+"ixBusinessCheckout": {
+"defs": [
+"fa3adaab8c322d42"
+],
+"in": [
+"helix"
+]
+},
+"ixBusinessItem": {
+"defs": [
+"536b84b1d666c799"
+],
+"in": [
+"helix"
+]
+},
+"ixBusinessResponse": {
+"defs": [
+"b727fe563648306a"
+],
+"in": [
+"helix"
+]
+},
+"ixCache3DPanels": {
+"defs": [
+"28d098821bdb2acd"
+],
+"in": [
+"helix"
+]
+},
+"ixCall": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixCanHearPlayersVoice": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixCategoryPanel": {
+"defs": [
+"ffab685b9162593d"
+],
+"in": [
+"helix"
+]
+},
+"ixChangeTooltip": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixCharID": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixCharInfo": {
+"defs": [
+"2201f150fb5ca5f4"
+],
+"in": [
+"helix"
+]
+},
+"ixCharList": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixCharMenu": {
+"defs": [
+"a9701b9548aefb01"
+],
+"in": [
+"helix"
+]
+},
+"ixCharMenuButtonList": {
+"defs": [
+"f8515402dedc4011"
+],
+"in": [
+"helix"
+]
+},
+"ixCharMenuCarousel": {
+"defs": [
+"d0044ea9e133c663"
+],
+"in": [
+"helix"
+]
+},
+"ixCharMenuLoad": {
+"defs": [
+"b7a1b9760d76a47f"
+],
+"in": [
+"helix"
+]
+},
+"ixCharMenuMain": {
+"defs": [
+"c0ef2179cdc5bb7b"
+],
+"in": [
+"helix"
+]
+},
+"ixCharMenuNew": {
+"defs": [
+"8977833ccd05d0a5"
+],
+"in": [
+"helix"
+]
+},
+"ixCharMenuPanel": {
+"defs": [
+"1fdf20f9ffa43601"
+],
+"in": [
+"helix"
+]
+},
+"ixCharacterAuthFailed": {
+"defs": [
+"150a2bcf284bca00"
+],
+"in": [
+"helix"
+]
+},
+"ixCharacterAuthed": {
+"defs": [
+"8b6dcd3524f0de8b"
+],
+"in": [
+"helix"
+]
+},
+"ixCharacterChoose": {
+"defs": [
+"74e91054f55b1516"
+],
+"in": [
+"helix"
+]
+},
+"ixCharacterCreate": {
+"defs": [
+"cfdc586f090634ee"
+],
+"in": [
+"helix"
+]
+},
+"ixCharacterCreateTimeout": {
+"defs": [
+"619531026ab15d4b"
+],
+"in": [
+"helix"
+]
+},
+"ixCharacterData": {
+"defs": [
+"b3a315ead5757433"
+],
+"in": [
+"helix"
+]
+},
+"ixCharacterDelete": {
+"defs": [
+"963506a62c95f8bc",
+"f528df74bb39a3d0"
+],
+"in": [
+"helix"
+]
+},
+"ixCharacterID": {
+"defs": [],
+"in": [
+"hl2rp"
+]
+},
+"ixCharacterInfo": {
+"defs": [
+"867bb5372556b9c4",
+"8dd40d0e6ec83f38"
+],
+"in": [
+"helix"
+]
+},
+"ixCharacterKick": {
+"defs": [
+"1e949f65c3cdb749"
+],
+"in": [
+"helix"
+]
+},
+"ixCharacterLoadFailure": {
+"defs": [
+"cd0933338689514e"
+],
+"in": [
+"helix"
+]
+},
+"ixCharacterLoaded": {
+"defs": [
+"f508dc8dacc8d002"
+],
+"in": [
+"helix"
+]
+},
+"ixCharacterMenu": {
+"defs": [
+"4f4d121cac0ee286"
+],
+"in": [
+"helix"
+]
+},
+"ixCharacterSet": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixCharacterVar": {
+"defs": [
+"6d8f091e7bde075f"
+],
+"in": [
+"helix"
+]
+},
+"ixCharacterVarChanged": {
+"defs": [
+"5676a281e0070de4"
+],
+"in": [
+"helix"
+]
+},
+"ixChatActionPlayer": {
+"defs": [],
+"in": [
+"plugin:fancyme"
+]
+},
+"ixChatClassAnimation": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixChatClassRange": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixChatClassText": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixChatClassTween": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixChatFont": {
+"defs": [
+"3f24229bc1dc4356"
+],
+"in": [
+"helix"
+]
+},
+"ixChatFontItalics": {
+"defs": [
+"2af2c6c468c796dc"
+],
+"in": [
+"helix"
+]
+},
+"ixChatFontWhisper": {
+"defs": [],
+"in": [
+"plugin:fancyme"
+]
+},
+"ixChatFontYell": {
+"defs": [],
+"in": [
+"plugin:fancyme"
+]
+},
+"ixChatMessage": {
+"defs": [
+"0d6db8ad0a920bba",
+"5820f65b8625ccee",
+"772ccd4d5080ea4e"
+],
+"in": [
+"helix"
+]
+},
+"ixChatStarted": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixChatTypes": {
+"defs": [
+"c3d4619f2cbd32c7"
+],
+"in": [
+"helix"
+]
+},
+"ixChatbox": {
+"defs": [
+"ccf7b61b7e2d1762"
+],
+"in": [
+"helix"
+]
+},
+"ixChatboxAutocomplete": {
+"defs": [
+"81aa97f26940eaa8"
+],
+"in": [
+"helix"
+]
+},
+"ixChatboxAutocompleteEntry": {
+"defs": [
+"5ecad1ad46d83165"
+],
+"in": [
+"helix"
+]
+},
+"ixChatboxEntry": {
+"defs": [
+"8f789f56baddddf9"
+],
+"in": [
+"helix"
+]
+},
+"ixChatboxHistory": {
+"defs": [
+"4724f40c399cbbc7"
+],
+"in": [
+"helix"
+]
+},
+"ixChatboxPrefix": {
+"defs": [
+"237155b39f8de6db"
+],
+"in": [
+"helix"
+]
+},
+"ixChatboxPreview": {
+"defs": [
+"6785d69e0119bb7a"
+],
+"in": [
+"helix"
+]
+},
+"ixChatboxTabButton": {
+"defs": [
+"877505358442c2f4"
+],
+"in": [
+"helix"
+]
+},
+"ixChatboxTabCustomize": {
+"defs": [
+"3149083baaa5e364"
+],
+"in": [
+"helix"
+]
+},
+"ixChatboxTabs": {
+"defs": [
+"6fe2a47c43ca28af"
+],
+"in": [
+"helix"
+]
+},
+"ixCheckBox": {
+"defs": [
+"3346f30551cc3bed"
+],
+"in": [
+"helix"
+]
+},
+"ixCheckTargetEntity": {
+"defs": [
+"1fd79655e4628c86"
+],
+"in": [
+"helix"
+]
+},
+"ixChildren": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixClassID": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixClassPanel": {
+"defs": [
+"a2b0c458ec11fdee"
+],
+"in": [
+"helix"
+]
+},
+"ixClassUpdate": {
+"defs": [
+"885bb384b48b1c76"
+],
+"in": [
+"helix"
+]
+},
+"ixClasses": {
+"defs": [
+"2508e99aed87fa23",
+"cbea6abd43dc878f"
+],
+"in": [
+"helix"
+]
+},
+"ixCloseMyNotes": {
+"defs": [
+"6f72a51de6c39181"
+],
+"in": [
+"plugin:mynotes"
+]
+},
+"ixCollisionGroup": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixCombineDisplay": {
+"defs": [
+"53a16e61322f55a6"
+],
+"in": [
+"hl2rp"
+]
+},
+"ixCombineViewData": {
+"defs": [
+"7ad71280fcd210c9",
+"fb464a4c29cc33da"
+],
+"in": [
+"hl2rp"
+]
+},
+"ixCombineViewObjectives": {
+"defs": [
+"10b5d8d39dad1ac5",
+"67a2a9e0bcb5f990"
+],
+"in": [
+"hl2rp"
+]
+},
+"ixCommand": {
+"defs": [
+"e0d62f1b94182590"
+],
+"in": [
+"helix"
+]
+},
+"ixCommandCooldown": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixConfig": {
+"defs": [
+"d97f02912d619701"
+],
+"in": [
+"helix"
+]
+},
+"ixConfigList": {
+"defs": [
+"8b3cf5609fbd7c18"
+],
+"in": [
+"helix"
+]
+},
+"ixConfigManager": {
+"defs": [
+"01700304f847f63a"
+],
+"in": [
+"helix"
+]
+},
+"ixConfigPluginToggle": {
+"defs": [
+"52f4ba947b8f0781",
+"808ee6c518ffc7bf"
+],
+"in": [
+"helix"
+]
+},
+"ixConfigRequestUnloadedList": {
+"defs": [
+"61144e0fc5f68bb8"
+],
+"in": [
+"helix"
+]
+},
+"ixConfigSet": {
+"defs": [
+"e94768ad00fd7e86",
+"f081cda52aad414f"
+],
+"in": [
+"helix"
+]
+},
+"ixConfigUnloadedList": {
+"defs": [
+"30ca61801b18b91c"
+],
+"in": [
+"helix"
+]
+},
+"ixContainerPassword": {
+"defs": [
+"0e8d3075e421ff25",
+"5eb4b79a175c76c6"
+],
+"in": [
+"helix"
+]
+},
+"ixCouldShoot": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixCraftRecipe": {
+"defs": [
+"4aa74eb72f803b42"
+],
+"in": [
+"plugin:ixcraft"
+]
+},
+"ixCraftRefresh": {
+"defs": [
+"cc827c39e372539e"
+],
+"in": [
+"plugin:ixcraft"
+]
+},
+"ixCrafting": {
+"defs": [
+"0df64087975a109c",
+"2ec386b9ae6f93a0",
+"c1db6806a2de6ee3"
+],
+"in": [
+"plugin:ixcraft"
+]
+},
+"ixCraftingRecipe": {
+"defs": [
+"98e1074b72bfc5a5"
+],
+"in": [
+"plugin:ixcraft"
+]
+},
+"ixCreateFont": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixCredits": {
+"defs": [
+"9321b25deb0a1f2a",
+"bc25eaf5368fe56c"
+],
+"in": [
+"helix"
+]
+},
+"ixCreditsLogo": {
+"defs": [
+"bdbcc0ef8aef0f03"
+],
+"in": [
+"helix"
+]
+},
+"ixCreditsNametag": {
+"defs": [
+"924535c1948b1bce"
+],
+"in": [
+"helix"
+]
+},
+"ixCreditsRow": {
+"defs": [
+"6e18a5852c57ebc3"
+],
+"in": [
+"helix"
+]
+},
+"ixCreditsSpecials": {
+"defs": [
+"f6242885fa690bd0"
+],
+"in": [
+"helix"
+]
+},
+"ixDamageInfo": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixData": {
+"defs": [
+"3366611bbe788dcc"
+],
+"in": [
+"helix"
+]
+},
+"ixDataSync": {
+"defs": [
+"aef532f86ddd3041"
+],
+"in": [
+"helix"
+]
+},
+"ixDatabaseConnect": {
+"defs": [
+"097755574d5d8d53"
+],
+"in": [
+"helix"
+]
+},
+"ixDatabaseThink": {
+"defs": [
+"f383efd1269cfd55"
+],
+"in": [
+"helix"
+]
+},
+"ixDateSync": {
+"defs": [
+"0a53f5cd19d2237b"
+],
+"in": [
+"helix"
+]
+},
+"ixDeathScreen": {
+"defs": [
+"64a050e484d8fb05"
+],
+"in": [
+"helix"
+]
+},
+"ixDfButton": {
+"defs": [
+"aff31a4480078f37"
+],
+"in": [
+"plugin:datafile"
+]
+},
+"ixDfCivilEntry": {
+"defs": [
+"4145427a339fb4fb"
+],
+"in": [
+"plugin:datafile"
+]
+},
+"ixDfDTextEntry": {
+"defs": [
+"b36f1149d4dfa1ab"
+],
+"in": [
+"plugin:datafile"
+]
+},
+"ixDfEntriesPanel": {
+"defs": [
+"1c342390c9a37ffd"
+],
+"in": [
+"plugin:datafile"
+]
+},
+"ixDfEntry": {
+"defs": [
+"ca8e084d51e35127"
+],
+"in": [
+"plugin:datafile"
+]
+},
+"ixDfHeaderPanel": {
+"defs": [
+"df07f2f61110c41c"
+],
+"in": [
+"plugin:datafile"
+]
+},
+"ixDfInfoPanel": {
+"defs": [
+"d675b48a7a07cbe3"
+],
+"in": [
+"plugin:datafile"
+]
+},
+"ixDfManageFile": {
+"defs": [
+"f9d2fbe9ac4e0610"
+],
+"in": [
+"plugin:datafile"
+]
+},
+"ixDfMedicalEntry": {
+"defs": [
+"854d9970b56df8ba"
+],
+"in": [
+"plugin:datafile"
+]
+},
+"ixDfNoteEntry": {
+"defs": [
+"d9713e387a1743be"
+],
+"in": [
+"plugin:datafile"
+]
+},
+"ixDfPanel": {
+"defs": [
+"c0c1527dda10da68"
+],
+"in": [
+"plugin:datafile"
+]
+},
+"ixDfScrollPanel": {
+"defs": [
+"0b2b81504bf38c76"
+],
+"in": [
+"plugin:datafile"
+]
+},
+"ixDoorMenu": {
+"defs": [
+"9aed0508fe97b468",
+"fb0f7919ce2001e7"
+],
+"in": [
+"helix"
+]
+},
+"ixDoorOwner": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixDoorParent": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixDoorPermission": {
+"defs": [
+"a7d8c2588cb1201a",
+"c48cf8d7b42bd0bf"
+],
+"in": [
+"helix"
+]
+},
+"ixDummy": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixEditBodygroups": {
+"defs": [],
+"in": [
+"plugin:bodygroupmanager"
+]
+},
+"ixEditMyNotes": {
+"defs": [
+"c8f05672f5df0df0",
+"df29bab9e0a4e0ed"
+],
+"in": [
+"plugin:mynotes"
+]
+},
+"ixEntityMenu": {
+"defs": [
+"6db0fdf7b6d17bde"
+],
+"in": [
+"helix"
+]
+},
+"ixEntityMenuButton": {
+"defs": [
+"59d042ac40ad052c"
+],
+"in": [
+"helix"
+]
+},
+"ixEntityMenuList": {
+"defs": [
+"42f8abecf78ed914"
+],
+"in": [
+"helix"
+]
+},
+"ixEntityMenuSelect": {
+"defs": [
+"27573ccafb32a637"
+],
+"in": [
+"helix"
+]
+},
+"ixFactionID": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixFallGrace": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixFinish": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixFullDatafile": {
+"defs": [
+"de14fac740829c8d"
+],
+"in": [
+"plugin:datafile"
+]
+},
+"ixGenericFont": {
+"defs": [
+"06a7a3b07bd959a0"
+],
+"in": [
+"helix",
+"plugin:itemspawner",
+"plugin:itemesp"
+]
+},
+"ixGive": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixGlobalVarSet": {
+"defs": [
+"b0cdd56bc3668688"
+],
+"in": [
+"helix"
+]
+},
+"ixGrace": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixHandsCreateMove": {
+"defs": [
+"588d144ec3f48eb3"
+],
+"in": [
+"helix"
+]
+},
+"ixHeight": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixHeldOwner": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixHelpMenu": {
+"defs": [
+"60b0919a7c3d0e6a",
+"7cf7100e335df754",
+"e78e8e49bb92e62e"
+],
+"in": [
+"helix"
+]
+},
+"ixHelpMenuCategories": {
+"defs": [
+"c74eaf8474a24af4"
+],
+"in": [
+"helix",
+"plugin:protectionteams"
+]
+},
+"ixHide": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixIconRendered": {
+"defs": [
+"e3525913b22c07ba"
+],
+"in": [
+"helix"
+]
+},
+"ixIconRenderedOutline": {
+"defs": [
+"aaec6723441791b2"
+],
+"in": [
+"helix"
+]
+},
+"ixIconRenderedTemp": {
+"defs": [
+"2df189e7b917d2ce"
+],
+"in": [
+"helix"
+]
+},
+"ixIconTextEntry": {
+"defs": [
+"8ea7ec3a88bab068"
+],
+"in": [
+"helix",
+"plugin:ixcraft"
+]
+},
+"ixIconsBig": {
+"defs": [
+"a55b70fce7f39f1a"
+],
+"in": [
+"helix"
+]
+},
+"ixIconsMedium": {
+"defs": [
+"931e438963f17ca3"
+],
+"in": [
+"helix"
+]
+},
+"ixIconsMenuButton": {
+"defs": [
+"4271fdea08ec5c1f"
+],
+"in": [
+"helix"
+]
+},
+"ixIconsSmall": {
+"defs": [
+"32355036584ef405"
+],
+"in": [
+"helix"
+]
+},
+"ixIgnoreDelete": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixInArea": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixInfoBar": {
+"defs": [
+"b24da104acb0a108"
+],
+"in": [
+"helix"
+]
+},
+"ixInfoBarManager": {
+"defs": [
+"fe81d5b2034e7d2e"
+],
+"in": [
+"helix"
+]
+},
+"ixInit": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixInteractionCharacter": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixInteractionDirty": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixInteractionStartTime": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixInteractionTarget": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixIntro": {
+"defs": [
+"57c0cd39abb93fcf"
+],
+"in": [
+"helix"
+]
+},
+"ixIntroSmallFont": {
+"defs": [
+"11d4d260171912bc"
+],
+"in": [
+"helix"
+]
+},
+"ixIntroStart": {
+"defs": [
+"5ca01969f276cd43"
+],
+"in": [
+"helix"
+]
+},
+"ixIntroSubtitleFont": {
+"defs": [
+"6fc73ff50c20454b"
+],
+"in": [
+"helix"
+]
+},
+"ixIntroTitleBlurFont": {
+"defs": [
+"39333a7709a4f142"
+],
+"in": [
+"helix"
+]
+},
+"ixIntroTitleFont": {
+"defs": [
+"dd31df0f7d83db7c"
+],
+"in": [
+"helix"
+]
+},
+"ixInvHelper": {
+"defs": [
+"9c9fadfdf1dd20ca"
+],
+"in": [
+"helix"
+]
+},
+"ixInventory": {
+"defs": [
+"1640013055b23df1",
+"d4490b150e8db45b"
+],
+"in": [
+"helix",
+"plugin:persistent_corpses"
+]
+},
+"ixInventoryAction": {
+"defs": [
+"cf1f053815786f26"
+],
+"in": [
+"helix"
+]
+},
+"ixInventoryData": {
+"defs": [
+"2309f9a09bedaff6"
+],
+"in": [
+"helix"
+]
+},
+"ixInventoryItem": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixInventoryMove": {
+"defs": [
+"364ff93d3ac2148c",
+"bf405530e05c0069"
+],
+"in": [
+"helix"
+]
+},
+"ixInventoryRemove": {
+"defs": [
+"ce606f7c1d4efcc2"
+],
+"in": [
+"helix"
+]
+},
+"ixInventorySet": {
+"defs": [
+"7fcc96bab228bde7"
+],
+"in": [
+"helix"
+]
+},
+"ixInventorySync": {
+"defs": [
+"41568c8cd6d1c9ed"
+],
+"in": [
+"helix"
+]
+},
+"ixIsDestroying": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixIsMuted": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixIsSafe": {
+"defs": [],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ixItem": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixItemBoldFont": {
+"defs": [
+"91828381501ee628"
+],
+"in": [
+"helix"
+]
+},
+"ixItemDescFont": {
+"defs": [
+"fad7b8c1cfec39da"
+],
+"in": [
+"helix"
+]
+},
+"ixItemEntityAction": {
+"defs": [
+"497ddf0a724a8675"
+],
+"in": [
+"helix"
+]
+},
+"ixItemID": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixItemIcon": {
+"defs": [
+"e8703d4d3d6cb873"
+],
+"in": [
+"helix"
+]
+},
+"ixItemSpawnerChanges": {
+"defs": [
+"a57336a52564483f"
+],
+"in": [
+"plugin:itemspawner"
+]
+},
+"ixItemSpawnerDelete": {
+"defs": [
+"f22024b752fe9ba4"
+],
+"in": [
+"plugin:itemspawner"
+]
+},
+"ixItemSpawnerEdit": {
+"defs": [],
+"in": [
+"plugin:itemspawner"
+]
+},
+"ixItemSpawnerEditor": {
+"defs": [
+"22d4e9a6c460ff61"
+],
+"in": [
+"plugin:itemspawner"
+]
+},
+"ixItemSpawnerGoto": {
+"defs": [
+"bdbfb99a6976693d"
+],
+"in": [
+"plugin:itemspawner"
+]
+},
+"ixItemSpawnerManager": {
+"defs": [
+"4eca4de6d3b16632",
+"54c51cfaa41f668f"
+],
+"in": [
+"plugin:itemspawner"
+]
+},
+"ixItemSpawnerSpawn": {
+"defs": [
+"eb830c932e44926d"
+],
+"in": [
+"plugin:itemspawner"
+]
+},
+"ixItemUse": {
+"defs": [
+"f6d0e3b27c6a1f26"
+],
+"in": [
+"helix"
+]
+},
+"ixJoinTime": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixLabel": {
+"defs": [
+"a5584d852102b0c9"
+],
+"in": [
+"helix"
+]
+},
+"ixLastLOOC": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixLastOOC": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixLastPM": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixLastVelocity": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixLifeGuard": {
+"defs": [
+"620265867b0464a0"
+],
+"in": [
+"helix"
+]
+},
+"ixListRow": {
+"defs": [
+"29281291babd486e"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ixLoaded": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixLocalVarSet": {
+"defs": [
+"d27a53e26eaa80d4"
+],
+"in": [
+"helix"
+]
+},
+"ixLock": {
+"defs": [],
+"in": [
+"hl2rp"
+]
+},
+"ixLogStream": {
+"defs": [
+"6a87fd355a70da65"
+],
+"in": [
+"helix"
+]
+},
+"ixMapSceneAdd": {
+"defs": [
+"68b4c7385b816ede"
+],
+"in": [
+"helix"
+]
+},
+"ixMapSceneAddPair": {
+"defs": [
+"fcedf086be7c29bd"
+],
+"in": [
+"helix"
+]
+},
+"ixMapSceneRemove": {
+"defs": [
+"6b53a588d43e81e6"
+],
+"in": [
+"helix"
+]
+},
+"ixMapSceneRemovePair": {
+"defs": [
+"3f9fc5ad63f46a83"
+],
+"in": [
+"helix"
+]
+},
+"ixMapSceneSync": {
+"defs": [
+"c6b9208796a7bde1"
+],
+"in": [
+"helix"
+]
+},
+"ixMediumFont": {
+"defs": [
+"041f8cad04c9c7c5"
+],
+"in": [
+"helix",
+"plugin:itemspawner",
+"plugin:bodygroupmanager"
+]
+},
+"ixMediumLightBlurFont": {
+"defs": [
+"9fb6d245d8dab8ee"
+],
+"in": [
+"helix"
+]
+},
+"ixMediumLightFont": {
+"defs": [
+"d5c0bac533ac5f88"
+],
+"in": [
+"helix",
+"hl2rp"
+]
+},
+"ixMenu": {
+"defs": [
+"202793d6e0758d5d"
+],
+"in": [
+"helix"
+]
+},
+"ixMenuButton": {
+"defs": [
+"713f6728554320be"
+],
+"in": [
+"helix",
+"plugin:ixcraft",
+"plugin:protectionteams"
+]
+},
+"ixMenuButtonFont": {
+"defs": [
+"4899d889921e078c"
+],
+"in": [
+"helix",
+"plugin:ixcraft",
+"plugin:protectionteams"
+]
+},
+"ixMenuButtonFontSmall": {
+"defs": [
+"bb70baa57741daaf"
+],
+"in": [
+"helix"
+]
+},
+"ixMenuButtonFontThick": {
+"defs": [
+"f07eb1baf88e152a"
+],
+"in": [
+"helix"
+]
+},
+"ixMenuButtonHugeFont": {
+"defs": [
+"93447eb9915eb382"
+],
+"in": [
+"helix"
+]
+},
+"ixMenuButtonLabelFont": {
+"defs": [
+"b34377de81c76d1d"
+],
+"in": [
+"helix"
+]
+},
+"ixMenuMiniFont": {
+"defs": [
+"8e740189c754fbcc"
+],
+"in": [
+"helix"
+]
+},
+"ixMenuSelectionButton": {
+"defs": [
+"cd71bb7d9897bc00"
+],
+"in": [
+"helix"
+]
+},
+"ixMenuSelectionList": {
+"defs": [
+"64e9b506a65a88f2"
+],
+"in": [
+"helix"
+]
+},
+"ixMinimalTitleFont": {
+"defs": [
+"78bc5bc02876ad94"
+],
+"in": [
+"helix"
+]
+},
+"ixModelPanel": {
+"defs": [
+"c15f6168ec00c4e9"
+],
+"in": [
+"helix"
+]
+},
+"ixMoneyCommands": {
+"defs": [
+"a4f13a38dc19e5ee"
+],
+"in": [
+"helix"
+]
+},
+"ixMonoMediumFont": {
+"defs": [
+"f496c614764029ba"
+],
+"in": [
+"helix"
+]
+},
+"ixMonoSmallFont": {
+"defs": [
+"f4bfc741bea2f0de"
+],
+"in": [
+"helix"
+]
+},
+"ixMyNotes": {
+"defs": [
+"6d0dcefda511da5d"
+],
+"in": [
+"plugin:mynotes"
+]
+},
+"ixNetVarDelete": {
+"defs": [
+"601f2090bb538815"
+],
+"in": [
+"helix"
+]
+},
+"ixNetVarSet": {
+"defs": [
+"7825f4ce8664b6b1"
+],
+"in": [
+"helix"
+]
+},
+"ixNextAct": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixNextBusiness": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixNextCharacterCreate": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixNextChat": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixNextCmd": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixNextContainerPassword": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixNextNotes": {
+"defs": [],
+"in": [
+"plugin:mynotes"
+]
+},
+"ixNextOpen": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixNextPM": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixNextPain": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixNextSearch": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixNextSpawn": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixNextTypeClass": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixNoReset": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixNotice": {
+"defs": [
+"efd46914aac462b5"
+],
+"in": [
+"helix"
+]
+},
+"ixNoticeBar": {
+"defs": [
+"f2ec6228192599b3"
+],
+"in": [
+"helix"
+]
+},
+"ixNoticeBarAnimation": {
+"defs": [
+"95710e975511e8cd"
+],
+"in": [
+"helix"
+]
+},
+"ixNoticeFont": {
+"defs": [
+"faa9c3f2efcbc301"
+],
+"in": [
+"helix"
+]
+},
+"ixNoticeManager": {
+"defs": [
+"43741692fab24391"
+],
+"in": [
+"helix"
+]
+},
+"ixNotify": {
+"defs": [
+"6fd1a3f86e2d3633"
+],
+"in": [
+"helix"
+]
+},
+"ixNotifyLocalized": {
+"defs": [
+"e6284a17f74932b2"
+],
+"in": [
+"helix"
+]
+},
+"ixNumSlider": {
+"defs": [
+"fd840f48dd6a7307"
+],
+"in": [
+"helix"
+]
+},
+"ixObsData": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixOldPosition": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixOnMouseWheeled": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixOpen": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixOpenMenu": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixOpenStorage": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixOptionSet": {
+"defs": [
+"1e5c2c3dacbb7717"
+],
+"in": [
+"helix"
+]
+},
+"ixOptionSync": {
+"defs": [
+"fbf119cb151a01d3"
+],
+"in": [
+"helix"
+]
+},
+"ixOwnerPanel": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixPTCreate": {
+"defs": [
+"0b31393ad55b6511"
+],
+"in": [
+"plugin:protectionteams"
+]
+},
+"ixPTDelete": {
+"defs": [
+"49ebfee4caa7ce8f"
+],
+"in": [
+"plugin:protectionteams"
+]
+},
+"ixPTJoin": {
+"defs": [
+"eaee0c8a49dc7076"
+],
+"in": [
+"plugin:protectionteams"
+]
+},
+"ixPTLeave": {
+"defs": [
+"c93eb993da1dfe27"
+],
+"in": [
+"plugin:protectionteams"
+]
+},
+"ixPTOwner": {
+"defs": [
+"de14e44f98543d87"
+],
+"in": [
+"plugin:protectionteams"
+]
+},
+"ixPTReassign": {
+"defs": [
+"4da4c4f39cb17d32"
+],
+"in": [
+"plugin:protectionteams"
+]
+},
+"ixPTSync": {
+"defs": [
+"7e5da431264d2ffc"
+],
+"in": [
+"plugin:protectionteams"
+]
+},
+"ixPanel": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixPanelAdd": {
+"defs": [
+"a65cd8bbc55a3d3e"
+],
+"in": [
+"helix"
+]
+},
+"ixPanelList": {
+"defs": [
+"2e286b397e90524e"
+],
+"in": [
+"helix"
+]
+},
+"ixPanelRemove": {
+"defs": [
+"4457e800125b4dd5"
+],
+"in": [
+"helix"
+]
+},
+"ixPaper": {
+"defs": [
+"9f0b4062146a2bb9"
+],
+"in": [
+"plugin:writing"
+]
+},
+"ixParent": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixPartRemove": {
+"defs": [
+"3ca16b3ecb920e2a"
+],
+"in": [
+"helix"
+]
+},
+"ixPartReset": {
+"defs": [
+"efa0431fd23bd34d"
+],
+"in": [
+"helix"
+]
+},
+"ixPartWear": {
+"defs": [
+"3214ba8b91bde15e"
+],
+"in": [
+"helix"
+]
+},
+"ixPartner": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixPausing": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixPerformLayout": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixPersistentCorpse": {
+"defs": [],
+"in": [
+"plugin:persistent_corpses"
+]
+},
+"ixPlayTime": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixPlayer": {
+"defs": [],
+"in": [
+"helix",
+"hl2rp",
+"plugin:persistent_corpses"
+]
+},
+"ixPlayerDeath": {
+"defs": [
+"7ac94dbe7126b596"
+],
+"in": [
+"helix"
+]
+},
+"ixPlayerSpawn": {
+"defs": [
+"fddc0aced5758d0f"
+],
+"in": [
+"helix"
+]
+},
+"ixPluginManager": {
+"defs": [
+"f9db054e9c10d68d"
+],
+"in": [
+"helix"
+]
+},
+"ixRagdoll": {
+"defs": [],
+"in": [
+"helix",
+"plugin:persistent_corpses"
+]
+},
+"ixRaisedFraction": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixRaisedTween": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixRationDispenser": {
+"defs": [
+"934ac45c8611b32f"
+],
+"in": [
+"hl2rp"
+]
+},
+"ixRealHeight": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixRecognize": {
+"defs": [
+"cfb9f02ec9b43427"
+],
+"in": [
+"helix"
+]
+},
+"ixRecognizeDone": {
+"defs": [
+"90a74030608f8e45"
+],
+"in": [
+"helix"
+]
+},
+"ixRecognizeMenu": {
+"defs": [
+"fad02c27e378ed9a"
+],
+"in": [
+"helix"
+]
+},
+"ixRemove": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixRemoveGrenade": {
+"defs": [
+"8ca744be01f0ad60"
+],
+"in": [
+"helix"
+]
+},
+"ixRemoveTooltip": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixRemoving": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixRestrictWeps": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixRestrictedDatafile": {
+"defs": [
+"da9eecd9f65bdb01"
+],
+"in": [
+"plugin:datafile"
+]
+},
+"ixSaveData": {
+"defs": [
+"8b6a8efd094fa925"
+],
+"in": [
+"helix"
+]
+},
+"ixScanner": {
+"defs": [],
+"in": [
+"hl2rp",
+"plugin:cto"
+]
+},
+"ixScannerDelay": {
+"defs": [],
+"in": [
+"hl2rp"
+]
+},
+"ixScnPair": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixScoreboard": {
+"defs": [
+"2ffbaaac7ed6c0fb",
+"9741308aeb5a6ac2"
+],
+"in": [
+"helix"
+]
+},
+"ixScoreboardFaction": {
+"defs": [
+"e0ecb4e0eacf5c12"
+],
+"in": [
+"helix"
+]
+},
+"ixScoreboardIcon": {
+"defs": [
+"1011d718667b432e"
+],
+"in": [
+"helix"
+]
+},
+"ixScoreboardRow": {
+"defs": [
+"feb8c4f1c692ebb7"
+],
+"in": [
+"helix"
+]
+},
+"ixScoreboardSlot": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixSegmentedProgress": {
+"defs": [
+"333df2930debf5a1"
+],
+"in": [
+"helix"
+]
+},
+"ixSelectWeapon": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixSeqCallback": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixSequenceReset": {
+"defs": [
+"0f2713cd84527b93"
+],
+"in": [
+"helix"
+]
+},
+"ixSequenceSet": {
+"defs": [
+"c594f231a5c4e5d5"
+],
+"in": [
+"helix"
+]
+},
+"ixSetArmorProperty": {
+"defs": [],
+"in": [
+"plugin:admincontext"
+]
+},
+"ixSetDescriptionProperty": {
+"defs": [],
+"in": [
+"plugin:admincontext"
+]
+},
+"ixSetHealthProperty": {
+"defs": [],
+"in": [
+"plugin:admincontext"
+]
+},
+"ixSetModel": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixSetSize": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixSettings": {
+"defs": [
+"a631c1d1ffcf7738",
+"c658f355e6d229d8"
+],
+"in": [
+"helix"
+]
+},
+"ixSettingsRow": {
+"defs": [
+"1403c38b2e4fc580"
+],
+"in": [
+"helix"
+]
+},
+"ixSettingsRowArray": {
+"defs": [
+"9c7ab83bdcf516ad"
+],
+"in": [
+"helix"
+]
+},
+"ixSettingsRowBool": {
+"defs": [
+"43f5459f59780640"
+],
+"in": [
+"helix"
+]
+},
+"ixSettingsRowColor": {
+"defs": [
+"8131a7651e75b508"
+],
+"in": [
+"helix"
+]
+},
+"ixSettingsRowColorPicker": {
+"defs": [
+"18e3c51fcaa70d1b"
+],
+"in": [
+"helix"
+]
+},
+"ixSettingsRowNumber": {
+"defs": [
+"5dfe33faa3c646b1"
+],
+"in": [
+"helix"
+]
+},
+"ixSettingsRowNumberEntry": {
+"defs": [
+"940d94d4a4ed2cb4"
+],
+"in": [
+"helix"
+]
+},
+"ixSettingsRowString": {
+"defs": [
+"98b0b7067a02fdfc"
+],
+"in": [
+"helix"
+]
+},
+"ixShipment": {
+"defs": [
+"16f99e0ada48e61d"
+],
+"in": [
+"helix"
+]
+},
+"ixShipmentClose": {
+"defs": [
+"cb967b96e37887b5"
+],
+"in": [
+"helix"
+]
+},
+"ixShipmentOpen": {
+"defs": [
+"9063c82e626e4198"
+],
+"in": [
+"helix"
+]
+},
+"ixShipmentUse": {
+"defs": [
+"39baef3e554c70ca"
+],
+"in": [
+"helix"
+]
+},
+"ixSkin": {
+"defs": [
+"a2fe6c659022c9df"
+],
+"in": [
+"helix"
+]
+},
+"ixSkipLoadout": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixSlider": {
+"defs": [
+"b22821d0841a4073"
+],
+"in": [
+"helix"
+]
+},
+"ixSmallBoldFont": {
+"defs": [
+"d4efee5ccd134b5f"
+],
+"in": [
+"helix"
+]
+},
+"ixSmallFont": {
+"defs": [
+"cc1d988a9f8ddd2c"
+],
+"in": [
+"helix",
+"hl2rp",
+"plugin:applicationsystem"
+]
+},
+"ixSmallTitleFont": {
+"defs": [
+"581a47a027041c45"
+],
+"in": [
+"helix"
+]
+},
+"ixSmallTitleIcons": {
+"defs": [
+"51a79be2e19e93a4"
+],
+"in": [
+"helix"
+]
+},
+"ixSoundDuration": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixSpawnIcon": {
+"defs": [
+"98a54c152240f078"
+],
+"in": [
+"helix"
+]
+},
+"ixStart": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixSteamID": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixStorageClose": {
+"defs": [
+"e249f02d713db8a9"
+],
+"in": [
+"helix"
+]
+},
+"ixStorageExpired": {
+"defs": [
+"98145de9e3b8c728"
+],
+"in": [
+"helix"
+]
+},
+"ixStorageMoney": {
+"defs": [
+"e175735110800762"
+],
+"in": [
+"helix"
+]
+},
+"ixStorageMoneyGive": {
+"defs": [
+"72fd964197754215"
+],
+"in": [
+"helix"
+]
+},
+"ixStorageMoneyTake": {
+"defs": [
+"68ab9eb70bc0211b"
+],
+"in": [
+"helix"
+]
+},
+"ixStorageMoneyTimer": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixStorageMoneyUpdate": {
+"defs": [
+"0851b71aa908bc84"
+],
+"in": [
+"helix"
+]
+},
+"ixStorageOpen": {
+"defs": [
+"08e1875b3a72cedd"
+],
+"in": [
+"helix"
+]
+},
+"ixStorageView": {
+"defs": [
+"f36f02fc37f2e6ca"
+],
+"in": [
+"helix"
+]
+},
+"ixStrReqs": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixStringRequest": {
+"defs": [
+"8089efab5ed53356",
+"feb9c2e96eff82ea"
+],
+"in": [
+"helix"
+]
+},
+"ixStripClip": {
+"defs": [
+"3093df7e6315df27"
+],
+"in": [
+"helix"
+]
+},
+"ixStuns": {
+"defs": [],
+"in": [
+"hl2rp"
+]
+},
+"ixSubTitleFont": {
+"defs": [
+"7d0118a7b80206b6"
+],
+"in": [
+"helix"
+]
+},
+"ixSubpanel": {
+"defs": [
+"82158e93aeef5d96"
+],
+"in": [
+"helix"
+]
+},
+"ixSubpanelParent": {
+"defs": [
+"33f28df4640b0a53"
+],
+"in": [
+"helix"
+]
+},
+"ixTargetHeight": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixTeamMenu": {
+"defs": [
+"4c94614ff88b3914",
+"7562fdd21e636315",
+"98b93f02b43b18f9"
+],
+"in": [
+"plugin:protectionteams"
+]
+},
+"ixTextAdd": {
+"defs": [
+"ecd73e3fd34b3716"
+],
+"in": [
+"helix"
+]
+},
+"ixTextEntry": {
+"defs": [
+"a04bee7844ad0513"
+],
+"in": [
+"helix"
+]
+},
+"ixTextList": {
+"defs": [
+"a97c041e192457e4"
+],
+"in": [
+"helix"
+]
+},
+"ixTextRemove": {
+"defs": [
+"eac818d0de15d373"
+],
+"in": [
+"helix"
+]
+},
+"ixTitleFont": {
+"defs": [
+"c99839077a739842"
+],
+"in": [
+"helix"
+]
+},
+"ixToolTipText": {
+"defs": [
+"ded1c685eb690395"
+],
+"in": [
+"helix"
+]
+},
+"ixTooltip": {
+"defs": [
+"48a44a276cda0667",
+"4f40d887f885fc50"
+],
+"in": [
+"helix"
+]
+},
+"ixTooltipMinimal": {
+"defs": [
+"a05da192dc39dc2e"
+],
+"in": [
+"helix"
+]
+},
+"ixTooltipMinimalRow": {
+"defs": [
+"41a565b81bebfe8d"
+],
+"in": [
+"helix"
+]
+},
+"ixTooltipRow": {
+"defs": [
+"a574e01070373a6e"
+],
+"in": [
+"helix"
+]
+},
+"ixTranslateModel": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixTraumaCooldown": {
+"defs": [],
+"in": [
+"hl2rp"
+]
+},
+"ixTypeClass": {
+"defs": [
+"327df239172ef082",
+"f50bc7a1b4227f0b"
+],
+"in": [
+"helix"
+]
+},
+"ixTypingIndicator": {
+"defs": [
+"a207b624b1ee2a4c"
+],
+"in": [
+"helix"
+]
+},
+"ixUntimedSequence": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixVendingMachine": {
+"defs": [
+"f728075318abe83a"
+],
+"in": [
+"hl2rp"
+]
+},
+"ixVendor": {
+"defs": [
+"da99eebf74725191"
+],
+"in": [
+"helix"
+]
+},
+"ixVendorAddItem": {
+"defs": [
+"6009a179a6370e0c"
+],
+"in": [
+"helix"
+]
+},
+"ixVendorClose": {
+"defs": [
+"2f7aa0899512edf5"
+],
+"in": [
+"helix"
+]
+},
+"ixVendorEdit": {
+"defs": [
+"6e80787ba69ece6e",
+"ece1080d9babda30"
+],
+"in": [
+"helix"
+]
+},
+"ixVendorEditFinish": {
+"defs": [
+"2e6c42fd8be6ccd6"
+],
+"in": [
+"helix"
+]
+},
+"ixVendorEditor": {
+"defs": [
+"4229e4057569d927",
+"e05255d87780b9af"
+],
+"in": [
+"helix"
+]
+},
+"ixVendorFactionEditor": {
+"defs": [
+"a6a1d827e8ed65e6"
+],
+"in": [
+"helix"
+]
+},
+"ixVendorItem": {
+"defs": [
+"9249c42bbc0f1293"
+],
+"in": [
+"helix"
+]
+},
+"ixVendorMoney": {
+"defs": [
+"160e7c7a93dceb60"
+],
+"in": [
+"helix"
+]
+},
+"ixVendorOpen": {
+"defs": [
+"7b844ec8bea9019f"
+],
+"in": [
+"helix"
+]
+},
+"ixVendorScale": {
+"defs": [
+"c5814b21edb9e484"
+],
+"in": [
+"helix"
+]
+},
+"ixVendorStock": {
+"defs": [
+"d23e4b031b08b362"
+],
+"in": [
+"helix"
+]
+},
+"ixVendorTrade": {
+"defs": [
+"f4d6068253332021"
+],
+"in": [
+"helix"
+]
+},
+"ixVendorTry": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixViewData": {
+"defs": [
+"f39aa8852e9a2f91"
+],
+"in": [
+"hl2rp"
+]
+},
+"ixViewObjectives": {
+"defs": [
+"93cd9472c4fb3ef1"
+],
+"in": [
+"hl2rp"
+]
+},
+"ixViewPaper": {
+"defs": [],
+"in": [
+"plugin:writing"
+]
+},
+"ixViewPlayerProperty": {
+"defs": [],
+"in": [
+"plugin:admincontext"
+]
+},
+"ixVignetteChecker": {
+"defs": [
+"7a3c24752135d1a3"
+],
+"in": [
+"helix"
+]
+},
+"ixVoiceHear": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixWakingUp": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixWasWeaponRaised": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixWeaponGive": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixWeaponSelectFont": {
+"defs": [
+"e0caeb31e6d152ef"
+],
+"in": [
+"helix"
+]
+},
+"ixWeapons": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixWritingEdit": {
+"defs": [],
+"in": [
+"plugin:writing"
+]
+},
+"ixX": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ixY": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix_applications": {
+"defs": [],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix_applicationterminal": {
+"defs": [
+"d64818020ab94b0b"
+],
+"in": [
+"plugin:applicationsystem"
+]
+},
+"ix_character": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix_characters": {
+"defs": [],
+"in": [
+"helix",
+"plugin:mynotes"
+]
+},
+"ix_combinelock": {
+"defs": [
+"5105931464984962"
+],
+"in": [
+"hl2rp"
+]
+},
+"ix_container": {
+"defs": [
+"ae3f6b3d31c9c4ca"
+],
+"in": [
+"helix"
+]
+},
+"ix_ctocameraterminal": {
+"defs": [
+"c016aa8bc9328a16"
+],
+"in": [
+"plugin:cto"
+]
+},
+"ix_datafile": {
+"defs": [],
+"in": [
+"plugin:datafile"
+]
+},
+"ix_dev_icon": {
+"defs": [
+"ab9ad33e55e53914"
+],
+"in": [
+"helix"
+]
+},
+"ix_flushicon": {
+"defs": [
+"e98c0ecd503a91e7"
+],
+"in": [
+"helix"
+]
+},
+"ix_forcefield": {
+"defs": [
+"e8e41537b185dd7a"
+],
+"in": [
+"hl2rp"
+]
+},
+"ix_forcefields": {
+"defs": [
+"73b4634eb8c30871"
+],
+"in": [
+"hl2rp"
+]
+},
+"ix_hands": {
+"defs": [
+"a30155c2923ba717"
+],
+"in": [
+"helix",
+"plugin:applicationsystem",
+"plugin:dropitems"
+]
+},
+"ix_icon_editor": {
+"defs": [
+"f9e4c684e0a61f5c"
+],
+"in": [
+"helix"
+]
+},
+"ix_icon_editor_update": {
+"defs": [
+"a59c9d56501fb8b1"
+],
+"in": [
+"helix"
+]
+},
+"ix_inventories": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix_inventory": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix_item": {
+"defs": [
+"d456e3e0d2f40206"
+],
+"in": [
+"helix",
+"plugin:itemesp"
+]
+},
+"ix_items": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix_keys": {
+"defs": [
+"22c4b29f70a68dfc"
+],
+"in": [
+"helix",
+"plugin:dropitems"
+]
+},
+"ix_money": {
+"defs": [
+"294059499ef2d5b0"
+],
+"in": [
+"helix"
+]
+},
+"ix_pacupdate": {
+"defs": [
+"ee165ab08da77e00"
+],
+"in": [
+"helix"
+]
+},
+"ix_players": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix_poshelper": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix_rationdispenser": {
+"defs": [
+"bb6f8e6a2093c498"
+],
+"in": [
+"hl2rp"
+]
+},
+"ix_schema": {
+"defs": [],
+"in": [
+"helix"
+]
+},
+"ix_shipment": {
+"defs": [
+"07e2500dd3318fff"
+],
+"in": [
+"helix"
+]
+},
+"ix_station": {
+"defs": [
+"71053714a90a36cf"
+],
+"in": [
+"plugin:ixcraft"
+]
+},
+"ix_station_workbench": {
+"defs": [],
+"in": [
+"plugin:ixcraft"
+]
+},
+"ix_stunstick": {
+"defs": [
+"090de5abc3851158"
+],
+"in": [
+"hl2rp"
+]
+},
+"ix_togglethirdperson": {
+"defs": [
+"e6b679fd4b609bde"
+],
+"in": [
+"helix"
+]
+},
+"ix_vendingmachine": {
+"defs": [
+"4ae4fa3199dea36a"
+],
+"in": [
+"hl2rp"
+]
+},
+"ix_vendor": {
+"defs": [
+"877456f41073e21d"
+],
+"in": [
+"helix"
+]
+},
+"ix_wipedb": {
+"defs": [
+"c71ac48d68008e58"
+],
+"in": [
+"helix"
+]
+}
+},
+"sources": {
+"helix": "nebulouscloud/helix bb8bf86988b980d576419597ae6b966ee939e409",
+"hl2rp": "nebulouscloud/helix-hl2rp e1377d0",
+"plugin:admincontext": "ixhl2rp/plugins/admincontext.lua at c29c6b0252",
+"plugin:applicationsystem": "ixhl2rp/plugins/applicationsystem at 958cab4731",
+"plugin:bodygroupmanager": "ixhl2rp/plugins/bodygroupmanager at d89cb4d22d",
+"plugin:books": "ixhl2rp/plugins/books at 899ca3a4ae",
+"plugin:combinevoices": "ixhl2rp/plugins/combinevoices.lua at c29c6b0252",
+"plugin:cto": "ixhl2rp/plugins/cto at aa168b32cb",
+"plugin:customitem": "ixhl2rp/plugins/customitem at c29c6b0252",
+"plugin:datafile": "ixhl2rp/plugins/datafile at e68749837b",
+"plugin:door_saver": "ixhl2rp/plugins/door_saver.lua at aa168b32cb",
+"plugin:dropitems": "ixhl2rp/plugins/dropitems at c29c6b0252",
+"plugin:fancyme": "ixhl2rp/plugins/fancyme.lua at c78dd1a602",
+"plugin:itemesp": "ixhl2rp/plugins/itemesp at cc8eb49a06",
+"plugin:itemspawner": "ixhl2rp/plugins/itemspawner at c29c6b0252",
+"plugin:ixcraft": "ixhl2rp/plugins/ixcraft at c29c6b0252",
+"plugin:legs": "ixhl2rp/plugins/legs.lua at c29c6b0252",
+"plugin:mynotes": "ixhl2rp/plugins/mynotes at aa168b32cb",
+"plugin:npcspawner": "ixhl2rp/plugins/npcspawner.lua at 931b807256",
+"plugin:permaremove": "ixhl2rp/plugins/permaremove.lua at aa168b32cb",
+"plugin:persistent_corpses": "ixhl2rp/plugins/persistent_corpses.lua at c29c6b0252",
+"plugin:protectionteams": "ixhl2rp/plugins/protectionteams at c29c6b0252",
+"plugin:rappelling": "ixhl2rp/plugins/rappelling at aa168b32cb",
+"plugin:shootlock": "ixhl2rp/plugins/shootlock.lua at c78dd1a602",
+"plugin:simple_nicknames": "ixhl2rp/plugins/simple_nicknames.lua at c29c6b0252",
+"plugin:spawnmenu_itemtab": "ixhl2rp/plugins/spawnmenu_itemtab.lua at aaf1e38e67",
+"plugin:stealthability": "ixhl2rp/plugins/stealthability.lua at c29c6b0252",
+"plugin:survivaladditions": "ixhl2rp/plugins/survivaladditions at aaf1e38e67",
+"plugin:vocoder": "ixhl2rp/plugins/vocoder at c29c6b0252",
+"plugin:waypoints": "ixhl2rp/plugins/waypoints at c29c6b0252",
+"plugin:writing": "ixhl2rp/plugins/writing at c29c6b0252"
+},
+"tables": [
+"ix",
+"ix.act",
+"ix.act.stored",
+"ix.allowedHoldableClasses",
+"ix.ammo",
+"ix.anim",
+"ix.anim.citizen_female",
+"ix.anim.citizen_female.grenade",
+"ix.anim.citizen_female.melee",
+"ix.anim.citizen_female.normal",
+"ix.anim.citizen_female.pistol",
+"ix.anim.citizen_female.shotgun",
+"ix.anim.citizen_female.smg",
+"ix.anim.citizen_male",
+"ix.anim.citizen_male.grenade",
+"ix.anim.citizen_male.melee",
+"ix.anim.citizen_male.normal",
+"ix.anim.citizen_male.pistol",
+"ix.anim.citizen_male.shotgun",
+"ix.anim.citizen_male.smg",
+"ix.anim.citizen_male.vehicle",
+"ix.anim.citizen_male.vehicle.chair",
+"ix.anim.fastZombie",
+"ix.anim.metrocop",
+"ix.anim.metrocop.grenade",
+"ix.anim.metrocop.melee",
+"ix.anim.metrocop.normal",
+"ix.anim.metrocop.pistol",
+"ix.anim.metrocop.shotgun",
+"ix.anim.metrocop.smg",
+"ix.anim.metrocop.vehicle",
+"ix.anim.metrocop.vehicle.chair",
+"ix.anim.overwatch",
+"ix.anim.overwatch.grenade",
+"ix.anim.overwatch.melee",
+"ix.anim.overwatch.normal",
+"ix.anim.overwatch.pistol",
+"ix.anim.overwatch.shotgun",
+"ix.anim.overwatch.smg",
+"ix.anim.player",
+"ix.anim.player.normal",
+"ix.anim.player.passive",
+"ix.anim.vortigaunt",
+"ix.anim.vortigaunt.beam",
+"ix.anim.vortigaunt.grenade",
+"ix.anim.vortigaunt.melee",
+"ix.anim.vortigaunt.normal",
+"ix.anim.vortigaunt.pistol",
+"ix.anim.vortigaunt.shotgun",
+"ix.anim.vortigaunt.smg",
+"ix.anim.zombie",
+"ix.area",
+"ix.area.properties",
+"ix.area.stored",
+"ix.area.types",
+"ix.attributes",
+"ix.attributes.list",
+"ix.bar",
+"ix.bar.delta",
+"ix.bar.list",
+"ix.blurRenderQueue",
+"ix.char",
+"ix.char.cache",
+"ix.char.loaded",
+"ix.char.varHooks",
+"ix.char.vars",
+"ix.chat",
+"ix.chat.classes",
+"ix.chat.currentArguments",
+"ix.chat.history",
+"ix.class",
+"ix.class.list",
+"ix.command",
+"ix.command.list",
+"ix.config",
+"ix.config.server",
+"ix.config.stored",
+"ix.container",
+"ix.container.stored",
+"ix.currency",
+"ix.data",
+"ix.data.stored",
+"ix.date",
+"ix.db",
+"ix.db.config",
+"ix.db.schema",
+"ix.db.schemaQueue",
+"ix.db.type",
+"ix.faction",
+"ix.faction.indices",
+"ix.faction.teams",
+"ix.flag",
+"ix.flag.list",
+"ix.gui",
+"ix.gui.business.cart",
+"ix.hud",
+"ix.inventory",
+"ix.item",
+"ix.item.base",
+"ix.item.instances",
+"ix.item.inventories",
+"ix.item.inventoryTypes",
+"ix.item.list",
+"ix.lang",
+"ix.lang.names",
+"ix.lang.stored",
+"ix.localData",
+"ix.log",
+"ix.log.color",
+"ix.log.handlers",
+"ix.log.types",
+"ix.markup",
+"ix.menu",
+"ix.meta",
+"ix.net",
+"ix.net.globals",
+"ix.net.list",
+"ix.net.locals",
+"ix.option",
+"ix.option.categories",
+"ix.option.client",
+"ix.option.clients",
+"ix.option.stored",
+"ix.pac",
+"ix.pac.list",
+"ix.plugin",
+"ix.plugin.list",
+"ix.plugin.unloaded",
+"ix.storage",
+"ix.type",
+"ix.util",
+"ix.util.cachedMaterials"
+]
+}

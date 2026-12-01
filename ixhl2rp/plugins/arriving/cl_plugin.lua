@@ -30,7 +30,7 @@ do
 		end
 	end
 
-	vgui.Register("ixCharMenu", PANEL, "EditablePanel")
+	vgui.Register("grCharMenu", PANEL, "EditablePanel")
 end
 
 function PLUGIN:AskToArrive()
@@ -40,16 +40,16 @@ function PLUGIN:AskToArrive()
 
 	self.nextAsk = RealTime() + 2.5
 
-	net.Start("ixArrivingReady")
+	net.Start("grArrivingReady")
 	net.SendToServer()
 end
 
 -- An admin kicking someone off their character: they come back as whoever the server chooses.
-net.Receive("ixCharacterKick", function()
+net.Receive("grCharacterKick", function()
 	local bCurrent = net.ReadBool()
 
-	if (IsValid(ix.gui.menu)) then
-		ix.gui.menu:Remove()
+	if (IsValid(gr.gui.menu)) then
+		gr.gui.menu:Remove()
 	end
 
 	if (bCurrent) then
@@ -77,9 +77,9 @@ function PLUGIN:OnArrivingMenuCreated(menu)
 end
 
 function PLUGIN:InitializedPlugins()
-	local menu = vgui.GetControlTable("ixMenu")
+	local menu = vgui.GetControlTable("grMenu")
 
-	if (menu and !menu.ixArrivingWrapped) then
+	if (menu and !menu.grArrivingWrapped) then
 		local init = menu.Init
 
 		menu.Init = function(panel, ...)
@@ -87,7 +87,7 @@ function PLUGIN:InitializedPlugins()
 			PLUGIN:OnArrivingMenuCreated(panel)
 		end
 
-		menu.ixArrivingWrapped = true
+		menu.grArrivingWrapped = true
 	end
 end
 
@@ -106,7 +106,7 @@ function PLUGIN:ShowWhoComesIn(choices, bNew)
 
 	self.whoComesIn = {choices = choices, bNew = bNew}
 
-	ix.worldui.Open({
+	gr.worldui.Open({
 		held = true,
 		name = "whoComesIn",
 		title = "Who comes into the city?",
@@ -114,12 +114,12 @@ function PLUGIN:ShowWhoComesIn(choices, bNew)
 		OnSelect = function(panel, row)
 			self.whoComesIn = nil
 
-			net.Start("ixArrivingChoose")
+			net.Start("grArrivingChoose")
 				net.WriteUInt(row.id, 32)
 			net.SendToServer()
 		end,
 		OnClose = function(panel, reason)
-			if (reason != ix.worldui.reasons.selected) then
+			if (reason != gr.worldui.reasons.selected) then
 				timer.Simple(1, function()
 					local asked = self.whoComesIn
 					local character = IsValid(LocalPlayer()) and LocalPlayer():GetCharacter()
@@ -133,7 +133,7 @@ function PLUGIN:ShowWhoComesIn(choices, bNew)
 	})
 end
 
-net.Receive("ixArrivingWho", function()
+net.Receive("grArrivingWho", function()
 	local choices = {}
 
 	for _ = 1, net.ReadUInt(8) do
@@ -145,8 +145,8 @@ end)
 
 -- Waking: the black of loading lifts slowly once the character is in.
 function PLUGIN:CharacterLoaded(character)
-	if (IsValid(ix.gui.loading)) then
-		ix.gui.loading:Remove()
+	if (IsValid(gr.gui.loading)) then
+		gr.gui.loading:Remove()
 	end
 
 	if (character and self:IsAboard(LocalPlayer())) then
@@ -312,13 +312,13 @@ function PLUGIN:PrePlayerDraw(client)
 
 	if (self:IsAboard(client) and self:GetTrainPlace()) then
 		self:BeginSetLighting(client:WorldSpaceCenter())
-		client.ixArrivingLit = true
+		client.grArrivingLit = true
 	end
 end
 
 function PLUGIN:PostPlayerDraw(client)
-	if (client.ixArrivingLit) then
-		client.ixArrivingLit = nil
+	if (client.grArrivingLit) then
+		client.grArrivingLit = nil
 		self:EndSetLighting()
 	end
 end
@@ -708,7 +708,7 @@ function PLUGIN:PlayerBindPress(client, bind, bPressed)
 	end
 
 	if (action and bPressed) then
-		net.Start("ixArrivingMirror")
+		net.Start("grArrivingMirror")
 			net.WriteUInt(action, 3)
 		net.SendToServer()
 
@@ -751,8 +751,8 @@ function PLUGIN:HUDPaint()
 	end
 	local w, h = ScrW(), ScrH()
 
-	draw.SimpleText(seen, "ixMediumLightFont", w / 2 + 1, h * 0.86 + 1, Color(0, 0, 0, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	draw.SimpleText(seen, "ixMediumLightFont", w / 2, h * 0.86, Color(235, 228, 210), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	draw.SimpleText(keys, "ixSmallFont", w / 2 + 1, h * 0.91 + 1, Color(0, 0, 0, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-	draw.SimpleText(keys, "ixSmallFont", w / 2, h * 0.91, Color(190, 185, 170, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText(seen, "grMediumLightFont", w / 2 + 1, h * 0.86 + 1, Color(0, 0, 0, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText(seen, "grMediumLightFont", w / 2, h * 0.86, Color(235, 228, 210), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText(keys, "grSmallFont", w / 2 + 1, h * 0.91 + 1, Color(0, 0, 0, 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText(keys, "grSmallFont", w / 2, h * 0.91, Color(190, 185, 170, 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 end

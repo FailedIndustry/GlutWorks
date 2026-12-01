@@ -5,7 +5,7 @@ resource.AddWorkshop("1267236756")
 -- Include features from the Sandbox gamemode.
 DeriveGamemode("sandbox")
 -- Define a global shared table to store Helix information.
-ix = ix or {util = {}, meta = {}}
+gr = gr or {util = {}, meta = {}}
 
 -- Send the following files to players.
 AddCSLuaFile("cl_init.lua")
@@ -40,6 +40,7 @@ cvars.AddChangeCallback("sbox_persist", function(name, old, new)
 			return
 		end
 
+		gr.data.CarryPersist(new)
 		hook.Run("PersistenceLoad", new)
 	end)
 end, "sbox_persist_load")

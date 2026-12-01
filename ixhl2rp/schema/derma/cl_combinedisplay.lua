@@ -5,8 +5,8 @@ AccessorFunc(PANEL, "font", "Font", FORCE_STRING)
 AccessorFunc(PANEL, "maxLines", "MaxLines", FORCE_NUMBER)
 
 function PANEL:Init()
-	if (IsValid(ix.gui.combine)) then
-		ix.gui.combine:Remove()
+	if (IsValid(gr.gui.combine)) then
+		gr.gui.combine:Remove()
 	end
 
 	self.lines = {}
@@ -18,7 +18,7 @@ function PANEL:Init()
 	self:SetSize(ScrW(), self.maxLines * 20)
 	self:ParentToHUD()
 
-	ix.gui.combine = self
+	gr.gui.combine = self
 end
 
 -- Adds a line to the combine display. Set expireTime to 0 if it should never be removed.
@@ -56,7 +56,7 @@ end
 
 function PANEL:Think()
 	local x, _ = self:GetPos()
-	local y = 4 + ix.gui.bars:GetTall()
+	local y = 4 + gr.gui.bars:GetTall()
 
 	self:SetPos(x, y)
 end
@@ -87,8 +87,8 @@ function PANEL:Paint(width, height)
 	surface.SetDrawColor(Color(0, 0, 0, 255))
 end
 
-vgui.Register("ixCombineDisplay", PANEL, "Panel")
+vgui.Register("grCombineDisplay", PANEL, "Panel")
 
-if (IsValid(ix.gui.combine)) then
-	vgui.Create("ixCombineDisplay")
+if (IsValid(gr.gui.combine)) then
+	vgui.Create("grCombineDisplay")
 end

@@ -3,7 +3,7 @@ return {
 		local scene = include("gw_harness/economy_tour_scene.lua")(client)
 		scene:Role(FACTION_CITIZEN)
 		scene:Give("water", 1)
-		local crate = scene:Spawn("ix_shipping_crate", 68)
+		local crate = scene:Spawn("gr_shipping_crate", 68)
 		scene:Aim(crate)
 		return function() scene:Cleanup() end
 	end,

@@ -24,8 +24,8 @@ function PLUGIN:SaveNodes()
 end
 
 function PLUGIN:QueueSave()
-	if (!ix.shuttingDown) then
-		timer.Create("ixMiningSave", 1, 1, function()
+	if (!gr.shuttingDown) then
+		timer.Create("grMiningSave", 1, 1, function()
 			self:SaveNodes()
 		end)
 	end
@@ -40,11 +40,11 @@ function PLUGIN:LoadData()
 	self.unloaded = {}
 
 	for _, v in ipairs(self:GetData()) do
-		if (!istable(v) or !isstring(v.class) or v.class == "ix_orenode" or !isvector(v.pos)) then
+		if (!istable(v) or !isstring(v.class) or v.class == "gr_orenode" or !isvector(v.pos)) then
 			continue
 		end
 
-		local entity = scripted_ents.IsBasedOn(v.class, "ix_orenode") and ents.Create(v.class)
+		local entity = scripted_ents.IsBasedOn(v.class, "gr_orenode") and ents.Create(v.class)
 
 		if (!IsValid(entity)) then
 			self.unloaded[#self.unloaded + 1] = v

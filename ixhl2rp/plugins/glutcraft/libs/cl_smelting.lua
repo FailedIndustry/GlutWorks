@@ -1,12 +1,12 @@
 
--- Client half of ix.smelting: the smelter's tooltip rows (read by Examine), its entries in the entity menu (the
+-- Client half of gr.smelting: the smelter's tooltip rows (read by Examine), its entries in the entity menu (the
 -- options held Use shows), and how it looks and sounds while it works.
 
 -- Library files load alphabetically, so this one runs before sh_smelting.lua.
-ix.smelting = ix.smelting or {}
+gr.smelting = gr.smelting or {}
 
-function ix.smelting.PopulateTooltip(entity, tooltip)
-	for _, v in ipairs(ix.smelting.DescribeState(entity)) do
+function gr.smelting.PopulateTooltip(entity, tooltip)
+	for _, v in ipairs(gr.smelting.DescribeState(entity)) do
 		local row = tooltip:AddRow(v.id)
 		row:SetText(v.text)
 		row:SizeToContents()
@@ -15,37 +15,37 @@ end
 
 -- Collecting first, then what can go in: one entry per smeltable item and per fuel the player carries. The labels
 -- sort that way in the options (interaction sorts by label). The server re-checks every choice.
-function ix.smelting.AddMenuOptions(entity, client, options)
+function gr.smelting.AddMenuOptions(entity, client, options)
 	local character = client:GetCharacter()
 	local inventory = character and character:GetInventory()
 
-	if (!inventory or !ix.stack) then
+	if (!inventory or !gr.stack) then
 		return
 	end
 
-	if (ix.smelting.HasOutput(entity)) then
+	if (gr.smelting.HasOutput(entity)) then
 		options["Collect output"] = function()
 			return {action = "collect"}
 		end
 	end
 
-	for uniqueID in SortedPairs(ix.smelting.inputs) do
-		local count = ix.stack.Count(inventory, uniqueID)
+	for uniqueID in SortedPairs(gr.smelting.inputs) do
+		local count = gr.stack.Count(inventory, uniqueID)
 
 		if (count > 0) then
-			options["Smelt " .. ix.smelting.GetItemName(uniqueID) .. " (" ..
-				ix.smelting.FormatQuantity(uniqueID, ix.smelting.ToTenths(count)) .. ")"] = function()
+			options["Smelt " .. gr.smelting.GetItemName(uniqueID) .. " (" ..
+				gr.smelting.FormatQuantity(uniqueID, gr.smelting.ToTenths(count)) .. ")"] = function()
 				return {action = "smelt", uniqueID = uniqueID}
 			end
 		end
 	end
 
-	for uniqueID in SortedPairs(ix.smelting.fuels) do
-		local count = ix.stack.Count(inventory, uniqueID)
+	for uniqueID in SortedPairs(gr.smelting.fuels) do
+		local count = gr.stack.Count(inventory, uniqueID)
 
 		if (count > 0) then
-			options["Stoke with " .. ix.smelting.GetItemName(uniqueID) .. " (" ..
-				ix.smelting.FormatQuantity(uniqueID, ix.smelting.ToTenths(count)) .. ")"] = function()
+			options["Stoke with " .. gr.smelting.GetItemName(uniqueID) .. " (" ..
+				gr.smelting.FormatQuantity(uniqueID, gr.smelting.ToTenths(count)) .. ")"] = function()
 				return {action = "fuel", uniqueID = uniqueID}
 			end
 		end
@@ -58,7 +58,7 @@ end
 -- server (sv_smelting.lua). Positions are fractions of the model's bounds, or a station's own
 -- `STATION.smelting.effects = {mouth = Vector(x, y, z), chimney = Vector(x, y, z)}` (fractions, 0 to 1, of the
 -- bounds along each local axis).
-ix.smelting.effects = {
+gr.smelting.effects = {
 	-- the mouth: low on the front (local +x) face; the chimney: the middle of the top
 	mouth = Vector(1.03, 0.5, 0.22),
 	chimney = Vector(0.5, 0.5, 1),
@@ -80,17 +80,17 @@ ix.smelting.effects = {
 	fadeTime = 1.5
 }
 
-local effects = ix.smelting.effects
+local effects = gr.smelting.effects
 local glowMaterial = Material("sprites/light_glow02_add")
 local MODE_COLD, MODE_EMBER, MODE_BURNING = 0, 1, 2
 local LIGHT_KEY = 0x6A00
 
 -- smelters with effects running, to stop them when they go out of view (a dormant entity does not think)
-ix.smelting.active = ix.smelting.active or {}
+gr.smelting.active = gr.smelting.active or {}
 -- smelters near enough for a dynamic light this frame
-ix.smelting.lit = ix.smelting.lit or {}
+gr.smelting.lit = gr.smelting.lit or {}
 
-function ix.smelting.GetMode(entity)
+function gr.smelting.GetMode(entity)
 	if (entity:GetSmeltEnd() > 0) then
 		return MODE_BURNING
 	elseif (entity:GetSmeltFuel() > 0) then
@@ -108,7 +108,7 @@ local function Spot(entity, fraction)
 	return entity:LocalToWorld(Vector(mins.x + size.x * fraction.x, mins.y + size.y * fraction.y, mins.z + size.z * fraction.z))
 end
 
-function ix.smelting.GetEffectSpots(entity)
+function gr.smelting.GetEffectSpots(entity)
 	local station = entity:GetStationTable()
 	local custom = station and station.smelting and station.smelting.effects or {}
 
@@ -116,7 +116,7 @@ function ix.smelting.GetEffectSpots(entity)
 end
 
 -- A slow, uneven flicker between about 0.7 and 1, different for each smelter.
-function ix.smelting.Flicker(entity)
+function gr.smelting.Flicker(entity)
 	local time = RealTime()
 	local seed = entity:EntIndex() * 1.7
 
@@ -125,7 +125,7 @@ function ix.smelting.Flicker(entity)
 end
 
 local function StopEffects(entity)
-	local fx = entity.ixSmeltFX
+	local fx = entity.grSmeltFX
 
 	if (!fx) then
 		return
@@ -144,11 +144,11 @@ local function StopEffects(entity)
 	end
 
 	fx.emitter = nil
-	ix.smelting.lit[entity] = nil
-	ix.smelting.active[entity] = nil
+	gr.smelting.lit[entity] = nil
+	gr.smelting.active[entity] = nil
 end
 
-ix.smelting.StopEffects = StopEffects
+gr.smelting.StopEffects = StopEffects
 
 local function EmitSmoke(entity, fx, position)
 	if (!IsValid(fx.emitter)) then
@@ -178,22 +178,22 @@ local function EmitSmoke(entity, fx, position)
 	end
 end
 
--- Where the local player sees from: the camera in third person (ix.worldui), else the eyes.
+-- Where the local player sees from: the camera in third person (gr.worldui), else the eyes.
 local function ViewOrigin()
 	local client = LocalPlayer()
 
-	if (ix.worldui and ix.worldui.GetView) then
-		return (ix.worldui.GetView(client))
+	if (gr.worldui and gr.worldui.GetView) then
+		return (gr.worldui.GetView(client))
 	end
 
 	return client:EyePos()
 end
 
 --- Called from the station's client Think, about ten times a second while it is in view.
-function ix.smelting.ThinkEffects(entity)
-	local mode = ix.smelting.GetMode(entity)
+function gr.smelting.ThinkEffects(entity)
+	local mode = gr.smelting.GetMode(entity)
 	local distance = ViewOrigin():Distance(entity:WorldSpaceCenter())
-	local fx = entity.ixSmeltFX
+	local fx = entity.grSmeltFX
 
 	if (mode == MODE_COLD or distance > effects.smokeDistance) then
 		if (fx) then
@@ -206,15 +206,15 @@ function ix.smelting.ThinkEffects(entity)
 	if (!fx) then
 		-- a larger smelter has a larger glow and plume
 		fx = {nextSmoke = 0}
-		entity.ixSmeltFX = fx
+		entity.grSmeltFX = fx
 	end
 
 	fx.scale = fx.scale or math.Clamp(entity:BoundingRadius() / 70, 1, 2)
 
-	ix.smelting.active[entity] = true
+	gr.smelting.active[entity] = true
 	fx.mode = mode
 	fx.distance = distance
-	ix.smelting.lit[entity] = distance <= effects.lightDistance and true or nil
+	gr.smelting.lit[entity] = distance <= effects.lightDistance and true or nil
 
 	-- One loop per smelter, kept for as long as its effects run: faded down when it stops burning and up again
 	-- when it starts, and stopped only once it has been silent for a whole fade, so a fade never stops a loop
@@ -249,7 +249,7 @@ function ix.smelting.ThinkEffects(entity)
 	if (mode == MODE_BURNING and CurTime() >= fx.nextSmoke) then
 		fx.nextSmoke = CurTime() + effects.smokeInterval
 
-		local _, chimney = ix.smelting.GetEffectSpots(entity)
+		local _, chimney = gr.smelting.GetEffectSpots(entity)
 
 		if (!fx.smokeLight or CurTime() >= (fx.nextSmokeLight or 0)) then
 			local light = render.GetLightColor(chimney)
@@ -263,15 +263,15 @@ function ix.smelting.ThinkEffects(entity)
 end
 
 --- The glow at the mouth, from the station's DrawTranslucent (so only while it is drawn).
-function ix.smelting.DrawGlow(entity)
-	local fx = entity.ixSmeltFX
+function gr.smelting.DrawGlow(entity)
+	local fx = entity.grSmeltFX
 
-	if (!fx or !ix.smelting.active[entity]) then
+	if (!fx or !gr.smelting.active[entity]) then
 		return
 	end
 
-	local mouth = ix.smelting.GetEffectSpots(entity)
-	local flicker = ix.smelting.Flicker(entity)
+	local mouth = gr.smelting.GetEffectSpots(entity)
+	local flicker = gr.smelting.Flicker(entity)
 	local color = effects.glowColor
 	local bBurning = fx.mode == MODE_BURNING
 	local size = (bBurning and 64 or 22) * flicker * fx.scale
@@ -291,11 +291,11 @@ local lightList = {}
 local nextLightList = 0
 
 local function ByDistance(a, b)
-	return a.ixSmeltFX.distance < b.ixSmeltFX.distance
+	return a.grSmeltFX.distance < b.grSmeltFX.distance
 end
 
-hook.Add("Think", "ixSmeltingLights", function()
-	if (!next(ix.smelting.lit)) then
+hook.Add("Think", "grSmeltingLights", function()
+	if (!next(gr.smelting.lit)) then
 		return
 	end
 
@@ -303,9 +303,9 @@ hook.Add("Think", "ixSmeltingLights", function()
 		nextLightList = RealTime() + 0.25
 		table.Empty(lightList)
 
-		for entity in pairs(ix.smelting.lit) do
-			if (!IsValid(entity) or entity:IsDormant() or !entity.ixSmeltFX or !entity.ixSmeltFX.distance) then
-				ix.smelting.lit[entity] = nil
+		for entity in pairs(gr.smelting.lit) do
+			if (!IsValid(entity) or entity:IsDormant() or !entity.grSmeltFX or !entity.grSmeltFX.distance) then
+				gr.smelting.lit[entity] = nil
 			else
 				lightList[#lightList + 1] = entity
 			end
@@ -319,7 +319,7 @@ hook.Add("Think", "ixSmeltingLights", function()
 	end
 
 	for _, entity in ipairs(lightList) do
-		if (!IsValid(entity) or !ix.smelting.lit[entity] or !entity.ixSmeltFX) then
+		if (!IsValid(entity) or !gr.smelting.lit[entity] or !entity.grSmeltFX) then
 			continue
 		end
 
@@ -327,15 +327,15 @@ hook.Add("Think", "ixSmeltingLights", function()
 		local light = DynamicLight(LIGHT_KEY + entity:EntIndex())
 
 		if (light) then
-			local mouth = ix.smelting.GetEffectSpots(entity)
-			local flicker = ix.smelting.Flicker(entity)
-			local bBurning = entity.ixSmeltFX.mode == MODE_BURNING
+			local mouth = gr.smelting.GetEffectSpots(entity)
+			local flicker = gr.smelting.Flicker(entity)
+			local bBurning = entity.grSmeltFX.mode == MODE_BURNING
 			local color = effects.lightColor
 
 			light.pos = mouth + entity:GetForward() * 10
 			light.r, light.g, light.b = color.r, color.g, color.b
 			light.brightness = (bBurning and 2.2 or 0.6) * flicker
-			light.size = (bBurning and 220 or 80) * flicker * entity.ixSmeltFX.scale
+			light.size = (bBurning and 220 or 80) * flicker * entity.grSmeltFX.scale
 			light.decay = 1000
 			light.dietime = CurTime() + 0.1
 		end
@@ -343,11 +343,11 @@ hook.Add("Think", "ixSmeltingLights", function()
 end)
 
 -- A smelter that went out of view (dormant) or away no longer thinks, so its sound and light are stopped here.
-timer.Create("ixSmeltingEffects", 1, 0, function()
-	for entity in pairs(ix.smelting.active) do
+timer.Create("grSmeltingEffects", 1, 0, function()
+	for entity in pairs(gr.smelting.active) do
 		if (!IsValid(entity)) then
-			ix.smelting.active[entity] = nil
-			ix.smelting.lit[entity] = nil
+			gr.smelting.active[entity] = nil
+			gr.smelting.lit[entity] = nil
 		elseif (entity:IsDormant()) then
 			StopEffects(entity)
 		end

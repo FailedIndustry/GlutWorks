@@ -17,7 +17,7 @@ end
 ResetState()
 
 local function ResetLimpBones(ply)
-	if (!IsValid(ply) or !ply.ixBodyLimpActive) then
+	if (!IsValid(ply) or !ply.grBodyLimpActive) then
 		return
 	end
 
@@ -29,8 +29,8 @@ local function ResetLimpBones(ply)
 		end
 	end
 
-	ply.ixBodyLimpActive = nil
-	ply.ixBodyLimpPhase = nil
+	ply.grBodyLimpActive = nil
+	ply.grBodyLimpPhase = nil
 end
 
 local function ClearAllLimpBones()
@@ -47,14 +47,14 @@ local function firstPerson(client)
 	return IsValid(client) and client:Alive() and client:GetViewEntity() == client
 		and !client:InVehicle() and client:GetObserverMode() == OBS_MODE_NONE
 		and !IsValid(Entity(client:GetLocalVar("ragdoll", 0))) and !(client.CanOverrideView and client:CanOverrideView())
-		and !(IsValid(ix.gui.menu) and ix.gui.menu:IsVisible())
-		and !(IsValid(ix.gui.characterMenu) and ix.gui.characterMenu:IsVisible())
+		and !(IsValid(gr.gui.menu) and gr.gui.menu:IsVisible())
+		and !(IsValid(gr.gui.characterMenu) and gr.gui.characterMenu:IsVisible())
 end
 
 -- The handheld display uses the same grip as a weapon. Move its face and pointer plane together.
-function ix.body.ApplyHeldMotion(pos, angles)
-	if (ix.option.Get("reduceMotionEffects", false)) then return end
-	local exposure = ix.plugin.Get("exposure")
+function gr.body.ApplyHeldMotion(pos, angles)
+	if (gr.option.Get("reduceMotionEffects", false)) then return end
+	local exposure = gr.plugin.Get("exposure")
 	local cold = exposure and exposure:GetBodyState().shiver or 0
 	local arm = state.shake
 	if ((arm + cold) < 0.001 or !firstPerson(LocalPlayer())) then return end
@@ -72,14 +72,14 @@ function ix.body.ApplyHeldMotion(pos, angles)
 end
 
 function PLUGIN:CalcViewModelView(weapon, model, oldPos, oldAngles, pos, angles)
-	ix.body.ApplyHeldMotion(pos, angles)
+	gr.body.ApplyHeldMotion(pos, angles)
 end
 
 function PLUGIN:CalcView(client, origin, angles)
-	if (state.torso + state.limp < 0.001 or ix.option.Get("reduceMotionEffects", false) or !firstPerson(client)) then return end
+	if (state.torso + state.limp < 0.001 or gr.option.Get("reduceMotionEffects", false) or !firstPerson(client)) then return end
 	-- Slow, oblique sway with the breath. A single shortened stride drops the eye on a bad leg.
 	local breath = Tremor(RealTime() * 1.8) * state.torso
-	local hitch = ix.body.StumbleStep(client) * state.limp
+	local hitch = gr.body.StumbleStep(client) * state.limp
 	angles.p = angles.p + 0.38 * breath + 0.32 * hitch
 	angles.r = angles.r + 0.85 * breath - 0.58 * hitch
 	origin.z = origin.z - 1.55 * hitch
@@ -89,7 +89,7 @@ local defocus = Material("pp/blurscreen")
 function PLUGIN:RenderScreenspaceEffects()
 	if (state.head < 0.01 or render.GetRenderTarget() or !firstPerson(LocalPlayer())) then return end
 	local focus = 0.62
-	if (!ix.option.Get("reduceMotionEffects", false)) then
+	if (!gr.option.Get("reduceMotionEffects", false)) then
 		focus = 0.60 + 0.40 * math.sin(RealTime() * 1.7)
 	end
 	defocus:SetFloat("$blur", state.head * focus * 4.8)
@@ -108,7 +108,7 @@ local function woundStrength(wound)
 end
 
 local function UpdateLimpBones(frameTime)
-	local bEnabled = ix.config.Get("bodyWoundsEnabled", true)
+	local bEnabled = gr.config.Get("bodyWoundsEnabled", true)
 	local origin = EyePos()
 	local maxDistSqr = PLUGIN.limp.range ^ 2
 
@@ -123,10 +123,10 @@ local function UpdateLimpBones(frameTime)
 
 		if (bLimping) then
 			local cadence = math.Clamp(speed / 36, 2.2, 5.5)
-			ply.ixBodyLimpPhase = (ply.ixBodyLimpPhase or (ply:EntIndex() * 0.9)) + frameTime * cadence
+			ply.grBodyLimpPhase = (ply.grBodyLimpPhase or (ply:EntIndex() * 0.9)) + frameTime * cadence
 
 			local frac = math.Clamp(legPenalty / 0.35, 0, 1)
-			local hitch = math.max(0, math.sin(ply.ixBodyLimpPhase)) ^ 2
+			local hitch = math.max(0, math.sin(ply.grBodyLimpPhase)) ^ 2
 			local pelvis = ply:LookupBone("ValveBiped.Bip01_Pelvis")
 			local spine = ply:LookupBone("ValveBiped.Bip01_Spine")
 
@@ -142,8 +142,8 @@ local function UpdateLimpBones(frameTime)
 				))
 			end
 
-			ply.ixBodyLimpActive = true
-		elseif (ply.ixBodyLimpActive) then
+			ply.grBodyLimpActive = true
+		elseif (ply.grBodyLimpActive) then
 			ResetLimpBones(ply)
 		end
 	end
@@ -164,9 +164,9 @@ function PLUGIN:Think()
 	UpdateLimpBones(frameTime)
 
 	local character = client:GetCharacter()
-	local bActive = ix.config.Get("bodyWoundsEnabled", true) and character != nil and client:Alive()
+	local bActive = gr.config.Get("bodyWoundsEnabled", true) and character != nil and client:Alive()
 		and client:GetViewEntity() == client
-		and !(IsValid(ix.gui.characterMenu) and !ix.gui.characterMenu:IsClosing())
+		and !(IsValid(gr.gui.characterMenu) and !gr.gui.characterMenu:IsClosing())
 
 	if (!bActive) then
 		if (state.character) then
@@ -181,7 +181,7 @@ function PLUGIN:Think()
 		state.character = character:GetID()
 	end
 
-	local wounds = ix.body.GetWounds(client)
+	local wounds = gr.body.GetWounds(client)
 	local rate = frameTime * self.limp.smoothing
 	state.shake = math.Approach(state.shake, woundStrength(wounds.arms), rate)
 	state.torso = math.Approach(state.torso, math.max(woundStrength(wounds.chest), woundStrength(wounds.waist) * 0.75), rate)
@@ -191,7 +191,7 @@ function PLUGIN:Think()
 end
 
 function PLUGIN:PopulateCharacterInfo(client, character, tooltip)
-	if (!ix.config.Get("bodyWoundsEnabled", true) or !IsValid(client) or !client:Alive()) then
+	if (!gr.config.Get("bodyWoundsEnabled", true) or !IsValid(client) or !client:Alive()) then
 		return
 	end
 
@@ -201,10 +201,10 @@ function PLUGIN:PopulateCharacterInfo(client, character, tooltip)
 		return
 	end
 
-	local harmColor = ix.body and ix.body.COLORS and ix.body.COLORS.harm
+	local harmColor = gr.body and gr.body.COLORS and gr.body.COLORS.harm
 
 	if (isnumber(effects.legs) and effects.legs > 0) then
-		local row = tooltip:AddRowAfter("description", "ixBodyLimp")
+		local row = tooltip:AddRowAfter("description", "grBodyLimp")
 		row:SetText("Walking with a limp.")
 
 		if (harmColor) then
@@ -215,7 +215,7 @@ function PLUGIN:PopulateCharacterInfo(client, character, tooltip)
 	end
 
 	if (isnumber(effects.arms) and effects.arms > 0) then
-		local row = tooltip:AddRowAfter("description", "ixBodyArmInjury")
+		local row = tooltip:AddRowAfter("description", "grBodyArmInjury")
 		row:SetText("Favouring an injured arm.")
 
 		if (harmColor) then

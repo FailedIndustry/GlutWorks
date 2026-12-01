@@ -9,7 +9,7 @@ PLUGIN.answerTime = 1
 
 PLUGIN.tradeSound = "ambient/levels/labs/coinslot1.wav"
 
--- The phrases Helix's vendor (gears/plugins/vendor/sh_plugin.lua, ixVendorTrade) and the stacking plugin send
+-- The phrases Helix's vendor (gears/plugins/vendor/sh_plugin.lua, grVendorTrade) and the stacking plugin send
 -- as the answer to a trade: the ones for a trade that went through, and the refusals. No other notice is taken
 -- for an answer, whenever it arrives.
 PLUGIN.successNotices = {
@@ -28,7 +28,7 @@ PLUGIN.refusalNotices = {
 }
 
 local function Refused()
-	local interaction = ix.plugin.list.interaction
+	local interaction = gr.plugin.list.interaction
 
 	if (interaction and interaction.PlayActionSound) then
 		interaction:PlayActionSound("cancel")
@@ -38,17 +38,17 @@ local function Refused()
 end
 
 local function ItemName(uniqueID)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 
 	return itemTable and L(itemTable.name) or uniqueID
 end
 
--- "Iron (1.0 kg)" for a stackable, whose trade moves ix.stack.GetTradeAmount; the plain name otherwise.
+-- "Iron (1.0 kg)" for a stackable, whose trade moves gr.stack.GetTradeAmount; the plain name otherwise.
 local function TradeLabel(uniqueID)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 
-	if (itemTable and ix.stack and ix.stack.IsStackable(itemTable)) then
-		return ItemName(uniqueID) .. " (" .. ix.stack.Format(itemTable, ix.stack.GetTradeAmount(uniqueID)) .. ")"
+	if (itemTable and gr.stack and gr.stack.IsStackable(itemTable)) then
+		return ItemName(uniqueID) .. " (" .. gr.stack.Format(itemTable, gr.stack.GetTradeAmount(uniqueID)) .. ")"
 	end
 
 	return ItemName(uniqueID)
@@ -56,8 +56,8 @@ end
 
 -- How much of an item the vendor would find to buy: what the character carries (not in bags), not equipped.
 local function Held(inventory, uniqueID)
-	if (ix.stack and ix.stack.IsStackable(uniqueID)) then
-		return ix.stack.Count(inventory, uniqueID)
+	if (gr.stack and gr.stack.IsStackable(uniqueID)) then
+		return gr.stack.Count(inventory, uniqueID)
 	end
 
 	local count = 0
@@ -89,11 +89,11 @@ function PLUGIN:BuildRows(vendor)
 		return rows
 	end
 
-	local money = vendor.ixPanelMoney
+	local money = vendor.grPanelMoney
 
 	rows[#rows + 1] = {
-		label = L("vendorPanelYou", ix.currency.Get(character:GetMoney())),
-		detail = money and L("vendorPanelThey", ix.currency.Get(money)) or nil,
+		label = L("vendorPanelYou", gr.currency.Get(character:GetMoney())),
+		detail = money and L("vendorPanelThey", gr.currency.Get(money)) or nil,
 		heading = true
 	}
 
@@ -102,14 +102,14 @@ function PLUGIN:BuildRows(vendor)
 	for uniqueID, data in pairs(items) do
 		local mode = data[VENDOR_MODE]
 
-		if (!mode or !ix.item.list[uniqueID]) then
+		if (!mode or !gr.item.list[uniqueID]) then
 			continue
 		end
 
 		if (mode != VENDOR_BUYONLY) then
 			local price = vendor:GetPrice(uniqueID)
 			local stock = vendor:GetStock(uniqueID)
-			local detail = ix.currency.Get(price)
+			local detail = gr.currency.Get(price)
 
 			if (stock) then
 				detail = detail .. ", " .. (stock > 0 and L("vendorPanelStock", stock) or L("vendorPanelSoldOut"))
@@ -130,7 +130,7 @@ function PLUGIN:BuildRows(vendor)
 
 			buying[#buying + 1] = {
 				label = L("vendorPanelSellRow", TradeLabel(uniqueID)),
-				detail = ix.currency.Get(price),
+				detail = gr.currency.Get(price),
 				dim = (money != nil and money < price) or (stock != nil and stock >= max),
 				uniqueID = uniqueID,
 				bSelling = true
@@ -195,7 +195,7 @@ function PLUGIN:Trade(row)
 	self.nextTrade = RealTime() + self.tradeInterval
 	self.pending = {time = RealTime(), holdings = Holdings()}
 
-	net.Start("ixVendorTrade")
+	net.Start("grVendorTrade")
 		net.WriteString(row.uniqueID)
 		net.WriteBool(row.bSelling)
 	net.SendToServer()
@@ -214,7 +214,7 @@ function PLUGIN:OpenPanel(vendor)
 
 	self.bOpening = true
 
-	local panel = ix.worldui.Open({
+	local panel = gr.worldui.Open({
 		anchor = vendor,
 		title = vendor:GetDisplayName(),
 		rows = rows,
@@ -227,11 +227,11 @@ function PLUGIN:OpenPanel(vendor)
 			self.pending = nil
 
 			-- a new panel for a vendor that has just opened again: the server already has this player there
-			if (reason == ix.worldui.reasons.replaced and self.bOpening) then
+			if (reason == gr.worldui.reasons.replaced and self.bOpening) then
 				return
 			end
 
-			net.Start("ixVendorClose")
+			net.Start("grVendorClose")
 			net.SendToServer()
 		end
 	})
@@ -309,12 +309,12 @@ end
 
 -- Helix's client receivers for the vendor (gears/plugins/vendor/sh_plugin.lua) are wrapped: opening shows the
 -- world panel instead of the window, and money and stock updates go to the panel's vendor. The editor still
--- opens Helix's window (ixVendorEditor, untouched), and while that window is up the originals run.
+-- opens Helix's window (grVendorEditor, untouched), and while that window is up the originals run.
 function PLUGIN:WrapReceivers()
 	local receivers = net.Receivers
 	local original = self.originalReceivers or {}
 
-	for _, name in ipairs({"ixvendoropen", "ixvendormoney", "ixvendorstock", "ixvendoredit"}) do
+	for _, name in ipairs({"grvendoropen", "grvendormoney", "grvendorstock", "grvendoredit"}) do
 		if (receivers[name] and receivers[name] != self.receivers[name]) then
 			original[name] = receivers[name]
 		end
@@ -331,25 +331,25 @@ end
 -- tap already say they can be talked to, so while immersion hides the HUD it is not made, and one already made goes
 -- on the vendor's next think; with immersionHideHUD off it comes back.
 local function BubbleHidden()
-	local immersion = ix.plugin.list.immersion
+	local immersion = gr.plugin.list.immersion
 
 	return immersion != nil and immersion:IsHUDHidden(LocalPlayer())
 end
 
 function PLUGIN:HideBubbles()
-	local stored = scripted_ents.GetStored("ix_vendor")
+	local stored = scripted_ents.GetStored("gr_vendor")
 	local ENT = stored and stored.t
 
-	if (!ENT or ENT.ixVendorPanelCreateBubble) then
+	if (!ENT or ENT.grVendorPanelCreateBubble) then
 		return
 	end
 
-	ENT.ixVendorPanelCreateBubble = ENT.CreateBubble
-	ENT.ixVendorPanelThink = ENT.Think
+	ENT.grVendorPanelCreateBubble = ENT.CreateBubble
+	ENT.grVendorPanelThink = ENT.Think
 
 	function ENT:CreateBubble(...)
 		if (!BubbleHidden()) then
-			return self:ixVendorPanelCreateBubble(...)
+			return self:grVendorPanelCreateBubble(...)
 		end
 	end
 
@@ -358,13 +358,13 @@ function PLUGIN:HideBubbles()
 			self.bubble:Remove()
 		end
 
-		return self:ixVendorPanelThink(...)
+		return self:grVendorPanelThink(...)
 	end
 end
 
 PLUGIN.receivers = {}
 
-PLUGIN.receivers.ixvendoropen = function()
+PLUGIN.receivers.grvendoropen = function()
 	local vendor = net.ReadEntity()
 
 	if (!IsValid(vendor)) then
@@ -378,21 +378,21 @@ PLUGIN.receivers.ixvendoropen = function()
 	PLUGIN:OpenPanel(vendor)
 end
 
-PLUGIN.receivers.ixvendormoney = function(length)
-	if (IsValid(ix.gui.vendor)) then
-		return PLUGIN.originalReceivers.ixvendormoney(length)
+PLUGIN.receivers.grvendormoney = function(length)
+	if (IsValid(gr.gui.vendor)) then
+		return PLUGIN.originalReceivers.grvendormoney(length)
 	end
 
-	-- Helix's 16 bits cannot carry 65,536 or more, nor "keeps no money"; ixVendorPanelMoney (sv_plugin.lua)
+	-- Helix's 16 bits cannot carry 65,536 or more, nor "keeps no money"; grVendorPanelMoney (sv_plugin.lua)
 	-- follows every change with the real amount, so this one is read and set aside.
 	net.ReadUInt(16)
 end
 
 -- An edit from the vendor editor (staff), which Helix sends to everyone trading with the vendor but applies only
 -- to its own window: the same changes, applied to the open panel's vendor.
-PLUGIN.receivers.ixvendoredit = function(length)
-	if (IsValid(ix.gui.vendor)) then
-		return PLUGIN.originalReceivers.ixvendoredit(length)
+PLUGIN.receivers.grvendoredit = function(length)
+	if (IsValid(gr.gui.vendor)) then
+		return PLUGIN.originalReceivers.grvendoredit(length)
 	end
 
 	local key = net.ReadString()
@@ -431,9 +431,9 @@ PLUGIN.receivers.ixvendoredit = function(length)
 	PLUGIN:RefreshPanel(true)
 end
 
-PLUGIN.receivers.ixvendorstock = function(length)
-	if (IsValid(ix.gui.vendor)) then
-		return PLUGIN.originalReceivers.ixvendorstock(length)
+PLUGIN.receivers.grvendorstock = function(length)
+	if (IsValid(gr.gui.vendor)) then
+		return PLUGIN.originalReceivers.grvendorstock(length)
 	end
 
 	local panel = PLUGIN:GetPanel()
@@ -448,14 +448,14 @@ PLUGIN.receivers.ixvendorstock = function(length)
 end
 
 -- Whether the vendor keeps money, and how much (sv_plugin.lua): right after it opens, and whenever it changes.
-net.Receive("ixVendorPanelMoney", function()
+net.Receive("grVendorPanelMoney", function()
 	local vendor = net.ReadEntity()
 	local bTracks = net.ReadBool()
 	local money = net.ReadUInt(32)
 
 	if (IsValid(vendor)) then
 		vendor.money = bTracks and money or nil
-		vendor.ixPanelMoney = vendor.money
+		vendor.grPanelMoney = vendor.money
 		PLUGIN:RefreshPanel(true)
 	end
 end)
@@ -465,7 +465,7 @@ function PLUGIN:InitializedPlugins()
 	self:HideBubbles()
 end
 
-if (net.Receivers.ixvendoropen) then
+if (net.Receivers.grvendoropen) then
 	PLUGIN:WrapReceivers()
 	PLUGIN:HideBubbles()
 end

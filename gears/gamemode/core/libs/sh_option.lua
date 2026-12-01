@@ -3,31 +3,31 @@
 Client-side configuration management.
 
 The `option` library provides a cleaner way to manage any arbitrary data on the client without the hassle of managing CVars. It
-is analagous to the `ix.config` library, but it only deals with data that needs to be stored on the client.
+is analagous to the `gr.config` library, but it only deals with data that needs to be stored on the client.
 
 To get started, you'll need to define an option in a client realm so the framework can be aware of its existence. This can be
 done in the `cl_init.lua` file of your schema, or in an `if (CLIENT) then` statement in the `sh_plugin.lua` file of your plugin:
-	ix.option.Add("headbob", ix.type.bool, true)
+	gr.option.Add("headbob", gr.type.bool, true)
 
 If you need to get the value of an option on the server, you'll need to specify `true` for the `bNetworked` argument in
-`ix.option.Add`. *NOTE:* You also need to define your option in a *shared* realm, since the server now also needs to be aware
+`gr.option.Add`. *NOTE:* You also need to define your option in a *shared* realm, since the server now also needs to be aware
 of its existence. This makes it so that the client will send that option's value to the server whenever it changes, which then
 means that the server can now retrieve the value that the client has the option set to. For example, if you need to get what
 language a client is using, you can simply do the following:
-	ix.option.Get(player.GetByID(1), "language", "english")
+	gr.option.Get(player.GetByID(1), "language", "english")
 
 This will return the language of the player, or `"english"` if one isn't found. Note that `"language"` is a networked option
 that is already defined in the framework, so it will always be available. All options will show up in the options menu on the
-client, unless `hidden` returns `true` when using `ix.option.Add`.
+client, unless `hidden` returns `true` when using `gr.option.Add`.
 
 Note that the labels for each option in the menu will use a language phrase to show the name. For example, if your option is
 named `headbob`, then you'll need to define a language phrase called `optHeadbob` that will be used as the option title.
 ]]
--- @module ix.option
+-- @module gr.option
 
-ix.option = ix.option or {}
-ix.option.stored = ix.option.stored or {}
-ix.option.categories = ix.option.categories or {}
+gr.option = gr.option or {}
+gr.option.stored = gr.option.stored or {}
+gr.option.categories = gr.option.categories or {}
 
 --- Creates a client-side configuration option with the given information.
 -- @realm shared
@@ -35,19 +35,19 @@ ix.option.categories = ix.option.categories or {}
 -- @ixtype optionType Type of this option
 -- @param default Default value that this option will have - this can be nil if needed
 -- @tparam OptionStructure data Additional settings for this option
--- @usage ix.option.Add("animationScale", ix.type.number, 1, {
+-- @usage gr.option.Add("animationScale", gr.type.number, 1, {
 -- 	category = "appearance",
 -- 	min = 0.3,
 -- 	max = 2,
 -- 	decimals = 1
 -- })
-function ix.option.Add(key, optionType, default, data)
+function gr.option.Add(key, optionType, default, data)
 	assert(isstring(key) and key:find("%S"), "expected a non-empty string for the key")
 
 	data = data or {}
 
-	local oldOption = ix.option.stored[key]
-	local categories = ix.option.categories
+	local oldOption = gr.option.stored[key]
+	local categories = gr.option.categories
 	local category = data.category or "misc"
 	local upperName = key:sub(1, 1):upper() .. key:sub(2)
 
@@ -59,7 +59,7 @@ function ix.option.Add(key, optionType, default, data)
 		default = oldOption.default
 	end
 
-	--- You can specify additional optional arguments for `ix.option.Add` by passing in a table of specific fields as the fourth
+	--- You can specify additional optional arguments for `gr.option.Add` by passing in a table of specific fields as the fourth
 	-- argument.
 	-- @table OptionStructure
 	-- @realm shared
@@ -74,20 +74,20 @@ function ix.option.Add(key, optionType, default, data)
 	-- `L("category name")`. This means that you must create a language phrase for the category name - otherwise it will only
 	-- show as the exact string you've specified. If no category is set, it will default to `"misc"`.
 	-- @field[type=number,opt=0] min The minimum allowed amount when setting this option. This field is not
-	-- applicable to any type other than `ix.type.number`.
+	-- applicable to any type other than `gr.type.number`.
 	-- @field[type=number,opt=10] max The maximum allowed amount when setting this option. This field is not
-	-- applicable to any type other than `ix.type.number`.
+	-- applicable to any type other than `gr.type.number`.
 	-- @field[type=number,opt=0] decimals How many decimals to constrain to when using a number type. This field is not
-	-- applicable to any type other than `ix.type.number`.
+	-- applicable to any type other than `gr.type.number`.
 	-- @field[type=boolean,opt=false] bNetworked Whether or not the server should be aware of this option for each client.
 	-- @field[type=function,opt] OnChanged The function to run when this option is changed - this includes whether it was set
-	-- by the player, or through code using `ix.option.Set`.
+	-- by the player, or through code using `gr.option.Set`.
 	-- 	OnChanged = function(oldValue, value)
 	-- 		print("new value is", value)
 	-- 	end
 	-- @field[type=function,opt] hidden The function to check whether the option should be hidden from the options menu.
 	-- @field[type=function,opt] populate The function to run when the option needs to be added to the menu. This is a required
-	-- field for any array options. It should return a table of entries where the key is the value to set in `ix.option.Set`,
+	-- field for any array options. It should return a table of entries where the key is the value to set in `gr.option.Set`,
 	-- and the value is the display name for the entry. An example:
 	--
 	-- 	populate = function()
@@ -97,7 +97,7 @@ function ix.option.Add(key, optionType, default, data)
 	-- 			["spanish"] = "Spanish"
 	-- 		}
 	-- 	end
-	ix.option.stored[key] = {
+	gr.option.stored[key] = {
 		key = key,
 		phrase = data.phrase or "opt" .. upperName,
 		description = data.description or "optd" .. upperName,
@@ -118,14 +118,14 @@ end
 -- @realm shared
 -- @string key Unique ID of the option
 -- @param value Default value for the user option
-function ix.option.SetDefault(key, value)
-	local option = ix.option.stored[key]
+function gr.option.SetDefault(key, value)
+	local option = gr.option.stored[key]
 
 	if (option) then
 		option.default = value
 	else
 		-- set up dummy option if we're setting default of option that doesn't exist yet (i.e schema setting framework default)
-		ix.option.stored[key] = {
+		gr.option.stored[key] = {
 			default = value
 		}
 	end
@@ -134,33 +134,33 @@ end
 --- Loads all saved options from disk.
 -- @realm shared
 -- @internal
-function ix.option.Load()
-	ix.util.Include("gears/gamemode/config/sh_options.lua")
+function gr.option.Load()
+	gr.util.Include("gears/gamemode/config/sh_options.lua")
 
 	if (CLIENT) then
-		local options = ix.data.Get("options", nil, true, true)
+		local options = gr.data.Get("options", nil, true, true)
 
 		if (options) then
 			for k, v in pairs(options) do
-				ix.option.client[k] = v
+				gr.option.client[k] = v
 			end
 		end
 
-		ix.option.Sync()
+		gr.option.Sync()
 	end
 end
 
 --- Returns all of the available options. Note that this does contain the actual values of the options, just their properties.
 -- @realm shared
 -- @treturn table Table of all options
--- @usage PrintTable(ix.option.GetAll())
+-- @usage PrintTable(gr.option.GetAll())
 -- > language:
 -- >	bNetworked = true
 -- >	default = english
 -- >	type = 512
 -- -- etc.
-function ix.option.GetAll()
-	return ix.option.stored
+function gr.option.GetAll()
+	return gr.option.stored
 end
 
 
@@ -169,7 +169,7 @@ end
 -- @realm shared
 -- @bool[opt=false] bRemoveHidden Remove entries that are marked as hidden
 -- @treturn table Table of all options
--- @usage PrintTable(ix.option.GetAllByCategories())
+-- @usage PrintTable(gr.option.GetAllByCategories())
 -- > general:
 -- >	1:
 -- >		key = language
@@ -177,12 +177,12 @@ end
 -- >		default = english
 -- >		type = 512
 -- -- etc.
-function ix.option.GetAllByCategories(bRemoveHidden)
+function gr.option.GetAllByCategories(bRemoveHidden)
 	local result = {}
 
-	for k, v in pairs(ix.option.categories) do
+	for k, v in pairs(gr.option.categories) do
 		for k2, _ in pairs(v) do
-			local option = ix.option.stored[k2]
+			local option = gr.option.stored[k2]
 
 			if (bRemoveHidden and isfunction(option.hidden) and option.hidden()) then
 				continue
@@ -198,7 +198,7 @@ function ix.option.GetAllByCategories(bRemoveHidden)
 end
 
 if (CLIENT) then
-	ix.option.client = ix.option.client or {}
+	gr.option.client = gr.option.client or {}
 
 	--- Sets an option value for the local player.
 	-- This function will error when an invalid key is passed.
@@ -206,25 +206,25 @@ if (CLIENT) then
 	-- @string key Unique ID of the option
 	-- @param value New value to assign to the option
 	-- @bool[opt=false] bNoSave Whether or not to avoid saving
-	function ix.option.Set(key, value, bNoSave)
-		local option = assert(ix.option.stored[key], "invalid option key \"" .. tostring(key) .. "\"")
+	function gr.option.Set(key, value, bNoSave)
+		local option = assert(gr.option.stored[key], "invalid option key \"" .. tostring(key) .. "\"")
 
-		if (option.type == ix.type.number) then
+		if (option.type == gr.type.number) then
 			value = math.Clamp(math.Round(value, option.decimals), option.min, option.max)
 		end
 
-		local oldValue = ix.option.client[key]
-		ix.option.client[key] = value
+		local oldValue = gr.option.client[key]
+		gr.option.client[key] = value
 
 		if (option.bNetworked) then
-			net.Start("ixOptionSet")
+			net.Start("grOptionSet")
 				net.WriteString(key)
 				net.WriteType(value)
 			net.SendToServer()
 		end
 
 		if (!bNoSave) then
-			ix.option.Save()
+			gr.option.Save()
 		end
 
 		if (isfunction(option.OnChanged)) then
@@ -238,11 +238,11 @@ if (CLIENT) then
 	-- @param default Default value to return if the option is not set
 	-- @return[1] Value associated with the key
 	-- @return[2] The given default if the option is not set
-	function ix.option.Get(key, default)
-		local option = ix.option.stored[key]
+	function gr.option.Get(key, default)
+		local option = gr.option.stored[key]
 
 		if (option) then
-			local localValue = ix.option.client[key]
+			local localValue = gr.option.client[key]
 
 			if (localValue != nil) then
 				return localValue
@@ -257,23 +257,23 @@ if (CLIENT) then
 	--- Saves all options to disk.
 	-- @realm client
 	-- @internal
-	function ix.option.Save()
-		ix.data.Set("options", ix.option.client, true, true)
+	function gr.option.Save()
+		gr.data.Set("options", gr.option.client, true, true)
 	end
 
 	--- Syncs all networked options to the server.
 	-- @realm client
-	function ix.option.Sync()
+	function gr.option.Sync()
 		local options = {}
 
-		for k, v in pairs(ix.option.stored) do
+		for k, v in pairs(gr.option.stored) do
 			if (v.bNetworked) then
-				options[#options + 1] = {k, ix.option.client[k]}
+				options[#options + 1] = {k, gr.option.client[k]}
 			end
 		end
 
 		if (#options > 0) then
-			net.Start("ixOptionSync")
+			net.Start("grOptionSync")
 			net.WriteUInt(#options, 8)
 
 			for _, v in ipairs(options) do
@@ -285,10 +285,10 @@ if (CLIENT) then
 		end
 	end
 else
-	util.AddNetworkString("ixOptionSet")
-	util.AddNetworkString("ixOptionSync")
+	util.AddNetworkString("grOptionSet")
+	util.AddNetworkString("grOptionSync")
 
-	ix.option.clients = ix.option.clients or {}
+	gr.option.clients = gr.option.clients or {}
 
 	--- Retrieves an option value from the specified player. If it is not set, it'll return the default that you've specified.
 	-- This function will error when an invalid player is passed.
@@ -298,13 +298,13 @@ else
 	-- @param default Default value to return if the option is not set
 	-- @return[1] Value associated with the key
 	-- @return[2] The given default if the option is not set
-	function ix.option.Get(client, key, default)
+	function gr.option.Get(client, key, default)
 		assert(IsValid(client) and client:IsPlayer(), "expected valid player for argument #1")
 
-		local option = ix.option.stored[key]
+		local option = gr.option.stored[key]
 
 		if (option) then
-			local clientOptions = ix.option.clients[client:SteamID64()]
+			local clientOptions = gr.option.clients[client:SteamID64()]
 
 			if (clientOptions) then
 				local clientOption = clientOptions[key]
@@ -321,28 +321,28 @@ else
 	end
 
 	--- Returns a value a client sent for an option as the option holds it, or nil and false when it can't hold it: a
-	-- boolean for `ix.type.bool`; a number, rounded and clamped, for `ix.type.number`; a string for strings; one of
-	-- `populate`'s entries, where the server can list them, for `ix.type.array`. Server code reads these values
-	-- (`ix.option.Get`), the language among them, so they are what the option says they are.
+	-- boolean for `gr.type.bool`; a number, rounded and clamped, for `gr.type.number`; a string for strings; one of
+	-- `populate`'s entries, where the server can list them, for `gr.type.array`. Server code reads these values
+	-- (`gr.option.Get`), the language among them, so they are what the option says they are.
 	-- @realm server
-	-- @tab option The option, from `ix.option.stored`
+	-- @tab option The option, from `gr.option.stored`
 	-- @param value What the client sent
 	-- @return The value to keep
 	-- @treturn bool Whether or not it may be kept
-	function ix.option.Sanitize(option, value)
+	function gr.option.Sanitize(option, value)
 		local optionType = option.type
 
-		if (optionType == ix.type.bool) then
+		if (optionType == gr.type.bool) then
 			return value, isbool(value)
-		elseif (optionType == ix.type.number) then
+		elseif (optionType == gr.type.number) then
 			if (!isnumber(value)) then
 				return nil, false
 			end
 
 			return math.Clamp(math.Round(value, option.decimals or 0), option.min, option.max), true
-		elseif (optionType == ix.type.string or optionType == ix.type.text) then
+		elseif (optionType == gr.type.string or optionType == gr.type.text) then
 			return value, isstring(value)
-		elseif (optionType == ix.type.array) then
+		elseif (optionType == gr.type.array) then
 			if (!isstring(value) and !isnumber(value)) then
 				return nil, false
 			end
@@ -363,21 +363,21 @@ else
 	end
 
 	-- sent whenever a client's networked option has changed
-	net.Receive("ixOptionSet", function(length, client)
+	net.Receive("grOptionSet", function(length, client)
 		local key = net.ReadString()
-		local value, bPlain = ix.util.ReadClientType()
+		local value, bPlain = gr.util.ReadClientType()
 
 		local steamID = client:SteamID64()
-		local option = ix.option.stored[key]
+		local option = gr.option.stored[key]
 		local bValid
 
 		if (option and bPlain) then
-			value, bValid = ix.option.Sanitize(option, value)
+			value, bValid = gr.option.Sanitize(option, value)
 		end
 
 		if (option and bValid) then
-			ix.option.clients[steamID] = ix.option.clients[steamID] or {}
-			ix.option.clients[steamID][key] = value
+			gr.option.clients[steamID] = gr.option.clients[steamID] or {}
+			gr.option.clients[steamID][key] = value
 		elseif (option) then
 			return
 		else
@@ -388,13 +388,13 @@ else
 	end)
 
 	-- sent on first load to sync all networked option values
-	net.Receive("ixOptionSync", function(length, client)
+	net.Receive("grOptionSync", function(length, client)
 		local indices = net.ReadUInt(8)
 		local data = {}
 
 		for _ = 1, indices do
 			local key = net.ReadString()
-			local value, bPlain = ix.util.ReadClientType()
+			local value, bPlain = gr.util.ReadClientType()
 
 			if (!bPlain) then
 				return
@@ -404,16 +404,16 @@ else
 		end
 
 		local steamID = client:SteamID64()
-		ix.option.clients[steamID] = ix.option.clients[steamID] or {}
+		gr.option.clients[steamID] = gr.option.clients[steamID] or {}
 
 		for k, v in pairs(data) do
-			local option = ix.option.stored[k]
+			local option = gr.option.stored[k]
 
 			if (option) then
-				local value, bValid = ix.option.Sanitize(option, v)
+				local value, bValid = gr.option.Sanitize(option, v)
 
 				if (bValid) then
-					ix.option.clients[steamID][k] = value
+					gr.option.clients[steamID][k] = value
 				end
 			else
 				return ErrorNoHalt(string.format(

@@ -17,7 +17,7 @@ function PLUGIN:UpdateBiosignalLocations()
 
 	-- Clear expired requests.
 	for i, data in ipairs(self.requestLocations) do
-		if (curTime - data.time >= ix.config.Get("expireRequests")) then
+		if (curTime - data.time >= gr.config.Get("expireRequests")) then
 			self.requestLocations[i] = nil
 		end
 	end

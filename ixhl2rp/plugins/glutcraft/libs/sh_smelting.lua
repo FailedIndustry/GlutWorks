@@ -2,18 +2,18 @@
 -- Smelting: a station whose definition has a `smelting` table (see ixcraft/stations/sh_smelter.lua)
 -- burns fuel to turn ore and smeltable junk into resources, one operation at a time.
 -- Everything a smelter accepts and produces is defined in this file.
-ix.smelting = ix.smelting or {}
+gr.smelting = gr.smelting or {}
 
 -- How many operations one unit of each fuel powers. A unit is 1 kg of a weighed (stackable) item,
 -- or one item otherwise; weighed fuel can be added in 0.1 kg steps.
-ix.smelting.fuels = {
+gr.smelting.fuels = {
 	coal = 4,
 	coal_ore = 2
 }
 
 -- One operation consumes `amount` units of the input and produces `yield` kg of `result`.
 -- Amounts and yields are in 0.1 steps.
-ix.smelting.inputs = {
+gr.smelting.inputs = {
 	iron_ore = {amount = 1, result = "iron", yield = 0.5},
 	copper_ore = {amount = 1, result = "copper", yield = 0.5},
 	-- there are no tin or gold resources yet, so these ores only give metal scrap
@@ -34,16 +34,16 @@ ix.smelting.inputs = {
 }
 
 -- Fuel is kept in tenths of an operation, so that 0.1 kg of any fuel is a whole number.
-ix.smelting.FUEL_PER_OPERATION = 10
+gr.smelting.FUEL_PER_OPERATION = 10
 
 --- Converts a quantity in 0.1 steps to a whole number of tenths.
-function ix.smelting.ToTenths(quantity)
+function gr.smelting.ToTenths(quantity)
 	return math.Round((tonumber(quantity) or 0) * 10)
 end
 
 --- Formats a quantity of an item: "1.5 kg" for weighed items, "x3" otherwise.
-function ix.smelting.FormatQuantity(uniqueID, tenths)
-	local itemTable = ix.item.list[uniqueID]
+function gr.smelting.FormatQuantity(uniqueID, tenths)
+	local itemTable = gr.item.list[uniqueID]
 
 	if (itemTable and itemTable.stackLimit) then
 		return string.format("%.1f %s", tenths / 10, itemTable.stackUnit or "kg")
@@ -53,19 +53,19 @@ function ix.smelting.FormatQuantity(uniqueID, tenths)
 end
 
 --- Describes a quantity of an item in a sentence: "1.5 kg of Iron Ore", "2 Empty Can".
-function ix.smelting.Describe(uniqueID, tenths)
-	local itemTable = ix.item.list[uniqueID]
+function gr.smelting.Describe(uniqueID, tenths)
+	local itemTable = gr.item.list[uniqueID]
 	local name = itemTable and itemTable.name or uniqueID
 
 	if (itemTable and itemTable.stackLimit) then
-		return ix.smelting.FormatQuantity(uniqueID, tenths) .. " of " .. name
+		return gr.smelting.FormatQuantity(uniqueID, tenths) .. " of " .. name
 	end
 
 	return math.Round(tenths / 10) .. " " .. name
 end
 
-function ix.smelting.GetItemName(uniqueID)
-	local itemTable = ix.item.list[uniqueID]
+function gr.smelting.GetItemName(uniqueID)
+	local itemTable = gr.item.list[uniqueID]
 
 	return itemTable and itemTable.name or uniqueID
 end
@@ -73,7 +73,7 @@ end
 -- The queue and the finished output reach clients as one short networked string:
 -- "iron_ore*3,iron1_junk*1|iron*15" is three iron ore operations and one iron sheet queued, and
 -- 1.5 kg iron ready. Queue counts are operations, output counts tenths of a kg.
-function ix.smelting.Encode(queue, output)
+function gr.smelting.Encode(queue, output)
 	local queued, ready = {}, {}
 
 	for _, entry in ipairs(queue) do
@@ -87,7 +87,7 @@ function ix.smelting.Encode(queue, output)
 	return table.concat(queued, ",") .. "|" .. table.concat(ready, ",")
 end
 
-function ix.smelting.Decode(text)
+function gr.smelting.Decode(text)
 	local queuedText, readyText = string.match(text or "", "^([^|]*)|(.*)$")
 	local queue, output = {}, {}
 
@@ -118,7 +118,7 @@ end
 -- @entity entity A smelter station
 -- @number[opt] now The time to describe it at (CurTime())
 -- @treturn table Ordered rows
-function ix.smelting.DescribeState(entity, now)
+function gr.smelting.DescribeState(entity, now)
 	local station = entity.GetStationTable and entity:GetStationTable()
 	local config = station and station.smelting
 
@@ -128,10 +128,10 @@ function ix.smelting.DescribeState(entity, now)
 
 	now = now or CurTime()
 
-	local queue, output = ix.smelting.Decode(entity:GetSmeltContents())
+	local queue, output = gr.smelting.Decode(entity:GetSmeltContents())
 	local fuel = entity:GetSmeltFuel()
 	local smeltEnd = entity:GetSmeltEnd()
-	local loads = fuel / ix.smelting.FUEL_PER_OPERATION
+	local loads = fuel / gr.smelting.FUEL_PER_OPERATION
 	local queued = 0
 	local rows = {}
 
@@ -194,10 +194,10 @@ function ix.smelting.DescribeState(entity, now)
 		local inside = {}
 
 		for _, entry in ipairs(queue) do
-			local input = ix.smelting.inputs[entry[1]]
-			local tenths = input and ix.smelting.ToTenths(input.amount) * entry[2] or 0
+			local input = gr.smelting.inputs[entry[1]]
+			local tenths = input and gr.smelting.ToTenths(input.amount) * entry[2] or 0
 
-			inside[#inside + 1] = ix.smelting.GetItemName(entry[1]) .. " " .. ix.smelting.FormatQuantity(entry[1], tenths)
+			inside[#inside + 1] = gr.smelting.GetItemName(entry[1]) .. " " .. gr.smelting.FormatQuantity(entry[1], tenths)
 		end
 
 		Add("smeltInside", "Inside: " .. table.concat(inside, ", "))
@@ -207,7 +207,7 @@ function ix.smelting.DescribeState(entity, now)
 		local ready = {}
 
 		for uniqueID, tenths in SortedPairs(output) do
-			ready[#ready + 1] = ix.smelting.GetItemName(uniqueID) .. " " .. ix.smelting.FormatQuantity(uniqueID, tenths)
+			ready[#ready + 1] = gr.smelting.GetItemName(uniqueID) .. " " .. gr.smelting.FormatQuantity(uniqueID, tenths)
 		end
 
 		Add("smeltReady", "Ready to collect: " .. table.concat(ready, ", "))
@@ -217,8 +217,8 @@ function ix.smelting.DescribeState(entity, now)
 end
 
 --- Whether a smelter holds finished output.
-function ix.smelting.HasOutput(entity)
-	local _, output = ix.smelting.Decode(entity:GetSmeltContents())
+function gr.smelting.HasOutput(entity)
+	local _, output = gr.smelting.Decode(entity:GetSmeltContents())
 
 	return next(output) != nil
 end

@@ -10,10 +10,10 @@ Replaces Helix's look-at tooltips, the blurred radial entity menu and the action
 - Tapping Use does the obvious thing (take an item, open a container, talk to a vendor) through the
   entity's own Use on the server, or the entity's own tap on the client (a workbench opens what can be
   made there). A thing with no single obvious action opens its options.
-- Holding Use for `holdTime` seconds opens the options as a world panel (ix.worldui) beside the thing:
+- Holding Use for `holdTime` seconds opens the options as a world panel (gr.worldui) beside the thing:
   the obvious action, then what GetEntityMenu returns and what PopulateInteractionOptions adds, sorted,
   then Examine. Aim at one and release Use, or left click, to choose
-  it; release while aiming at none, or look away, to cancel. Options go through ix.menu.NetworkChoice
+  it; release while aiming at none, or look away, to cancel. Options go through gr.menu.NetworkChoice
   and item actions exactly as the old menu sent them.
 - Examine, and /Examine, describe the thing in a private chat line built from the rows its tooltip
   would have shown, so every PopulateEntityInfo / PopulateCharacterInfo / PopulateItemTooltip
@@ -28,7 +28,7 @@ An entity can set `ENT.bInteractive` (false to opt out, true to opt in) and `ENT
 function, and the label heads the options (an entity menu option of the same label is dropped).
 ]]
 
-ix.config.Add("interactionHighlight", true, "Outline the usable thing the player is looking at within reach.", nil, {
+gr.config.Add("interactionHighlight", true, "Outline the usable thing the player is looking at within reach.", nil, {
 	category = "Immersion"
 })
 
@@ -41,16 +41,16 @@ PLUGIN.examineReach = 160
 
 -- Scripted entities with no tooltip or menu whose Use is the obvious action.
 PLUGIN.usableClasses = {
-	ix_rationdispenser = true,
-	ix_vendingmachine = true,
-	ix_childdispenser = true,
-	ix_applicationterminal = true,
-	ix_combinelock = true
+	gr_rationdispenser = true,
+	gr_vendingmachine = true,
+	gr_childdispenser = true,
+	gr_applicationterminal = true,
+	gr_combinelock = true
 }
 
 -- Private lines for Examine: only the player it is for sees it, with no name in front of it, in the
 -- same style as the immersion plugin's feel lines.
-ix.chat.Register("examine", {
+gr.chat.Register("examine", {
 	color = Color(175, 170, 152),
 	deadCanChat = true,
 	CanHear = function(self, speaker, listener)
@@ -105,17 +105,17 @@ end
 -- living player's ragdoll. Everything else (name, description, what they wear) still reads.
 PLUGIN.liveStateRows = {
 	injureText = true,
-	ixBodyLimp = true,
-	ixBodyArmInjury = true,
-	ixExposureShivering = true,
-	ixExposureSoaked = true,
-	ixSlungWeapon = true,
+	grBodyLimp = true,
+	grBodyArmInjury = true,
+	grExposureShivering = true,
+	grExposureSoaked = true,
+	grSlungWeapon = true,
 	datapadRaised = true,
 	datapadRummaging = true
 }
 
 PLUGIN.activityRows = {
-	ixBodyLimp = true,
+	grBodyLimp = true,
 	datapadRaised = true,
 	datapadRummaging = true
 }
@@ -217,10 +217,10 @@ function PLUGIN:DescribeDoor(door, client)
 	local faction = door:GetNetVar("faction")
 	local group
 
-	if (class and ix.class.list[class]) then
-		group = ix.class.list[class].name
-	elseif (faction and ix.faction.indices[faction]) then
-		group = ix.faction.indices[faction].name
+	if (class and gr.class.list[class]) then
+		group = gr.class.list[class].name
+	elseif (faction and gr.faction.indices[faction]) then
+		group = gr.faction.indices[faction].name
 	end
 
 	if (owner) then
@@ -234,10 +234,10 @@ function PLUGIN:DescribeDoor(door, client)
 	return self:ComposeExamine({{id = "name", text = name}, {id = "description", text = description}}, {}, client)
 end
 
-ix.util.Include("sv_plugin.lua")
-ix.util.Include("cl_plugin.lua")
+gr.util.Include("sv_plugin.lua")
+gr.util.Include("cl_plugin.lua")
 
-ix.command.Add("Examine", {
+gr.command.Add("Examine", {
 	description = "@cmdExamine",
 	OnRun = function(self, client)
 		PLUGIN:RequestExamine(client)

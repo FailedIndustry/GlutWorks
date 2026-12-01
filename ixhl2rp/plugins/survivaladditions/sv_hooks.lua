@@ -19,7 +19,7 @@ PLUGIN.needs = {
 }
 
 function PLUGIN:GetTimerName(character)
-	return "ixNeeds" .. character:GetID()
+	return "grNeeds" .. character:GetID()
 end
 
 --- Starts the hunger/thirst tick for a loaded character. One timer per character, removed
@@ -27,13 +27,13 @@ end
 function PLUGIN:StartNeeds(character)
 	local name = self:GetTimerName(character)
 
-	if (!ix.config.Get("hungerthirstEnabled", false)) then
+	if (!gr.config.Get("hungerthirstEnabled", false)) then
 		timer.Remove(name)
 		return
 	end
 
 	local id = character:GetID()
-	local delay = ix.config.Get("needsTickTime", 5)
+	local delay = gr.config.Get("needsTickTime", 5)
 
 	timer.Create(name, delay, 0, function()
 		local client = character:GetPlayer()
@@ -77,7 +77,7 @@ function PLUGIN:OnCharacterDisconnect(client, character)
 end
 
 function PLUGIN:GetPoisonTimerName(client)
-	return "ixPoison" .. client:SteamID64()
+	return "grPoison" .. client:SteamID64()
 end
 
 function PLUGIN:PlayerDeath(client)
@@ -90,7 +90,7 @@ function PLUGIN:PlayerDeath(client)
 	end
 
 	-- Respawning must not be a free refill, but starting at zero would kill again at once.
-	local level = ix.config.Get("needsRespawnLevel", 50)
+	local level = gr.config.Get("needsRespawnLevel", 50)
 
 	character:SetHunger(level)
 	character:SetThirst(level)
@@ -99,7 +99,7 @@ end
 --- Drains one need by `delta` seconds' worth and applies damage while it is empty.
 function PLUGIN:DrainNeed(client, character, info, delta)
 	local old = character[info.get](character)
-	local perSecond = 100 / (ix.config.Get(info.lossTime) * 60)
+	local perSecond = 100 / (gr.config.Get(info.lossTime) * 60)
 	local new = math.max(old - perSecond * delta, 0)
 
 	character[info.set](character, new)
@@ -109,7 +109,7 @@ function PLUGIN:DrainNeed(client, character, info, delta)
 		return
 	end
 
-	local damage = ix.config.Get(info.damage, 2)
+	local damage = gr.config.Get(info.damage, 2)
 
 	if (damage <= 0) then
 		return
@@ -126,7 +126,7 @@ function PLUGIN:DrainNeed(client, character, info, delta)
 end
 
 function PLUGIN:NeedsTick(client, character, delta)
-	if (!ix.config.Get("hungerthirstEnabled", false) or !client:Alive() or client:GetMoveType() == MOVETYPE_NOCLIP) then
+	if (!gr.config.Get("hungerthirstEnabled", false) or !client:Alive() or client:GetMoveType() == MOVETYPE_NOCLIP) then
 		return
 	end
 
@@ -145,24 +145,24 @@ end
 function PLUGIN:GiveItem(client, uniqueID)
 	local character = client:GetCharacter()
 	local inventory = character and character:GetInventory()
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 
 	if (!itemTable) then
 		return
 	end
 
-	if (ix.stack and ix.stack.IsStackable(itemTable)) then
-		local bSuccess = inventory and ix.stack.Give(inventory, uniqueID, 1)
+	if (gr.stack and gr.stack.IsStackable(itemTable)) then
+		local bSuccess = inventory and gr.stack.Give(inventory, uniqueID, 1)
 
 		if (!bSuccess) then
-			ix.stack.Spawn(uniqueID, client:GetItemDropPos(), 1)
+			gr.stack.Spawn(uniqueID, client:GetItemDropPos(), 1)
 		end
 
 		return
 	end
 
 	if (!inventory or !inventory:Add(uniqueID)) then
-		ix.item.Spawn(uniqueID, client)
+		gr.item.Spawn(uniqueID, client)
 	end
 end
 
