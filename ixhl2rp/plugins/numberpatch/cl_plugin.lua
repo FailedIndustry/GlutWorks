@@ -60,6 +60,32 @@ PLUGIN.slotCount = 16
 -- 75 degree field of view, and as much further as the view is zoomed (binoculars, a scope): the
 -- digits read to about 4 m, so no one sees the number go, and the slots go to those near enough to read.
 PLUGIN.paintRange = 512
+-- A suit with layers to show (marks) is painted again past paintRange, small (FAR² texels, about the
+-- detail the suit has there) and without the number, which wouldn't read, as far as this on the same
+-- zoom, in a pool of its own: farCount × 448 KB with mipmaps (measured; 14 MB for 32, where the 16 near
+-- slots take 64 to 85 MB).
+PLUGIN.farRange = 2048
+PLUGIN.farCount = 32
+
+--[[ What else is painted into a suit after the number, in the order added (marks). A layer is a table:
+`layer:Key(entity)` says what it would paint on that entity, as a string (nil for nothing), and gives the
+data to paint it from; `layer:Paint(slot, data)` paints it into `slot.texture`, `slot.size`² texels.
+Suits whose keys match share a painted slot. ]]
+PLUGIN.layers = PLUGIN.layers or {}
+
+function PLUGIN:AddLayer(name, layer)
+	for _, entry in ipairs(self.layers) do
+		if (entry.name == name) then
+			entry.layer = layer
+			return
+		end
+	end
+
+	self.layers[#self.layers + 1] = {name = name, layer = layer}
+end
+
+-- The far pool's size, texels.
+local FAR = 256
 
 -- Source's TEXTUREFLAGS_ANISOTROPIC; Garry's Mod defines no TEXTUREFLAGS_ globals.
 local TEXTURE_ANISOTROPIC = 16
@@ -740,14 +766,17 @@ local function PaintBack(slot, n)
 	end
 end
 
--- Paints `slot`: the suit, each back's patch drawn anew, then the number on each shirt's chest and back.
+-- Paints `slot`: the suit; with a number, each back's patch drawn anew and the number on each shirt's
+-- chest and back; then each layer it has data for.
 local function Paint(slot)
-	if (!atlasPainted) then PaintAtlas() end
-
 	local sheet, size = PLUGIN.sheets[slot.sheet], slot.size
-	local normal = NormalMap(slot.sheet)
+	local number = slot.number != "" and slot.number
 
-	if (normal) then slot.material:SetTexture("$bumpmap", normal) end
+	if (number and !atlasPainted) then PaintAtlas() end
+
+	local bumpmap = number and NormalMap(slot.sheet) or slot.bumpmaps[slot.sheet]
+
+	if (bumpmap) then slot.material:SetTexture("$bumpmap", bumpmap) end
 
 	render.PushRenderTarget(slot.texture)
 	cam.Start2D()
@@ -755,21 +784,29 @@ local function Paint(slot)
 		surface.SetDrawColor(255, 255, 255, 255)
 		surface.DrawTexturedRect(0, 0, size, size)
 
-		for n in ipairs(sheet) do
-			PaintBack(slot, n)
+		if (number) then
+			for n in ipairs(sheet) do
+				PaintBack(slot, n)
+			end
+
+			surface.SetMaterial(atlasMaterial)
+			InkBlend(true)
+
+			for n, shirt in ipairs(sheet) do
+				DrawChestDigits(number, shirt.chest)
+				DrawBackDigits(number, BackShape(slot.sheet, n), BackMesh(slot.sheet, n))
+			end
+
+			InkBlend(false)
 		end
-
-		surface.SetMaterial(atlasMaterial)
-		InkBlend(true)
-
-		for n, shirt in ipairs(sheet) do
-			DrawChestDigits(slot.number, shirt.chest)
-			DrawBackDigits(slot.number, BackShape(slot.sheet, n), BackMesh(slot.sheet, n))
-		end
-
-		InkBlend(false)
 	cam.End2D()
 	render.PopRenderTarget()
+
+	for i, entry in ipairs(PLUGIN.layers) do
+		local data = slot.layerData[i]
+
+		if (data != nil) then entry.layer:Paint(slot, data) end
+	end
 
 	slot.painted = true
 end
@@ -786,41 +823,76 @@ end
 
 PLUGIN.slots = PLUGIN.slots or {}
 
--- The painted suit for `number` on `sheet`, made or reused; nil while every slot is in use, and the
--- suit is drawn as it is. It is painted before the next frame (PreRender), not in the middle of one.
-local function SlotFor(sheet, number)
-	local key = sheet .. "|" .. number
+-- What the layers would paint on `entity`, as one string, or nil for nothing.
+local function LayersOf(entity)
+	local key
+
+	for _, entry in ipairs(PLUGIN.layers) do
+		local layerKey = entry.layer:Key(entity)
+
+		if (layerKey) then
+			key = (key and key .. "|" or "") .. entry.name .. "=" .. layerKey
+		end
+	end
+
+	return key
+end
+
+-- The painted suit for `number` ("" for none) and `layers` on `sheet` for `entity`, `distance`² away,
+-- from the far pool if `far`; made or reused, nil while every slot of its pool is in use. It is painted
+-- before a frame (PreRender), the nearest first, not in the middle of one.
+local function SlotFor(sheet, number, layers, far, entity, distance)
+	local key = sheet .. "|" .. number .. "|" .. (layers or "")
 	local now = RealTime()
-	local spare
+	local spare, count = nil, 0
 
 	for _, slot in ipairs(PLUGIN.slots) do
-		if (slot.key == key) then
-			slot.used = now
-			return slot
-		end
+		if (slot.far == far) then
+			if (slot.key == key) then
+				slot.used, slot.distance = now, distance
+				return slot
+			end
 
-		if (slot.used < now - 1 and (!spare or slot.used < spare.used)) then
-			spare = slot
+			count = count + 1
+
+			if (slot.used < now - 1 and (!spare or slot.used < spare.used)) then
+				spare = slot
+			end
 		end
 	end
 
 	local base = Material(sheet):GetTexture("$basetexture")
 
-	if (#PLUGIN.slots < PLUGIN.slotCount) then
-		local name = "ixNumberPatch" .. #PLUGIN.slots + 1
-		local size = base:Width()
+	if (count < (far and PLUGIN.farCount or PLUGIN.slotCount)) then
+		local name = "ixNumberPatch" .. (far and "Far" or "") .. count + 1
+		local size = far and FAR or base:Width()
 
-		spare = {name = name, size = size, materials = {}, texture = RenderTarget(name, size, size)}
+		spare = {name = name, size = size, far = far, materials = {}, bumpmaps = {},
+			texture = RenderTarget(name, size, size)}
 		PLUGIN.slots[#PLUGIN.slots + 1] = spare
 	elseif (!spare) then
 		return
 	end
 
 	spare.key, spare.sheet, spare.number, spare.base = key, sheet, number, base
-	spare.used, spare.painted = now, false
-	spare.materials[sheet] = spare.materials[sheet] or SheetMaterial(spare.name .. "_" .. table.Count(spare.materials),
-		sheet, spare.texture)
+	spare.used, spare.distance, spare.painted = now, distance, false
+
+	if (!spare.materials[sheet]) then
+		spare.materials[sheet] = SheetMaterial(spare.name .. "_" .. table.Count(spare.materials), sheet, spare.texture)
+
+		local bumpmap = spare.materials[sheet]:GetTexture("$bumpmap")
+
+		spare.bumpmaps[sheet] = bumpmap and !bumpmap:IsError() and bumpmap or nil
+	end
+
 	spare.material = spare.materials[sheet]
+	spare.layerData = {}
+
+	for i, entry in ipairs(PLUGIN.layers) do
+		local layerKey, data = entry.layer:Key(entity)
+
+		if (layerKey) then spare.layerData[i] = data end
+	end
 
 	return spare
 end
@@ -872,13 +944,49 @@ function PLUGIN:RenderScene(origin, angles, fov)
 	view.origin, view.zoom = origin, widened / math.tan(math.rad(math.Clamp(fov or 75, 1, 179) / 2))
 end
 
--- The suit and painted slot `entity` wears now, if it has a number and is near enough to read.
+-- The suit `entity` wears, the painted slot it should wear now, and whether it wants one: with its number
+-- near enough to read, or with layers to show near enough to tell.
 local function PatchOf(entity)
-	local number = NumberOf(entity)
-	local range = PLUGIN.paintRange * view.zoom
-	local suit = number and entity:GetPos():DistToSqr(view.origin) <= range * range and SuitOf(entity)
+	local suit = SuitOf(entity)
 
-	return suit, suit and SlotFor(suit.sheet, number)
+	if (!suit) then return false end
+
+	local distance = entity:GetPos():DistToSqr(view.origin)
+	local near, far = PLUGIN.paintRange * view.zoom, PLUGIN.farRange * view.zoom
+
+	if (distance > far * far) then return suit end
+
+	local layers = LayersOf(entity)
+
+	if (distance <= near * near) then
+		local number = NumberOf(entity)
+
+		if (number or layers) then
+			return suit, SlotFor(suit.sheet, number or "", layers, false, entity, distance), true
+		end
+	elseif (layers) then
+		return suit, SlotFor(suit.sheet, "", layers, true, entity, distance), true
+	end
+
+	return suit
+end
+
+-- The painted slot to draw on `entity`: `slot` once it is painted, and until then the one it wore before
+-- if it still wants one, so a suit never flashes plain while its new paint waits its turn.
+local function Shown(entity, slot, wanted)
+	if (slot and slot.painted) then
+		entity.ixPatchShown, entity.ixPatchShownKey = slot, slot.key
+		return slot
+	end
+
+	local old = entity.ixPatchShown
+
+	if (wanted and old and old.painted and old.key == entity.ixPatchShownKey) then
+		old.used = RealTime()
+		return old
+	end
+
+	entity.ixPatchShown = nil
 end
 
 -- Reads the meshes while the player is still loading in, not when the first suit is seen.
@@ -888,14 +996,17 @@ function PLUGIN:InitPostEntity()
 	end
 end
 
--- One suit a frame, so several new numbers at once spread over frames rather than all landing on one.
+-- One suit a frame, the nearest first, so several at once spread over frames rather than all landing on one.
 function PLUGIN:PreRender()
+	local nearest
+
 	for _, slot in ipairs(self.slots) do
-		if (!slot.painted and slot.key) then
-			Paint(slot)
-			return
+		if (!slot.painted and slot.key and (!nearest or slot.distance < nearest.distance)) then
+			nearest = slot
 		end
 	end
+
+	if (nearest) then Paint(nearest) end
 end
 
 -- A device reset (alt-tab from fullscreen, a resolution change) can wipe render targets.
@@ -907,9 +1018,11 @@ function PLUGIN:OnScreenSizeChanged()
 end
 
 function PLUGIN:PrePlayerDraw(client)
-	local suit, slot = PatchOf(client)
+	local suit, slot, wanted = PatchOf(client)
 
-	if (slot and slot.painted) then
+	slot = Shown(client, slot, wanted)
+
+	if (slot) then
 		render.MaterialOverrideByIndex(suit.index, slot.material)
 		client.ixPatchIndex = suit.index
 	end
@@ -933,12 +1046,10 @@ function PLUGIN:OnEntityCreated(entity)
 	end
 end
 
--- A client-side death ragdoll (when no corpse is made) takes its player's number.
+-- A client-side death ragdoll (when no corpse is made) takes its player's number; layers take their own.
 function PLUGIN:CreateClientsideRagdoll(owner, ragdoll)
-	local number = IsValid(owner) and NumberOf(owner)
-
-	if (number) then
-		ragdoll.ixPatchNumber = number
+	if (IsValid(owner)) then
+		ragdoll.ixPatchNumber = NumberOf(owner)
 		self.bodies[ragdoll] = true
 	end
 end
@@ -948,8 +1059,11 @@ function PLUGIN:Think()
 		if (!IsValid(body)) then
 			self.bodies[body] = nil
 		else
-			local suit, slot = PatchOf(body)
-			local material = slot and slot.painted and "!" .. slot.material:GetName()
+			local suit, slot, wanted = PatchOf(body)
+
+			slot = Shown(body, slot, wanted)
+
+			local material = slot and "!" .. slot.material:GetName()
 
 			if (material and body.ixPatchMaterial != material) then
 				body:SetSubMaterial(suit.index, material)
