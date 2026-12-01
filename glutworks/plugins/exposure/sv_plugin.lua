@@ -593,7 +593,7 @@ end
 
 --- Registers every smelter station's entity class as a heat source while it is running.
 function PLUGIN:RegisterSmelters()
-	local craft = gr.plugin.list.ixcraft and gr.plugin.list.ixcraft.craft
+	local craft = gr.plugin.list.crafting and gr.plugin.list.crafting.craft
 	local stations = craft and craft.stations
 
 	if (!istable(stations)) then

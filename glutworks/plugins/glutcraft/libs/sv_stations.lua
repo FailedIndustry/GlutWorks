@@ -1,21 +1,21 @@
 
 -- gr.station: placing station entities from their items, picking them back up, and keeping them
 -- (with their smelter contents) across restarts. The entities themselves are gr_station_<id> in
--- the ixcraft plugin.
+-- the crafting plugin.
 local PLUGIN = PLUGIN
 
 gr.station = gr.station or {}
 
--- Saved records that could not be spawned on load (ixcraft disabled, a station renamed or removed).
+-- Saved records that could not be spawned on load (crafting disabled, a station renamed or removed).
 -- They are written back with every save, so they are not lost before someone can fix that.
 gr.station.unloaded = gr.station.unloaded or {}
 
 local PLACE_RANGE = 128
 
 local function GetStations()
-	local ixcraft = gr.plugin.list.ixcraft
+	local crafting = gr.plugin.list.crafting
 
-	return ixcraft and ixcraft.craft and ixcraft.craft.stations or {}
+	return crafting and crafting.craft and crafting.craft.stations or {}
 end
 
 --- The uniqueID of the item that places this station.

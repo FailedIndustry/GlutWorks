@@ -47,7 +47,7 @@ JSON_MODE = False  # set by the verbs whose standard output is one JSON document
 LINES = False  # set by `session run`, whose standard output is one JSON object per line
 RESULT = sys.stdout  # where that document goes; in JSON_MODE everything else written to fd 1 goes to stderr
 
-GAMEMODE = "ixhl2rp"
+GAMEMODE = "glutworks"
 # Copies of the stock gamemodes a tree may hold: the server's own current ones are used unless
 # GW_MOUNT=all.
 STOCK = ["base", "sandbox", "terrortown"]
@@ -68,7 +68,7 @@ GLUALINT_URL = (f"https://github.com/FPtje/GLuaFixer/releases/download/{GLUALINT
                 f"glualint-{GLUALINT_VERSION}-x86_64-linux.zip")
 GLUALINT_SHA256 = "ddceb69c949a8a09d320b4f810e1baae1b46f0efa77aa31ca326a14dc4f6193a"
 GLUALINT = TOOLS / "glualint" / GLUALINT_VERSION / "glualint"
-LINTED = ["ixhl2rp", "harness"]  # what --all lints
+LINTED = [GAMEMODE, "harness"]  # what --all lints
 # What a branch's changes are linted in: gears/ is our fork of upstream (UPSTREAM.md), so the files a branch
 # changes there are linted too, while the rest of it is upstream's and is linted only when named.
 CHANGE_LINTED = LINTED + ["gears"]
@@ -593,7 +593,7 @@ def run_lint(files):
 
 
 def plugin_ids(root=REPO):
-    """Plugin uniqueIDs under ixhl2rp/plugins, as Helix derives them: a folder's name, or a
+    """Plugin uniqueIDs under glutworks/plugins, as Helix derives them: a folder's name, or a
     single file's name without .lua. Mapped to the file a missing entry is reported at."""
     plugins = {}
     for path in sorted((root / GAMEMODE / "plugins").iterdir()):
@@ -762,7 +762,7 @@ def source_index():
     """Repository files item, recipe and station definitions can come from, by uniqueID.
 
     Mirrors Helix: items/sh_x.lua is item x, items/<base>/sh_x.lua is item x on base_<base>,
-    items/base/sh_x.lua is base_x; ixcraft loads recipes/sh_x.lua and stations/sh_x.lua.
+    items/base/sh_x.lua is base_x; crafting loads recipes/sh_x.lua and stations/sh_x.lua.
     """
     index = {"items": {}, "recipes": {}, "stations": {}, "entities": {}}
     for top in gamemode_folders(REPO):
@@ -808,7 +808,7 @@ def enrich_registry(registry, started, addons_mounted):
             if folder and (REPO / candidate).is_file():
                 plugin["file"] = candidate
                 break
-    for section, owner in (("items", None), ("recipes", "ixcraft"), ("stations", "ixcraft")):
+    for section, owner in (("items", None), ("recipes", "crafting"), ("stations", "crafting")):
         for uid, entry in registry.get(section, {}).items():
             candidates = index[section].get(uid, [])
             entry["file"] = pick_source(candidates, folder_of(entry.get("plugin") or owner))
@@ -833,7 +833,7 @@ def enrich_registry(registry, started, addons_mounted):
         entry["recipes"] = {"requiredBy": [], "toolIn": [], "producedBy": []}
     for rid, recipe in sorted(registry.get("recipes", {}).items()):
         uses = {"requiredBy": list(recipe.get("requirements") or {}) + list(recipe.get("interchangeable_req") or {}),
-                "toolIn": list(recipe.get("tools") or []),  # a list of uniqueIDs; ixcraft reads it with ipairs
+                "toolIn": list(recipe.get("tools") or []),  # a list of uniqueIDs; crafting reads it with ipairs
                 "producedBy": list(recipe.get("results") or {})}
         for role, ids in uses.items():
             for uid in ids:
@@ -1557,7 +1557,7 @@ def check_pr_claims(claims, base):
             changed = git("diff", "--name-only", base_sha, "HEAD", "--", path).splitlines()
             if not changed:
                 die(f"claim {cid}: {path} matches no change in this PR; fix paths or commit the change")
-            game_lua |= any(name.startswith(("ixhl2rp/", "gears/")) and name.endswith(".lua")
+            game_lua |= any(name.startswith((GAMEMODE + "/", "gears/")) and name.endswith(".lua")
                             and not name.startswith("gears/docs/") for name in changed)
         if claim.get("tour") or has_tour(claim):
             validate_tour(cid)
@@ -2834,7 +2834,7 @@ def main():
 
     p = sub.add_parser("lint", help="glualint on the changed .lua files, plus docs freshness (under a second)")
     p.add_argument("paths", nargs="*", help="lint these files or directories instead (gears/ only this way)")
-    p.add_argument("--all", action="store_true", help="every tracked .lua file under ixhl2rp/ and harness/")
+    p.add_argument("--all", action="store_true", help="every tracked .lua file under glutworks/ and harness/")
     p.add_argument("--base", default="origin/main", help="ref whose merge-base the changes are taken against")
     p.add_argument("--all-warnings", action="store_true", help="show warnings on unchanged lines too")
     p.set_defaults(fn=cmd_lint)

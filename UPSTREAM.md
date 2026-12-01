@@ -3,12 +3,12 @@
 | Path | Upstream | Pinned at | Local changes |
 |---|---|---|---|
 | `gears/` | https://github.com/nebulouscloud/helix | `bb8bf86988b980d576419597ae6b966ee939e409` (2026-10-27) | Our fork: the changes below. |
-| `ixhl2rp/schema`, `ixhl2rp/entities` | https://github.com/nebulouscloud/helix-hl2rp | forked from `e1377d0` (2022-04-11) | Edited in place; this is the project's own schema. |
+| `glutworks/schema`, `glutworks/entities` | https://github.com/nebulouscloud/helix-hl2rp | forked from `e1377d0` (2022-04-11) | Edited in place; this is the project's own schema. |
 
 ## Our changes to `gears/`
 
 `gears/` is Gears, our fork of Helix. A problem in the framework is fixed where it is, in `gears/`;
-game behaviour goes in a plugin under `ixhl2rp/plugins`. Each change to `gears/` is a pull request of
+game behaviour goes in a plugin under `glutworks/plugins`. Each change to `gears/` is a pull request of
 its own titled `gears: ...` (so once squashed, `git log --grep '^gears:\|^helix:'` lists them, the ones
 from before the rename titled `helix: ...`), comes with a check in the harness, and gets a row here.
 

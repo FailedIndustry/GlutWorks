@@ -1,4 +1,4 @@
--- Schema (ixhl2rp/schema): the business menu (who may buy what, prices, flags, items that must not be sold),
+-- Schema (glutworks/schema): the business menu (who may buy what, prices, flags, items that must not be sold),
 -- /SetFreq, faction loadouts, the Combine data and objectives receivers, uniforms, and the saved dispensers,
 -- vending machines and forcefields across a map cleanup. Receivers are called the way a net message would
 -- call them, with a bot as the sender.

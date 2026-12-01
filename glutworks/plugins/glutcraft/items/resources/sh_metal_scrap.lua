@@ -7,7 +7,7 @@ ITEM.functions.handTools = {
 		return !IsValid(item.entity) and gr.plugin.list.fieldworks != nil
 	end,
 	OnRun = function(item)
-		gr.plugin.list.ixcraft.craft.CraftRecipe(item.player, "carpentry_tools")
+		gr.plugin.list.crafting.craft.CraftRecipe(item.player, "carpentry_tools")
 		return false -- the recipe takes the required quantities
 	end
 }

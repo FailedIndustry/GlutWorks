@@ -1,6 +1,6 @@
 You are play-testing a change to GlutWorks, a Garry's Mod roleplay server built on the Helix
-framework (schema `ixhl2rp`, with crafting, smelting, mining and survival plugins under
-`ixhl2rp/plugins`). A game server and a real game client are already running for you in an
+framework (schema `glutworks`, with crafting, smelting, mining and survival plugins under
+`glutworks/plugins`). A game server and a real game client are already running for you in an
 isolated, recorded session. You are the player.
 
 Your job is to show what happens when the change is played, and to leave evidence. You are

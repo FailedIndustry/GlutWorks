@@ -25,7 +25,7 @@ GWH.Check("fieldworks: cut angled stock, attach, restore, reclaim and place a be
 			end)
 			assert(gr.stack.Give(inv, id, 12))
 		end
-		local craft = gr.plugin.list.ixcraft.craft
+		local craft = gr.plugin.list.crafting.craft
 		local scrap = inv:GetItemsByUniqueID("metal_scrap")[1]
 		gr.item.PerformInventoryAction(bot, "handTools", scrap.id, scrap.invID)
 		local tools = inv:GetItemsByUniqueID("carpentry_tools")[1]

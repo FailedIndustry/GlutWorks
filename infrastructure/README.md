@@ -21,7 +21,7 @@ The two EC2 entry templates are `forum.yaml` and `game.yaml`. Each uses `host.ya
 | Stack | Service |
 |---|---|
 | Forum | The repository's Discourse build with local PostgreSQL and Redis, HTTPS via Let's Encrypt, SES sender identity and DKIM records. S3 holds private backups and uploads. CloudFront can read only media Discourse explicitly tags public. Private attachments use short-lived signed URLs after Discourse checks access. |
-| Game | SteamCMD installs the x86-64 Garry's Mod dedicated server. A systemd service runs the repository's Gears (our fork of Helix) and ixhl2rp gamemodes as an unprivileged user. Player traffic uses UDP 27015. Game settings, SQLite databases and installed content live on the data disk. |
+| Game | SteamCMD installs the x86-64 Garry's Mod dedicated server. A systemd service runs the repository's Gears (our fork of Helix) and glutworks gamemodes as an unprivileged user. Player traffic uses UDP 27015. Game settings, SQLite databases and installed content live on the data disk. |
 
 ## Local checks and release inputs
 

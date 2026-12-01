@@ -15,6 +15,6 @@ gears/docs/templates/
 gears/docs/banner.gif
 
 # Helix's translations: every phrase key matches once per language otherwise. English is
-# the reference, and the project's own translations under ixhl2rp/ stay searchable.
+# the reference, and the project's own translations under glutworks/ stay searchable.
 gears/**/languages/sh_*.lua
 !gears/**/languages/sh_english.lua

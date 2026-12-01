@@ -1,7 +1,15 @@
 
-Schema.name = "HL2 RP"
+-- The gamemode's name, as the server browser lists it (GM:GetGameDescription) and the schema's own phrase `schemaName`
+-- says it: what HL2RP players look for (the user, 2026-11-30). The server's own name is its hostname and its folder.
+Schema.name = "Half-Life 2 Roleplay"
 Schema.author = "nebulous.cloud"
 Schema.description = "A schema based on Half-Life 2."
+
+-- What this schema's saves were keyed by before it took the server's name (2026-11-30): its folder, and each plugin ID
+-- that changed with it (former = now). Saves made under them are carried over at every start (gr.plugin.CarryFormer);
+-- harness/names.py leaves the names on these two lines as they are.
+Schema.formerFolder = "ixhl2rp"
+Schema.formerPlugins = {ixcraft = "crafting"}
 
 -- Include netstream
 gr.util.Include("libs/thirdparty/sh_netstream2.lua")

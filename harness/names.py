@@ -21,9 +21,13 @@ whitespace, comments and the rename itself), and untouched otherwise.
                                                  --in-place moves only local branches no checkout
                                                  has out that match the branches they push to
 
-`harness/gw lint` runs `check`: any `ix` name in the code is an error, and in the docs a warning.
-The prefix alone isn't a name (the word `ix`, or `ix_` with nothing after it): the carry that moves
-saves to the new names uses it to find what was saved under the old ones.
+`rename` also moves what was named for Helix's HL2RP schema to the server's own name: the schema's
+folder `ixhl2rp/` is `glutworks/`, the crafting plugin `ixcraft` is `crafting`, and the datapad's
+materials are under `materials/glutworks/`. A word, a path or a file under the old name moves.
+
+`harness/gw lint` runs `check`: any `ix` name or old folder name in the code is an error, and in the
+docs a warning. The prefix alone isn't a name (the word `ix`, or `ix_` with nothing after it): the
+carry that moves saves to the new names uses it to find what was saved under the old ones.
 """
 
 import argparse
@@ -42,11 +46,34 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 MANIFEST = HERE / "names-upstream.json"
 
-# Where our code lives, relative to a checkout. Documentation Lua (stubs for ldoc) is not code.
-CODE_ROOTS = ("gears", "ixhl2rp", "harness/addon")
+# The schema's folder, and what it was before it took the server's name (the user, 2026-11-30): the
+# gamemode's ID, the folder Helix's HL2RP schema came in.
+SCHEMA, FORMER_SCHEMA = "glutworks", "ixhl2rp"
+# Words that moved with it: the folder, and crafting's plugin ID (a plugin's ID is its folder).
+FOLDER_WORDS = {FORMER_SCHEMA: SCHEMA, "ixcraft": "crafting"}
+# In text, those words, and the datapad's materials (materials/ix/datapad/, Material("ix/datapad/x")).
+FOLDER_TEXT = re.compile(r"\b(?:" + "|".join(FOLDER_WORDS) + r")\b|\bix(?=/datapad\b)")
+# Paths that moved, applied in order to a path in the old layout, after any entity file's move.
+FOLDER_MOVES = (
+    (f"{FORMER_SCHEMA}/{FORMER_SCHEMA}.txt", f"{FORMER_SCHEMA}/{SCHEMA}.txt"),
+    (f"{FORMER_SCHEMA}/plugins/ixcraft", f"{FORMER_SCHEMA}/plugins/crafting"),
+    (f"{FORMER_SCHEMA}/content/materials/ix/datapad", f"{FORMER_SCHEMA}/content/materials/{SCHEMA}/datapad"),
+    (FORMER_SCHEMA, SCHEMA),
+)
+# Helix's manual tells people to install upstream's schema, which keeps its folder.
+FOLDERS_KEEP = ("gears/docs/",)
+# The schema says what its saves were keyed by before (Schema.formerFolder, Schema.formerPlugins), for the carry
+# that moves them: a line assigning one keeps the old names.
+FORMER_LINE = re.compile(r"^[ \t]*(?:Schema|SCHEMA)\.former\w*[ \t]*=.*$", re.M)
+
+# Where our code lives, relative to a checkout (the schema's old folder for a tree from before it
+# moved). Documentation Lua (stubs for ldoc) is not code.
+CODE_ROOTS = ("gears", SCHEMA, FORMER_SCHEMA, "harness/addon")
 NOT_CODE = ("gears/docs/",)
-# Text outside the Lua that names things and is renamed with it. luacheck's settings are Lua.
-TEXT_FILES = ("AGENTS.md", "UPSTREAM.md", "README.md", "t3.json", "gears/.luacheckrc")
+# Text outside the Lua that names things and is renamed with it. luacheck's settings are Lua; the
+# gamemode's file names its folder.
+TEXT_FILES = ("AGENTS.md", "UPSTREAM.md", "README.md", "t3.json", "gears/.luacheckrc",
+              f"{SCHEMA}/{SCHEMA}.txt", f"{FORMER_SCHEMA}/{FORMER_SCHEMA}.txt")
 LUA_TEXT = (".lua", ".luacheckrc")
 TEXT_ROOTS = ("docs", "harness", "gears/docs", ".claude/skills")
 TEXT_SUFFIXES = {".md", ".json", ".py", ".sh", ".txt", ".lua", ".yml", ".toml", ""}
@@ -823,8 +850,11 @@ def third_party_plugins(root=REPO):
 
 
 def plugin_import(plugin):
-    """(commit, path) where the plugin first entered this repository."""
-    for path in (f"ixhl2rp/plugins/{plugin}", f"ixhl2rp/plugins/{plugin}.lua"):
+    """(commit, path) where the plugin first entered this repository, under the folder and ID it had
+    then."""
+    former = {new: old for old, new in FOLDER_WORDS.items()}.get(plugin, plugin)
+    for path in (f"{FORMER_SCHEMA}/plugins/{former}", f"{FORMER_SCHEMA}/plugins/{former}.lua",
+                 f"{SCHEMA}/plugins/{plugin}", f"{SCHEMA}/plugins/{plugin}.lua"):
         out = git("log", "--full-history", "--diff-filter=A", "--format=%H", "--", path, check=False).split()
         if out:
             return out[-1], path
@@ -996,11 +1026,18 @@ class Edits:
 AN_GR = re.compile(r"\b([Aa])n(\s+[`\"']?gr(?=[._A-Z0-9]))")
 
 
-def rename_text(text):
+def folder_text(text):
+    """The schema's folder, crafting's ID and the datapad's materials at their new names."""
+    return FOLDER_TEXT.sub(lambda m: FOLDER_WORDS.get(m.group(), SCHEMA), text)
+
+
+def rename_text(text, folders=True):
     """Names in free text (comments, strings, docs) at gr: chains (ix.char.New), ix_ and ix names
     (ix_container, ixStackSplit, ix3D2DFont) and IX_ ones. The word ix alone, and a path
-    (materials/ix/...), stay; "an ixFoo" reads "a grFoo"."""
-    return AN_GR.sub(r"\1\2", IX_START.sub(lambda m: "gr" if m.group() == "ix" else "GR", text))
+    (materials/ix/...), stay; "an ixFoo" reads "a grFoo". With `folders`, the old folder names
+    move too (folder_text)."""
+    text = AN_GR.sub(r"\1\2", IX_START.sub(lambda m: "gr" if m.group() == "ix" else "GR", text))
+    return folder_text(text) if folders else text
 
 
 def lowered_ix(word):
@@ -1009,12 +1046,13 @@ def lowered_ix(word):
     return bool(m) and m.group(1) == "ix" and m.group(2) in LOWERED
 
 
-def rename_string(body, concat):
+def rename_string(body, concat, folders=True):
     """A Lua string's content with every name at gr. "ix" alone is the engine's table (luacheck's
     globals), its console command or a name's start; so is the start of any string a name or a
     command line is built from ("ix_station_" .. id, "ix " .. arguments), and a word the string
     ends in that the next part finishes ("sbox_persist ix_" .. folder). A lowercased name
-    (ixvendoropen) is renamed when it is the whole string."""
+    (ixvendoropen) is renamed when it is the whole string. With `folders`, the old folder names
+    move too."""
     if body == "ix":
         return "gr"
     if concat and CONCAT_START.match(body):
@@ -1023,7 +1061,7 @@ def rename_string(body, concat):
         body = CONCAT_END.sub("gr_", body)
     if lowered_ix(body):
         return "gr" + body[2:]
-    return rename_text(body)
+    return rename_text(body, folders)
 
 
 def rename_lua(path, src):
@@ -1032,14 +1070,18 @@ def rename_lua(path, src):
     code = Code(path, src)
     ed = Edits(src)
     toks = code.toks
+    kept = [(m.start(), m.end()) for m in FORMER_LINE.finditer(src)]
     for i, t in enumerate(toks):
+        folders = not any(a <= t.s < b for a, b in kept)
         if t.kind == "name":
             if t.text == "ix" or t.text[:2] in ("ix", "IX") and STRING_NAME.fullmatch(t.text) \
                     or code.is_op(i - 1, ".") and lowered_ix(t.text):
                 ed.replace(t.s, t.s + 2, "GR" if t.text[0] == "I" else "gr")
+            elif t.text in FOLDER_WORDS and folders:
+                ed.replace(t.s, t.e, FOLDER_WORDS[t.text])
         elif t.kind == "str":
             off, body = string_body(t)
-            new = rename_string(body, code.is_op(i + 1, ".."))
+            new = rename_string(body, code.is_op(i + 1, ".."), folders)
             if new != body:
                 ed.replace(t.s + off, t.s + off + len(body), new)
     for t in code.comments:
@@ -1065,23 +1107,54 @@ def entity_moves(paths):
 
 
 def moved_path(rel, moves):
+    """Where a path is after the moves, each applied in turn."""
     for old, new in moves:
         if rel == old or rel.startswith(old + "/"):
-            return new + rel[len(old):]
+            rel = new + rel[len(old):]
     return rel
 
 
 def rename_files(code, texts):
     """Every name at gr over a tree given as {path: text}: the Lua code and the text beside it.
-    Returns ({path: new text} for what changed, entity moves)."""
+    Returns ({path: new text} for what changed, the moves: each entity file's, then the folders',
+    to apply in order with moved_path)."""
     global LOWERED
     LOWERED = lowered_names(code)
     out = {}
     for rel, src in list(code.items()) + list(texts.items()):
-        new = rename_lua(rel, src) if rel.endswith(LUA_TEXT) else rename_text(src)
+        if rel.endswith(LUA_TEXT):
+            new = rename_lua(rel, src)
+        else:
+            new = rename_text(src, folders=not rel.startswith(FOLDERS_KEEP))
         if new != src:
             out[rel] = new
-    return out, entity_moves(code)
+    return out, entity_moves(code) + list(FOLDER_MOVES)
+
+
+def move_on_disk(root, old, new):
+    """Moves a file or folder in a checkout; into a folder already there, entry by entry. Folders a
+    move empties are removed."""
+    src, dst = root / old, root / new
+    if not src.exists() and not src.is_symlink():
+        return
+    if dst.is_dir() and src.is_dir() and not src.is_symlink():
+        for child in sorted(src.iterdir()):
+            move_on_disk(root, f"{old}/{child.name}", f"{new}/{child.name}")
+        # the last child's move has pruned src already, unless nothing in it moved (an empty folder)
+        prune_empty(root, src)
+        return
+    if dst.exists() or dst.is_symlink():
+        sys.exit(f"names: can't move {old} to {new}: something is there already")
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    os.replace(src, dst)
+    prune_empty(root, src.parent)
+
+
+def prune_empty(root, folder):
+    """Removes a folder a move has emptied, and each one above it left empty, up to the checkout's root."""
+    while folder != root and folder.is_dir() and not folder.is_symlink() and not any(folder.iterdir()):
+        folder.rmdir()
+        folder = folder.parent
 
 
 def read_tree(root):
@@ -1119,13 +1192,12 @@ def rename_tree(root, dry=False):
     root = Path(root)
     raw, code, texts = read_tree(root)
     out, moves = rename_files(code, texts)
+    moves = [(old, new) for old, new in moves if (root / old).exists()]
     if not dry:
         for rel, text in out.items():
             (root / rel).write_bytes(encode_like(raw[rel], text))
         for old, new in moves:
-            if (root / old).exists():
-                (root / new).parent.mkdir(parents=True, exist_ok=True)
-                os.replace(root / old, root / new)
+            move_on_disk(root, old, new)
     return sorted(out), moves
 
 
@@ -1139,7 +1211,7 @@ def _line_findings(path, number, old, new, severity):
     """Findings for one line rename changes: each ix word it moves to gr."""
     found, seen = [], set()
     for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
-        if tag != "replace":
+        if tag == "equal":
             continue
         p = i1
         while p > 0 and (old[p - 1].isalnum() or old[p - 1] == "_"):
@@ -1149,6 +1221,13 @@ def _line_findings(path, number, old, new, severity):
             continue
         seen.add(m.group(0))
         word = m.group(0)
+        folder = FOLDER_TEXT.match(old, p)
+        if folder:
+            said = f"{folder.group()}/datapad" if folder.group() == "ix" else folder.group()
+            found.append({"path": path, "line": number, "severity": severity,
+                          "message": f"{said} is the old name: it's {folder_text(said)} since the schema took the "
+                                     "server's name (harness/names.py rename)"})
+            continue
         said = '"ix" (the table or the console command)' if word == "ix" else word
         found.append({"path": path, "line": number, "severity": severity,
                       "message": f"{said} is spelled ix: every name is gr, so {to_gr(word) if word != 'ix' else 'gr'}"
@@ -1171,9 +1250,15 @@ def check_tree(root):
             if old != new:
                 findings += _line_findings(rel, k + 1, old, new, severity)
     for old, new in moves:
-        cls = ENTITY_DIR.search(old).group(2)
-        findings.append({"path": old, "line": 1, "severity": "error",
-                         "message": f"{cls} is spelled ix: every name is gr, so its file is {new} (harness/names.py rename)"})
+        entity = ENTITY_DIR.search(old)
+        if entity and (old, new) not in FOLDER_MOVES:
+            findings.append({"path": old, "line": 1, "severity": "error",
+                             "message": f"{entity.group(2)} is spelled ix: every name is gr, so its file is {new} "
+                                        "(harness/names.py rename)"})
+        elif (Path(root) / old).exists():
+            findings.append({"path": old, "line": 1, "severity": "error",
+                             "message": f"{old} is the old name: it's {moved_path(old, FOLDER_MOVES)} since the schema "
+                                        "took the server's name (harness/names.py rename)"})
     return findings
 
 
@@ -1232,7 +1317,7 @@ class GitTrees:
         data = self.blobs(sorted(set(wanted.values())))
         raw = {rel: data[sha] for rel, sha in wanted.items()}
         out, moves = rename_files(*split_tree(raw))
-        if not out and not moves:
+        if not out and all(moved_path(rel, moves) == rel for rel in entries):
             self.renamed[tree] = tree
             return tree
         new_shas = self.write_blobs({rel: encode_like(raw[rel], text) for rel, text in out.items()})
@@ -1398,7 +1483,7 @@ def cmd_rename(args):
     for old, new in moves:
         print(f"move {old} -> {new}")
     print(f"names: {len(changed)} file(s) {'would change' if args.dry_run else 'changed'}, "
-          f"{len(moves)} entity file(s) {'would move' if args.dry_run else 'moved'}")
+          f"{len(moves)} file(s) or folder(s) {'would move' if args.dry_run else 'moved'}")
     return 0
 
 

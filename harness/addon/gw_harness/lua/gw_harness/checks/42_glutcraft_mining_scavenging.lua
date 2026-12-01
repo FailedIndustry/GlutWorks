@@ -107,7 +107,7 @@ local function Coal(inventory)
 end
 
 GWH.Check("stations: every station is a solid, frozen entity with its model", function(fail)
-	local stations = gr.plugin.list.ixcraft.craft.stations
+	local stations = gr.plugin.list.crafting.craft.stations
 	local count = 0
 
 	for stationID, station in SortedPairs(stations) do
@@ -871,7 +871,7 @@ GWH.Check("world review: stations, ore nodes and props are kept out of Helix per
 
 		local classes = {}
 
-		for stationID in SortedPairs(gr.plugin.list.ixcraft.craft.stations) do
+		for stationID in SortedPairs(gr.plugin.list.crafting.craft.stations) do
 			classes[#classes + 1] = "gr_station_" .. stationID
 		end
 

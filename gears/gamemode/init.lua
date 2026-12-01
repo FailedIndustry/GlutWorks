@@ -40,7 +40,7 @@ cvars.AddChangeCallback("sbox_persist", function(name, old, new)
 			return
 		end
 
-		gr.data.CarryPersist(new)
+		gr.data.CarryPersist(new, Schema and new == "gr_" .. Schema.folder and Schema.formerFolder or nil)
 		hook.Run("PersistenceLoad", new)
 	end)
 end, "sbox_persist_load")
