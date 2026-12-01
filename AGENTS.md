@@ -37,16 +37,18 @@ The rules that are easiest to break:
 - A hook that returns anything but nil stops every other implementation, the schema's
   included. Return nothing unless that is the point.
 - The file prefix is the realm: `sv_` server, `cl_` client, `sh_` both.
-- A name shows who wrote it: what we wrote or changed is `gr` (`gr.stack`, `grStackSplit`,
-  `gr_station`), what we haven't touched from Helix, the HL2RP schema or a third-party plugin keeps
-  `ix`. `harness/gw lint` says which is which, and `python3 harness/names.py rename` moves them.
+- Every name is `gr` (`gr.stack`, `grStackSplit`, `gr_station`, `GR_RELOADED`), Helix's own
+  included, so a name never moves when we change its code. `harness/gw lint` errors on one spelled
+  `ix`, and `python3 harness/names.py rename` moves it. What we've changed from Helix, the HL2RP
+  schema or a third-party plugin is the tool's to say, not the prefix's:
+  `python3 harness/names.py changed`.
 - Only plugins go directly in `ixhl2rp/plugins/`. Helix loads every file there as one, a
   README included.
 
 ## While working
 
 ```
-harness/gw lint                     # two seconds: syntax errors, names at the wrong prefix, warnings on changed lines
+harness/gw lint                     # two seconds: syntax errors, names not spelled gr, warnings on changed lines
 harness/gw dump items metal_scrap   # what the game resolved: base, stack limit, price, recipes
 harness/gw headless --only "stacking"   # the checks whose name contains the text, one boot
 ```
