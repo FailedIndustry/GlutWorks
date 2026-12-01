@@ -41,12 +41,30 @@ function PLUGIN:CharacterLoaded(character)
 	self:MigrateMoney(character)
 end
 
---- Whether this player may open a city safe: Combine characters only (schema/meta IsCombine, the
--- MPF and OTA factions), with no staff bypass — a safe is opened as a character, not as an admin.
-function PLUGIN:CanOpenSafe(client)
+--- Whether this player may open a city safe. On the datanet the safe reads the cards they carry (scope
+-- `econ.safe`), never their uniform, with its own fallback for when it can't ask; without the datanet, Combine
+-- characters only. No staff bypass either way: a safe is opened as a character, not as an admin.
+function PLUGIN:CanOpenSafe(client, safe)
 	local character = IsValid(client) and client:GetCharacter()
 
-	return character and character:IsCombine() or false
+	if (!character) then
+		return false
+	end
+
+	local datanet = ix.datanet
+
+	if (datanet and datanet.ReaderCheck and IsValid(safe) and safe.dnet) then
+		local ok, how, held = datanet.ReaderCheck(safe, client, "econ.safe")
+
+		if (ok) then
+			datanet.Audit(safe, datanet.CardBy(held), "safe opened", "SAFE OPENED" .. (how == "card" and "" or
+				(" (" .. string.upper(how) .. ")")))
+		end
+
+		return ok
+	end
+
+	return character:IsCombine()
 end
 
 --- Every city safe on the map with a loaded inventory, and how many tokens sit in it.

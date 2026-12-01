@@ -76,9 +76,9 @@ if (SERVER) then
 
 		local plugin = ix.plugin.list.cityeconomy
 
-		-- Server-side, before any storage context exists: a non-Combine character never becomes a
+		-- Server-side, before any storage context exists: whoever the safe refuses never becomes a
 		-- receiver, which is what every later item and money move checks (ix.storage.CanAccess).
-		if (!plugin or !plugin:CanOpenSafe(activator)) then
+		if (!plugin or !plugin:CanOpenSafe(activator, self)) then
 			self:EmitSound("doors/default_locked.wav")
 			return
 		end

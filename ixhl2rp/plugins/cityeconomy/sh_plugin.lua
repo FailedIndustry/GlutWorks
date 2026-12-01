@@ -166,6 +166,7 @@ ix.util.Include("sv_hooks.lua")
 ix.util.Include("sv_ration.lua")
 ix.util.Include("sv_depot.lua")
 ix.util.Include("sv_trader.lua")
+ix.util.Include("sv_stores.lua")
 ix.util.Include("cl_terminal.lua")
 
 -- Physical money. The character metatable is ix.meta.character; RegisterVar("money") generated its

@@ -374,7 +374,7 @@ datanet.RegisterPage("keys", {
 		end
 
 		datanet.DrawList(screen, state, items, TOP + 2, BOTTOM - TOP - 2)
-		screen:Text(2, BOTTOM, "[C] COPY TO STICK [I] INSTALL [N] NEW KEY [R] REVOKE [P] PRINT", DIM)
+		screen:Text(2, BOTTOM, "[C] COPY [I] INSTALL [N] NEW [R] REVOKE [P] PRINT [O] ROTATE", DIM)
 		datanet.Hints(screen, "[BKSP] BACK")
 	end,
 	Key = function(session, state, key, char)
@@ -444,6 +444,22 @@ datanet.RegisterPage("keys", {
 		elseif (letter == "p") then
 			-- a key is the authority: holding one is enough to sign with it
 			datanet.Push(session, "issue", {key = subject.id})
+		elseif (letter == "o") then
+			if (!datanet.SessionHas(session, "keys.admin")) then
+				datanet.Say(session, "THIS CARD MAY NOT ROTATE KEYS.", ALERT)
+			elseif (subject.parent or !table.HasValue(datanet.DeviceKeys(session.device), subject.id)) then
+				datanet.Say(session, "ONLY A ROOT SEALED IN THIS NODE CAN BE ROTATED HERE.", ALERT)
+			elseif (state.confirm != subject.id) then
+				state.confirm = subject.id
+				datanet.Say(session, "[O] AGAIN: ITS CARDS DIE WHEREVER THIS IS HEARD.", ALERT)
+			else
+				state.confirm = nil
+
+				local new = datanet.RotateRoot(session.device, subject, datanet.By(session))
+
+				datanet.Say(session, new and (subject.name .. " ROTATED: NOW " .. new.id .. ". ISSUE CARDS AGAIN.")
+					or "IT COULD NOT BE ROTATED.", new and BRIGHT or ALERT)
+			end
 		end
 	end,
 })

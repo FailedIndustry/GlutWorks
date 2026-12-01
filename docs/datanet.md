@@ -276,11 +276,21 @@ The third-party `datafile` plugin and `/ViewData` are removed, their rows moved 
 
 ## 5. Sabotage and the city
 
-- **Tap**: fitted to a device, it keeps a copy of every row written through that device's segment.
-  It is a replica nobody asked for.
-- **Jammer**: silences relays within its range.
-- **Damage**: devices take damage and break (dark lamp, nothing passes through); repaired with parts.
-- **Tamper**: unbolting or opening a networked device tells the visors where.
-- **The city's machines**: the city safe, ration station and depot read cards (scopes
-  `econ.safe`, `econ.ration`, `econ.depot`) instead of uniforms, and publish their stock into
-  dataset `stores`, read on a terminal's CITY STORES.
+- **Damage**: devices take damage and break: a dark lamp, no links, nothing answered. A toolkit and two lots
+  of electronic components repair one (hold Use, "Repair it").
+- **Jammer**: switched on with a tap of Use, it silences every relay within its reach; its lamp blinks while
+  it jams.
+- **Tap**: clipped onto a hub's, junction box's or terminal's cable port, it keeps a copy of every row written
+  across that segment, whatever the realm. Unclipped and plugged into a terminal's stick port, it reads like
+  a stick (DATA STICK, [R]). Only Examine shows one is there.
+- **Tamper**: unbolting a networked device, or starting on its casing, tells the visors where (layer 3).
+- **Rotating a root** (KEYS, [O] twice, with `keys.admin` at the device the root is sealed in): a new root
+  takes the old one's place, the regime's registry is made again under it, and an update signed by the old
+  root goes into dataset `trust`. A device switches its trust when it reads that update, through its hub or
+  on a stick pushed into it. From then on cards under the old root are dead there; devices that never hear
+  it keep the old trust (the thief's cards with it) and refuse the new cards. The realm's data carries over:
+  the server keeps that the two roots are one realm. Postings and papers are signed again at their next load.
+- **The city's machines**: the city safe, ration stations and depot pads are reader kinds. Who opens the safe
+  or operates a station or pad is decided by the cards carried (`econ.safe`, `econ.ration`, `econ.depot`), with
+  each node's fallback. One that reaches a hub writes what it holds to dataset `stores` once a minute, read on
+  a terminal's CITY STORES; one cut off goes quiet, and the screen shows how long since it was heard.

@@ -363,6 +363,11 @@ function datanet.ComputeLamp(entity)
 		return datanet.LAMP_OFF
 	end
 
+	-- a jammer links to nothing: its lamp blinks while it jams
+	if (datanet.KindOf(entity).kind == "jammer") then
+		return datanet.Setting(entity, "on", false) and datanet.LAMP_ALONE or datanet.LAMP_OFF
+	end
+
 	-- a hub of its realm answers for it (a hub answers for itself)
 	if (datanet.HubsFor and #datanet.HubsFor(entity) > 0) then
 		return datanet.LAMP_SERVED

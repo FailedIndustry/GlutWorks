@@ -41,6 +41,11 @@ if (SERVER) then
 
 	function ENT:Initialize()
 		self:SetModel(self.model)
+
+		if (self.tint) then
+			self:SetColor(self.tint)
+		end
+
 		self:PhysicsInit(SOLID_VPHYSICS)
 		self:SetSolid(SOLID_VPHYSICS)
 		self:SetUseType(SIMPLE_USE)

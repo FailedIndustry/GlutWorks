@@ -148,9 +148,18 @@ function datanet.KeyChain(kid)
 	return chain
 end
 
+--- Whether a realm is the regime's: its root now, or one it rotated away from (sv_rotation.lua).
+function datanet.IsRegime(realm)
+	if (realm == nil or datanet.regime.root == nil) then
+		return false
+	end
+
+	return realm == datanet.regime.root or (datanet.CurrentRealm != nil and datanet.CurrentRealm(realm) == datanet.regime.root)
+end
+
 --- The tiers a realm issues at.
 function datanet.TiersOf(realm)
-	return realm == datanet.regime.root and datanet.regimeTiers or datanet.realmTiers
+	return datanet.IsRegime(realm) and datanet.regimeTiers or datanet.realmTiers
 end
 
 function datanet.TierPreset(realm, tier)
@@ -640,7 +649,8 @@ function datanet.Alarm(entity, text, bQuiet)
 	local realm = datanet.DeviceRealm(entity)
 	local line = string.format("%s %s: %s", datanet.NodeID(entity), datanet.Place(entity), text)
 
-	if (realm == datanet.regime.root and Schema and Schema.AddCombineDisplayMessage) then
+	-- a device that never heard of a rotation still tells the visors: that is where the old cards still work
+	if (datanet.IsRegime(realm) and Schema and Schema.AddCombineDisplayMessage) then
 		Schema:AddCombineDisplayMessage(line, Color(255, 80, 60))
 	end
 
@@ -649,7 +659,7 @@ function datanet.Alarm(entity, text, bQuiet)
 			local cert = held.card and held.card.cert
 
 			if (cert and cert.realm == realm and datanet.HasScope(cert.scopes, "alerts")
-				and !(realm == datanet.regime.root and client:IsCombine())) then
+				and !(datanet.IsRegime(realm) and client:IsCombine())) then
 				client:Notify("Your card buzzes: " .. line)
 				break
 			end
@@ -663,7 +673,10 @@ end
 
 --- Signs the regime's certificate onto a citizen's papers with the registry, if they have none.
 function datanet.SignPapers(item, character, tier)
-	if (!datanet.regime.registry or item:GetData("cert")) then
+	local cert = item:GetData("cert")
+
+	-- papers signed under a root since rotated are signed again; current ones are left as they are
+	if (!datanet.regime.registry or (istable(cert) and cert.realm == datanet.regime.root)) then
 		return
 	end
 
@@ -705,7 +718,7 @@ hook.Add("PlayerLoadedCharacter", "ixDatanetPapers", function(client, character)
 		end
 
 		for _, held in ipairs(datanet.CardsCarried(client)) do
-			if (held.item.uniqueID == "cid" and !held.card
+			if (held.item.uniqueID == "cid" and (!held.card or held.card.cert.realm != datanet.regime.root)
 				and tostring(held.item:GetData("id", "")) == tostring(character:GetData("cid", ""))) then
 				datanet.SignPapers(held.item, character)
 			end
@@ -713,11 +726,12 @@ hook.Add("PlayerLoadedCharacter", "ixDatanetPapers", function(client, character)
 
 		local tier = datanet.PostingTier(client)
 
-		if (tier and !character:GetData("dnetPosted")) then
+		-- a posting's card comes once, and again after the regime's root is rotated
+		if (tier and character:GetData("dnetPosted") != datanet.regime.root) then
 			datanet.PrintCard(client, datanet.GetKey(datanet.regime.registry), {
 				char = character:GetID(), name = character:GetName(), number = "",
 			}, tier, "CIVIL REGISTRY")
-			character:SetData("dnetPosted", true)
+			character:SetData("dnetPosted", datanet.regime.root)
 		end
 	end)
 end)

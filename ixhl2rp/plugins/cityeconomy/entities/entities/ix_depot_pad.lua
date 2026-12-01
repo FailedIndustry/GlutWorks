@@ -76,10 +76,14 @@ else
 		description:SizeToContents()
 	end
 
-	-- Tapping Use asks the server for the import list (operators only, checked again there),
-	-- the way a bench's tap asks what can be made at it.
+	-- Tapping Use asks the server for the import list, the way a bench's tap asks what can be made at it. The
+	-- pad reads a card on the server (the datanet), so the tap is offered to anyone carrying one.
 	function ENT:GetInteractionTap(client)
-		if (client:IsCombine() or client:Team() == FACTION_ADMIN) then
+		local character = client:GetCharacter()
+		local inventory = character and character:GetInventory()
+
+		if (client:IsCombine() or client:Team() == FACTION_ADMIN or (ix.datanet and inventory
+			and (inventory:HasItem("dnet_card") or inventory:HasItem("cid")))) then
 			return "Imports", function()
 				netstream.Start("ixDepotRequest", self)
 			end

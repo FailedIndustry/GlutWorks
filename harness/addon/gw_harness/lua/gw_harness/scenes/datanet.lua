@@ -1,6 +1,6 @@
 -- The scenes the datanet tours share. Server only: a tour includes this inside its setup.
 -- Each tour starts the player afresh, whatever an earlier tour left: carrying no cable, no packed device, no data
--- module or stick, running no cable, turned to face open floor. The cleanup takes away every device the tour put
+-- module, stick or tap, running no cable, turned to face open floor. The cleanup takes away every device the tour put
 -- down (wherever it stands by then: an unbolted one may have been placed again elsewhere), the items that came of
 -- them, the spools, and every replica of data they held, in memory and in the database; then the cards it gave, and
 -- (scene.Regime) the regime as it was: its keys, its archive and its hubs' rows, whatever the tour did to them.
@@ -13,7 +13,7 @@ local SPOOL = "cable_spool"
 
 local function IsTourItem(item)
 	return item and (item.uniqueID == SPOOL or item.uniqueID == "dnet_module" or item.uniqueID == "dnet_stick"
-		or item.base == "base_dnet_device")
+		or item.uniqueID == "dnet_tap" or item.base == "base_dnet_device")
 end
 
 -- Notes in `ids` the replicas a device's state or an item's data holds: a hub's store, what is fitted to a device,
@@ -394,6 +394,152 @@ function scene.Entry(ctx, subject, kind, points, text, author, days)
 		record = tostring(subject.char), kind = kind, points = points or 0, text = text, author = author or "",
 		card = "", node = "", time = os.time() - (days or 0) * 86400,
 	})
+end
+
+-- ------------------------------------------------------------------ sabotage and the city (layer 5)
+
+--- Lends the player `amount` of an item (a toolkit, electronics): the cleanup takes back what is left of it.
+function scene.Lend(ctx, uniqueID, amount)
+	local inventory = ctx.client:GetCharacter():GetInventory()
+
+	if (ix.stack.IsStackable(uniqueID)) then
+		local before = ix.stack.Count(inventory, uniqueID)
+
+		ix.stack.Give(inventory, uniqueID, amount)
+
+		ctx.after[#ctx.after + 1] = function()
+			local extra = ix.stack.Count(inventory, uniqueID) - before
+
+			if (extra > 0) then
+				ix.stack.Take(inventory, uniqueID, extra)
+			end
+		end
+
+		return
+	end
+
+	local before = {}
+
+	for _, item in pairs(inventory:GetItems()) do
+		before[item:GetID()] = true
+	end
+
+	inventory:Add(uniqueID, amount or 1)
+
+	local lent = {}
+
+	for _, item in pairs(inventory:GetItems()) do
+		if (!before[item:GetID()] and item.uniqueID == uniqueID) then
+			lent[#lent + 1] = item:GetID()
+		end
+	end
+
+	ctx.after[#ctx.after + 1] = function()
+		for _, id in ipairs(lent) do
+			if (ix.item.instances[id]) then
+				ix.item.instances[id]:Remove()
+			end
+		end
+	end
+end
+
+--- Puts the player in a faction for the tour (the uniform the city's machines don't read); the cleanup puts back
+-- the one they had.
+function scene.Role(ctx, faction)
+	local client, character = ctx.client, ctx.client:GetCharacter()
+	local before, team = character:GetFaction(), client:Team()
+
+	character:SetFaction(faction)
+	client:SetTeam(faction)
+
+	ctx.after[#ctx.after + 1] = function()
+		if (character) then
+			character:SetFaction(before)
+		end
+
+		if (IsValid(client) and client:GetCharacter() == character) then
+			client:SetTeam(team)
+		end
+	end
+end
+
+--- Runs `action` once `condition` holds, looked at five times a second while the tour lasts.
+function scene.When(ctx, condition, action)
+	ctx.whens = (ctx.whens or 0) + 1
+
+	local name = "gwDatanetTour" .. ctx.client:EntIndex() .. "_" .. ctx.whens
+
+	timer.Create(name, 0.2, 0, function()
+		if (!IsValid(ctx.client)) then
+			timer.Remove(name)
+		elseif (condition()) then
+			timer.Remove(name)
+			action()
+		end
+	end)
+
+	ctx.after[#ctx.after + 1] = function()
+		timer.Remove(name)
+	end
+end
+
+--- A blank card lying at `position`, for the tour to sign later; `callback(item)` once it exists. The cleanup takes
+-- it back wherever it is.
+function scene.Blank(ctx, position, callback)
+	ix.item.Spawn("dnet_card", position, function(item)
+		ctx.after[#ctx.after + 1] = function()
+			local held = ix.item.instances[item:GetID()]
+
+			if (held) then
+				held:Remove()
+			end
+		end
+
+		callback(item)
+	end, angle_zero, {})
+end
+
+--- Puts `amount` tokens in a city safe placed for the tour; the cleanup takes out whatever it holds then.
+function scene.Tokens(ctx, safe, amount)
+	local inventory = safe:GetInventory()
+
+	if (!inventory) then
+		return false
+	end
+
+	ix.stack.Give(inventory, "token", amount)
+
+	ctx.after[#ctx.after + 1] = function()
+		for _, item in pairs(inventory:GetItems()) do
+			item:Remove()
+		end
+	end
+
+	return true
+end
+
+--- What cityeconomy's ixCityStores timer does once a minute (sv_stores.lua), done now, as the timer's own function
+-- can't be reached: every city machine that reaches a hub writes what it holds to `stores`. Cables laid this tick
+-- are counted (the segments are worked out first).
+function scene.ReportStores()
+	local economy = ix.plugin.list.cityeconomy
+
+	if (!economy or !economy.DescribeStore or !datanet.datasets.stores) then
+		return
+	end
+
+	datanet.RecomputeTopology()
+
+	for _, class in ipairs({"ix_city_safe", "ix_rationdispenser", "ix_depot_pad"}) do
+		for _, entity in ipairs(ents.FindByClass(class)) do
+			if (entity.dnet and #datanet.HubsFor(entity) > 0) then
+				local kind, holds = economy:DescribeStore(entity)
+
+				datanet.Write(entity, "stores", datanet.NodeID(entity), {kind = kind, place = datanet.Place(entity),
+					holds = holds, time = os.time()})
+			end
+		end
+	end
 end
 
 --- Whether two relays see each other: nothing of the world between their tops, as their radio needs.

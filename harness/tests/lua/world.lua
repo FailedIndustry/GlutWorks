@@ -30,6 +30,7 @@ function AddCSLuaFile() end
 function Model(path) return path end
 function Material(path) return {path = path} end
 function MsgC(...) end
+function EffectData() return setmetatable({}, {__index = function() return function() end end}) end
 function ErrorNoHalt(...) io.stderr:write("ErrorNoHalt: ", ..., "\n") end
 function SafeRemoveEntity(entity) if (IsValid(entity)) then entity:Remove() end end
 
@@ -184,6 +185,7 @@ function Entity(index)
 end
 
 function ENTITY:IsValid() return self.valid end
+function ENTITY:IsMarkedForDeletion() return not self.valid end
 function ENTITY:GetClass() return self.class end
 function ENTITY:EntIndex() return self.index end
 function ENTITY:IsPlayer() return false end
@@ -204,6 +206,7 @@ function ENTITY:SetUseType() end
 function ENTITY:SetMoveType() end
 function ENTITY:SetCollisionGroup() end
 function ENTITY:DrawShadow() end
+function ENTITY:SetColor(color) self.color = color end
 function ENTITY:SetNoDraw() end
 function ENTITY:SetHealth(health) self.health = health end
 function ENTITY:Health() return self.health or 100 end
@@ -638,6 +641,7 @@ netstream = {Start = function(to, name, ...) net.sent[#net.sent + 1] = {name = n
 util = util or {}
 
 function util.AddNetworkString() end
+function util.Effect() end
 function util.Compress(text) return text end
 function util.Decompress(text) return text end
 

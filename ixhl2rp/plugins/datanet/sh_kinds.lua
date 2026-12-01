@@ -88,7 +88,7 @@ datanet.RegisterKind("ix_dnet_terminal", {
 	name = "Terminal",
 	ports = 2,
 	screen = true,
-	slots = {"stick", "module"},
+	slots = {"stick", "module", "tap"},
 	item = "dnet_terminal",
 	mount = "floor",
 	port = Vector(-6, -2, 4),
@@ -101,6 +101,7 @@ datanet.RegisterKind("ix_dnet_hub", {
 	prefix = "H",
 	name = "Hub",
 	ports = 8,
+	slots = {"tap"},
 	item = "dnet_hub",
 	mount = "floor",
 	unbolt = 12,
@@ -111,6 +112,7 @@ datanet.RegisterKind("ix_dnet_junction", {
 	prefix = "J",
 	name = "Junction box",
 	ports = 6,
+	slots = {"tap"},
 	item = "dnet_junction",
 	mount = "wall",
 	unbolt = 5,
@@ -125,6 +127,16 @@ datanet.RegisterKind("ix_dnet_relay", {
 	item = "dnet_relay",
 	mount = "floor",
 	unbolt = 6,
+})
+
+datanet.RegisterKind("ix_dnet_jammer", {
+	kind = "jammer",
+	prefix = "X",
+	name = "Jammer",
+	ports = 0,
+	item = "dnet_jammer",
+	mount = "floor",
+	unbolt = 4,
 })
 
 -- Readers another part of the gamemode spawns and saves (the schema's Combine locks and forcefields): the datanet
@@ -160,3 +172,20 @@ datanet.RegisterKind("ix_forcefield", {
 	legacyRealm = "regime",
 	reader = true,
 })
+
+-- The city's machines (cityeconomy and the schema spawn and save them): they read cards for whoever operates them,
+-- and publish their stock to the `stores` dataset when they reach a hub.
+for class, spec in pairs({
+	ix_city_safe = {kind = "safe", prefix = "S", name = "City safe"},
+	ix_rationdispenser = {kind = "ration", prefix = "R", name = "Ration station"},
+	ix_depot_pad = {kind = "depot", prefix = "P", name = "Depot pad"},
+}) do
+	spec.ports = 1
+	spec.slots = {"module", "stick"}
+	spec.spawnedElsewhere = true
+	spec.legacyRealm = "regime"
+	spec.alwaysRegime = true
+	spec.reader = true
+
+	datanet.RegisterKind(class, spec)
+end

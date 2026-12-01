@@ -7,12 +7,21 @@ local PLUGIN = PLUGIN
 -- inventory ID and config with the dispenser's position (sv_schema.lua), because the two have
 -- no meaning apart.
 
---- Whether this player operates ration stations and the depot: a Combine character (the MPF and
--- OTA factions, player meta IsCombine) or an Administrator. No staff bypass: these are operated
--- as a character, like the city safe.
-function PLUGIN:IsOperator(client)
+--- Whether this player operates a ration station or the depot. On the datanet the machine reads the cards they
+--- carry (scopes `econ.ration` and `econ.depot`), never their uniform, with its own fallback; without the datanet,
+--- a Combine character or an Administrator. No staff bypass: these are operated as a character, like the city safe.
+PLUGIN.operatorScopes = {ix_rationdispenser = "econ.ration", ix_depot_pad = "econ.depot"}
+
+function PLUGIN:IsOperator(client, entity)
 	if (!IsValid(client) or !client:IsPlayer() or !client:GetCharacter()) then
 		return false
+	end
+
+	local datanet = ix.datanet
+	local scope = IsValid(entity) and self.operatorScopes[entity:GetClass()]
+
+	if (datanet and datanet.ReaderCheck and scope and entity.dnet) then
+		return (datanet.ReaderCheck(entity, client, scope, true))
 	end
 
 	return client:IsCombine() or client:Team() == FACTION_ADMIN
@@ -243,7 +252,7 @@ end
 -- deposited and withdrawn physically under the storage rules. A citizen never becomes a
 -- receiver (what every later item move checks), so no client can open the stock this way.
 function PLUGIN:OpenRationStock(client, entity)
-	if (!IsValid(entity) or entity:GetClass() != "ix_rationdispenser" or !self:IsOperator(client) or
+	if (!IsValid(entity) or entity:GetClass() != "ix_rationdispenser" or !self:IsOperator(client, entity) or
 		!self:InReach(client, entity)) then
 		return false
 	end
@@ -267,7 +276,7 @@ end
 -- dispenser). The panel is a Combine terminal, the documented screen-UI exception; citizens
 -- keep the draw flow and never see it.
 function PLUGIN:OpenRationTerminal(client, entity)
-	if (!IsValid(entity) or entity:GetClass() != "ix_rationdispenser" or !self:IsOperator(client) or
+	if (!IsValid(entity) or entity:GetClass() != "ix_rationdispenser" or !self:IsOperator(client, entity) or
 		!self:InReach(client, entity)) then
 		return false
 	end
@@ -282,7 +291,7 @@ end
 -- dispenser's old Combine Use. Returns true when the edit was applied (and saved).
 function PLUGIN:ApplyRationTerminal(client, entity, data)
 	if (!IsValid(entity) or entity:GetClass() != "ix_rationdispenser" or !istable(data) or
-		!self:IsOperator(client) or !self:InReach(client, entity)) then
+		!self:IsOperator(client, entity) or !self:InReach(client, entity)) then
 		return false
 	end
 

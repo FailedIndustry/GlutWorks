@@ -946,3 +946,16 @@ end
 -- The return value is ignored; return nothing. No implementation in this repository.
 function DatanetAlarm(entity, text)
 end
+
+-- datanet: datanet/sv_sabotage.lua
+
+--- A device was damaged until it broke: it is dark, links nothing and answers for nothing until repaired.
+-- Fired by `ix.datanet.Break` in `datanet/sv_sabotage.lua`.
+-- @realm server
+-- @entity entity The device
+-- @usage function PLUGIN:DatanetDeviceBroken(entity)
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function DatanetDeviceBroken(entity)
+end

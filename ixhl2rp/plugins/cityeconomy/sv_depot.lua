@@ -277,7 +277,7 @@ end
 -- A paid order queues on the pad (saved with it) and arrives at its next departure.
 function PLUGIN:OrderImport(client, pad, uniqueID)
 	if (!IsValid(pad) or pad:GetClass() != "ix_depot_pad" or !isstring(uniqueID) or
-		!self:IsOperator(client) or !self:InReach(client, pad)) then
+		!self:IsOperator(client, pad) or !self:InReach(client, pad)) then
 		return false
 	end
 
@@ -302,7 +302,7 @@ end
 
 --- Sends the import list to an operator at the pad, for the worldui panel beside it.
 function PLUGIN:OpenDepot(client, pad)
-	if (!IsValid(pad) or pad:GetClass() != "ix_depot_pad" or !self:IsOperator(client) or
+	if (!IsValid(pad) or pad:GetClass() != "ix_depot_pad" or !self:IsOperator(client, pad) or
 		!self:InReach(client, pad)) then
 		return false
 	end
@@ -339,7 +339,7 @@ netstream.Hook("ixDepotOrder", function(client, data)
 	if (PLUGIN:OrderImport(client, data.entity, data.uniqueID)) then
 		netstream.Start(client, "ixDepotResult", true, "")
 		PLUGIN:OpenDepot(client, data.entity)
-	elseif (IsValid(data.entity) and PLUGIN:IsOperator(client) and PLUGIN:InReach(client, data.entity)) then
+	elseif (IsValid(data.entity) and PLUGIN:IsOperator(client, data.entity) and PLUGIN:InReach(client, data.entity)) then
 		netstream.Start(client, "ixDepotResult", false, "The nearest city safe cannot cover that order.")
 	end
 end)
