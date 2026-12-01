@@ -1,0 +1,86 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "glutworks-folder",
+  "base": "gr-namespace",
+  "pullRequest": 92
+ },
+ "revision": {
+  "base": "7860682f87979aeb8369917426ec895960c0f22c",
+  "head": "39ad60e2cf4d183c3db6064bbd0371c9f710fe34",
+  "recordedAt": "2026-12-01T03:55:29Z"
+ },
+ "summary": "The schema takes the server's name: ixhl2rp/ becomes glutworks/ (the gamemode glutworks), the crafting plugin's ID becomes crafting, the datapad's materials move to materials/glutworks/datapad, and the server browser lists the gamemode as Half-Life 2 Roleplay. What was saved under the old folder and plugin ID (characters, datafiles, whitelists, the files under data/gears, the persist page, unloaded plugins) is carried at every start.",
+ "status": {
+  "verdict": "fail",
+  "checks": {
+   "passed": 273,
+   "newFailures": 1,
+   "knownFailures": 0
+  }
+ },
+ "claims": [
+  {
+   "id": "the-schema-plays-from-glutworks",
+   "title": "The schema plays from glutworks/ as before",
+   "statement": "The datapad's Body draws a cut on the arms with its wound texture, loaded from materials/glutworks/datapad, and a workbench crafts a Box of Gears from metal scrap under the crafting plugin's new ID.",
+   "result": "untested",
+   "playable": true,
+   "evidence": [],
+   "paths": [
+    "glutworks/plugins/datapad/",
+    "glutworks/content/materials/glutworks/datapad/",
+    "glutworks/plugins/crafting/",
+    "harness/addon/gw_harness/lua/gw_harness/tours/the-schema-plays-from-glutworks.lua"
+   ]
+  },
+  {
+   "id": "the-server-browser-lists-the-gamemode-as-half-life-2-roleplay",
+   "title": "The server browser lists the gamemode as Half-Life 2 Roleplay",
+   "statement": "The server's description, which the server browser shows as the gamemode and titles its group with, is Half-Life 2 Roleplay, as the schema's own phrase schemaName names it, with no IX: in front; the gamemode's title is the same and its folder is glutworks.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "gears/gamemode/core/hooks/sv_hooks.lua",
+    "glutworks/schema/sh_schema.lua",
+    "glutworks/glutworks.txt",
+    "harness/addon/gw_harness/lua/gw_harness/checks/10_framework.lua"
+   ]
+  },
+  {
+   "id": "saves-under-the-former-folder-are-carried-at-every-start",
+   "title": "Saves under the former folder are carried at every start",
+   "statement": "Characters and datafiles saved under ixhl2rp load as the schema's, the datafiles' table carried by the engine so its rows outlast the plugin; whitelists under ixhl2rp move to glutworks, keeping a faction glutworks has; the files under data/gears/ixhl2rp move to data/gears/glutworks, a newer copy already there winning; the persist page gr_glutworks takes the newest of the old pages' files; a plugin unloaded as ixcraft stays unloaded as crafting. A second start changes nothing.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "gears/gamemode/core/sh_data.lua",
+    "gears/gamemode/core/libs/sh_plugin.lua",
+    "gears/gamemode/core/libs/sv_database.lua",
+    "gears/gamemode/init.lua",
+    "gears/gamemode/core/libs/thirdparty/sv_mysql.lua",
+    "harness/addon/gw_harness/lua/gw_harness/checks/17_saving.lua"
+   ]
+  },
+  {
+   "id": "tools-and-docs-follow-the-move-and-lint-flags-the-old-names",
+   "title": "Tools and docs follow the move, and lint flags the old names",
+   "statement": "harness/gw, the infrastructure scripts and the docs name glutworks/ and crafting; python3 harness/names.py check errors on ixhl2rp, ixcraft and ix/datapad outside the schema's two lines declaring its former names, and python3 harness/names.py rename moves them, a second run changing nothing.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/names.py",
+    "harness/names-upstream.json",
+    "harness/gw",
+    "infrastructure/",
+    "AGENTS.md",
+    "UPSTREAM.md",
+    "docs/"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [],
+ "media": []
+}
