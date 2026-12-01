@@ -1140,16 +1140,21 @@ def move_on_disk(root, old, new):
     if dst.is_dir() and src.is_dir() and not src.is_symlink():
         for child in sorted(src.iterdir()):
             move_on_disk(root, f"{old}/{child.name}", f"{new}/{child.name}")
-        src.rmdir()
+        # the last child's move has pruned src already, unless nothing in it moved (an empty folder)
+        prune_empty(root, src)
         return
     if dst.exists() or dst.is_symlink():
         sys.exit(f"names: can't move {old} to {new}: something is there already")
     dst.parent.mkdir(parents=True, exist_ok=True)
     os.replace(src, dst)
-    parent = src.parent
-    while parent != root and parent.is_dir() and not any(parent.iterdir()):
-        parent.rmdir()
-        parent = parent.parent
+    prune_empty(root, src.parent)
+
+
+def prune_empty(root, folder):
+    """Removes a folder a move has emptied, and each one above it left empty, up to the checkout's root."""
+    while folder != root and folder.is_dir() and not folder.is_symlink() and not any(folder.iterdir()):
+        folder.rmdir()
+        folder = folder.parent
 
 
 def read_tree(root):
