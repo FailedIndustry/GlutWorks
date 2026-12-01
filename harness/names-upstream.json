@@ -635,7 +635,7 @@
 "in": [
 "helix",
 "hl2rp",
-"plugin:ixcraft",
+"plugin:crafting",
 "plugin:itemspawner",
 "plugin:cto",
 "plugin:datafile",
@@ -657,7 +657,7 @@
 "in": [
 "helix",
 "hl2rp",
-"plugin:ixcraft",
+"plugin:crafting",
 "plugin:itemspawner",
 "plugin:cto",
 "plugin:datafile",
@@ -747,7 +747,7 @@
 "in": [
 "helix",
 "hl2rp",
-"plugin:ixcraft",
+"plugin:crafting",
 "plugin:itemspawner",
 "plugin:cto",
 "plugin:protectionteams",
@@ -789,7 +789,7 @@
 "in": [
 "helix",
 "hl2rp",
-"plugin:ixcraft",
+"plugin:crafting",
 "plugin:itemspawner",
 "plugin:cto",
 "plugin:protectionteams",
@@ -1378,7 +1378,7 @@
 "in": [
 "helix",
 "hl2rp",
-"plugin:ixcraft",
+"plugin:crafting",
 "plugin:protectionteams",
 "plugin:applicationsystem"
 ]
@@ -1631,7 +1631,7 @@
 "ix.gui.crafting": {
 "defs": [],
 "in": [
-"plugin:ixcraft"
+"plugin:crafting"
 ]
 },
 "ix.gui.deathScreen": {
@@ -1943,7 +1943,7 @@
 "in": [
 "helix",
 "hl2rp",
-"plugin:ixcraft",
+"plugin:crafting",
 "plugin:itemspawner",
 "plugin:writing",
 "plugin:survivaladditions",
@@ -1965,7 +1965,7 @@
 "in": [
 "helix",
 "hl2rp",
-"plugin:ixcraft"
+"plugin:crafting"
 ]
 },
 "ix.item.GetInv": {
@@ -2063,7 +2063,7 @@
 "in": [
 "helix",
 "hl2rp",
-"plugin:ixcraft",
+"plugin:crafting",
 "plugin:itemspawner",
 "plugin:survivaladditions",
 "plugin:spawnmenu_itemtab"
@@ -2780,7 +2780,7 @@
 "in": [
 "helix",
 "hl2rp",
-"plugin:ixcraft",
+"plugin:crafting",
 "plugin:itemspawner",
 "plugin:cto",
 "plugin:datafile",
@@ -2864,7 +2864,7 @@
 "defs": [],
 "in": [
 "helix",
-"plugin:ixcraft",
+"plugin:crafting",
 "plugin:itemspawner",
 "plugin:cto",
 "plugin:datafile",
@@ -2894,7 +2894,7 @@
 "in": [
 "helix",
 "hl2rp",
-"plugin:ixcraft",
+"plugin:crafting",
 "plugin:itemspawner",
 "plugin:writing",
 "plugin:cto",
@@ -3082,7 +3082,7 @@
 "in": [
 "helix",
 "hl2rp",
-"plugin:ixcraft",
+"plugin:crafting",
 "plugin:itemspawner",
 "plugin:writing",
 "plugin:cto",
@@ -4123,7 +4123,7 @@
 "4aa74eb72f803b42"
 ],
 "in": [
-"plugin:ixcraft"
+"plugin:crafting"
 ]
 },
 "ixCraftRefresh": {
@@ -4131,7 +4131,7 @@
 "cc827c39e372539e"
 ],
 "in": [
-"plugin:ixcraft"
+"plugin:crafting"
 ]
 },
 "ixCrafting": {
@@ -4141,7 +4141,7 @@
 "c1db6806a2de6ee3"
 ],
 "in": [
-"plugin:ixcraft"
+"plugin:crafting"
 ]
 },
 "ixCraftingRecipe": {
@@ -4149,7 +4149,7 @@
 "98e1074b72bfc5a5"
 ],
 "in": [
-"plugin:ixcraft"
+"plugin:crafting"
 ]
 },
 "ixCreateFont": {
@@ -4563,7 +4563,7 @@
 ],
 "in": [
 "helix",
-"plugin:ixcraft"
+"plugin:crafting"
 ]
 },
 "ixIconsBig": {
@@ -5067,7 +5067,7 @@
 ],
 "in": [
 "helix",
-"plugin:ixcraft",
+"plugin:crafting",
 "plugin:protectionteams"
 ]
 },
@@ -5077,7 +5077,7 @@
 ],
 "in": [
 "helix",
-"plugin:ixcraft",
+"plugin:crafting",
 "plugin:protectionteams"
 ]
 },
@@ -6682,13 +6682,13 @@
 "71053714a90a36cf"
 ],
 "in": [
-"plugin:ixcraft"
+"plugin:crafting"
 ]
 },
 "ix_station_workbench": {
 "defs": [],
 "in": [
-"plugin:ixcraft"
+"plugin:crafting"
 ]
 },
 "ix_stunstick": {
@@ -6740,6 +6740,7 @@
 "plugin:bodygroupmanager": "ixhl2rp/plugins/bodygroupmanager at d89cb4d22d",
 "plugin:books": "ixhl2rp/plugins/books at 899ca3a4ae",
 "plugin:combinevoices": "ixhl2rp/plugins/combinevoices.lua at c29c6b0252",
+"plugin:crafting": "ixhl2rp/plugins/ixcraft at c29c6b0252",
 "plugin:cto": "ixhl2rp/plugins/cto at aa168b32cb",
 "plugin:customitem": "ixhl2rp/plugins/customitem at c29c6b0252",
 "plugin:datafile": "ixhl2rp/plugins/datafile at e68749837b",
@@ -6748,7 +6749,6 @@
 "plugin:fancyme": "ixhl2rp/plugins/fancyme.lua at c78dd1a602",
 "plugin:itemesp": "ixhl2rp/plugins/itemesp at cc8eb49a06",
 "plugin:itemspawner": "ixhl2rp/plugins/itemspawner at c29c6b0252",
-"plugin:ixcraft": "ixhl2rp/plugins/ixcraft at c29c6b0252",
 "plugin:legs": "ixhl2rp/plugins/legs.lua at c29c6b0252",
 "plugin:mynotes": "ixhl2rp/plugins/mynotes at aa168b32cb",
 "plugin:npcspawner": "ixhl2rp/plugins/npcspawner.lua at 931b807256",

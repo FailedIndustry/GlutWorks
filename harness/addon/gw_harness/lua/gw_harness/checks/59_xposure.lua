@@ -313,7 +313,7 @@ GWH.Check("exposure: heat sources warm by distance, and the registry", function(
 
 	if (!gr.exposure.heatSources.env_fire) then fail("env_fire is not a heat source") end
 
-	local craft = gr.plugin.list.ixcraft and gr.plugin.list.ixcraft.craft
+	local craft = gr.plugin.list.crafting and gr.plugin.list.crafting.craft
 	local smelters = 0
 
 	for id, station in pairs(craft and craft.stations or {}) do

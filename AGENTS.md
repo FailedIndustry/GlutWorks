@@ -1,15 +1,15 @@
 # GlutWorks
 
 Garry's Mod gamemodes folder: Gears, our fork of the Helix framework (`gears/`), and the HL2RP schema with the
-project's plugins (`ixhl2rp/`).
+project's plugins (`glutworks/`).
 
 ## Where things are
 
 - `gears/` is Gears, our fork of Helix: its upstream pin and our changes are in `UPSTREAM.md`,
   which says how a change to it is made. Fix a framework problem there; game behaviour goes
   in a plugin. Its hooks are documented in `gears/docs/hooks/plugin.lua`.
-- `ixhl2rp/schema` is the project's own schema: factions, classes, items, Combine logic.
-- `ixhl2rp/plugins` holds 59 plugins; 29 began as third-party code and most of those have
+- `glutworks/schema` is the project's own schema: factions, classes, items, Combine logic.
+- `glutworks/plugins` holds 59 plugins; 29 began as third-party code and most of those have
   been changed here. `docs/plugins.md` has one row per plugin (what it owns, where it came
   from, what it depends on) and the rules that cut across plugins. Read it before deciding
   where a change goes.
@@ -30,9 +30,9 @@ for comparison; the chat's look, the typing indicator and pruned notices do not 
 The rules that are easiest to break:
 
 - A stackable item (`ITEM.stackLimit`) is one instance holding `data.quantity`. Count, give,
-  take and spawn through `gr.stack` (`ixhl2rp/plugins/stacking`), not `HasItem`,
+  take and spawn through `gr.stack` (`glutworks/plugins/stacking`), not `HasItem`,
   `GetItemCount`, `Remove` or `gr.item.Spawn`.
-- Crafting is two plugins: `ixcraft` has the engine, the station panel, the recipes and the station
+- Crafting is two plugins: `crafting` has the engine, the station panel, the recipes and the station
   definitions; `glutcraft` has the materials, station items, smelting and placement.
 - A hook that returns anything but nil stops every other implementation, the schema's
   included. Return nothing unless that is the point.
@@ -42,7 +42,7 @@ The rules that are easiest to break:
   `ix`, and `python3 harness/names.py rename` moves it. What we've changed from Helix, the HL2RP
   schema or a third-party plugin is the tool's to say, not the prefix's:
   `python3 harness/names.py changed`.
-- Only plugins go directly in `ixhl2rp/plugins/`. Helix loads every file there as one, a
+- Only plugins go directly in `glutworks/plugins/`. Helix loads every file there as one, a
   README included.
 
 ## While working

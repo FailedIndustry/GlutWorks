@@ -702,8 +702,8 @@ GWH.Check("wear: small wear stays in memory and is stored in steps", function(fa
 end)
 
 GWH.Check("wear: the new items are registered, priced, not in business, and their recipes are real", function(fail)
-	local craft = gr.plugin.list.ixcraft and gr.plugin.list.ixcraft.craft
-	if (!craft) then return fail("ixcraft is not loaded") end
+	local craft = gr.plugin.list.crafting and gr.plugin.list.crafting.craft
+	if (!craft) then return fail("crafting is not loaded") end
 
 	local bot = GWH.Bot()
 	local detail = {}

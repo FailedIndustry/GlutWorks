@@ -3,6 +3,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .gw
-git ls-files -co --exclude-standard -z -- gears ixhl2rp website infrastructure harness/addons.json |
+git ls-files -co --exclude-standard -z -- gears glutworks website infrastructure harness/addons.json |
   tar --create --gzip --file=.gw/glutworks.tgz --null --files-from=-
 sha256sum .gw/glutworks.tgz

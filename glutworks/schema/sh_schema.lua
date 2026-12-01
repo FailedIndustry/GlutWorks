@@ -1,5 +1,5 @@
 
-Schema.name = "HL2 RP"
+Schema.name = "GlutWorks"
 Schema.author = "nebulous.cloud"
 Schema.description = "A schema based on Half-Life 2."
 

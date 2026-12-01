@@ -739,8 +739,9 @@ function GM:ShutDown()
 	end
 end
 
+-- The server browser's Gamemode column: the schema's name, the server's own (the engine is only the engine).
 function GM:GetGameDescription()
-	return "IX: "..(Schema and Schema.name or "Unknown")
+	return Schema and Schema.name or "Unknown"
 end
 
 function GM:OnPlayerUseBusiness(client, item)

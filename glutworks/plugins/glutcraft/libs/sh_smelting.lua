@@ -1,5 +1,5 @@
 
--- Smelting: a station whose definition has a `smelting` table (see ixcraft/stations/sh_smelter.lua)
+-- Smelting: a station whose definition has a `smelting` table (see crafting/stations/sh_smelter.lua)
 -- burns fuel to turn ore and smeltable junk into resources, one operation at a time.
 -- Everything a smelter accepts and produces is defined in this file.
 gr.smelting = gr.smelting or {}

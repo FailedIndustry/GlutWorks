@@ -27,9 +27,9 @@
     ],
     "used_by": [
       "gears/plugins/pac.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_lamp.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_pistol.lua",
-      "ixhl2rp/plugins/pacfixes.lua"
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_lamp.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_pistol.lua",
+      "glutworks/plugins/pacfixes.lua"
     ],
     "required": true,
     "verified": true,
@@ -43,19 +43,19 @@
       "tfa_melee_base"
     ],
     "used_by": [
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_357.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_ar2.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_crossbow.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_crowbar.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_lamp.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_makarov.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_nailgun.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_pistol.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_shotgun.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_smg1.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_spectre.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_waterpipe.lua",
-      "ixhl2rp/plugins/tfa_support/cl_tfa_support.lua"
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_357.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_ar2.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_crossbow.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_crowbar.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_lamp.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_makarov.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_nailgun.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_pistol.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_shotgun.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_smg1.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_spectre.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_waterpipe.lua",
+      "glutworks/plugins/tfa_support/cl_tfa_support.lua"
     ],
     "required": true,
     "verified": true,
@@ -69,10 +69,10 @@
       "tfa_ins2_gun_base and shared INS2 content"
     ],
     "used_by": [
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_makarov.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_spectre.lua",
-      "ixhl2rp/plugins/tfa_support/sh_tfa_attach.lua",
-      "ixhl2rp/plugins/tfa_support/sh_tfa_weps.lua"
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_makarov.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_spectre.lua",
+      "glutworks/plugins/tfa_support/sh_tfa_attach.lua",
+      "glutworks/plugins/tfa_support/sh_tfa_weps.lua"
     ],
     "required": true,
     "verified": true,
@@ -91,13 +91,13 @@
       "tfa_projecthl2_usp"
     ],
     "used_by": [
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_357.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_ar2.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_crossbow.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_crowbar.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_pistol.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_shotgun.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_smg1.lua"
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_357.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_ar2.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_crossbow.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_crowbar.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_pistol.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_shotgun.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_smg1.lua"
     ],
     "required": true,
     "verified": true,
@@ -111,7 +111,7 @@
       "models/weapons/tfa_ins2/w_pm.mdl"
     ],
     "used_by": [
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_makarov.lua"
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_makarov.lua"
     ],
     "required": true,
     "verified": true,
@@ -125,8 +125,8 @@
       "models/weapons/tfa_ins2/w_spectre.mdl"
     ],
     "used_by": [
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_spectre.lua",
-      "ixhl2rp/plugins/ixcraft/recipes/sh_spectre.lua"
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_spectre.lua",
+      "glutworks/plugins/crafting/recipes/sh_spectre.lua"
     ],
     "required": true,
     "verified": true,
@@ -142,10 +142,10 @@
       "models/weapons/darky_m/rust/w_waterpipe.mdl"
     ],
     "used_by": [
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_nailgun.lua",
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_waterpipe.lua",
-      "ixhl2rp/plugins/ixcraft/recipes/sh_nailgun.lua",
-      "ixhl2rp/plugins/ixcraft/recipes/sh_pipe_shotgun.lua"
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_nailgun.lua",
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_waterpipe.lua",
+      "glutworks/plugins/crafting/recipes/sh_nailgun.lua",
+      "glutworks/plugins/crafting/recipes/sh_pipe_shotgun.lua"
     ],
     "required": true,
     "verified": true,
@@ -158,7 +158,7 @@
       "tfa_lamp"
     ],
     "used_by": [
-      "ixhl2rp/plugins/glutworksweapons/items/weapons/sh_lamp.lua"
+      "glutworks/plugins/glutworksweapons/items/weapons/sh_lamp.lua"
     ],
     "required": true,
     "verified": true,
@@ -176,17 +176,17 @@
       "models/ore_verysmall.mdl"
     ],
     "used_by": [
-      "ixhl2rp/plugins/mining/entities/base/gr_orenode.lua",
-      "ixhl2rp/plugins/mining/entities/entities/gr_orenode_coal.lua",
-      "ixhl2rp/plugins/mining/entities/entities/gr_orenode_copper.lua",
-      "ixhl2rp/plugins/mining/entities/entities/gr_orenode_gold.lua",
-      "ixhl2rp/plugins/mining/entities/entities/gr_orenode_iron.lua",
-      "ixhl2rp/plugins/mining/entities/entities/gr_orenode_tin.lua",
-      "ixhl2rp/plugins/mining/items/ore/sh_coal_ore.lua",
-      "ixhl2rp/plugins/mining/items/ore/sh_copper_ore.lua",
-      "ixhl2rp/plugins/mining/items/ore/sh_gold_ore.lua",
-      "ixhl2rp/plugins/mining/items/ore/sh_iron_ore.lua",
-      "ixhl2rp/plugins/mining/items/ore/sh_tin_ore.lua"
+      "glutworks/plugins/mining/entities/base/gr_orenode.lua",
+      "glutworks/plugins/mining/entities/entities/gr_orenode_coal.lua",
+      "glutworks/plugins/mining/entities/entities/gr_orenode_copper.lua",
+      "glutworks/plugins/mining/entities/entities/gr_orenode_gold.lua",
+      "glutworks/plugins/mining/entities/entities/gr_orenode_iron.lua",
+      "glutworks/plugins/mining/entities/entities/gr_orenode_tin.lua",
+      "glutworks/plugins/mining/items/ore/sh_coal_ore.lua",
+      "glutworks/plugins/mining/items/ore/sh_copper_ore.lua",
+      "glutworks/plugins/mining/items/ore/sh_gold_ore.lua",
+      "glutworks/plugins/mining/items/ore/sh_iron_ore.lua",
+      "glutworks/plugins/mining/items/ore/sh_tin_ore.lua"
     ],
     "required": true,
     "verified": true,
@@ -200,9 +200,9 @@
       "models/mosi/fallout76/furniture/workstations/tinkerstation.mdl"
     ],
     "used_by": [
-      "ixhl2rp/plugins/glutcraft/items/resources/sh_coal.lua",
-      "ixhl2rp/plugins/glutcraft/items/station/sh_advanced_workbench.lua",
-      "ixhl2rp/plugins/ixcraft/stations/sh_advanced_workbench.lua"
+      "glutworks/plugins/glutcraft/items/resources/sh_coal.lua",
+      "glutworks/plugins/glutcraft/items/station/sh_advanced_workbench.lua",
+      "glutworks/plugins/crafting/stations/sh_advanced_workbench.lua"
     ],
     "required": true,
     "verified": true,
@@ -215,28 +215,28 @@
       "models/mosi/fallout4/props/junk/"
     ],
     "used_by": [
-      "ixhl2rp/plugins/glutcraft/items/components/sh_box_of_gears.lua",
-      "ixhl2rp/plugins/glutcraft/items/components/sh_box_of_screws.lua",
-      "ixhl2rp/plugins/glutcraft/items/components/sh_box_of_springs.lua",
-      "ixhl2rp/plugins/glutcraft/items/components/sh_cable_spool.lua",
-      "ixhl2rp/plugins/glutcraft/items/components/sh_duct_tape.lua",
-      "ixhl2rp/plugins/glutcraft/items/components/sh_junk_weapon_components.lua",
-      "ixhl2rp/plugins/glutcraft/items/components/sh_kevlar_roll.lua",
-      "ixhl2rp/plugins/glutcraft/items/components/sh_string_spool.lua",
-      "ixhl2rp/plugins/glutcraft/items/misc_junk/sh_duct_tape_package.lua",
-      "ixhl2rp/plugins/glutcraft/items/resources/sh_adhesive.lua",
-      "ixhl2rp/plugins/glutcraft/items/resources/sh_copper.lua",
-      "ixhl2rp/plugins/glutcraft/items/resources/sh_electronics.lua",
-      "ixhl2rp/plugins/glutcraft/items/resources/sh_fabric.lua",
-      "ixhl2rp/plugins/glutcraft/items/resources/sh_iron.lua",
-      "ixhl2rp/plugins/glutcraft/items/resources/sh_plastic_scrap.lua",
-      "ixhl2rp/plugins/glutcraft/items/resources/sh_wooden_scrap.lua",
-      "ixhl2rp/plugins/glutcraft/items/singular_components/sh_makeshift_battery.lua",
-      "ixhl2rp/plugins/glutcraft/items/singular_components/sh_sensor_module.lua",
-      "ixhl2rp/plugins/glutcraft/items/smeltable_junk/sh_iron2_junk.lua",
-      "ixhl2rp/plugins/glutcraft/items/tools/sh_blowtorch.lua",
-      "ixhl2rp/plugins/ixcraft/recipes/sh_metal_bd.lua",
-      "ixhl2rp/plugins/ixcraft/recipes/sh_wood_bd.lua"
+      "glutworks/plugins/glutcraft/items/components/sh_box_of_gears.lua",
+      "glutworks/plugins/glutcraft/items/components/sh_box_of_screws.lua",
+      "glutworks/plugins/glutcraft/items/components/sh_box_of_springs.lua",
+      "glutworks/plugins/glutcraft/items/components/sh_cable_spool.lua",
+      "glutworks/plugins/glutcraft/items/components/sh_duct_tape.lua",
+      "glutworks/plugins/glutcraft/items/components/sh_junk_weapon_components.lua",
+      "glutworks/plugins/glutcraft/items/components/sh_kevlar_roll.lua",
+      "glutworks/plugins/glutcraft/items/components/sh_string_spool.lua",
+      "glutworks/plugins/glutcraft/items/misc_junk/sh_duct_tape_package.lua",
+      "glutworks/plugins/glutcraft/items/resources/sh_adhesive.lua",
+      "glutworks/plugins/glutcraft/items/resources/sh_copper.lua",
+      "glutworks/plugins/glutcraft/items/resources/sh_electronics.lua",
+      "glutworks/plugins/glutcraft/items/resources/sh_fabric.lua",
+      "glutworks/plugins/glutcraft/items/resources/sh_iron.lua",
+      "glutworks/plugins/glutcraft/items/resources/sh_plastic_scrap.lua",
+      "glutworks/plugins/glutcraft/items/resources/sh_wooden_scrap.lua",
+      "glutworks/plugins/glutcraft/items/singular_components/sh_makeshift_battery.lua",
+      "glutworks/plugins/glutcraft/items/singular_components/sh_sensor_module.lua",
+      "glutworks/plugins/glutcraft/items/smeltable_junk/sh_iron2_junk.lua",
+      "glutworks/plugins/glutcraft/items/tools/sh_blowtorch.lua",
+      "glutworks/plugins/crafting/recipes/sh_metal_bd.lua",
+      "glutworks/plugins/crafting/recipes/sh_wood_bd.lua"
     ],
     "required": true,
     "verified": true,
@@ -249,10 +249,10 @@
       "models/mosi/fallout4/props/food/"
     ],
     "used_by": [
-      "ixhl2rp/plugins/survivaladditions/items/eatable/sh_antlion_meat_chunk.lua",
-      "ixhl2rp/plugins/survivaladditions/items/eatable/sh_headcrab_meat_chunk.lua",
-      "ixhl2rp/plugins/survivaladditions/items/eatable/sh_meat_chunk.lua",
-      "ixhl2rp/plugins/survivaladditions/items/eatable/sh_poison_headcrab_gland.lua"
+      "glutworks/plugins/survivaladditions/items/eatable/sh_antlion_meat_chunk.lua",
+      "glutworks/plugins/survivaladditions/items/eatable/sh_headcrab_meat_chunk.lua",
+      "glutworks/plugins/survivaladditions/items/eatable/sh_meat_chunk.lua",
+      "glutworks/plugins/survivaladditions/items/eatable/sh_poison_headcrab_gland.lua"
     ],
     "required": true,
     "verified": true,
@@ -265,9 +265,9 @@
       "models/mosi/fnv/props/workstations/workbench.mdl"
     ],
     "used_by": [
-      "ixhl2rp/plugins/glutcraft/items/base/sh_station.lua",
-      "ixhl2rp/plugins/glutcraft/items/station/sh_workbench.lua",
-      "ixhl2rp/plugins/ixcraft/stations/sh_workbench.lua"
+      "glutworks/plugins/glutcraft/items/base/sh_station.lua",
+      "glutworks/plugins/glutcraft/items/station/sh_workbench.lua",
+      "glutworks/plugins/crafting/stations/sh_workbench.lua"
     ],
     "required": true,
     "verified": true,
@@ -280,8 +280,8 @@
       "materials/models/bloo_ltcom_zel/ (base textures for 677129372)"
     ],
     "used_by": [
-      "ixhl2rp/schema/factions/sh_administrator.lua",
-      "ixhl2rp/schema/factions/sh_citizen.lua"
+      "glutworks/schema/factions/sh_administrator.lua",
+      "glutworks/schema/factions/sh_citizen.lua"
     ],
     "required": true,
     "verified": true,
@@ -294,8 +294,8 @@
       "models/player/zelpa/*_extended.mdl"
     ],
     "used_by": [
-      "ixhl2rp/schema/factions/sh_administrator.lua",
-      "ixhl2rp/schema/factions/sh_citizen.lua"
+      "glutworks/schema/factions/sh_administrator.lua",
+      "glutworks/schema/factions/sh_citizen.lua"
     ],
     "required": true,
     "verified": true,
@@ -308,8 +308,8 @@
       "models/police_nemez.mdl"
     ],
     "used_by": [
-      "ixhl2rp/schema/factions/sh_metropolice.lua",
-      "ixhl2rp/schema/sh_schema.lua"
+      "glutworks/schema/factions/sh_metropolice.lua",
+      "glutworks/schema/sh_schema.lua"
     ],
     "required": true,
     "verified": true,
@@ -327,9 +327,9 @@
       "models/deadbodies/dead_male_civilian_radio.mdl"
     ],
     "used_by": [
-      "ixhl2rp/schema/factions/sh_metropolice.lua",
-      "ixhl2rp/schema/items/sh_handheld_radio.lua",
-      "ixhl2rp/schema/sh_schema.lua"
+      "glutworks/schema/factions/sh_metropolice.lua",
+      "glutworks/schema/items/sh_handheld_radio.lua",
+      "glutworks/schema/sh_schema.lua"
     ],
     "required": true,
     "verified": true,
@@ -342,11 +342,11 @@
       "sound/vocoder/"
     ],
     "used_by": [
-      "ixhl2rp/plugins/vocoder/sh_plugin.lua"
+      "glutworks/plugins/vocoder/sh_plugin.lua"
     ],
     "required": true,
     "verified": true,
-    "note": "Named by resource.AddWorkshop in ixhl2rp/plugins/vocoder/sh_plugin.lua. Author: -insecure."
+    "note": "Named by resource.AddWorkshop in glutworks/plugins/vocoder/sh_plugin.lua. Author: -insecure."
   },
   {
     "id": "175272156",
@@ -355,7 +355,7 @@
       "sound/npc/metropolice/{mc1ans_*,mc1que_*,deploy*,pointer*,shooter*,hiding01,dropweapon,freeze,getonground,surprise1}.wav"
     ],
     "used_by": [
-      "ixhl2rp/plugins/combinevoices.lua"
+      "glutworks/plugins/combinevoices.lua"
     ],
     "required": true,
     "verified": true,
@@ -368,7 +368,7 @@
       "tfa_ins2_ak74m"
     ],
     "used_by": [
-      "ixhl2rp/plugins/tfa_support/sh_tfa_weps.lua"
+      "glutworks/plugins/tfa_support/sh_tfa_weps.lua"
     ],
     "required": false,
     "verified": true,
@@ -381,7 +381,7 @@
       "arccw_base (dependency only)"
     ],
     "used_by": [
-      "ixhl2rp/plugins/ixcraft/recipes/sh_makarov.lua"
+      "glutworks/plugins/crafting/recipes/sh_makarov.lua"
     ],
     "required": false,
     "verified": true,
@@ -394,7 +394,7 @@
       "models/weapons/arccw_ins2/w_makarov.mdl"
     ],
     "used_by": [
-      "ixhl2rp/plugins/ixcraft/recipes/sh_makarov.lua"
+      "glutworks/plugins/crafting/recipes/sh_makarov.lua"
     ],
     "required": false,
     "verified": true,
