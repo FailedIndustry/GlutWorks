@@ -316,6 +316,16 @@ function datanet.Claim(entity, realm)
 		else
 			state.replica = datanet.CreateReplica(realm).id
 		end
+
+		hub = datanet.HubReplica(entity)
+	end
+
+	-- a hub new to its realm starts from what the registry keeps
+	local archive = hub and realm != "" and table.IsEmpty(hub.sets) and datanet.Archive(realm)
+
+	if (archive) then
+		datanet.MergeInto(hub, archive)
+		datanet.MarkReplica(hub)
 	end
 
 	local module = datanet.ModuleReplica(entity)
@@ -459,10 +469,32 @@ function datanet.PrintCard(client, key, subject, tier, by, device)
 	return data
 end
 
---- Writes a row into every hub of a realm, wherever it stands: for what the city's records office does itself
---- (the papers handed out at the intake desk), which every one of its hubs hears.
+--- A realm's archive: the replica its registry keeps itself, holding whatever the registry wrote (papers issued at
+--- the intake desk, records it opened, what was moved in from before the datanet). It is no device and answers for
+--- none; a hub that joins the realm empty is filled from it, so a city's first hub knows its citizens.
+function datanet.Archive(realm)
+	local archives = ix.data.Get("datanetArchives", {}, false, true)
+	local replica = datanet.GetReplica(archives[realm])
+
+	if (!replica and datanet.bReplicasLoaded) then
+		replica = datanet.CreateReplica(realm)
+		archives[realm] = replica.id
+		ix.data.Set("datanetArchives", archives, false, true)
+	end
+
+	return replica
+end
+
+--- Writes a row into every hub of a realm, wherever it stands, and its archive: for what the city's records office
+--- does itself (the papers handed out at the intake desk), which every one of its hubs hears.
 function datanet.WriteRealm(realm, dataset, key, data)
 	local stamp = datanet.NextStamp()
+	local archive = datanet.Archive(realm)
+
+	if (archive) then
+		datanet.ReplicaPut(archive, dataset, key, data, stamp, "REGISTRY")
+		datanet.MarkReplica(archive)
+	end
 
 	for _, entity in pairs(datanet.devices) do
 		local hub = IsValid(entity) and datanet.HubReplica(entity)

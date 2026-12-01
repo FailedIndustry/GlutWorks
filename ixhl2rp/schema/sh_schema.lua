@@ -38,7 +38,7 @@ function Schema:IsCombineRank(text, rank)
 	return string.find(text, "[%D+]"..rank.."[%D+]")
 end
 
--- Civil Protection ranks with command authority (objectives, datafile management).
+-- Civil Protection ranks with command authority (objectives; the datanet's COMMAND tier is theirs).
 Schema.commandRanks = {"OfC", "EpU", "DvL", "SeC"}
 
 function Schema:HasCommandRank(client)

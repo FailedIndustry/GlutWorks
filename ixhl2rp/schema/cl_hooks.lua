@@ -264,11 +264,6 @@ netstream.Hook("Frequency", function(oldFrequency)
 	end)
 end)
 
-netstream.Hook("ViewData", function(target, cid, data)
-	Schema:AddCombineDisplayMessage("@cViewData")
-	vgui.Create("ixViewData"):Populate(target, cid, data)
-end)
-
 netstream.Hook("ViewObjectives", function(data)
 	Schema:AddCombineDisplayMessage("@cViewObjectives")
 	vgui.Create("ixViewObjectives"):Populate(data)

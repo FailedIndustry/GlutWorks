@@ -975,16 +975,18 @@ GWH.Check("body: winter coat in summer drains thirst and stamina; dry smelter ro
 			end
 
 			-- Dry route past a running smelter vs wet route
+			-- Sample above the other fixtures so their active heat sources cannot warm this route.
+			local sample = bot:WorldSpaceCenter() + Vector(0, 0, 1024)
 			local smelter = ents.Create("ix_station_smelter")
 			if (!IsValid(smelter)) then return fail("could not spawn ix_station_smelter") end
-			smelter:SetPos(bot:GetPos() + Vector(60, 0, 0))
+			smelter:SetPos(bot:GetPos() + Vector(60, 0, 1024))
 			smelter:Spawn()
 			defer(function() if (IsValid(smelter)) then smelter:Remove() end end)
 
 			-- Idle smelter adds no heat; fueled running smelter warms nearby character
-			Near(fail, "idle smelter adds no heat", ix.exposure.GetHeatAt(bot:WorldSpaceCenter(), bot), 0, 1e-2)
+			Near(fail, "idle smelter adds no heat", ix.exposure.GetHeatAt(sample, bot), 0, 1e-2)
 			ix.smelting.Restore(smelter, {fuel = 20, queue = {{"iron_ore", 1}}})
-			local smelterHeat = ix.exposure.GetHeatAt(bot:WorldSpaceCenter(), bot)
+			local smelterHeat = ix.exposure.GetHeatAt(sample, bot)
 			if (!(smelterHeat > 5)) then
 				fail("running smelter gave too little heat at 60 units: " .. tostring(smelterHeat))
 			end

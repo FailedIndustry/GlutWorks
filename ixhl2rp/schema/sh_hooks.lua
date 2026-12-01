@@ -52,16 +52,6 @@ function Schema:CanPlayerUseBusiness(client, uniqueID)
 	return true
 end
 
--- called when the client wants to view the combine data for the given target
-function Schema:CanPlayerViewData(client, target)
-	return client:IsCombine() and (!target:IsCombine() and target:Team() != FACTION_ADMIN)
-end
-
--- called when the client wants to edit the combine data for the given target
-function Schema:CanPlayerEditData(client, target)
-	return client:IsCombine() and (!target:IsCombine() and target:Team() != FACTION_ADMIN)
-end
-
 function Schema:CanPlayerViewObjectives(client)
 	return client:IsCombine()
 end
@@ -71,7 +61,7 @@ function Schema:CanPlayerEditObjectives(client)
 		return false
 	end
 
-	-- Overwatch are dispatch and hold the top datafile tier
+	-- Overwatch are dispatch
 	return client:Team() == FACTION_OTA or self:HasCommandRank(client)
 end
 

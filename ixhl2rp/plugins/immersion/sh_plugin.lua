@@ -51,7 +51,7 @@ PLUGIN.refusalPhrases = {
 	businessTooFast = true, weaponSlotFilled = true, equippedBag = true, equippedWeapon = true, nestedBags = true,
 	modelNoSeq = true, unknownError = true, dNotValid = true, invalidItem = true, invalidInventory = true,
 	-- the schema and the project's plugins
-	cantChangeClassRestrained = true, dataTooFast = true, objectivesTooFast = true, radioAlreadyOn = true,
+	cantChangeClassRestrained = true, objectivesTooFast = true, radioAlreadyOn = true,
 	vendingNeedMoney = true, mynotesCooldown = true, stackInvalid = true, stackMismatch = true, stackFull = true,
 	stackNoAccess = true, stackSplitInvalid = true, stackSplitStep = true, stackSplitTooLarge = true,
 	stackSplitOverLimit = true, stackVendorTooLittle = true

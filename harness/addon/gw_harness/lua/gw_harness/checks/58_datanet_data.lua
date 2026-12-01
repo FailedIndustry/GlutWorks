@@ -15,68 +15,13 @@ local Lib = GWH.Lib
 local Scoped, Replace, Inventory, GiveItem = Lib.Scoped, Lib.Replace, Lib.Inventory, Lib.GiveItem
 
 local Dnet = Lib.Datanet
-local RemoveNow, Tidy, Ready, Place, Blocker = Dnet.RemoveNow, Dnet.Tidy, Dnet.Ready, Dnet.Place, Dnet.Blocker
+local RemoveNow, Tidy, Ready, Blocker = Dnet.RemoveNow, Dnet.Tidy, Dnet.Ready, Dnet.Blocker
 local Choose, Key, Screen, RowWith, Open = Dnet.Choose, Dnet.Key, Dnet.Screen, Dnet.RowWith, Dnet.Open
+local Device, Forget = Dnet.Device, Dnet.Forget
 
 local function Missing()
 	return !ix.datanet or !ix.datanet.datasets or !ix.datanet.datasets.notices or !ix.datanet.kinds.ix_dnet_hub
 		or !Dnet
-end
-
--- A device placed as Lib.Datanet.Place places it, whose slots are emptied just before it's taken out: a device
--- removed with something fitted drops it at its feet.
-local function Device(defer, bot, yaw, class, forward, right)
-	local entity = Place(defer, bot, yaw, class, forward, right)
-
-	defer(function()
-		if (IsValid(entity) and entity.dnet) then
-			entity.dnet.slots = {}
-		end
-	end)
-
-	return entity
-end
-
--- Registered right after Tidy, so it runs once every device the check placed is gone: every replica made since
--- that nothing still standing holds is taken out of memory, out of the save queue and out of the database.
-local function Forget(defer)
-	local datanet = ix.datanet
-	local before = {}
-
-	for id in pairs(datanet.replicas) do
-		before[id] = true
-	end
-
-	defer(function()
-		local held = {}
-
-		for _, entity in pairs(datanet.devices) do
-			if (IsValid(entity) and entity.dnet) then
-				if (entity.dnet.replica) then
-					held[entity.dnet.replica] = true
-				end
-
-				for _, fitted in pairs(entity.dnet.slots or {}) do
-					if (istable(fitted.data) and fitted.data.replica) then
-						held[fitted.data.replica] = true
-					end
-				end
-			end
-		end
-
-		for id, replica in pairs(table.Copy(datanet.replicas)) do
-			if (!before[id] and !held[id]) then
-				datanet.replicas[id] = nil
-				datanet.dirtyReplicas[id] = nil
-
-				if (replica.bStored) then
-					local query = mysql:Delete("ix_dnet_replicas")
-						query:Where("id", id)
-					query:Execute()
-				end
-			end
-		end
-	end)
 end
 
 -- The notice of a replica whose text is `text` ({key, data, stamp}), or nil.
