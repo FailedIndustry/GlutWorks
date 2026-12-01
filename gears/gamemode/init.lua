@@ -40,6 +40,7 @@ cvars.AddChangeCallback("sbox_persist", function(name, old, new)
 			return
 		end
 
+		gr.data.CarryPersist(new)
 		hook.Run("PersistenceLoad", new)
 	end)
 end, "sbox_persist_load")

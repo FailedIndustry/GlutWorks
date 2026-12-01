@@ -755,7 +755,7 @@ function GM:PlayerDeathSound()
 end
 
 function GM:InitializedSchema()
-	game.ConsoleCommand("sbox_persist ix_"..Schema.folder.."\n")
+	game.ConsoleCommand("sbox_persist gr_"..Schema.folder.."\n")
 end
 
 function GM:PlayerCanHearPlayersVoice(listener, speaker)
@@ -912,7 +912,7 @@ function GM:DatabaseConnected()
 		mysql:Think()
 	end)
 
-	-- saves that name a class by the name it had before we took it over load as the class it is now
+	-- saves that name a class by its old name load as the class it is now
 	local start = SysTime()
 	local rewritten, changed = gr.data.CarryClasses()
 

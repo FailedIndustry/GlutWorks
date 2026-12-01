@@ -72,6 +72,7 @@ IX_START = re.compile(r"(?<![\w./])ix(?=\.[A-Za-z_])|\bix(?=_[A-Za-z0-9_]|[A-Z0-
 # A string before `..` that starts a name or a console command line: "ix_station_" .. id,
 # "ix" .. panel, "ix " .. arguments.
 CONCAT_START = re.compile(r"ix(?=$|[_ A-Z0-9])")
+CONCAT_END = re.compile(r"(?<=[^\w./])ix_$")
 # A string before `..` that is a name's start ("ix_station_" .. id, "ixAct" .. id): not a name.
 PREFIX_LITERAL = re.compile(r"(ix|gr)(_[A-Za-z0-9_]*|[A-Z0-9][A-Za-z0-9_]*)")
 # A name lowercased, as net.Receivers and properties.List keep their keys: ixvendoropen.
@@ -1011,12 +1012,15 @@ def lowered_ix(word):
 def rename_string(body, concat):
     """A Lua string's content with every name at gr. "ix" alone is the engine's table (luacheck's
     globals), its console command or a name's start; so is the start of any string a name or a
-    command line is built from ("ix_station_" .. id, "ix " .. arguments). A lowercased name
+    command line is built from ("ix_station_" .. id, "ix " .. arguments), and a word the string
+    ends in that the next part finishes ("sbox_persist ix_" .. folder). A lowercased name
     (ixvendoropen) is renamed when it is the whole string."""
     if body == "ix":
         return "gr"
     if concat and CONCAT_START.match(body):
         body = "gr" + body[2:]
+    if concat:
+        body = CONCAT_END.sub("gr_", body)
     if lowered_ix(body):
         return "gr" + body[2:]
     return rename_text(body)

@@ -319,4 +319,29 @@ if (SERVER) then
 
 		return rewritten, changed, read
 	end
+
+	--- Carries the engine's persisted entities (`data/persist/<map>_<page>.txt`, what `sbox_persist` names) over to a
+	-- page named `gr_`: the map's file under the page's old name is copied to the new one when the new one isn't there
+	-- (the old is kept), and the classes in every persisted file are carried as `gr.data.CarryClasses` does. Nothing
+	-- here marks an entity persistent the engine's way, so the file is all but always empty; an admin could have. Runs
+	-- just before the page loads, at every start.
+	-- @realm server
+	-- @internal
+	-- @string page The page about to load
+	-- @treturn bool Whether the map's file was copied from the old page
+	function gr.data.CarryPersist(page)
+		local old = page:gsub("^gr_", "ix_")
+		local from = "persist/" .. game.GetMap() .. "_" .. old .. ".txt"
+		local to = "persist/" .. game.GetMap() .. "_" .. page .. ".txt"
+		local bCopied = false
+
+		if (old != page and file.Exists(from, "DATA") and !file.Exists(to, "DATA")) then
+			file.Write(to, file.Read(from, "DATA") or "")
+			bCopied = file.Exists(to, "DATA")
+		end
+
+		gr.data.CarryClasses("persist/")
+
+		return bCopied
+	end
 end
