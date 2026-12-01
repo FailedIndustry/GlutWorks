@@ -94,7 +94,7 @@ local function Envelope(start, length, now)
 	return math.sin(fraction * math.pi)
 end
 
--- Kept on ix so a Lua refresh can stop the sounds the previous load started.
+-- Kept on gr so a Lua refresh can stop the sounds the previous load started.
 gr.immersionSounds = gr.immersionSounds or {}
 
 local function StopSounds()

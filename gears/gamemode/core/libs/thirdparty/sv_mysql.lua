@@ -493,9 +493,9 @@ local function QueryNow(query)
 	return queryObj:getData() or {}
 end
 
--- What we wrote or changed is named `gr` and what we haven't touched from upstream `ix` (AGENTS.md), so a table moves
--- to `gr_` when we take it over. Creating `gr_<name>` while `ix_<name>` exists and `gr_<name>` doesn't renames the old
--- table first, so its rows come along, at every start and for any table that moves later.
+-- Every name is `gr` (AGENTS.md), where Helix's tables were `ix_`. Creating `gr_<name>` while the old table exists
+-- and `gr_<name>` doesn't renames the old one first, so its rows come along: at every start, so a table that older
+-- code made again after a rollback is carried too. When both exist, both are left for a person to settle.
 local function CarryTable(tableName)
 	if (!isstring(tableName) or !tableName:match("^gr_[%w_]+$")) then
 		return

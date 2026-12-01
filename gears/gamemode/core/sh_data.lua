@@ -224,8 +224,8 @@ if (SERVER) then
 		end
 	end
 
-	-- The classes no scripted entity or weapon has any more, each with the class that took its place: `ix_<name>` for
-	-- every `gr_<name>` registered while `ix_<name>` is not.
+	-- The classes no scripted entity or weapon has any more, each with the class that took its place: the old prefix
+	-- and `<name>` for every `gr_<name>` registered while that is not.
 	local function MovedClasses()
 		local moved, classes = {}, {}
 
@@ -250,13 +250,12 @@ if (SERVER) then
 		return moved
 	end
 
-	--- Carries saved files over to the classes that replaced the ones they name. What we wrote or changed is named `gr`
-	-- and what we haven't touched from upstream `ix` (AGENTS.md), so a class moves to `gr_` when we take it over, and a
-	-- save made before then (a persisted prop, an ore node, a scavenging prop) still names it `ix_`. In every `.txt`
-	-- file under `root` but its `logs`, a JSON string that is exactly `ix_<name>` becomes `gr_<name>` when no scripted
-	-- entity or weapon is `ix_<name>` and one is `gr_<name>`; a string that only contains such a name is left as it is.
-	-- It runs at every start, so a class that moves later is carried too, and so is a save that older code wrote
-	-- after it last ran.
+	--- Carries saved files over to the classes that replaced the ones they name. Every name is `gr` (AGENTS.md), where
+	-- Helix's were `ix_`, so a save made before the rename (a persisted prop, a container, an ore node) still names its
+	-- class with the old prefix. In every `.txt` file under `root` but its `logs`, a JSON string that is exactly the old
+	-- prefix and a name becomes `gr_<name>` when no scripted entity or weapon has the old class and one is
+	-- `gr_<name>`; a string that only contains such a name is left as it is. It runs at every start, so a save that
+	-- older code wrote after it last ran (a rollback) is carried too.
 	-- @realm server
 	-- @internal
 	-- @string[opt="gears/"] root Folder in `data/` to carry over, ending in `/`

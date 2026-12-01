@@ -57,7 +57,7 @@ GWH.Check("every scripted entity spawns", function(fail)
 	local bot = GWH.Bot()
 	local origin = IsValid(bot) and bot:GetPos() or vector_origin
 	local count = 0
-	local prefixes = GWH.cfg.entityPrefixes or {"ix_", "gw_", "glut"}
+	local prefixes = GWH.cfg.entityPrefixes or {"gr_", "gw_", "glut"}
 
 	for class in SortedPairs(scripted_ents.GetList()) do
 		local wanted = false
