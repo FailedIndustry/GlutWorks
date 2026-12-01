@@ -418,6 +418,87 @@ GWH.Check("saving: a table keeps its rows when it moves to gr_", function(fail)
 	end)
 end)
 
+-- A row of gr_schema lists the columns added to a table, and one saved before the rename names the table by its old
+-- name: gr.db.CarrySchemaRows points it at the new name, keeping the columns, so they aren't added again. Tried on a
+-- gwh_ row of its own, deleted before and after.
+GWH.Check("saving: a schema row saved under a table's old name moves to its gr_ name", function(fail)
+	if (mysql.module != "sqlite") then
+		return fail("this check runs on SQLite; the database here is " .. tostring(mysql.module))
+	end
+
+	local new = "gr_gwh_schema"
+	local old = Before(new)
+
+	local function Delete()
+		sql.Query("DELETE FROM gr_schema WHERE `table` IN (" .. sql.SQLStr(old) .. ", " .. sql.SQLStr(new) .. ")")
+	end
+
+	local function Columns(name)
+		return sql.QueryValue("SELECT columns FROM gr_schema WHERE `table` = " .. sql.SQLStr(name))
+	end
+
+	Expect(fail, "the characters' row under its old name", Columns(Before("gr_characters")), nil)
+	Expect(fail, "the characters' row", Columns("gr_characters") != nil, true)
+
+	Scoped(function(defer)
+		Delete()
+		defer(Delete)
+
+		sql.Query("INSERT INTO gr_schema (`table`, columns) VALUES (" .. sql.SQLStr(old) .. ", '{\"note\":true}')")
+
+		gr.db.CarrySchemaRows({new})
+		Expect(fail, "the row under the old name", Columns(old), nil)
+		Expect(fail, "the columns under the new name", Columns(new), "{\"note\":true}")
+
+		gr.db.CarrySchemaRows({new})
+		Expect(fail, "the row after a second start", Columns(new), "{\"note\":true}")
+	end)
+end)
+
+-- The engine's persisted entities are saved per page (sbox_persist), and the page was named with the old prefix:
+-- gr.data.CarryPersist copies the map's file to the gr_ page when that has none, and carries the classes in it. Tried on
+-- a page of its own, its files removed before and after.
+GWH.Check("saving: the engine's persisted entities move to the gr_ page", function(fail)
+	local page = "gr_gwh_persist"
+	local from = "persist/" .. game.GetMap() .. "_" .. Before(page) .. ".txt"
+	local to = "persist/" .. game.GetMap() .. "_" .. page .. ".txt"
+	local moved = "gr_barrel"
+
+	local function Clear()
+		file.Delete(from)
+		file.Delete(to)
+	end
+
+	local function Save(path, class)
+		file.Write(path, util.TableToJSON({Entities = {{Class = class, Pos = Vector(1, 2, 3)}}, Constraints = {}}))
+	end
+
+	local function Class(path)
+		local saved = util.JSONToTable(file.Read(path, "DATA") or "") or {}
+		local _, entity = next(saved.Entities or {})
+
+		return entity and entity.Class
+	end
+
+	Expect(fail, "the page this server persists to", GetConVar("sbox_persist"):GetString(), "gr_" .. Schema.folder)
+
+	Scoped(function(defer)
+		Clear()
+		defer(Clear)
+
+		file.CreateDir("persist")
+		Save(from, Before(moved))
+
+		Expect(fail, "copied", gr.data.CarryPersist(page), true)
+		Expect(fail, "the class in the new page's file", Class(to), moved)
+		Expect(fail, "the old page's file", file.Exists(from, "DATA"), true)
+
+		Save(to, "gr_item")
+		Expect(fail, "copied over the new page's own file", gr.data.CarryPersist(page), false)
+		Expect(fail, "the new page's own file", Class(to), "gr_item")
+	end)
+end)
+
 GWH.Check("saving: the engine saves under data/gears", function(fail)
 	Scoped(function(defer)
 		defer(function() gr.data.Delete("gwh_probe", true, true) end)

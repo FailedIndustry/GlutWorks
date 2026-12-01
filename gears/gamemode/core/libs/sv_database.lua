@@ -66,6 +66,21 @@ function gr.db.InsertSchema(schemaType, field, fieldType)
 	end
 end
 
+--- Points the rows of `gr_schema` saved before every name moved to `gr` (AGENTS.md) at their tables' new names. A row
+-- says which columns have been added to a table; one left under the table's old name would have the columns added
+-- again. Runs at every start, before the schema is read, and leaves a row whose new name has one already.
+-- @realm server
+-- @internal
+-- @tab tables Names of the tables, each `gr_<name>`
+function gr.db.CarrySchemaRows(tables)
+	for _, name in ipairs(tables) do
+		local query = mysql:Update("gr_schema")
+			query:Update("table", name)
+			query:Where("table", (name:gsub("^gr_", "ix_")))
+		query:Execute()
+	end
+end
+
 function gr.db.LoadTables()
 	local query
 
@@ -74,6 +89,8 @@ function gr.db.LoadTables()
 		query:Create("columns", "TEXT NOT NULL")
 		query:PrimaryKey("table")
 	query:Execute()
+
+	gr.db.CarrySchemaRows({"gr_characters"})
 
 	-- table structure will be populated with more fields when vars
 	-- are registered using gr.char.RegisterVar
