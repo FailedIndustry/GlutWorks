@@ -397,7 +397,7 @@ FodyWeavers.xsd
 # JetBrains Rider
 *.sln.iml
 .vs/gamemodes/FileContentIndex/
-ixhl2rp/plugins/ixcraft/.vs/
+glutworks/plugins/crafting/.vs/
 .vs/
 # GlutWorks harness output
 .gw/

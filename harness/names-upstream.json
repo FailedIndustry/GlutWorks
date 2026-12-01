@@ -561,11 +561,11 @@
 "hl2rp": [],
 "plugin:applicationsystem": [],
 "plugin:bodygroupmanager": [],
+"plugin:crafting": [],
 "plugin:cto": [],
 "plugin:customitem": [],
 "plugin:datafile": [],
 "plugin:itemspawner": [],
-"plugin:ixcraft": [],
 "plugin:mynotes": [],
 "plugin:npcspawner": [],
 "plugin:permaremove": [],
@@ -580,11 +580,11 @@
 "hl2rp": [],
 "plugin:applicationsystem": [],
 "plugin:bodygroupmanager": [],
+"plugin:crafting": [],
 "plugin:cto": [],
 "plugin:customitem": [],
 "plugin:datafile": [],
 "plugin:itemspawner": [],
-"plugin:ixcraft": [],
 "plugin:mynotes": [],
 "plugin:npcspawner": [],
 "plugin:permaremove": [],
@@ -641,11 +641,11 @@
 "9963fd714f144a95"
 ],
 "hl2rp": [],
+"plugin:crafting": [],
 "plugin:cto": [],
 "plugin:dropitems": [],
 "plugin:fancyme": [],
 "plugin:itemspawner": [],
-"plugin:ixcraft": [],
 "plugin:npcspawner": [],
 "plugin:persistent_corpses": [],
 "plugin:protectionteams": [],
@@ -674,11 +674,11 @@
 "151fe6210c66ffd7"
 ],
 "hl2rp": [],
+"plugin:crafting": [],
 "plugin:cto": [],
 "plugin:dropitems": [],
 "plugin:fancyme": [],
 "plugin:itemspawner": [],
-"plugin:ixcraft": [],
 "plugin:npcspawner": [],
 "plugin:persistent_corpses": [],
 "plugin:protectionteams": [],
@@ -1048,7 +1048,7 @@
 "helix": [],
 "hl2rp": [],
 "plugin:applicationsystem": [],
-"plugin:ixcraft": [],
+"plugin:crafting": [],
 "plugin:protectionteams": []
 },
 "ix.gui.appview": {
@@ -1177,7 +1177,7 @@
 "plugin:applicationsystem": []
 },
 "ix.gui.crafting": {
-"plugin:ixcraft": []
+"plugin:crafting": []
 },
 "ix.gui.deathScreen": {
 "helix": []
@@ -1351,8 +1351,8 @@
 "b901ab7832b289a3"
 ],
 "hl2rp": [],
+"plugin:crafting": [],
 "plugin:itemspawner": [],
-"plugin:ixcraft": [],
 "plugin:spawnmenu_itemtab": [],
 "plugin:survivaladditions": [],
 "plugin:writing": []
@@ -1367,7 +1367,7 @@
 "285a72e7616c4a4b"
 ],
 "hl2rp": [],
-"plugin:ixcraft": []
+"plugin:crafting": []
 },
 "ix.item.GetInv": {
 "helix": [
@@ -1429,8 +1429,8 @@
 "4e24a3a9b8c1eb12"
 ],
 "hl2rp": [],
+"plugin:crafting": [],
 "plugin:itemspawner": [],
-"plugin:ixcraft": [],
 "plugin:spawnmenu_itemtab": [],
 "plugin:survivaladditions": []
 },
@@ -1892,12 +1892,12 @@
 ],
 "hl2rp": [],
 "plugin:bodygroupmanager": [],
+"plugin:crafting": [],
 "plugin:cto": [],
 "plugin:customitem": [],
 "plugin:datafile": [],
 "plugin:itemesp": [],
 "plugin:itemspawner": [],
-"plugin:ixcraft": [],
 "plugin:legs": [],
 "plugin:mynotes": [],
 "plugin:npcspawner": [],
@@ -1948,11 +1948,11 @@
 },
 "ix.type.string": {
 "helix": [],
+"plugin:crafting": [],
 "plugin:cto": [],
 "plugin:customitem": [],
 "plugin:datafile": [],
 "plugin:itemspawner": [],
-"plugin:ixcraft": [],
 "plugin:waypoints": []
 },
 "ix.type.text": {
@@ -1971,12 +1971,12 @@
 "hl2rp": [],
 "plugin:applicationsystem": [],
 "plugin:bodygroupmanager": [],
+"plugin:crafting": [],
 "plugin:cto": [],
 "plugin:datafile": [],
 "plugin:dropitems": [],
 "plugin:itemesp": [],
 "plugin:itemspawner": [],
-"plugin:ixcraft": [],
 "plugin:mynotes": [],
 "plugin:protectionteams": [],
 "plugin:rappelling": [],
@@ -2096,11 +2096,11 @@
 "hl2rp": [],
 "plugin:applicationsystem": [],
 "plugin:bodygroupmanager": [],
+"plugin:crafting": [],
 "plugin:cto": [],
 "plugin:datafile": [],
 "plugin:dropitems": [],
 "plugin:itemspawner": [],
-"plugin:ixcraft": [],
 "plugin:mynotes": [],
 "plugin:protectionteams": [],
 "plugin:rappelling": [],
@@ -2728,24 +2728,24 @@
 "helix": []
 },
 "ixCraftRecipe": {
-"plugin:ixcraft": [
+"plugin:crafting": [
 "4aa74eb72f803b42"
 ]
 },
 "ixCraftRefresh": {
-"plugin:ixcraft": [
+"plugin:crafting": [
 "cc827c39e372539e"
 ]
 },
 "ixCrafting": {
-"plugin:ixcraft": [
+"plugin:crafting": [
 "0df64087975a109c",
 "2ec386b9ae6f93a0",
 "c1db6806a2de6ee3"
 ]
 },
 "ixCraftingRecipe": {
-"plugin:ixcraft": [
+"plugin:crafting": [
 "98e1074b72bfc5a5"
 ]
 },
@@ -2999,7 +2999,7 @@
 "helix": [
 "8ea7ec3a88bab068"
 ],
-"plugin:ixcraft": []
+"plugin:crafting": []
 },
 "ixIconsBig": {
 "helix": [
@@ -3302,14 +3302,14 @@
 "helix": [
 "713f6728554320be"
 ],
-"plugin:ixcraft": [],
+"plugin:crafting": [],
 "plugin:protectionteams": []
 },
 "ixMenuButtonFont": {
 "helix": [
 "4899d889921e078c"
 ],
-"plugin:ixcraft": [],
+"plugin:crafting": [],
 "plugin:protectionteams": []
 },
 "ixMenuButtonFontSmall": {
@@ -4258,12 +4258,12 @@
 ]
 },
 "ix_station": {
-"plugin:ixcraft": [
+"plugin:crafting": [
 "71053714a90a36cf"
 ]
 },
 "ix_station_workbench": {
-"plugin:ixcraft": []
+"plugin:crafting": []
 },
 "ix_stunstick": {
 "hl2rp": [
@@ -4299,6 +4299,7 @@
 "plugin:bodygroupmanager": "ixhl2rp/plugins/bodygroupmanager at d89cb4d22d",
 "plugin:books": "ixhl2rp/plugins/books at 899ca3a4ae",
 "plugin:combinevoices": "ixhl2rp/plugins/combinevoices.lua at c29c6b0252",
+"plugin:crafting": "ixhl2rp/plugins/ixcraft at c29c6b0252",
 "plugin:cto": "ixhl2rp/plugins/cto at aa168b32cb",
 "plugin:customitem": "ixhl2rp/plugins/customitem at c29c6b0252",
 "plugin:datafile": "ixhl2rp/plugins/datafile at e68749837b",
@@ -4307,7 +4308,6 @@
 "plugin:fancyme": "ixhl2rp/plugins/fancyme.lua at c78dd1a602",
 "plugin:itemesp": "ixhl2rp/plugins/itemesp at cc8eb49a06",
 "plugin:itemspawner": "ixhl2rp/plugins/itemspawner at c29c6b0252",
-"plugin:ixcraft": "ixhl2rp/plugins/ixcraft at c29c6b0252",
 "plugin:legs": "ixhl2rp/plugins/legs.lua at c29c6b0252",
 "plugin:mynotes": "ixhl2rp/plugins/mynotes at aa168b32cb",
 "plugin:npcspawner": "ixhl2rp/plugins/npcspawner.lua at 931b807256",

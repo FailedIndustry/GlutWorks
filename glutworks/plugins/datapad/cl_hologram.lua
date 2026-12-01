@@ -584,7 +584,7 @@ end
 -- uses the body's existing depth buffer: a sleeve passing behind the chest stays behind it.
 local marks = {}
 for _, name in ipairs({"contusion", "puncture", "puncture_deep", "split", "split_deep", "gauze", "rivulets", "rime"}) do
-	local source = Material("ix/datapad/" .. name .. ".png", "smooth")
+	local source = Material("glutworks/datapad/" .. name .. ".png", "smooth")
 	marks[name] = CreateMaterial("grDatapadSkin_" .. name, "UnlitGeneric", {
 		["$basetexture"] = source:GetTexture("$basetexture"):GetName(), ["$translucent"] = "1"
 	})
@@ -595,7 +595,7 @@ end
 local FILM_FRAMES = 36
 for _, name in ipairs({"cut_flow", "impact_wave", "water_beads", "ice_front", "binding"}) do
 	marks[name] = CreateMaterial("grDatapadFilm_" .. name, "UnlitGeneric", {
-		["$basetexture"] = "ix/datapad/" .. name, ["$translucent"] = "1"
+		["$basetexture"] = "glutworks/datapad/" .. name, ["$translucent"] = "1"
 	})
 end
 

@@ -166,13 +166,13 @@ end)
 GWH.Check("saving: data saved under the engine's old name is carried over once, keeping what is there", function(fail)
 	local from, to = "gw_harness/carryover/helix", "gw_harness/carryover/gears"
 	local files = {
-		from .. "/config.txt", from .. "/ixhl2rp/config.txt", from .. "/ixhl2rp/gm_construct/doors.txt",
+		from .. "/config.txt", from .. "/glutworks/config.txt", from .. "/glutworks/gm_construct/doors.txt",
 		from .. "/logs/01-01-26.txt", from .. "/later.txt",
-		to .. "/config.txt", to .. "/ixhl2rp/config.txt", to .. "/ixhl2rp/gm_construct/doors.txt", to .. "/carried-over.txt"
+		to .. "/config.txt", to .. "/glutworks/config.txt", to .. "/glutworks/gm_construct/doors.txt", to .. "/carried-over.txt"
 	}
 	local folders = {
-		from .. "/ixhl2rp/gm_construct", from .. "/ixhl2rp", from .. "/logs", from,
-		to .. "/ixhl2rp/gm_construct", to .. "/ixhl2rp", to, "gw_harness/carryover"
+		from .. "/glutworks/gm_construct", from .. "/glutworks", from .. "/logs", from,
+		to .. "/glutworks/gm_construct", to .. "/glutworks", to, "gw_harness/carryover"
 	}
 
 	local function Clear()
@@ -190,20 +190,20 @@ GWH.Check("saving: data saved under the engine's old name is carried over once, 
 		defer(Clear)
 
 		Write(from .. "/config.txt", "global")
-		Write(from .. "/ixhl2rp/config.txt", "older")
-		Write(from .. "/ixhl2rp/gm_construct/doors.txt", "doors")
+		Write(from .. "/glutworks/config.txt", "older")
+		Write(from .. "/glutworks/gm_construct/doors.txt", "doors")
 		Write(from .. "/logs/01-01-26.txt", "a log")
-		Write(to .. "/ixhl2rp/config.txt", "newer")
+		Write(to .. "/glutworks/config.txt", "newer")
 
 		local copied, failed = gr.data.CarryOver(from, to, {logs = true})
 
 		Expect(fail, "files copied", copied, 2)
 		Expect(fail, "files that could not be written", failed and #failed, 0)
 		Expect(fail, "a global file", file.Read(to .. "/config.txt", "DATA"), "global")
-		Expect(fail, "a map's file", file.Read(to .. "/ixhl2rp/gm_construct/doors.txt", "DATA"), "doors")
-		Expect(fail, "a file already there", file.Read(to .. "/ixhl2rp/config.txt", "DATA"), "newer")
+		Expect(fail, "a map's file", file.Read(to .. "/glutworks/gm_construct/doors.txt", "DATA"), "doors")
+		Expect(fail, "a file already there", file.Read(to .. "/glutworks/config.txt", "DATA"), "newer")
 		Expect(fail, "a skipped folder copied", file.Exists(to .. "/logs", "DATA"), false)
-		Expect(fail, "the source", file.Read(from .. "/ixhl2rp/config.txt", "DATA"), "older")
+		Expect(fail, "the source", file.Read(from .. "/glutworks/config.txt", "DATA"), "older")
 
 		Write(from .. "/later.txt", "later")
 		Expect(fail, "a second carry-over", gr.data.CarryOver(from, to, {logs = true}), nil)
@@ -222,11 +222,11 @@ local function Before(name) return (name:gsub("^gr_", "ix_")) end
 -- (weapons can't be unregistered, and no check walks them), and gr_gwh_gone a class nothing registers.
 GWH.Check("saving: a save naming a class by its old name loads as its gr_ class, and nothing else changes", function(fail)
 	local root = "gw_harness/classes/"
-	local saves = root .. "ixhl2rp/gm_construct/plugins/gwh_classes.txt"
-	local lookalikes = root .. "ixhl2rp/gwh_lookalikes.txt"
+	local saves = root .. "glutworks/gm_construct/plugins/gwh_classes.txt"
+	local lookalikes = root .. "glutworks/gwh_lookalikes.txt"
 	local log = root .. "logs/01-01-26.txt"
 	local files = {saves, lookalikes, log}
-	local folders = {root .. "ixhl2rp/gm_construct/plugins", root .. "ixhl2rp/gm_construct", root .. "ixhl2rp",
+	local folders = {root .. "glutworks/gm_construct/plugins", root .. "glutworks/gm_construct", root .. "glutworks",
 		root .. "logs", root:sub(1, -2)}
 	local moved, old = "gr_barrel", Before("gr_barrel")
 	local kept, gone = "gr_gwh_kept", Before("gr_gwh_gone")

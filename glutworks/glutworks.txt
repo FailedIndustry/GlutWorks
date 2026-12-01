@@ -1,7 +1,7 @@
-"ixhl2rp"
+"glutworks"
 {
 	"base"		"gears"
-	"title"		"HL2 RP"
+	"title"		"GlutWorks"
 	"author"	"nebulous.cloud"
 	"category"	"rp"
 	"menusystem" "1"

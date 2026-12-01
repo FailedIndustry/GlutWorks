@@ -30,12 +30,12 @@ server_ids = [f'  "{index}" {{ "wsid" "{wid}" }}' for index, wid in enumerate(id
 write("cfg/srcds_workshop_ids.txt", '\n'.join(['"glutworks"', "{", *server_ids, "}", ""]))
 write("lua/autorun/server/glutworks_workshop.lua",
       ''.join(f'resource.AddWorkshop("{wid}")\n' for wid in ids))
-relative = "data/gears/ixhl2rp/config.txt"
-existing = args.game / relative
-if not existing.exists():
-    # The engine saved under data/helix until it was renamed (Helix to Gears, 2026-11). It carries that over to
-    # data/gears when it next starts, keeping any file already there, so the settings written here start from it.
-    existing = args.game / "data/helix/ixhl2rp/config.txt"
+relative = "data/gears/glutworks/config.txt"
+# The engine saved under data/helix until it was renamed (Helix to Gears, 2026-11), and the schema's folder was
+# ixhl2rp until it took the server's name. The engine carries both over when it next starts, keeping the file written
+# here (written just before, so the newest), so the settings start from the first of these that exists.
+existing = next((args.game / path for path in (relative, "data/gears/ixhl2rp/config.txt", "data/helix/ixhl2rp/config.txt")
+                 if (args.game / path).exists()), args.game / relative)
 settings = json.loads(existing.read_text()) if existing.exists() else [{}]
 if not isinstance(settings, list) or len(settings) != 1:
     raise ValueError(f"unexpected Gears config format in {existing}")

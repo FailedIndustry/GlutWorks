@@ -1,4 +1,4 @@
--- A station in item form. `entityName` is the ixcraft station ID; "Place" puts gr_station_<entityName>
+-- A station in item form. `entityName` is the crafting station ID; "Place" puts gr_station_<entityName>
 -- where the player is looking, and the station's "Pick Up" option turns it back into this item.
 ITEM.name = "Workbench"
 ITEM.description = "A shotty Workbench."

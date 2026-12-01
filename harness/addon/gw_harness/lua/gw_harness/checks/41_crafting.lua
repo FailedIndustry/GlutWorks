@@ -1,4 +1,4 @@
--- Crafting (ixcraft): recipes only reference items that exist, stations are real entities, every recipe crafts
+-- Crafting (crafting): recipes only reference items that exist, stations are real entities, every recipe crafts
 -- with exactly its requirements and refuses one step short, results that do not fit are dropped with their
 -- quantity, nothing is crafted while dead, tied or ragdolled, and a recipe whose result gives nothing is refused.
 -- Crafting in the world: the Crafting tab is gone, what a station's panel lists (PLUGIN.craft.GetStationList) and
@@ -92,8 +92,8 @@ local function Snapshot(inventory, ids)
 end
 
 GWH.Check("recipes reference existing items", function(fail)
-	local craft = gr.plugin.list.ixcraft and gr.plugin.list.ixcraft.craft
-	if (!craft) then return {skipped = "ixcraft not loaded"} end
+	local craft = gr.plugin.list.crafting and gr.plugin.list.crafting.craft
+	if (!craft) then return {skipped = "crafting not loaded"} end
 
 	local count = 0
 
@@ -122,8 +122,8 @@ GWH.Check("recipes reference existing items", function(fail)
 end)
 
 GWH.Check("stations have a working entity", function(fail)
-	local craft = gr.plugin.list.ixcraft and gr.plugin.list.ixcraft.craft
-	if (!craft) then return {skipped = "ixcraft not loaded"} end
+	local craft = gr.plugin.list.crafting and gr.plugin.list.crafting.craft
+	if (!craft) then return {skipped = "crafting not loaded"} end
 
 	local count = 0
 
@@ -157,8 +157,8 @@ GWH.Check("stations have a working entity", function(fail)
 end)
 
 GWH.Check("stacking: every recipe crafts with exactly its requirements", function(fail)
-	local plugin = gr.plugin.list.ixcraft
-	if (!plugin or !plugin.craft) then return {skipped = "ixcraft not loaded"} end
+	local plugin = gr.plugin.list.crafting
+	if (!plugin or !plugin.craft) then return {skipped = "crafting not loaded"} end
 
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
@@ -309,7 +309,7 @@ GWH.Check("stacking: every recipe crafts with exactly its requirements", functio
 end)
 
 GWH.Check("stacking: crafting results that do not fit are dropped with their quantity", function(fail)
-	local plugin = gr.plugin.list.ixcraft
+	local plugin = gr.plugin.list.crafting
 	if (!plugin or !plugin.craft or !plugin.craft.recipes.plastic_bd) then return {skipped = "plastic_bd missing"} end
 
 	local bot = GWH.Bot()
@@ -352,8 +352,8 @@ GWH.Check("stacking: crafting results that do not fit are dropped with their qua
 end)
 
 GWH.Check("stacking review: no crafting or splitting while dead, tied or ragdolled", function(fail)
-	local plugin = gr.plugin.list.ixcraft
-	if (!plugin or !plugin.craft) then return {skipped = "ixcraft not loaded"} end
+	local plugin = gr.plugin.list.crafting
+	if (!plugin or !plugin.craft) then return {skipped = "crafting not loaded"} end
 
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
@@ -418,8 +418,8 @@ GWH.Check("stacking review: no crafting or splitting while dead, tied or ragdoll
 end)
 
 GWH.Check("stacking review: a recipe result that gives nothing leaves the ingredients alone", function(fail)
-	local plugin = gr.plugin.list.ixcraft
-	if (!plugin or !plugin.craft) then return {skipped = "ixcraft not loaded"} end
+	local plugin = gr.plugin.list.crafting
+	if (!plugin or !plugin.craft) then return {skipped = "crafting not loaded"} end
 
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
@@ -482,11 +482,11 @@ local function LuaFiles(path, out)
 end
 
 GWH.Check("crafting: there is no Crafting tab and nothing refers to it", function(fail)
-	if (file.Exists("gamemodes/ixhl2rp/plugins/ixcraft/derma/cl_crafting.lua", "GAME")) then
-		fail("ixcraft/derma/cl_crafting.lua still exists")
+	if (file.Exists("gamemodes/glutworks/plugins/crafting/derma/cl_crafting.lua", "GAME")) then
+		fail("crafting/derma/cl_crafting.lua still exists")
 	end
 
-	for path, text in SortedPairs(LuaFiles("gamemodes/ixhl2rp")) do
+	for path, text in SortedPairs(LuaFiles("gamemodes/glutworks")) do
 		for _, word in ipairs({"\"grCrafting\"", "grCraftingRecipe", "BuildCraftingMenu", "gr.gui.crafting", "tabs[\"crafting\"]"}) do
 			if (text:find(word, 1, true)) then
 				fail(path .. " mentions " .. word)
@@ -496,7 +496,7 @@ GWH.Check("crafting: there is no Crafting tab and nothing refers to it", functio
 end)
 
 GWH.Check("crafting: a station lists its own recipes, then the ones needing no station", function(fail)
-	local plugin = gr.plugin.list.ixcraft
+	local plugin = gr.plugin.list.crafting
 	if (!plugin or !plugin.craft.GetStationList) then return fail("no PLUGIN.craft.GetStationList") end
 
 	local bot = GWH.Bot()
@@ -578,8 +578,8 @@ GWH.Check("crafting: a station lists its own recipes, then the ones needing no s
 end)
 
 GWH.Check("crafting: the station panel's request is refused away from the station and answered privately", function(fail)
-	local plugin = gr.plugin.list.ixcraft
-	if (!plugin) then return fail("ixcraft not loaded") end
+	local plugin = gr.plugin.list.crafting
+	if (!plugin) then return fail("crafting not loaded") end
 
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
@@ -646,7 +646,7 @@ GWH.Check("crafting: the station panel's request is refused away from the statio
 end)
 
 GWH.Check("crafting: a loose world item breaks down through grCraftFromItem", function(fail)
-	local plugin = gr.plugin.list.ixcraft
+	local plugin = gr.plugin.list.crafting
 	if (!plugin or !plugin.craft.recipes.metal_bd) then return {skipped = "no metal_bd recipe"} end
 
 	local bot = GWH.Bot()
@@ -721,7 +721,7 @@ GWH.Check("crafting: a loose world item breaks down through grCraftFromItem", fu
 end)
 
 GWH.Check("crafting: whoever can keep a station's panel open can craft there, and no farther", function(fail)
-	local plugin = gr.plugin.list.ixcraft
+	local plugin = gr.plugin.list.crafting
 	if (!plugin or !plugin.craft.recipes.makarov) then return {skipped = "no makarov recipe"} end
 
 	local bot = GWH.Bot()
@@ -814,8 +814,8 @@ GWH.Check("crafting: whoever can keep a station's panel open can craft there, an
 end)
 
 GWH.Check("crafting: breaking down a world stack that merges or does not fit", function(fail)
-	local plugin = gr.plugin.list.ixcraft
-	if (!plugin) then return fail("ixcraft not loaded") end
+	local plugin = gr.plugin.list.crafting
+	if (!plugin) then return fail("crafting not loaded") end
 
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
@@ -987,8 +987,8 @@ GWH.Check("crafting: materials are priced, still not business-buyable, and depot
 end)
 
 GWH.Check("crafting: component recipes and the rebuilt guns need components, tools and their stations", function(fail)
-	local plugin = gr.plugin.list.ixcraft
-	if (!plugin or !plugin.craft) then return {skipped = "ixcraft not loaded"} end
+	local plugin = gr.plugin.list.crafting
+	if (!plugin or !plugin.craft) then return {skipped = "crafting not loaded"} end
 
 	local craft = plugin.craft
 	local components = {box_of_gears = true, box_of_screws = true, box_of_springs = true, pipe = true,
@@ -1044,7 +1044,7 @@ GWH.Check("crafting: component recipes and the rebuilt guns need components, too
 end)
 
 GWH.Check("crafting: stamina drains, refuses when tired without going negative, and regains with time", function(fail)
-	local plugin = gr.plugin.list.ixcraft
+	local plugin = gr.plugin.list.crafting
 	if (!plugin or !plugin.craft or !plugin.craft.GetStamina) then return fail("no PLUGIN.craft.GetStamina") end
 
 	local bot = GWH.Bot()
@@ -1122,8 +1122,8 @@ GWH.Check("crafting: stamina drains, refuses when tired without going negative, 
 end)
 
 GWH.Check("crafting: resources make components, and components make a nailgun", function(fail)
-	local plugin = gr.plugin.list.ixcraft
-	if (!plugin or !plugin.craft) then return {skipped = "ixcraft not loaded"} end
+	local plugin = gr.plugin.list.crafting
+	if (!plugin or !plugin.craft) then return {skipped = "crafting not loaded"} end
 
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end

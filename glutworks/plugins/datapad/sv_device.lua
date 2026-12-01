@@ -1,6 +1,6 @@
 for _, pattern in ipairs({"*.png", "*.vtf"}) do
-	for _, name in ipairs(file.Find("materials/ix/datapad/" .. pattern, "GAME")) do
-		resource.AddFile("materials/ix/datapad/" .. name)
+	for _, name in ipairs(file.Find("materials/glutworks/datapad/" .. pattern, "GAME")) do
+		resource.AddFile("materials/glutworks/datapad/" .. name)
 	end
 end
 
