@@ -23,17 +23,38 @@ texture, turned and mirrored. All arithmetic is blending on render targets (no s
 -- cloth by (linear) and `add` what it adds. Dust drains the blue and lifts it a little; where it lies
 -- thickest, `past` beyond covering, it cakes, browner. Grime pulls the cloth most of the way to a dark
 -- brown-grey (darkening alone barely shows on the navy suit), and thickens slowly behind its front, so a
--- sleeve is darkest at the cuff rather than one even brown.
+-- sleeve is darkest at the cuff rather than one even brown. A kind's own `front`, `edge` and `surface`
+-- replace the shared ones below.
 PLUGIN.look = {
 	dust = {sharp = 5, mul = {0.82, 0.80, 0.58}, add = {0.024, 0.020, 0.014},
 		cake = {past = 0.6, mul = {0.80, 0.74, 0.60}, add = {0.016, 0.012, 0.007}}},
 	grime = {sharp = 1.0, mul = {0.2, 0.2, 0.2}, add = {0.0104, 0.0072, 0.0040}},
+	-- Blood soaks in to a sharp edge, about a unit wide, as ragged on a small stain as on a large one. It
+	-- dyes the cloth rather than lying on it: the navy keeps absorbing what it did, so most of its own red
+	-- stays and its green and blue go, with a little red of the blood's own; a dark maroon on the suit, red
+	-- on the shirt, near black where it's wet through. Dried, it's a brown-black stain, its crust darker.
+	-- Its front is mostly the grain's (`surface` 0.35): blood wicks along the weave to a crisp, ragged edge,
+	-- and the surface noise's coarse tongues alone give a smooth one that reads as painted on.
+	-- Xen ichor is a sickly yellow-green, drying to a dull khaki brown: darker alone, it read as the fresh
+	-- ichor at a distance, and a plain brown as dried blood. (The navy is about 0.017, 0.032, 0.052.)
+	blood = {sharp = 16, front = 0.7, edge = 0.6, surface = 0.35, mul = {0.8, 0.08, 0.08},
+		add = {0.015, 0.0005, 0.0005}, cake = {past = 0.2, mul = {0.5, 0.5, 0.5}}},
+	oldblood = {sharp = 16, front = 0.7, edge = 0.6, surface = 0.35, mul = {0.7, 0.3, 0.15},
+		add = {0.009, 0.0025, 0.001}, cake = {past = 0.2, mul = {0.6, 0.55, 0.5}}},
+	xen = {sharp = 16, front = 0.7, edge = 0.6, surface = 0.35, mul = {0.9, 0.8, 0.15},
+		add = {0.03, 0.03, 0.002}, cake = {past = 0.2, mul = {0.6, 0.6, 0.6}}},
+	oldxen = {sharp = 16, front = 0.7, edge = 0.6, surface = 0.35, mul = {0.65, 0.45, 0.12},
+		add = {0.014, 0.008, 0.0005}},
 	front = 0.8, -- where a mark's front sits at its fullest, as a share of its reach, on average
 	edge = 0.3, -- how ragged the front is, as a share of how far it has crept (front + edge / 2 stays under 1)
 	mottle = 0.6, -- how much a mark's strength varies, even where it covers fully
 	surface = 0.7, -- how much of the noise is the surface's (coarse, seamless) rather than the texture's grain
 	stretch = 2.2 -- the grain's contrast
 }
+
+-- The kinds in the order they're painted, each over the last, and the window of the noise each reads: a
+-- stain reads its fresh kind's, so the wet blood always lies inside the stain it's drying into.
+PLUGIN.order = {{"dust", 1}, {"grime", 2}, {"oldxen", 5}, {"oldblood", 4}, {"xen", 5}, {"blood", 4}}
 
 local function sat(x) return math.Clamp(x, 0, 1) end
 
@@ -44,13 +65,52 @@ the neck about 62), `point.front` and `point.back` (how much it faces forward or
 clipped) and `point.facing` (-1 straight back, 1 straight forward), `point.W(bone)` (its weight on that
 bone, sides merged), `point.side` (-1 or 1, which side of the body); and the sheet's `edges`: the
 trousers' lowest z (`soles`, the shoes being part of them), the calves' highest (`knees`), the jacket's
-highest (`collar`), each sleeve's lowest (`cuffs[side]`), the arms hanging, and how far the sleeves run
-from there to the jacket along the cloth (`sleeve`, the median: 23 on the men's suit, 16 on the women's). ]]
+highest (`collar`) and lowest away from the sleeves (`hem`), each sleeve's lowest (`cuffs[side]`), the arms
+hanging, and how far the sleeves run from there to the jacket along the cloth (`sleeve`, the median: 23 on
+the men's suit, 16 on the women's).
+A wound starts at `at`'s nearest point (`at` gives where it aims for and which points may be it) on each of
+the suit's bodygroups' jackets (or trousers): the sheet welds them all into one surface, but where their
+cloth differs one's points never lead to the other's.
+A mark of droplets (`grain`) doesn't creep: it falls as specks of the grain noise, read DROPLET times as
+fine, wherever the zone reaches, more of them as it grows, `grain` of the cloth at its fullest (the mesh's
+edges, 2.4 units at the median, are far coarser than a droplet, and the grain as it is a unit or two).
+A mark that `flow`s runs downhill: a step up costs `climb` times its rise, and a step down `fall` times
+its drop, as if the cloth were stretched that much upright (sideways it costs its length), and it crosses
+from the jacket's hem onto the trousers beneath. The model faces -y, so its left is +x and `side` 1. ]]
 
 -- Whether `point` is on a cuff: the bottom of a sleeve.
 local function Cuff(point, edges)
 	return !point.legs and point.W("Forearm") > 0.5 and point.pos.z < edges.cuffs[point.side] + 2
 end
+
+-- Blood soaks into the cloth round a wound, and what's left over runs down: it climbs at two-thirds the
+-- speed it spreads across and falls at nearly three times it. A slant down costs about what its step across
+-- does, so a stain is widest about the wound and runs down from it rather than spreading wider as it goes
+-- (round the sides of the torso in a slab). A chest wound's blood reaches the hem 5.6 units along of its
+-- reach of 14 on the men's suit (4.2 on the women's, shorter in the body): soaked through, it runs onto the
+-- trousers, past the middle of the thighs.
+local FLOW = {climb = 1.5, fall = 0.35}
+
+-- An `at` for a wound: the points `where` allows, scored by their distance from `target(edges)` (with no y,
+-- across and up only: whichever is nearest that, however far in front or behind).
+local function Aim(where, target)
+	return function(point, edges)
+		if (!where(point, edges)) then return end
+
+		local x, y, z = target(edges)
+		local pos = point.pos
+
+		return (pos.x - x) ^ 2 + (y and (pos.y - y) ^ 2 or 0) + (pos.z - z) ^ 2
+	end
+end
+
+local function IsArm(point) return point.W("UpperArm") + point.W("Forearm") + point.W("Hand") >= 0.5 end
+local function Torso(point) return !point.legs and !IsArm(point) end
+-- the torso's front (1) or back (-1), squarely
+local function Facing(side) return function(point) return Torso(point) and point.facing * side > 0.7 end end
+local function UpperArm(side) return function(point) return !point.legs and point.side == side and point.W("UpperArm") > 0.5 end end
+local function Thigh(side) return function(point) return point.legs and point.side == side and point.W("Thigh") > 0.5 end end
+local function Shoe(side) return function(point, edges) return point.legs and point.side == side and point.pos.z < edges.soles + 8 end end
 
 PLUGIN.sources = {
 	-- kicked up from the ground: from the soles, over the shoes and up the shins, at worst to the knees
@@ -71,10 +131,36 @@ PLUGIN.sources = {
 	end},
 	-- working with the hands: from the cuffs up the sleeves and, at its worst, over the shoulders and onto
 	-- the shirt, as far on every suit for the length of its sleeves
-	hands = {reach = function(edges) return 2.25 * edges.sleeve end, from = Cuff}
+	hands = {reach = function(edges) return 2.25 * edges.sleeve end, from = Cuff},
+	-- a wound to the head: from the collar all round, down the shirt
+	head = {reach = 20, flow = FLOW, from = function(point, edges) return !point.legs and point.pos.z > edges.collar - 1.5 end},
+	-- a wound to the chest or the waist, in front or behind: from its middle (not the shoulder blade or
+	-- whatever stands out furthest), down the shirt and the trousers
+	chest = {reach = 14, flow = FLOW, at = Aim(Facing(1), function(edges) return 0, nil, edges.collar - 13 end)},
+	chestBack = {reach = 14, flow = FLOW, at = Aim(Facing(-1), function(edges) return 0, nil, edges.collar - 12 end)},
+	waist = {reach = 12, flow = FLOW, at = Aim(Facing(1), function(edges) return 0, nil, edges.hem + 5 end)},
+	waistBack = {reach = 12, flow = FLOW, at = Aim(Facing(-1), function(edges) return 0, nil, edges.hem + 5 end)},
+	-- a wound to an arm: the outside of the upper arm, down the sleeve
+	armL = {reach = 16, flow = FLOW, at = Aim(UpperArm(1), function(edges) return 40, 0, edges.collar - 12 end)},
+	armR = {reach = 16, flow = FLOW, at = Aim(UpperArm(-1), function(edges) return -40, 0, edges.collar - 12 end)},
+	-- a wound to a leg: the front of the thigh, down the shin
+	legL = {reach = 16, flow = FLOW, at = Aim(Thigh(1), function(edges) return 4, -30, edges.knees + 9 end)},
+	legR = {reach = 16, flow = FLOW, at = Aim(Thigh(-1), function(edges) return -4, -30, edges.knees + 9 end)},
+	-- a wound to a foot: the top of the shoe
+	footL = {reach = 6, at = Aim(Shoe(1), function(edges) return 4, -30, edges.soles + 4 end)},
+	footR = {reach = 6, at = Aim(Shoe(-1), function(edges) return -4, -30, edges.soles + 4 end)},
+	-- a cut dealt at arm's length: from the right cuff (the hand that holds the blade), at most to the elbow
+	cuffR = {reach = function(edges) return 0.5 * edges.sleeve end, from = function(point, edges)
+		return point.side == -1 and Cuff(point, edges)
+	end},
+	-- a hit close by: droplets over what faces it, from the shoulders to the knees
+	spatter = {reach = 3, grain = 0.35, from = function(point, edges)
+		return point.facing > 0.4 and (!point.legs or point.pos.z > edges.knees)
+	end}
 }
 
 local MAP, COVER, NOISE, GRID, SURFACE = 256, 512, 1024, 128, 128
+local DROPLET = 3 -- how much finer than the grain droplets are
 
 local function enc(l) return sat(l) ^ (1 / 2.2) * 255 end -- the vertex colour for a linear value
 local function srgb(l) -- the byte render.Clear stores for a linear value
@@ -277,6 +363,20 @@ local function Window(seed, salt)
 	return window
 end
 
+-- `window` read `scale` times as wide (repeating past the noise's edge), turned and mirrored the same: its
+-- features `scale` times as fine. One table, filled anew.
+local fine = {{}, {}, {}, {}}
+
+local function Fine(window, scale)
+	local u0, v0 = math.min(window[1][1], window[2][1], window[3][1]), math.min(window[1][2], window[2][2], window[3][2])
+
+	for i = 1, 4 do
+		fine[i][1], fine[i][2] = u0 + (window[i][1] - u0) * scale, v0 + (window[i][2] - v0) * scale
+	end
+
+	return fine
+end
+
 --[[ Each sheet's zone maps, from its meshes: every bodygroup's, each triangle once, welded where they
 share a point (the UV seams) into one surface per mesh, the trousers apart from the jacket. Each zone's
 distance from its start is measured along the surface's edges (a little longer than the shortest path
@@ -288,7 +388,8 @@ local function SheetName(name)
 	return name:lower():gsub("\\", "/")
 end
 
--- The torso and legs bodygroup masks of `model`, and its bone names.
+-- The torso and legs bodygroup masks of `model` (each {mask, torso, legs}, every combination of their
+-- first two choices), and its bone names.
 local function Masks(model)
 	local entity = ClientsideModel(model, RENDERGROUP_OTHER)
 
@@ -315,7 +416,7 @@ local function Masks(model)
 
 	for torso = 0, 1 do
 		for legs = 0, 1 do
-			masks[#masks + 1] = torso * (strides.torso or 0) + legs * (strides.legs or 0)
+			masks[#masks + 1] = {torso * (strides.torso or 0) + legs * (strides.legs or 0), torso, legs}
 		end
 	end
 
@@ -368,8 +469,10 @@ local function Heap()
 	return heap
 end
 
--- Each point's distance along the surface from where `from` starts, up to `reach` (nil beyond).
-local function Distances(points, from, reach, edges)
+-- Each point's distance along the surface from where `from` starts, up to `reach` (nil beyond). With a
+-- `flow` (a mark that runs downhill), climbing costs more and falling less, and the jacket's hem leads on
+-- to the trousers.
+local function Distances(points, from, reach, edges, flow)
 	local distance, heap = {}, Heap()
 
 	for id, point in ipairs(points) do
@@ -379,17 +482,30 @@ local function Distances(points, from, reach, edges)
 		end
 	end
 
+	local function Reach(id, d, other, length)
+		local further = d + length
+
+		if (flow) then
+			local rise = points[other].pos.z - points[id].pos.z
+			local scale = rise > 0 and flow.climb or flow.fall
+
+			further = d + math.sqrt(math.max(length * length - rise * rise, 0) + (scale * rise) ^ 2)
+		end
+
+		if (further < reach and further < (distance[other] or math.huge)) then
+			distance[other] = further
+			heap.Push(other, further)
+		end
+	end
+
 	while (#heap > 0) do
 		local id, d = heap.Pop()
 
 		if (d <= distance[id]) then
-			for other, length in pairs(points[id].links) do
-				local further = d + length
+			for other, length in pairs(points[id].links) do Reach(id, d, other, length) end
 
-				if (further < reach and further < (distance[other] or math.huge)) then
-					distance[other] = further
-					heap.Push(other, further)
-				end
+			if (flow) then
+				for other, length in pairs(points[id].bridges or {}) do Reach(id, d, other, length) end
 			end
 		end
 	end
@@ -454,7 +570,7 @@ local function ReadSheet(sheet)
 
 			id = #points + 1
 			index[key] = id
-			points[id] = {pos = pos, legs = legs, links = {}, side = pos.x < 0 and -1 or 1,
+			points[id] = {pos = pos, legs = legs, links = {}, variants = {}, side = pos.x < 0 and -1 or 1,
 				facing = -vertex.normal.y, front = sat(-vertex.normal.y * 2), back = sat(vertex.normal.y * 2),
 				W = function(name) return bones[name] or 0 end}
 		end
@@ -462,8 +578,8 @@ local function ReadSheet(sheet)
 		return id
 	end
 
-	for _, mask in ipairs(masks) do
-		for _, part in ipairs(util.GetModelMeshes(data.model, 0, mask) or {}) do
+	for _, entry in ipairs(masks) do
+		for _, part in ipairs(util.GetModelMeshes(data.model, 0, entry[1]) or {}) do
 			if (SheetName(part.material) == sheet) then
 				local triangles, lowest = part.triangles, math.huge
 
@@ -471,6 +587,8 @@ local function ReadSheet(sheet)
 
 				-- the trousers and shoes reach below z 20; the jacket doesn't
 				local legs = lowest < 20
+				-- which bodygroup's jacket or trousers this is
+				local variant = legs and "legs" .. entry[3] or "torso" .. entry[2]
 
 				for i = 1, #triangles - 2, 3 do
 					local key = ""
@@ -482,7 +600,10 @@ local function ReadSheet(sheet)
 							vertex.pos.y, vertex.pos.z)
 					end
 
-					if (!seen[key]) then
+					if (seen[key]) then
+						-- the same cloth in another bodygroup: its points are that one's too
+						for j = 0, 2 do points[Point(triangles[i + j], legs)].variants[variant] = true end
+					else
 						seen[key] = true
 
 						local ids = {}
@@ -491,6 +612,7 @@ local function ReadSheet(sheet)
 							local vertex = triangles[i + j - 1]
 
 							ids[j] = Point(vertex, legs)
+							points[ids[j]].variants[variant] = true
 							corners[#corners + 1] = {id = ids[j], u = vertex.u, v = vertex.v}
 						end
 
@@ -526,7 +648,7 @@ local function ReadSheet(sheet)
 	-- weight gives way to the body's)
 	local fromCuffs, seam = Distances(points, Cuff, math.huge, edges), {}
 
-	local function Arm(point) return point.W("UpperArm") + point.W("Forearm") + point.W("Hand") >= 0.5 end
+	local Arm = IsArm
 
 	for id, point in ipairs(points) do
 		if (!point.legs and !Arm(point) and fromCuffs[id]) then
@@ -542,11 +664,59 @@ local function ReadSheet(sheet)
 	table.sort(seam)
 	edges.sleeve = seam[math.floor(#seam / 2) + 1] or 20
 
+	-- the jacket's hem, and where it hangs over the trousers: each of its points bridged to the nearest of
+	-- theirs within 4 units, for blood running down
+	edges.hem = math.huge
+
+	for _, point in ipairs(points) do
+		if (Torso(point)) then edges.hem = math.min(edges.hem, point.pos.z) end
+	end
+
+	for id, point in ipairs(points) do
+		if (Torso(point) and point.pos.z < edges.hem + 2) then
+			local nearest, length = nil, 4
+
+			for other, leg in ipairs(points) do
+				if (leg.legs) then
+					local d = point.pos:Distance(leg.pos)
+
+					if (d < length) then nearest, length = other, d end
+				end
+			end
+
+			if (nearest) then
+				point.bridges = point.bridges or {}
+				points[nearest].bridges = points[nearest].bridges or {}
+				point.bridges[nearest], points[nearest].bridges[id] = length, length
+			end
+		end
+	end
+
 	local meshes, starts = {}, {}
 
 	for zone, source in pairs(PLUGIN.sources) do
 		local reach = isfunction(source.reach) and source.reach(edges) or source.reach
-		local distance, reached = Distances(points, source.from, reach, edges), {}
+		local from = source.from
+
+		if (source.at) then
+			local best, anchors = {}, {}
+
+			for _, point in ipairs(points) do
+				local score = source.at(point, edges)
+
+				if (score) then
+					for variant in pairs(point.variants) do
+						if (!best[variant] or score < best[variant][2]) then best[variant] = {point, score} end
+					end
+				end
+			end
+
+			for _, pick in pairs(best) do anchors[pick[1]] = true end
+
+			from = function(point) return anchors[point] end
+		end
+
+		local distance, reached = Distances(points, from, reach, edges, source.flow), {}
 
 		starts[zone] = 0
 
@@ -743,9 +913,10 @@ end
 -- The scale marks are worked at in the 8-bit scratch targets: their sums / K stay under 1.
 local K = 2
 
--- Adds `weight` times the noise: `surface`'s share of the surface noise, the rest the grain in `window`.
-local function Noise(surface, window, weight)
-	local share = PLUGIN.look.surface
+-- Adds `weight` times the noise: `share` of it (by default the look's) the surface noise, the rest the
+-- grain in `window`.
+local function Noise(surface, window, weight, share)
+	share = share or PLUGIN.look.surface
 
 	Quad(Mat(surface), COVER, enc(weight * share))
 	Quad(Mat(noise), COVER, enc(weight * (1 - share)), nil, nil, window)
@@ -755,7 +926,7 @@ end
 -- (1 - distance / reach) + amount * (front - edge / 2 + edge * noise), all / K. Covered past 1: so
 -- the front sits at amount * (front + edge * (noise - 1/2)) of the reach, nothing shows at no amount,
 -- and nothing past the reach ever does.
-local function Base(sheet, zones, surface, window)
+local function Base(sheet, zones, surface, window, kind)
 	local base, zone = Scratch("Base"), Scratch("Zone")
 
 	Into(base)
@@ -767,13 +938,27 @@ local function Base(sheet, zones, surface, window)
 
 		if (map and isnumber(step)) then
 			local look, amount = PLUGIN.look, step / PLUGIN.STEPS
-			local floor = srgb(amount * (look.front - look.edge / 2) / K)
+			local front, edge = kind.front or look.front, kind.edge or look.edge
+			local floor = srgb(amount * (front - edge / 2) / K)
 
 			Into(zone)
-				render.Clear(floor, floor, floor, 255)
-				Blend("add")
-				Quad(Mat(map), COVER, enc(1 / K))
-				Noise(surface, window, amount * look.edge / K)
+				local grain = PLUGIN.sources[name] and PLUGIN.sources[name].grain
+
+				if (grain) then
+					-- droplets: (1 - distance / reach) + grain - (1 - amount * grain), so inside the zone a
+					-- texel is covered where the grain passes 1 - amount * grain
+					render.Clear(0, 0, 0, 255)
+					Blend("add")
+					Quad(Mat(map), COVER, enc(1 / K))
+					Quad(Mat(noise), COVER, enc(1 / K), nil, nil, Fine(window, DROPLET))
+					Blend("sub")
+					Quad(white, COVER, enc((1 - amount * grain) / K))
+				else
+					render.Clear(floor, floor, floor, 255)
+					Blend("add")
+					Quad(Mat(map), COVER, enc(1 / K))
+					Noise(surface, window, amount * edge / K, kind.surface)
+				end
 			Out()
 
 			Into(base)
@@ -865,19 +1050,15 @@ function PLUGIN.layer:Paint(slot, marks)
 
 	Mottle(surface, Window(seed, 3))
 
-	if (istable(marks.dust)) then
-		local dust = look.dust
+	for _, entry in ipairs(PLUGIN.order) do
+		local zones, kind = marks[entry[1]], look[entry[1]]
 
-		Base(sheet, marks.dust, surface, Window(seed, 1))
-		Coat(slot, 0, dust.sharp, dust.mul, dust.add)
-		Coat(slot, dust.cake.past, dust.sharp, dust.cake.mul, dust.cake.add)
-	end
+		if (istable(zones)) then
+			Base(sheet, zones, surface, Window(seed, entry[2]), kind)
+			Coat(slot, 0, kind.sharp, kind.mul, kind.add)
 
-	if (istable(marks.grime)) then
-		local grime = look.grime
-
-		Base(sheet, marks.grime, surface, Window(seed, 2))
-		Coat(slot, 0, grime.sharp, grime.mul, grime.add)
+			if (kind.cake) then Coat(slot, kind.cake.past, kind.sharp, kind.cake.mul, kind.cake.add) end
+		end
 	end
 end
 
