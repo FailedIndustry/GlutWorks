@@ -1,0 +1,325 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "gr-namespace",
+  "base": "main",
+  "pullRequest": 91
+ },
+ "revision": {
+  "base": "eeb98fbb09641b1402d9a69445ef852fa9e85ffe",
+  "head": "7860682f87979aeb8369917426ec895960c0f22c",
+  "recordedAt": "2026-12-01T03:07:01Z"
+ },
+ "summary": "Every prefixed name moves from ix to gr, Helix's untouched ones included: the global table, libraries, functions and fields, commands, convars, net messages, timers and hook ids, entity classes and database tables. Nothing a player sees changes. Saves that name a class or table by its old name are carried at every start. harness/gw lint errors on any name spelled ix.",
+ "status": {
+  "verdict": "fail",
+  "checks": {
+   "passed": 265,
+   "newFailures": 1,
+   "knownFailures": 0
+  },
+  "playtest": {
+   "by": "agent",
+   "model": "claude-opus-5-5"
+  }
+ },
+ "claims": [
+  {
+   "id": "arriving-plays-as-before-under-gr-names",
+   "title": "Arriving by train plays as before",
+   "statement": "A new player wakes in a train cabin, changes their body at the mirror, rides in, steps onto the platform and is let into the city at the intake desk under the name they give, as before the rename.",
+   "result": "seen",
+   "playable": true,
+   "observed": "At the mirror, A/D and R changed the newcomer from \"A middle-aged man\" to \"An older man\" with a different face, and the view showed each change.",
+   "evidence": [
+    {
+     "id": "arriving-plays-as-before-under-gr-names-clip",
+     "kind": "clip",
+     "media": "sha256:12e7c1be50a57ca4855e85ec9b30b2f9b17b104c5fe04af64ac0ce406c68e795",
+     "recording": "sha256:86f06e2f7d00ec92163f645939a5bf5285c26168288330b74c14c1f081fb040e",
+     "startMs": 40301,
+     "endMs": 52232
+    },
+    {
+     "id": "arriving-plays-as-before-under-gr-names-shot",
+     "kind": "image",
+     "media": "sha256:f1186e7b34964eb1712950aab26739cdfcda0ae31b7cc87f2f0076d73fbece9e"
+    },
+    {
+     "id": "arriving-plays-as-before-under-gr-names-clip-2",
+     "kind": "clip",
+     "media": "sha256:433564380f4dae5838535b60795a5f5a3e5a2cc2ca8b1897f56866e330c3c136",
+     "recording": "sha256:86f06e2f7d00ec92163f645939a5bf5285c26168288330b74c14c1f081fb040e",
+     "startMs": 181770,
+     "endMs": 193364
+    },
+    {
+     "id": "arriving-plays-as-before-under-gr-names-shot-2",
+     "kind": "image",
+     "media": "sha256:74969c2cff6cf42466ddb6c7a9cb0d62b5fb1b4a0dba5dc8e6cb112e9fffaee2"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/arriving/",
+    "ixhl2rp/plugins/arriving/entities/entities/gr_arriving_mirror.lua",
+    "ixhl2rp/plugins/arriving/entities/entities/gr_intake_clerk.lua"
+   ]
+  },
+  {
+   "id": "datapad-items-doors-and-locks-play-as-before-under-gr-names",
+   "title": "The datapad, an item, a door, a Combine lock and a crate play as before",
+   "statement": "The datapad opens on Carry, an item's action (Drink) uses it and leaves its empty can, Body shows a wound, a plain door opens with E, a Combine officer unlocks and locks a Combine lock, whose door opens only while it is unlocked, and E on a crate shows its contents in the datapad, where T takes a Bandage out of it into the player's pockets.",
+   "result": "seen",
+   "playable": true,
+   "observed": "In the datapad's Carry, choosing Drink on Breen's Water replaced it with an Empty Water Can.",
+   "evidence": [
+    {
+     "id": "datapad-items-doors-and-locks-play-as-before-under-gr-names-clip",
+     "kind": "clip",
+     "media": "sha256:57c4affa59d5f976e331f2385e479111a6772daa806297b8ba99330b9bcb2ffe",
+     "recording": "sha256:86f06e2f7d00ec92163f645939a5bf5285c26168288330b74c14c1f081fb040e",
+     "startMs": 226668,
+     "endMs": 236247
+    },
+    {
+     "id": "datapad-items-doors-and-locks-play-as-before-under-gr-names-shot",
+     "kind": "image",
+     "media": "sha256:0229beae35836fdecfcaebb19b3049cfca6f72085c0881b8b49184b79b3ea42b"
+    },
+    {
+     "id": "datapad-items-doors-and-locks-play-as-before-under-gr-names-clip-2",
+     "kind": "clip",
+     "media": "sha256:b9dc79b691f0075c39516d5ea504573a82da50d4458791b4352ba2f27ca02632",
+     "recording": "sha256:86f06e2f7d00ec92163f645939a5bf5285c26168288330b74c14c1f081fb040e",
+     "startMs": 278716,
+     "endMs": 300467
+    },
+    {
+     "id": "datapad-items-doors-and-locks-play-as-before-under-gr-names-shot-2",
+     "kind": "image",
+     "media": "sha256:8ce79fd70078ce6686e4641df7a2cba96ec148136f7f7787eec7329f6474b57a"
+    },
+    {
+     "id": "datapad-items-doors-and-locks-play-as-before-under-gr-names-clip-3",
+     "kind": "clip",
+     "media": "sha256:471dbbeb5de987d92fa8ae46607c572a58b5b35071305462bfd5543560983936",
+     "recording": "sha256:86f06e2f7d00ec92163f645939a5bf5285c26168288330b74c14c1f081fb040e",
+     "startMs": 322440,
+     "endMs": 333735
+    },
+    {
+     "id": "datapad-items-doors-and-locks-play-as-before-under-gr-names-shot-3",
+     "kind": "image",
+     "media": "sha256:190397dbb643aa9fd13667752502230ba68e6338587f62be3acae19c2e091dd3"
+    },
+    {
+     "id": "datapad-items-doors-and-locks-play-as-before-under-gr-names-clip-4",
+     "kind": "clip",
+     "media": "sha256:3801f92ad3a717f1be390bddc354758785b6e5c0057b5151a3d2c18871dfe53a",
+     "recording": "sha256:86f06e2f7d00ec92163f645939a5bf5285c26168288330b74c14c1f081fb040e",
+     "startMs": 240741,
+     "endMs": 250014
+    },
+    {
+     "id": "datapad-items-doors-and-locks-play-as-before-under-gr-names-shot-4",
+     "kind": "image",
+     "media": "sha256:efed39195b1a33c3c8b1bd4e1fadfb96428720c81032bec2e3f319ebfab62548"
+    },
+    {
+     "id": "datapad-items-doors-and-locks-play-as-before-under-gr-names-clip-5",
+     "kind": "clip",
+     "media": "sha256:2fed69eb623a726ba32b331946e7be8d535f891e159e8754b33f9133bee605ed",
+     "recording": "sha256:86f06e2f7d00ec92163f645939a5bf5285c26168288330b74c14c1f081fb040e",
+     "startMs": 258361,
+     "endMs": 265683
+    },
+    {
+     "id": "datapad-items-doors-and-locks-play-as-before-under-gr-names-shot-5",
+     "kind": "image",
+     "media": "sha256:90856aaa0d56e3ce43dbd2792ad17443fc2fe3340ab4d635c48747ba1d024650"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/datapad/",
+    "ixhl2rp/entities/entities/gr_combinelock.lua",
+    "ixhl2rp/plugins/survivaladditions/",
+    "gears/plugins/containers/",
+    "gears/gamemode/core/libs/sh_storage.lua"
+   ]
+  },
+  {
+   "id": "saves-naming-a-class-or-table-by-its-old-name-are-carried-at-every-start",
+   "title": "Saves naming a class or table by its old name are carried at every start",
+   "statement": "A JSON string in data/gears that is exactly an ix_ class now registered as gr_ loads as the gr_ class; mysql:Create of a gr_ table renames the ix_ table holding its rows, Helix's core tables included; the gr_schema row moves to gr_characters; and the engine's persisted entities move to the gr_ page. Look-alike strings, logs and a class still registered under its old name are left alone, and a second start changes nothing.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "gears/gamemode/core/sh_data.lua",
+    "gears/gamemode/core/libs/thirdparty/sv_mysql.lua",
+    "gears/gamemode/core/hooks/sv_hooks.lua",
+    "harness/addon/gw_harness/lua/gw_harness/checks/17_saving.lua",
+    "gears/gamemode/core/libs/sv_database.lua",
+    "gears/gamemode/init.lua"
+   ]
+  },
+  {
+   "id": "lint-errors-on-any-name-spelled-ix",
+   "title": "Lint errors on any name spelled ix",
+   "statement": "harness/gw lint errors on any prefixed name spelled ix (a function, a panel, a constant, a net message, an entity class, the console command); python3 harness/names.py rename moves them and a second run changes nothing; python3 harness/names.py changed lists the upstream names whose code we've changed.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/names.py",
+    "harness/names-upstream.json",
+    "harness/gw",
+    "AGENTS.md",
+    "UPSTREAM.md"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [
+  {
+   "text": "I could not run `python3 harness/names.py rename`, `rename --dry-run` or `changed`, or make a scratch copy of the repo, so the lint claim was checked only as \"the current tree lints clean with no ix findings\".",
+   "evidence": []
+  },
+  {
+   "text": "I tested the save carry-over by calling `gr.data.CarryClasses` and `mysql:Create` on the running server, not by restarting from real ix-named saves; `CarryPersist` and mysqloo were not tried.",
+   "evidence": []
+  },
+  {
+   "text": "`CarryClasses` rewrites any JSON value that is exactly an old class name, so a free-text field holding just `\"ix_container\"` also became `gr_container`; this matches the claim's wording.",
+   "evidence": []
+  },
+  {
+   "text": "Locking an open Combine-locked door slams it shut and locks it; I expect this is Helix behaviour as before, but I did not compare it with origin/main.",
+   "evidence": []
+  },
+  {
+   "text": "A short `xdo key e` tap on the arrival mirror did nothing; it opened only with a slightly longer press (0.15 s).",
+   "evidence": []
+  }
+ ],
+ "media": [
+  {
+   "id": "sha256:12e7c1be50a57ca4855e85ec9b30b2f9b17b104c5fe04af64ac0ce406c68e795",
+   "file": "media/12e7c1be50a57ca4855e85ec9b30b2f9b17b104c5fe04af64ac0ce406c68e795.mp4",
+   "type": "video/mp4",
+   "bytes": 578157,
+   "durationMs": 11933,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:f1186e7b34964eb1712950aab26739cdfcda0ae31b7cc87f2f0076d73fbece9e",
+   "file": "media/f1186e7b34964eb1712950aab26739cdfcda0ae31b7cc87f2f0076d73fbece9e.jpg",
+   "type": "image/jpeg",
+   "bytes": 172739,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:433564380f4dae5838535b60795a5f5a3e5a2cc2ca8b1897f56866e330c3c136",
+   "file": "media/433564380f4dae5838535b60795a5f5a3e5a2cc2ca8b1897f56866e330c3c136.mp4",
+   "type": "video/mp4",
+   "bytes": 460975,
+   "durationMs": 11600,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:74969c2cff6cf42466ddb6c7a9cb0d62b5fb1b4a0dba5dc8e6cb112e9fffaee2",
+   "file": "media/74969c2cff6cf42466ddb6c7a9cb0d62b5fb1b4a0dba5dc8e6cb112e9fffaee2.jpg",
+   "type": "image/jpeg",
+   "bytes": 260497,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:57c4affa59d5f976e331f2385e479111a6772daa806297b8ba99330b9bcb2ffe",
+   "file": "media/57c4affa59d5f976e331f2385e479111a6772daa806297b8ba99330b9bcb2ffe.mp4",
+   "type": "video/mp4",
+   "bytes": 722541,
+   "durationMs": 9600,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:0229beae35836fdecfcaebb19b3049cfca6f72085c0881b8b49184b79b3ea42b",
+   "file": "media/0229beae35836fdecfcaebb19b3049cfca6f72085c0881b8b49184b79b3ea42b.jpg",
+   "type": "image/jpeg",
+   "bytes": 192434,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:b9dc79b691f0075c39516d5ea504573a82da50d4458791b4352ba2f27ca02632",
+   "file": "media/b9dc79b691f0075c39516d5ea504573a82da50d4458791b4352ba2f27ca02632.mp4",
+   "type": "video/mp4",
+   "bytes": 2196804,
+   "durationMs": 21767,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:8ce79fd70078ce6686e4641df7a2cba96ec148136f7f7787eec7329f6474b57a",
+   "file": "media/8ce79fd70078ce6686e4641df7a2cba96ec148136f7f7787eec7329f6474b57a.jpg",
+   "type": "image/jpeg",
+   "bytes": 336862,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:471dbbeb5de987d92fa8ae46607c572a58b5b35071305462bfd5543560983936",
+   "file": "media/471dbbeb5de987d92fa8ae46607c572a58b5b35071305462bfd5543560983936.mp4",
+   "type": "video/mp4",
+   "bytes": 845317,
+   "durationMs": 11300,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:190397dbb643aa9fd13667752502230ba68e6338587f62be3acae19c2e091dd3",
+   "file": "media/190397dbb643aa9fd13667752502230ba68e6338587f62be3acae19c2e091dd3.jpg",
+   "type": "image/jpeg",
+   "bytes": 218830,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:3801f92ad3a717f1be390bddc354758785b6e5c0057b5151a3d2c18871dfe53a",
+   "file": "media/3801f92ad3a717f1be390bddc354758785b6e5c0057b5151a3d2c18871dfe53a.mp4",
+   "type": "video/mp4",
+   "bytes": 723157,
+   "durationMs": 9300,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:efed39195b1a33c3c8b1bd4e1fadfb96428720c81032bec2e3f319ebfab62548",
+   "file": "media/efed39195b1a33c3c8b1bd4e1fadfb96428720c81032bec2e3f319ebfab62548.jpg",
+   "type": "image/jpeg",
+   "bytes": 186681,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:2fed69eb623a726ba32b331946e7be8d535f891e159e8754b33f9133bee605ed",
+   "file": "media/2fed69eb623a726ba32b331946e7be8d535f891e159e8754b33f9133bee605ed.mp4",
+   "type": "video/mp4",
+   "bytes": 736150,
+   "durationMs": 7333,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:90856aaa0d56e3ce43dbd2792ad17443fc2fe3340ab4d635c48747ba1d024650",
+   "file": "media/90856aaa0d56e3ce43dbd2792ad17443fc2fe3340ab4d635c48747ba1d024650.jpg",
+   "type": "image/jpeg",
+   "bytes": 326928,
+   "width": 1280,
+   "height": 720
+  }
+ ]
+}
