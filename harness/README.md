@@ -360,9 +360,11 @@ desktop's X11 socket as a path), `WAYLAND_DISPLAY`, `T3CODE_SCREEN_SIZE` (`1280x
 `T3CODE_SCREENSHOT` (a program that writes a PNG of the desktop to the path it is given).
 
 T3 Code runs the harness of the project folder (its main checkout) against whichever
-checkout is played. The harness's own tooling (`session.sh`, `portproxy.py`, the
-`gw_harness` addon) therefore always comes from beside the `gw` that runs, so an older
-commit, such as a review packet's, plays with the current harness and its fixes.
+checkout is played. The harness's own tooling (`session.sh`, `portproxy.py`) therefore
+always comes from beside the `gw` that runs, so an older commit, such as a review
+packet's, plays with the current harness and its fixes. The `gw_harness` addon is the
+exception: the game loads the played checkout's own, because a branch's tours, scenes and
+checks live there and belong to that branch's game code.
 
 ## T3 Code
 

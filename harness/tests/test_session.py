@@ -78,6 +78,19 @@ class SessionTests(unittest.TestCase):
         with patch.dict(os.environ, DISPLAY=":0"), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             self.gw["xdo"]("key", "Escape")
 
+    def test_the_game_loads_the_played_checkout_s_addon_so_its_own_tours_are_there(self):
+        harness = Path(__file__).resolve().parents[1]
+        played = self.out / "played"
+        (played / "harness/addon/gw_harness/lua/gw_harness/tours").mkdir(parents=True)
+        (played / "gamemodes").mkdir()
+        argv = self.gw["sandbox"](played, self.out / "layer", self.out / "data")
+        mounted = argv[argv.index("/gw/ds/garrysmod/addons/gw_harness") - 1]
+        self.assertEqual(mounted, str(played / "harness/addon/gw_harness"))
+        # A checkout with no addon of its own gets this harness's.
+        bare = self.out / "bare"
+        bare.mkdir()
+        self.assertEqual(self.gw["harness_addon"](bare), harness / "addon/gw_harness")
+
     def test_the_packet_reads_the_newest_session_that_became_ready(self):
         self.assertIsNone(self.gw["played_session"]())
         self.session("old", "2026-12-01T09:00:00+00:00")

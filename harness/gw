@@ -27,9 +27,10 @@ from urllib.parse import urlsplit
 
 # The caller's environment names the cache, the output folder and a slot; every name has a
 # fallback, so nothing needs to be set. See "Environment" in harness/README.md.
-# The harness's own tooling (session script, Steam relay, addon) comes from where this file lives;
-# the checkout it plays is T3CODE_WORKTREE_PATH when T3 Code names one, so a newer harness can
-# play an older commit, such as a review packet's.
+# The harness's own tooling (session script, Steam relay) comes from where this file lives; the
+# checkout it plays is T3CODE_WORKTREE_PATH when T3 Code names one, so a newer harness can play
+# an older commit, such as a review packet's. The gw_harness addon is the played checkout's own
+# (see harness_addon): its tours, scenes and checks belong to that checkout's game code.
 HARNESS = Path(__file__).resolve().parent
 REPO = Path(os.environ.get("T3CODE_WORKTREE_PATH") or HARNESS.parent).resolve()
 HOME = Path(os.environ.get("T3CODE_CACHE_PATH") or os.environ.get("GW_HARNESS_HOME")
@@ -132,6 +133,16 @@ def addons():
     return [(entry["id"], ADDONS / entry["id"]) for entry in manifest if entry.get("required")]
 
 
+def harness_addon(src):
+    """The gw_harness addon mounted into the game: the played checkout's, else this harness's.
+
+    The game loads its tours from the addon, and a branch adds its tours, scenes and checks
+    there. Mounting this harness's copy would hide every tour the played checkout adds.
+    """
+    own = Path(src) / "harness/addon/gw_harness"
+    return own if own.is_dir() else HARNESS / "addon/gw_harness"
+
+
 def sandbox(src, layer, data, play=None, net=False):
     """bwrap argv giving the process a private root with the server install at /gw/ds.
 
@@ -163,7 +174,8 @@ def sandbox(src, layer, data, play=None, net=False):
     for name in folders:
         argv += ["--ro-bind", str(src / name), f"/gw/ds/garrysmod/gamemodes/{name}"]
 
-    argv += ["--ro-bind", str(HARNESS / "addon/gw_harness"), "/gw/ds/garrysmod/addons/gw_harness"]
+    addon = str(harness_addon(src))
+    argv += ["--ro-bind", addon, "/gw/ds/garrysmod/addons/gw_harness"]
     argv += ["--bind", str(data), "/gw/ds/garrysmod/data/gw_harness"]
     mounted = [(workshop_id, path) for workshop_id, path in addons() if path.is_dir()]
     for workshop_id, path in mounted:
@@ -191,7 +203,7 @@ def sandbox(src, layer, data, play=None, net=False):
             argv += ["--overlay-src", str(client), "--overlay", str(cupper), str(cwork), "/gw/client"]
             for name in folders:
                 argv += ["--ro-bind", str(src / name), f"/gw/client/garrysmod/gamemodes/{name}"]
-            argv += ["--ro-bind", str(HARNESS / "addon/gw_harness"), "/gw/client/garrysmod/addons/gw_harness",
+            argv += ["--ro-bind", addon, "/gw/client/garrysmod/addons/gw_harness",
                      "--bind", str(data), "/gw/client/garrysmod/data/gw_harness"]
             for workshop_id, path in mounted:
                 argv += ["--ro-bind", str(path), f"/gw/client/garrysmod/addons/ws_{workshop_id}"]
