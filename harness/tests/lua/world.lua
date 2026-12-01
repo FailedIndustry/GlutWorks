@@ -544,6 +544,8 @@ function PLAYER:SetAction(text) self.action = text end
 function PLAYER:KeyDown() return false end
 function PLAYER:SetVelocity(velocity) self.pushed = velocity end
 function PLAYER:GetActiveWeapon() return NULL end
+function PLAYER:ChatPrint(text) self.notices[#self.notices + 1] = text end
+function PLAYER:GetEyeTrace() return {Entity = self.aimed or NULL, HitPos = self.pos} end
 
 function PLAYER:Notify(text)
 	self.notices[#self.notices + 1] = text
@@ -696,6 +698,14 @@ ix.log = {Add = function() end, AddRaw = function() end, AddType = function() en
 ix.config = {Get = function(_, default) return default end, Add = function() end}
 
 Schema = {displayed = {}}
+FACTION_ADMIN = 99
+
+function Schema:HasCommandRank(client) return client.command == true end
+
+ix.type = {text = 1, optional = 2, player = 4, number = 8, string = 16, bool = 32, character = 64}
+ix.command = {list = {}}
+
+function ix.command.Add(name, info) ix.command.list[name] = info end
 
 function Schema:AddCombineDisplayMessage(text, color)
 	self.displayed[#self.displayed + 1] = text

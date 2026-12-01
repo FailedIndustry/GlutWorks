@@ -54,3 +54,37 @@ hook.Add("DatanetDeviceInfo", "ixDatanetSlots", function(entity, tooltip)
 		row:SizeToContents()
 	end
 end)
+
+-- With tools in hand, a device's casing can be opened; open, its key store read onto a fitted stick.
+hook.Add("PopulateInteractionOptions", "ixDatanetCasing", function(entity, client, options)
+	local spec = datanet.KindOf(entity)
+
+	if (!spec or datanet.NodeID(entity) == "" or (!spec.item and !spec.reader)) then
+		return
+	end
+
+	if (entity:GetNW2Bool("ixDnetCasing", false)) then
+		options["Close the casing"] = function()
+			return {dnet = "closecasing"}
+		end
+
+		if (entity:GetNW2String("ixDnetSlot_stick", "") != "") then
+			options["Read the key store onto the stick"] = function()
+				return {dnet = "dumpkeys"}
+			end
+		end
+	elseif (Carries(client, "dnet_toolkit")) then
+		options["Open the casing"] = function()
+			return {dnet = "opencasing"}
+		end
+	end
+end)
+
+hook.Add("DatanetDeviceInfo", "ixDatanetCasing", function(entity, tooltip)
+	if (entity:GetNW2Bool("ixDnetCasing", false)) then
+		local row = tooltip:AddRow("casing")
+
+		row:SetText("Its casing hangs open, its boards bare.")
+		row:SizeToContents()
+	end
+end)

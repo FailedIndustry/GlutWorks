@@ -1,0 +1,81 @@
+{
+  "summary": "Datanet 3/5, authority: keys kept on the server and held by devices and sticks; the regime's CIVIL AUTHORITY root and CIVIL REGISTRY key; cards carrying a signed certificate and its chain; claimed terminals asking for a card and a PIN, their apps following the card's scopes; Combine locks and forcefields reading the cards carried, never the uniform, with a per-node fallback for when nothing answers; revocations heard where they reach and carried on sticks; keys exported, or read from an opened casing, printing cards that pass until LEDGER checks the record of issue; and realms of one's own, founded at a terminal nobody claimed, whose cards pair a new lock.",
+  "claims": [
+    {
+      "tour": "datanet-card-not-uniform",
+      "title": "A Combine lock reads the card, not the uniform",
+      "statement": "A Combine lock on a door, cabled to the regime's hub, refuses a CITIZEN keycard (its light flashes red and the door stays locked) whatever the player wears; a UNIT keycard picked up off the floor opens it (green, unlock sound) and the door then swings open.",
+      "paths": [
+        "ixhl2rp/plugins/datanet/sv_readers.lua",
+        "ixhl2rp/plugins/datanet/sv_authority.lua",
+        "ixhl2rp/plugins/datanet/libs/sh_certs.lua",
+        "ixhl2rp/plugins/datanet/libs/sh_crypto.lua",
+        "ixhl2rp/plugins/datanet/items/sh_dnet_card.lua",
+        "ixhl2rp/plugins/datanet/sh_kinds.lua",
+        "ixhl2rp/entities/entities/ix_combinelock.lua",
+        "ixhl2rp/schema/sv_hooks.lua"
+      ]
+    },
+    {
+      "tour": "datanet-fallback-cut",
+      "title": "A lock's fallback decides when its cable is cut",
+      "statement": "Logged in at a regime terminal with a COMMAND card, THIS NODE and the lock's page under NETWORK say IF NOTHING ANSWERS: SIGNATURE; with its cable pulled the lock still opens for the card. Set to CLOSED with F on the lock's page, a lock cut off again refuses the same card, and the player is told in chat the lock can't reach anything to ask.",
+      "paths": [
+        "ixhl2rp/plugins/datanet/sv_readers.lua",
+        "ixhl2rp/plugins/datanet/sv_authpages.lua",
+        "ixhl2rp/plugins/datanet/sv_login.lua",
+        "ixhl2rp/entities/entities/ix_combinelock.lua"
+      ]
+    },
+    {
+      "tour": "datanet-revoke-stale",
+      "title": "A revocation reaches only where it is heard",
+      "statement": "A revoked UNIT card is refused by a lock cabled to the hub, and every Combine visor is told a dead card was shown; a lock cut off on its own data module before the revocation still opens for it, until a data stick that took the hub-served lock's records is pushed into it, after which it refuses the card too.",
+      "paths": [
+        "ixhl2rp/plugins/datanet/sv_authority.lua",
+        "ixhl2rp/plugins/datanet/sv_readers.lua",
+        "ixhl2rp/plugins/datanet/libs/sh_certs.lua",
+        "ixhl2rp/plugins/datanet/sv_devices.lua",
+        "ixhl2rp/entities/entities/ix_combinelock.lua"
+      ]
+    },
+    {
+      "tour": "datanet-login-pin",
+      "title": "Log in with a card and a PIN chosen at first use",
+      "statement": "A regime terminal names CIVIL AUTHORITY and asks to PRESENT A CARD; a new card asks for a four-figure PIN twice, the keypad on the glass lighting each key pressed, then logs in to a main menu with NOTICES but no NETWORK or PERSONNEL for a citizen. Backspace logs off; three wrong PINs say WRONG PIN. CARD HELD., and the card is refused after that.",
+      "paths": [
+        "ixhl2rp/plugins/datanet/sv_login.lua",
+        "ixhl2rp/plugins/datanet/sv_console.lua",
+        "ixhl2rp/plugins/datanet/libs/sh_certs.lua",
+        "ixhl2rp/plugins/datanet/sv_authority.lua"
+      ]
+    },
+    {
+      "tour": "datanet-stolen-key",
+      "title": "A key read off a terminal's hardware prints cards that pass",
+      "statement": "With a toolkit, an issuing terminal's casing opens and its key store reads onto a data stick (1 key copied onto the stick.). At a terminal nobody claimed, KEYS lists CIVIL REGISTRY on the stick and P prints a UNIT card for the player, which opens a regime lock; a second regime lock that checks the record of issue (LEDGER) refuses it.",
+      "paths": [
+        "ixhl2rp/plugins/datanet/sv_casing.lua",
+        "ixhl2rp/plugins/datanet/sv_authpages.lua",
+        "ixhl2rp/plugins/datanet/sv_authority.lua",
+        "ixhl2rp/plugins/datanet/cl_data.lua",
+        "ixhl2rp/plugins/datanet/items/sh_dnet_toolkit.lua",
+        "ixhl2rp/plugins/datanet/recipes/sh_dnet_toolkit.lua",
+        "ixhl2rp/plugins/datanet/sv_readers.lua"
+      ]
+    },
+    {
+      "tour": "datanet-found-realm",
+      "title": "Found a realm and pair a lock with its card",
+      "statement": "FOUND AN AUTHORITY at a terminal nobody claimed makes a realm by the name typed and puts its founder's keycard in the player's pockets; the terminal then asks for that card, and logged in it offers PERSONNEL, KEYS, TRUST and CLAIM NODES. A Combine lock nobody claimed opens at the first tap with that card and joins the realm; a regime UNIT card does not open it.",
+      "paths": [
+        "ixhl2rp/plugins/datanet/sv_authpages.lua",
+        "ixhl2rp/plugins/datanet/sv_authority.lua",
+        "ixhl2rp/plugins/datanet/sv_readers.lua",
+        "ixhl2rp/plugins/datanet/sv_login.lua",
+        "ixhl2rp/plugins/datanet/items/sh_dnet_card.lua",
+        "ixhl2rp/plugins/datanet/recipes/sh_dnet_card.lua"
+      ]
+    }
+  ]
+}

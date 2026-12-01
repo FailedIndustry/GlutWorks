@@ -3,6 +3,8 @@
 -- module or stick, running no cable, turned to face open floor. The cleanup takes away every device the tour put
 -- down (wherever it stands by then: an unbolted one may have been placed again elsewhere), the items that came of
 -- them, the spools, and every replica of data they held, in memory and in the database.
+-- The authority tours (layer 3) add doors with Combine locks, regime hubs, terminals and cards, and call
+-- scene.Authority first, which puts the player's own cards and sticks away until the tour ends.
 local datanet = ix.datanet
 local scene = {}
 
@@ -93,11 +95,21 @@ end
 -- `placed`. Returns the tour's cleanup.
 function scene.Start(client, build, room)
 	local character = client:GetCharacter()
-	local ctx = {client = client, placed = {}, ids = {}}
-	local leftover = {}
+	local ctx = {client = client, placed = {}, ids = {}, before = {}, after = {}}
+	local own = {}
+	local inventory = character and character:GetInventory()
 
-	Clear(client, leftover)
-	Forget(leftover)
+	-- the player's own cable, devices, modules and sticks are put away for the tour and given back after it: a
+	-- tour never costs anyone what they carried in
+	for _, item in pairs(inventory and inventory:GetItems() or {}) do
+		if (IsTourItem(item)) then
+			own[#own + 1] = {uniqueID = item.uniqueID, data = table.Copy(item.data or {})}
+			item:Remove()
+		end
+	end
+
+	datanet.EndRun(client)
+	client.ixDnetBusy = nil
 	scene.FaceOpen(client, room or 220)
 
 	ctx.yaw = client:EyeAngles().y
@@ -106,6 +118,10 @@ function scene.Start(client, build, room)
 	build(ctx)
 
 	return function()
+		for i = #ctx.before, 1, -1 do
+			ctx.before[i]()
+		end
+
 		local replicas = {}
 
 		-- what is fitted goes with the device rather than dropping at its feet, and the device leaves the network
@@ -155,6 +171,20 @@ function scene.Start(client, build, room)
 		end
 
 		Forget(replicas)
+
+		for i = #ctx.after, 1, -1 do
+			ctx.after[i]()
+		end
+
+		if (IsValid(client) and client:GetCharacter() == character) then
+			for _, kept in ipairs(own) do
+				if (kept.uniqueID == SPOOL) then
+					ix.stack.Give(character:GetInventory(), SPOOL, tonumber(kept.data.quantity) or 1)
+				else
+					character:GetInventory():Add(kept.uniqueID, 1, kept.data)
+				end
+			end
+		end
 	end
 end
 
@@ -256,6 +286,271 @@ function scene.InSight(a, b)
 	end
 
 	return !util.TraceLine({start = Top(a), endpos = Top(b), mask = MASK_SOLID_BRUSHONLY}).Hit
+end
+
+-- ------------------------------------------------------------------ authority (layer 3)
+
+-- What the authority tours hand out and take back again.
+local AUTHORITY_ITEMS = {cid = true, dnet_card = true, dnet_stick = true, dnet_module = true, dnet_toolkit = true}
+
+local function Registry()
+	return datanet.GetKey(datanet.regime.registry)
+end
+
+-- Adds an item to an inventory and returns the new instance (nil when it doesn't fit).
+local function Given(inventory, uniqueID, data)
+	local before = {}
+
+	for _, item in pairs(inventory:GetItems()) do
+		before[item:GetID()] = true
+	end
+
+	inventory:Add(uniqueID, 1, data or {})
+
+	for _, item in pairs(inventory:GetItems()) do
+		if (item.uniqueID == uniqueID and !before[item:GetID()]) then
+			return item
+		end
+	end
+end
+
+--- For a tour about cards: the player's own cards (their papers and any keycard), sticks, modules and toolkits are
+-- put away until it ends, so a reader sees only the cards the tour hands out, and Insert data stick takes the
+-- tour's stick (it takes the first one carried). The cleanup takes away the cards, sticks, modules and tools the
+-- tour gave or printed, in the pockets or on the floor; the keys it made (a realm founded) and the replicas its
+-- devices and sticks held, with their rows; and gives the player's own things back. The regime's keys, and
+-- anything that stood before the tour, are left alone.
+function scene.Authority(ctx)
+	local client = ctx.client
+	local character = client:GetCharacter()
+	local inventory = character:GetInventory()
+	local stash, keys, replicas, held = {}, {}, {}, {}
+
+	for id in pairs(datanet.keys) do
+		keys[id] = true
+	end
+
+	for id in pairs(datanet.replicas) do
+		replicas[id] = true
+	end
+
+	for _, item in pairs(inventory:GetItems()) do
+		if (AUTHORITY_ITEMS[item.uniqueID]) then
+			stash[#stash + 1] = {uniqueID = item.uniqueID, data = table.Copy(item.data or {})}
+			item:Remove()
+		end
+	end
+
+	-- the keys and replicas a thing of the tour's holds
+	local function Hold(data)
+		if (!istable(data)) then
+			return
+		end
+
+		if (isstring(data.replica)) then
+			held[data.replica] = true
+		end
+
+		for _, kid in ipairs(istable(data.keys) and data.keys or {}) do
+			held[kid] = true
+		end
+	end
+
+	-- before the devices go: what is fitted goes with them (not onto the floor), and their sessions
+	ctx.before[#ctx.before + 1] = function()
+		for _, entity in ipairs(ctx.placed) do
+			local state = IsValid(entity) and entity.dnet
+
+			if (state) then
+				Hold({replica = state.replica, keys = state.keys})
+
+				for _, fitted in pairs(state.slots or {}) do
+					Hold(fitted.data)
+				end
+
+				state.slots = {}
+				datanet.sessions[entity] = nil
+			end
+		end
+	end
+
+	ctx.after[#ctx.after + 1] = function()
+		local bSame = IsValid(client) and client:GetCharacter() == character
+
+		if (bSame) then
+			for _, item in pairs(inventory:GetItems()) do
+				if (AUTHORITY_ITEMS[item.uniqueID]) then
+					Hold(item.data)
+					item:Remove()
+				end
+			end
+		end
+
+		for _, entity in ipairs(ents.FindByClass("ix_item")) do
+			local item = ix.item.instances[entity.ixItemID]
+
+			if (item and AUTHORITY_ITEMS[item.uniqueID] and entity:GetPos():DistToSqr(ctx.origin) < 800 * 800) then
+				Hold(item.data)
+				entity:Remove()
+			end
+		end
+
+		for id in pairs(held) do
+			if (datanet.keys[id] and !keys[id] and id != datanet.regime.root and id != datanet.regime.registry) then
+				datanet.keys[id] = nil
+
+				local query = mysql:Delete("ix_dnet_keys")
+					query:Where("id", id)
+				query:Execute()
+			elseif (datanet.replicas[id] and !replicas[id]) then
+				datanet.replicas[id] = nil
+				datanet.dirtyReplicas[id] = nil
+
+				local query = mysql:Delete("ix_dnet_replicas")
+					query:Where("id", id)
+				query:Execute()
+			end
+		end
+
+		if (bSame) then
+			for _, own in ipairs(stash) do
+				if (!inventory:Add(own.uniqueID, 1, own.data)) then
+					ix.item.Spawn(own.uniqueID, client:GetPos() + Vector(0, 0, 40), nil, angle_zero, own.data)
+				end
+			end
+		end
+	end
+end
+
+--- A hub claimed for the regime, `forward` ahead and `right` to the right, its front to the player.
+function scene.Hub(ctx, forward, right)
+	local hub = scene.Place(ctx, "ix_dnet_hub", forward, right, 0, 180)
+
+	datanet.Claim(hub, datanet.regime.root)
+
+	return hub
+end
+
+--- A terminal facing the player: the regime's, or one nobody claimed when `bOpen`.
+function scene.Terminal(ctx, forward, right, bOpen)
+	local terminal = scene.Place(ctx, "ix_dnet_terminal", forward, right, 0, 180)
+
+	if (!bOpen) then
+		datanet.Claim(terminal, datanet.regime.root)
+	end
+
+	return terminal
+end
+
+--- A door standing `forward` ahead, its hinge `right` to the player's right, facing them, with a Combine lock fitted
+-- by its handle as a unit fits one (its light: green open, blue locked, red refused). The door's leaf reaches about
+-- 47 units to the player's right of its hinge, its handle at 43. The lock belongs to the regime, or to no realm when
+-- `bUnclaimed`, and starts locked (the door shut and locked) when `bLocked`. Returns the lock and its door.
+function scene.Door(ctx, forward, right, bLocked, bUnclaimed)
+	local heading = Angle(0, ctx.yaw, 0)
+	local spot = ctx.origin + heading:Forward() * forward + heading:Right() * right
+	local floor = util.TraceLine({start = spot + Vector(0, 0, 40), endpos = spot - Vector(0, 0, 160), mask = MASK_SOLID_BRUSHONLY})
+	local ground = (floor.Hit and !floor.StartSolid) and floor.HitPos or spot
+	local door = ents.Create("prop_door_rotating")
+
+	door:SetModel("models/props_c17/door01_left.mdl")
+	door:SetKeyValue("hardware", "1")
+	door:SetKeyValue("distance", "90")
+	door:SetKeyValue("speed", "100")
+	door:SetKeyValue("returndelay", "-1")
+	door:SetKeyValue("spawnflags", "8192") -- a press shuts it as well as opens it
+	door:SetPos(ground + Vector(0, 0, 55))
+	door:SetAngles(Angle(0, ctx.yaw + 180, 0))
+	door:Spawn()
+	door:Activate()
+	ctx.placed[#ctx.placed + 1] = door
+
+	local lock = ents.Create("ix_combinelock")
+
+	lock:SetPos(door:GetPos())
+	lock:Spawn()
+	lock:Activate()
+	ctx.placed[#ctx.placed + 1] = lock
+
+	-- where a unit aiming at the door's face would fit it
+	lock:SetDoor(door, lock:GetLockPosition(door, door:GetForward():Angle()))
+
+	-- a lock someone fitted is adopted half a second on; this one at once, so the tour can cable and claim it
+	datanet.Adopt(lock)
+	ctx.ids[datanet.NodeID(lock)] = true
+
+	if (!bUnclaimed) then
+		datanet.Claim(lock, datanet.regime.root)
+	end
+
+	if (bLocked) then
+		lock:SetLocked(true)
+	end
+
+	return lock, door
+end
+
+--- A data module screwed into a device, as Fit data module leaves it.
+function scene.Module(ctx, device)
+	local item = Given(ctx.client:GetCharacter():GetInventory(), "dnet_module")
+
+	if (item) then
+		datanet.Fit(device, "module", item)
+	end
+end
+
+--- Puts an item in the player's pockets (at their feet when they're full).
+function scene.Give(ctx, uniqueID, data)
+	if (!Given(ctx.client:GetCharacter():GetInventory(), uniqueID, data)) then
+		ix.item.Spawn(uniqueID, ctx.client:GetPos() + Vector(0, 0, 40), nil, angle_zero, data or {})
+	end
+end
+
+--- A regime keycard at `tier` (1 CITIZEN, 2 UNIT, 3 COMMAND, 4 ADMINISTRATION) in the player's pockets, printed by
+-- the registry with their name, no PIN set. Returns the item.
+function scene.Card(ctx, tier)
+	local character = ctx.client:GetCharacter()
+	local item = Given(character:GetInventory(), "dnet_card")
+
+	if (item) then
+		datanet.IssueCard(Registry(), item, {char = character:GetID(), name = character:GetName(),
+			number = tostring(character:GetData("cid", ""))}, tier, "TOUR")
+	end
+
+	return item
+end
+
+--- A regime keycard at `tier`, printed by the registry for someone else (`name`), lying on the floor `forward` ahead
+-- and `right` to the right. Returns its certificate.
+function scene.FloorCard(ctx, tier, name, forward, right)
+	local card = {data = {}}
+
+	function card:SetData(key, value)
+		self.data[key] = value
+	end
+
+	function card:GetData(key, default)
+		local value = self.data[key]
+
+		if (value == nil) then
+			return default
+		end
+
+		return value
+	end
+
+	datanet.IssueCard(Registry(), card, {char = 0, name = name, number = ""}, tier, "TOUR")
+
+	local heading = Angle(0, ctx.yaw, 0)
+	local position = ctx.origin + heading:Forward() * forward + heading:Right() * right + Vector(0, 0, 8)
+
+	ix.item.Spawn("dnet_card", position, function(_, entity)
+		if (IsValid(entity)) then
+			ctx.placed[#ctx.placed + 1] = entity
+		end
+	end, angle_zero, card.data)
+
+	return card.data.cert
 end
 
 return scene

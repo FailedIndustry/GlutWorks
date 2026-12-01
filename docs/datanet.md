@@ -22,9 +22,9 @@ It is built in five layers, each a pull request on the one before:
 |---|---|---|
 | 1 Fabric | `datanet` | Devices, cables, radio relays, segments, the console (screens on glass), terminals |
 | 2 Data | `datanet` | Datasets, replicas on hubs, modules and sticks, live sync within a segment, merge on reconnect, sneakernet |
-| 3 Authority | `credentials` | Keys held by devices, scoped certificates on cards, PINs, trust stores, revocation, readers on locks and fields, per-node fallback, taking keys |
+| 3 Authority | `datanet` | Keys held by devices, scoped certificates on cards, PINs, trust stores, revocation, readers on locks and fields, per-node fallback, taking keys |
 | 4 Records | `civilrecords` | The regime's records, entries and access log as datasets; replaces `datafile` and `/ViewData` |
-| 5 Sabotage and the city | `datanet`, `credentials`, `cityeconomy` | Taps, jammers, damage and repair, tamper alarms, the city's machines read cards and publish their stock |
+| 5 Sabotage and the city | `datanet`, `cityeconomy` | Taps, jammers, damage and repair, tamper alarms, the city's machines read cards and publish their stock |
 
 ## 1. Fabric
 
@@ -233,7 +233,12 @@ chosen per node by whoever configures it (scope `net.configure`):
 
 The Combine choose. OPEN on a back door means cutting its cable opens it; CLOSED on the front means
 cutting it locks your own units out. A dead card presented to an online reader tells every Combine
-visor; to an offline one it goes in the device's outbox, kept until it next reaches a hub.
+visor. An offline reader can't tell anyone: its log lines go to its module, or to its outbox when it
+has none, and its alarms wait until it next reaches a hub, then are raised as EARLIER.
+
+A lock or field no authority has claimed (one a player just fitted to a door) pairs with the first
+good card shown to it and joins that card's realm. Locks and fields that stood in the map before the
+datanet belong to the regime.
 
 ### Taking a key
 
@@ -258,8 +263,9 @@ until someone carries it the update.
 Nothing here belongs to the Combine. Anyone can craft terminals, hubs, relays, modules, sticks and
 blank cards, found an authority at their own terminal and run a network the regime can't read. Two
 realms share no data unless a device trusts both, and a device trusts a new root only by a signed
-update or by someone who opened its casing and added it (TRUST, ADD ROOT FROM STICK). Planting
-your root in a Combine door is how its door comes to open for your cards.
+update or by someone who opened its casing: a terminal's TRUST page then adds roots from a stick with
+no card asked, and a stick pushed into an open door teaches it the roots and keys the stick carries.
+Planting your root in a Combine door is how its door comes to open for your cards.
 
 ## 4. Records
 

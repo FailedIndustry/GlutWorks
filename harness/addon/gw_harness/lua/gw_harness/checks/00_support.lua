@@ -906,6 +906,29 @@ do
 		return 0
 	end
 
+	-- The consoles, locks and hub need a clear patch wider than a player's hull.
+	-- Avoid testing at the edge of a spawn platform or inside another bot.
+	local function StandOnDeviceFloor(bot)
+		for _, spawn in ipairs(ents.FindByClass("info_player_start")) do
+			for _, offset in ipairs({Vector(-512, 0, 0), Vector(0, 512, 0), Vector(512, 0, 0), Vector(0, -512, 0)}) do
+				local start = spawn:GetPos() + offset + Vector(0, 0, 96)
+				local floor = util.TraceHull({start = start, endpos = start - Vector(0, 0, 256),
+					mins = Vector(-128, -128, 0), maxs = Vector(128, 128, 80), filter = bot, mask = MASK_PLAYERSOLID})
+
+				if (floor.HitWorld and !floor.StartSolid and floor.HitNormal.z > 0.99) then
+					local center = util.TraceLine({start = floor.HitPos + Vector(0, 0, 4),
+						endpos = floor.HitPos - Vector(0, 0, 4), mask = MASK_SOLID_BRUSHONLY})
+					if (center.HitWorld and !center.StartSolid) then
+						bot:SetPos(center.HitPos + Vector(0, 0, 1))
+						bot:SetLocalVelocity(vector_origin)
+						return
+					end
+				end
+			end
+		end
+		Lib.StandOnSpawn(bot)
+	end
+
 	-- The bot on a spawn point, on its feet, unfrozen, empty-handed, running no cable, facing open floor level.
 	-- Returns the yaw it faces; everything is put back when the check ends.
 	local function Ready(defer, bot)
@@ -930,7 +953,7 @@ do
 			bot:Freeze(false)
 		end
 
-		Lib.StandOnSpawn(bot)
+		StandOnDeviceFloor(bot)
 		Lib.ClearAround(bot)
 		Fresh(bot)
 		ix.datanet.EndRun(bot)
@@ -1044,6 +1067,7 @@ do
 	end
 
 	Lib.Datanet = {
+		StandOnDeviceFloor = StandOnDeviceFloor,
 		RemoveNow = RemoveNow, Tidy = Tidy, OpenYaw = OpenYaw, Ready = Ready, Place = Place, Blocker = Blocker,
 		Choose = Choose, Key = Key, Screen = Screen, RowWith = RowWith, Open = Open,
 	}

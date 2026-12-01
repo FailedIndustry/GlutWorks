@@ -158,14 +158,16 @@ local function Carried(client, uniqueID)
 	return inventory and inventory:GetItemsByUniqueID(uniqueID)[1] or nil
 end
 
-local function Timed(client, entity, seconds, text, done)
+-- Runs `done` once a player has stood at an entity for `seconds` (at once for none). Returns whether it began:
+-- false while they are busy with another. `cancelled` runs if they stop or look away.
+local function Timed(client, entity, seconds, text, done, cancelled)
 	if (seconds <= 0) then
 		done()
-		return
+		return true
 	end
 
 	if (client.ixDnetBusy) then
-		return
+		return false
 	end
 
 	client.ixDnetBusy = true
@@ -181,7 +183,13 @@ local function Timed(client, entity, seconds, text, done)
 	end, seconds, function()
 		client.ixDnetBusy = nil
 		client:SetAction()
+
+		if (cancelled) then
+			cancelled()
+		end
 	end)
+
+	return true
 end
 
 datanet.Timed = Timed

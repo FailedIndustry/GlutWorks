@@ -9,15 +9,17 @@ ENT.AdminOnly = true
 ENT.RenderGroup = RENDERGROUP_BOTH
 ENT.PhysgunDisabled = true
 ENT.bNoPersist = true
+-- a tap of Use works its post (the mode); holding Use offers what the datanet adds (a cable, a module, its casing)
+ENT.bInteractive = true
+ENT.interactionTap = true
 
 function ENT:SetupDataTables()
 	self:NetworkVar("Int", 0, "Mode")
 	self:NetworkVar("Entity", 0, "Dummy")
 end
 
+-- the modes and what each asks of a card are ix.datanet.fieldModes; the first lets everyone through
 local MODE_ALLOW_ALL = 1
-local MODE_ALLOW_CID = 2
-local MODE_ALLOW_NONE = 3
 
 if (SERVER) then
 	function ENT:SpawnFunction(client, trace)
@@ -31,6 +33,12 @@ if (SERVER) then
 		entity:SetAngles(angles:SnapTo("y", 90))
 		entity:Spawn()
 		entity:Activate()
+
+		-- staff placing a field place the city's: it belongs to the regime from the start
+		if (ix.datanet and ix.datanet.Adopt and ix.datanet.regime.root) then
+			ix.datanet.Adopt(entity)
+			ix.datanet.Claim(entity, ix.datanet.regime.root)
+		end
 
 		Schema:SaveForceFields()
 		return entity
@@ -126,33 +134,8 @@ if (SERVER) then
 		end
 	end
 
-	local MODES = {
-		{
-			function(client)
-				return false
-			end,
-			"Off."
-		},
-		{
-			function(client)
-				local character = client:GetCharacter()
-
-				if (character and character:GetInventory() and !character:GetInventory():HasItem("cid")) then
-					return true
-				else
-					return false
-				end
-			end,
-			"Only allow with valid CID."
-		},
-		{
-			function(client)
-				return true
-			end,
-			"Never allow citizens."
-		}
-	}
-
+	-- A card reader decides it (datanet/sv_readers.lua): the mode names what a card must grant to pass, and a card
+	-- granting field.configure changes the mode. Uniforms count for nothing.
 	function ENT:Use(activator)
 		if ((self.nextUse or 0) < CurTime()) then
 			self.nextUse = CurTime() + 1.5
@@ -160,27 +143,38 @@ if (SERVER) then
 			return
 		end
 
-		if (activator:IsCombine()) then
-			self:SetMode(self:GetMode() + 1)
+		local datanet = ix.datanet
+		local ok, how, mode
 
-			if (self:GetMode() > #MODES) then
-				self:SetMode(1)
+		if (datanet and datanet.UseField) then
+			ok, how, mode = datanet.UseField(self, activator)
+		end
 
-				self:SetSkin(1)
-				self.dummy:SetSkin(1)
-				self:EmitSound("npc/turret_floor/die.wav")
-			else
-				self:SetSkin(0)
-				self.dummy:SetSkin(0)
+		if (!ok) then
+			self:EmitSound("buttons/combine_button3.wav")
+
+			if (how == "nosource") then
+				activator:Notify("The post's light flickers. It can't reach anything to ask.")
+			elseif (how == "dead") then
+				activator:Notify("The post refuses the card with a harsh tone.")
 			end
 
-			self:EmitSound("buttons/combine_button5.wav", 140, 100 + (self:GetMode() - 1) * 15)
-			activator:ChatPrint("Changed barrier mode to: "..MODES[self:GetMode()][2])
-
-			Schema:SaveForceFields()
-		else
-			self:EmitSound("buttons/combine_button3.wav")
+			return
 		end
+
+		if (mode == 1) then
+			self:SetSkin(1)
+			self.dummy:SetSkin(1)
+			self:EmitSound("npc/turret_floor/die.wav")
+		else
+			self:SetSkin(0)
+			self.dummy:SetSkin(0)
+		end
+
+		self:EmitSound("buttons/combine_button5.wav", 140, 100 + (mode - 1) * 15)
+		activator:Notify("Barrier mode: " .. datanet.fieldModes[mode].name)
+
+		Schema:SaveForceFields()
 	end
 
 	hook.Add("ShouldCollide", "ix_forcefields", function(a, b)
@@ -197,19 +191,36 @@ if (SERVER) then
 
 		if (IsValid(entity) and entity:GetClass() == "ix_forcefield") then
 			if (IsValid(client)) then
-				if (client:IsCombine() or client:Team() == FACTION_ADMIN) then
+				if ((entity:GetMode() or 1) == MODE_ALLOW_ALL) then
 					return false
 				end
 
-				local mode = entity:GetMode() or 1
-
-				return istable(MODES[mode]) and MODES[mode][1](client)
+				return !(ix.datanet and ix.datanet.FieldPasses and ix.datanet.FieldPasses(entity, client))
 			else
 				return entity:GetMode() != 4
 			end
 		end
 	end)
 else
+	-- the client predicts the same collision the server decides, from the fields it was told it passes
+	hook.Add("ShouldCollide", "ix_forcefields", function(a, b)
+		local client, entity
+
+		if (a == LocalPlayer()) then
+			client, entity = a, b
+		elseif (b == LocalPlayer()) then
+			client, entity = b, a
+		end
+
+		if (IsValid(client) and IsValid(entity) and entity:GetClass() == "ix_forcefield") then
+			if ((entity:GetMode() or 1) == MODE_ALLOW_ALL) then
+				return false
+			end
+
+			return !client:GetLocalVar("dnetPass", {})[entity:EntIndex()]
+		end
+	end)
+
 	local SHIELD_MATERIAL = ix.util.GetMaterial("effects/combineshield/comshieldwall3")
 
 	function ENT:Initialize()
