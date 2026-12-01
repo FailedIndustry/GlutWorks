@@ -10,7 +10,7 @@ local S = Lib.NewS()
 local Scoped, Plugin, Capture, Expect, Fresh, ResetBot, GiveItem, WithConfig =
 	Lib.Scoped, Lib.Plugin, Lib.Capture, Lib.Expect, Lib.Fresh, Lib.ResetBot, Lib.GiveItem, Lib.WithConfig
 
--- Set by the checks that use it: check files load before ix exists.
+-- Set by the checks that use it: check files load before gr exists.
 local CHAR
 
 local function Tokens(inventory)

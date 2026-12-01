@@ -211,16 +211,16 @@ GWH.Check("saving: data saved under the engine's old name is carried over once, 
 	end)
 end)
 
--- A class's name in saves made before we took it over, and the name an upstream class would have if we did. They are
--- written as the substitution the migration makes: a literal old name is one harness/names.py would move with the code.
+-- A class's name in saves made before the rename. It is written as the substitution the carry makes: a literal old
+-- name is one harness/names.py would move with the code.
 local function Before(name) return (name:gsub("^gr_", "ix_")) end
-local function Taken(name) return (name:gsub("^ix_", "gr_")) end
 
--- A class we took over moves from ix_ to gr_ (AGENTS.md), and saves made before then still name it ix_: at every start,
+-- Every class moved to gr_ (AGENTS.md), and saves made before then still name it with the old prefix: at every start,
 -- gr.data.CarryClasses rewrites a JSON string that is exactly such a class, and nothing else. Tried on a folder of its
--- own under data/gw_harness/classes, removed before and after; gr_barrel stands for a class that moved, gr_item for
--- one upstream still has.
-GWH.Check("saving: a save naming a class we took over loads as its gr_ class, and nothing else changes", function(fail)
+-- own under data/gw_harness/classes, removed before and after. gr_barrel stands for a class of ours and gr_item for one
+-- of Helix's; gr_gwh_kept is a weapon registered here under both names, as an addon beside ours could have the old one
+-- (weapons can't be unregistered, and no check walks them), and gr_gwh_gone a class nothing registers.
+GWH.Check("saving: a save naming a class by its old name loads as its gr_ class, and nothing else changes", function(fail)
 	local root = "gw_harness/classes/"
 	local saves = root .. "ixhl2rp/gm_construct/plugins/gwh_classes.txt"
 	local lookalikes = root .. "ixhl2rp/gwh_lookalikes.txt"
@@ -229,11 +229,19 @@ GWH.Check("saving: a save naming a class we took over loads as its gr_ class, an
 	local folders = {root .. "ixhl2rp/gm_construct/plugins", root .. "ixhl2rp/gm_construct", root .. "ixhl2rp",
 		root .. "logs", root:sub(1, -2)}
 	local moved, old = "gr_barrel", Before("gr_barrel")
+	local kept, gone = "gr_gwh_kept", Before("gr_gwh_gone")
 
-	if (!scripted_ents.GetStored(moved) or scripted_ents.GetStored(old) or !scripted_ents.GetStored("gr_item")
-		or scripted_ents.GetStored(Taken("gr_item"))) then
-		return fail("the classes this check stands on changed: " .. moved .. " and gr_item should be registered, " ..
-			old .. " and " .. Taken("gr_item") .. " not")
+	for _, class in ipairs({moved, "gr_item"}) do
+		if (!scripted_ents.GetStored(class) or scripted_ents.GetStored(Before(class))) then
+			return fail("the classes this check stands on changed: " .. class .. " should be registered, " ..
+				Before(class) .. " not")
+		end
+	end
+
+	for _, class in ipairs({kept, Before(kept)}) do
+		if (!weapons.GetStored(class)) then
+			weapons.Register({Base = "weapon_base", PrintName = "gw_harness carry check"}, class)
+		end
 	end
 
 	local function Clear()
@@ -257,7 +265,9 @@ GWH.Check("saving: a save naming a class we took over loads as its gr_ class, an
 
 		Write(saves, {
 			{class = old, pos = Vector(1, 2, 3), damage = 2},
-			{class = "gr_item", pos = Vector(4, 5, 6)}
+			{class = Before("gr_item"), pos = Vector(4, 5, 6)},
+			{class = Before(kept)},
+			{class = gone}
 		})
 		Write(lookalikes, {
 			sentence = "an " .. old .. " stood here",
@@ -273,12 +283,14 @@ GWH.Check("saving: a save naming a class we took over loads as its gr_ class, an
 		local rewritten, changed = gr.data.CarryClasses(root)
 
 		Expect(fail, "files rewritten", rewritten, 2)
-		Expect(fail, "names carried", changed, 2)
+		Expect(fail, "names carried", changed, 3)
 
 		local records = Read(saves)
-		Expect(fail, "the moved class", records[1] and records[1].class, moved)
+		Expect(fail, "a class of ours", records[1] and records[1].class, moved)
 		Expect(fail, "what else the record held", records[1] and records[1].damage, 2)
-		Expect(fail, "a class upstream still has", records[2] and records[2].class, "gr_item")
+		Expect(fail, "a class of Helix's", records[2] and records[2].class, "gr_item")
+		Expect(fail, "a class still registered under its old name", records[3] and records[3].class, Before(kept))
+		Expect(fail, "a class nothing registers", records[4] and records[4].class, gone)
 		Expect(fail, "the cached value read before it carried", gr.data.stored["plugins/gwh_classes"], nil)
 
 		local text = Read(lookalikes)
@@ -356,9 +368,9 @@ GWH.Check("saving: carrying classes at a start costs little", function(fail)
 	return detail
 end)
 
--- A table we took over moves from ix_ to gr_ too: mysql:Create("gr_<name>") renames ix_<name> first when it exists and
--- gr_<name> doesn't, so its rows come along. Tried on gwh_ tables of its own, dropped before and after.
-GWH.Check("saving: a table we took over keeps its rows when it moves to gr_", function(fail)
+-- Every table moved to gr_ too: mysql:Create("gr_<name>") renames the old table first when it exists and gr_<name>
+-- doesn't, so its rows come along. Tried on gwh_ tables of its own, dropped before and after.
+GWH.Check("saving: a table keeps its rows when it moves to gr_", function(fail)
 	if (mysql.module != "sqlite") then
 		return fail("this check runs on SQLite; the database here is " .. tostring(mysql.module))
 	end

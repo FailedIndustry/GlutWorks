@@ -1,7 +1,7 @@
 
 --- Top-level library containing all Helix libraries. A large majority of the framework is split into respective libraries that
--- reside within `ix`.
--- @module ix
+-- reside within `gr`.
+-- @module gr
 
 --- A table of variable types that are used throughout the framework. It represents types as a table with the keys being the
 -- name of the type, and the values being some number value. **You should never directly use these number values!** Using the

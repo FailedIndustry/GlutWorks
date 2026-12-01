@@ -1,7 +1,7 @@
 -- Generic checks: the framework, schema and every plugin loaded, and all Lua parses.
 
 GWH.Check("framework loaded", function(fail)
-	if (!gr) then return fail("global `ix` is missing: the engine did not load") end
+	if (!gr) then return fail("global `gr` is missing: the engine did not load") end
 	if (!Schema) then return fail("global `Schema` is missing: the schema did not load") end
 
 	if (engine.ActiveGamemode() != (GWH.cfg.gamemode or "ixhl2rp")) then
