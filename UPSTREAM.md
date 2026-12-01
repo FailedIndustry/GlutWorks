@@ -25,7 +25,7 @@ Helix's is left in it. There are no dates and no order to it.
 | ☐ | Areas and the map | 30 | 0 | 0 | 1,222 of 1,222 | 0 | `plugins/area/` `plugins/spawns.lua` `plugins/mapscene.lua` `plugins/3dtext.lua` `plugins/3dpanel.lua` |
 | ☐ | Players, animation and acts | 36 | 0 | 0 | 2,237 of 2,237 | 0 | `sh_player.lua` `sv_player.lua` `sh_entity.lua` `sh_tool.lua` `sh_anims.lua` `gr_hands.lua` `plugins/act/` `plugins/thirdperson.lua` `plugins/wepselect.lua` `plugins/observer.lua` `plugins/propprotect.lua` `plugins/pac.lua` |
 | ☐ | Hooks and plugins | 57 | 1 | 2 | 1,705 of 1,734 | 34 | `core/hooks/` `libs/sh_plugin.lua` |
-| ☐ | Database | 11 | 1 | 3 | 442 of 442 | 62 | `sv_database.lua` `sv_mysql.lua` |
+| ☐ | Database | 11 | 1 | 3 | 442 of 442 | 68 | `sv_database.lua` `sv_mysql.lua` |
 | ☐ | Saved data | 6 | 0 | 6 | 173 of 173 | 126 | `sh_data.lua` `plugins/persistence.lua` `plugins/spawnsaver.lua` |
 | ☐ | Networking | 8 | 0 | 0 | 116 of 116 | 0 | `sv_networking.lua` `cl_networking.lua` |
 | ☐ | Config and options | 43 | 3 | 1 | 1,058 of 1,063 | 39 | `sh_config.lua` `sh_option.lua` `sh_options.lua` `cl_config.lua` `cl_settings.lua` |

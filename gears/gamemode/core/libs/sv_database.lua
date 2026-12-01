@@ -83,7 +83,9 @@ end
 
 --- Points rows saved under the schema's former folder (`Schema.formerFolder`) at its folder now: `column` of
 -- `tableName` names the schema a row belongs to, and rows load where it is the schema's folder (a character, a
--- datafile). Runs at every start, as the table loads.
+-- datafile). The table is carried to its `gr_` name first (mysql:CarryTable), as creating it would: a plugin's table
+-- may have no plugin left to create it, and its rows still be read (the regime's records take the datafile's over).
+-- Does nothing while the table isn't there. Runs at every start, as the tables load.
 -- @realm server
 -- @internal
 -- @string tableName The table
@@ -91,7 +93,7 @@ end
 function gr.db.CarryFolder(tableName, column)
 	local former = Schema and Schema.formerFolder
 
-	if (!isstring(former) or former == "" or former == Schema.folder) then
+	if (!isstring(former) or former == "" or former == Schema.folder or !mysql:CarryTable(tableName)) then
 		return
 	end
 
@@ -213,8 +215,11 @@ function gr.db.LoadTables()
 				gr.db.InsertSchema(entry[1], entry[2], entry[3])
 			end
 
-			-- characters and whitelists saved under the schema's former folder are its (once its column is there)
+			-- characters, datafiles and whitelists saved under the schema's former folder are its (once the characters'
+			-- column is there). The datafile plugin's table is carried here, not by the plugin, so its rows are the
+			-- schema's for whatever takes them over once the plugin is gone.
 			gr.db.CarryFolder("gr_characters", "schema")
+			gr.db.CarryFolder("gr_datafile", "Schema")
 			gr.db.CarryWhitelists()
 		end)
 	query:Execute()
