@@ -49,11 +49,11 @@ harness/gw headless --only "stacking"   # the checks whose name contains the tex
 ```
 
 `dump` also takes `recipes`, `stations`, `commands`, `config`, `plugins`, `hooks`,
-`entities`, `factions`, `classes` and `flags`; without an ID it lists the section. To run
-Lua against a live server, `harness/gw play start --client-cmd "sleep 3600"` and then
-`harness/gw play sv '<lua>'`. A person plays in a browser through `harness/gw session start
---by person`; add `--net direct` for full frame rate, which shares the machine's network (no
-isolation, outbound connections possible) and records nothing unless `--record`.
+`entities`, `factions`, `classes` and `flags`; without an ID it lists the section. A play
+session (the game on a private desktop, recorded) is started only by T3 Code: a person
+presses Play, and an agent calls its `harness_session_start` tool, which returns the
+variables to set; with them set, `harness/gw play sv '<lua>'`, `play state`, `play shot`,
+`play xdo` and `gw mark` act on that session. There is no way to start one from a plain shell.
 T3 Code finds the harness through `t3.json` and calls its JSON verbs. `harness/README.md`
 has the rest.
 

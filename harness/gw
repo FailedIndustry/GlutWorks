@@ -13,10 +13,8 @@ import hashlib
 import json
 import os
 import re
-import secrets
 import shutil
 import signal
-import socket
 import subprocess
 import sys
 import tempfile
@@ -29,7 +27,7 @@ from urllib.parse import urlsplit
 
 # The caller's environment names the cache, the output folder and a slot; every name has a
 # fallback, so nothing needs to be set. See "Environment" in harness/README.md.
-# The harness's own tooling (session script, relays, addon) comes from where this file lives;
+# The harness's own tooling (session script, Steam relay, addon) comes from where this file lives;
 # the checkout it plays is T3CODE_WORKTREE_PATH when T3 Code names one, so a newer harness can
 # play an older commit, such as a review packet's.
 HARNESS = Path(__file__).resolve().parent
@@ -44,8 +42,8 @@ RUN_ID = f"{REPO.name}-{hashlib.sha1(str(REPO).encode()).hexdigest()[:8]}"
 RUN = HOME / "runs" / RUN_ID
 OUT = Path(os.environ.get("T3CODE_OUTPUT_PATH") or os.environ.get("GW_OUT") or REPO / ".gw")
 SLOT = os.environ.get("T3CODE_SLOT", "").strip()
-STREAM_PATH = os.environ.get("T3CODE_STREAM_PATH", "").strip()
 JSON_MODE = False  # set by the verbs whose standard output is one JSON document
+LINES = False  # set by `session run`, whose standard output is one JSON object per line
 RESULT = sys.stdout  # where that document goes; in JSON_MODE everything else written to fd 1 goes to stderr
 
 GAMEMODE = "ixhl2rp"
@@ -74,15 +72,6 @@ LINTED = ["ixhl2rp", "harness"]  # what --all lints
 # changes there are linted too, while the rest of it is upstream's and is linted only when named.
 CHANGE_LINTED = LINTED + ["gears"]
 
-# Selkies (selkies-project/selkies) streams a person's session to a browser. Its Arch package is a
-# Python virtual environment for the system's Python, so it is pinned to that Python's version too.
-SELKIES_VERSION = "2.2.1"
-SELKIES_URL = (f"https://github.com/selkies-project/selkies/releases/download/{SELKIES_VERSION}/"
-               f"selkies-{SELKIES_VERSION}-x86_64.pkg.tar.zst")
-SELKIES_SHA256 = "07b1035e99c2857f4d22ebdd16d1934de43b8d2856fabd8a759e8badbacc8573"
-SELKIES_PYTHON = (3, 14)
-SELKIES = TOOLS / "selkies" / SELKIES_VERSION
-
 ERROR_LINE = re.compile(
     r"\[ERROR\]|Lua Error|Couldn't include file|error loading module|"
     r"Warning! A net message|Tried to use a NULL|\[gw_harness\]"
@@ -94,15 +83,16 @@ def say(msg, stream=None):
 
 
 def die(msg, code=2, **detail):
-    """Exits with `code`. A JSON verb also prints {"ok": false, "error": msg, ...detail}."""
+    """Exits with `code`. A JSON verb also prints {"ok": false, "error": msg, ...detail};
+    `session run` prints {"error": msg}."""
     print(f"[gw] error: {msg}", file=sys.stderr)
     if JSON_MODE:
-        emit({"ok": False, "error": msg, **detail})
+        emit({"error": msg} if LINES else {"ok": False, "error": msg, **detail})
     sys.exit(code)
 
 
 def emit(document):
-    print(json.dumps(document, indent=1, ensure_ascii=False), file=RESULT, flush=True)
+    print(json.dumps(document, indent=None if LINES else 1, ensure_ascii=False), file=RESULT, flush=True)
 
 
 def now_iso():
@@ -148,15 +138,16 @@ def sandbox(src, layer, data, play=None, net=False):
     The install is the read-only lower layer of an overlay whose upper layer is under
     `layer`; the gamemodes from `src` and the harness addon are bound on top read-only,
     and `data` (a host directory) becomes the server's data/gw_harness. `play` adds what a
-    graphical session needs: the GPU, the tools prefix, an output directory and, when the
-    game client is installed, a second overlay for it at /gw/client.
+    graphical session needs: the GPU, the desktop's X11 socket (DISPLAY is its path), the session
+    folder at /gw/out and, when the game client is installed, a second overlay for it at
+    /gw/client.
     """
     upper, work = layer / "upper", layer / "work"
     for path in (upper, work, data):
         path.mkdir(parents=True, exist_ok=True)
 
     argv = [
-        "bwrap", "--new-session",
+        "bwrap", "--new-session", "--die-with-parent",
         "--unshare-user", "--unshare-uts", "--unshare-cgroup-try",
         "--ro-bind", "/usr", "/usr", "--ro-bind", "/etc", "/etc",
         "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib", "/lib64",
@@ -167,8 +158,6 @@ def sandbox(src, layer, data, play=None, net=False):
     ]
     if not net:
         argv.append("--unshare-net")
-    if not play:
-        argv.append("--die-with-parent")  # a play session outlives the command that started it
 
     folders = gamemode_folders(src)
     for name in folders:
@@ -182,11 +171,14 @@ def sandbox(src, layer, data, play=None, net=False):
 
     home = "/home/gw"
     if play:
-        # /gw/ipc holds the Unix sockets that cross the boundary: Steam's IPC port relayed
-        # in, and a streamed session's VNC server relayed out (see portproxy.py).
+        # /gw/ipc holds the Unix socket that relays Steam's IPC port in (see portproxy.py). The
+        # desktop is a socket file, which reaches across the network namespace. DISPLAY is its
+        # path, never :0: Xlib tries the abstract socket @/tmp/.X11-unix/X0 first, and with
+        # --net direct that is another desktop of this machine.
         argv += ["--dev-bind", "/dev/dri", "/dev/dri", "--ro-bind", "/sys", "/sys",
-                 "--ro-bind", str(TOOLS), "/gw/tools", "--bind", str(play["out"]), "/gw/out",
-                 "--bind", str(play["ipc"]), "/gw/ipc",
+                 "--bind", str(play["out"]), "/gw/out", "--bind", str(play["ipc"]), "/gw/ipc",
+                 "--ro-bind", play["display"], "/tmp/.X11-unix/X0", "--setenv", "DISPLAY", "/tmp/.X11-unix/X0",
+                 "--unsetenv", "WAYLAND_DISPLAY", "--unsetenv", "XAUTHORITY",
                  "--ro-bind", str(HARNESS / "session.sh"), "/gw/session.sh",
                  "--ro-bind", str(HARNESS / "portproxy.py"), "/gw/portproxy.py"]
         client = play.get("client")
@@ -442,41 +434,6 @@ def fetch_glualint():
     with zipfile.ZipFile(archive) as zipped:
         GLUALINT.write_bytes(zipped.read("glualint"))
     GLUALINT.chmod(0o755)
-    archive.unlink()
-    return True
-
-
-def selkies_problem():
-    """Why the pinned Selkies cannot run here, or None when it can."""
-    if not (SELKIES / "bin/python3").exists():
-        return f"Selkies {SELKIES_VERSION} is not in the tools prefix; run `harness/gw setup`"
-    if sys.version_info[:2] != SELKIES_PYTHON:
-        return (f"Selkies {SELKIES_VERSION} is built for Python {'.'.join(map(str, SELKIES_PYTHON))}, and this "
-                f"system's is {sys.version_info.major}.{sys.version_info.minor}; pin a newer Selkies in harness/gw")
-    return None
-
-
-def install_selkies():
-    """Fetches the pinned Selkies package and unpacks its environment into the tools prefix."""
-    if (SELKIES / "bin/python3").exists():
-        return True
-    archive = TOOLS / "pkg" / SELKIES_URL.rsplit("/", 1)[1]
-    archive.parent.mkdir(parents=True, exist_ok=True)
-    say(f"fetching Selkies {SELKIES_VERSION} into {SELKIES}")
-    if subprocess.run(["curl", "-fsSL", "--max-time", "600", "-o", str(archive), SELKIES_URL]).returncode:
-        archive.unlink(missing_ok=True)
-        return False
-    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    if digest != SELKIES_SHA256:
-        archive.unlink()
-        say(f"Selkies download refused: sha256 {digest} is not the pinned {SELKIES_SHA256}")
-        return False
-    unpacking = SELKIES.with_name(SELKIES.name + ".part")
-    rmtree(unpacking)
-    unpacking.mkdir(parents=True)
-    subprocess.run(["bsdtar", "-xf", str(archive), "-C", str(unpacking), "--strip-components", "2", "opt/selkies"],
-                   check=True)
-    unpacking.rename(SELKIES)
     archive.unlink()
     return True
 
@@ -930,18 +887,21 @@ def cmd_dump(args):
 
 
 # --------------------------------------------------------------------------- play session
+# T3 Code owns the desktop, the recording and the session's lifetime (harness contract 2):
+# `session run` only plays the game on the desktop it is given. A live session is named by
+# T3CODE_SESSION_PATH, DISPLAY (a socket path) and T3CODE_SCREENSHOT, which T3 Code sets for
+# the run and hands to an agent; marks, shots, input and RPC use them. Its folder holds T3
+# Code's session.json and recording.mkv, and this harness's logs, shots, marks and RPC files.
 
-PLAY = RUN / "play"
-PLAY_OUT = OUT / "play"
-RPC = {"sv": PLAY_OUT / "rpc", "cl": PLAY_OUT / "rpc"}
+PLAY = RUN / "play"  # the sandbox's copy-on-write layers and the Steam relay's socket, short paths
+LIVE = os.environ.get("T3CODE_SESSION_PATH", "").strip()
+NO_SESSION = ("no live session: start the session from T3 Code (Play, or an agent's harness_session_start tool) "
+              "and run this with the variables it returns")
 STEAM_IPC_PORT = 57343  # where the Steam client listens for games on this machine
 CHECKOUT_HASH = int(hashlib.sha1(str(REPO).encode()).hexdigest(), 16)
 SLOT_NUMBER = int(SLOT) if SLOT.isdigit() and int(SLOT) < 100 else None
 PORT = 27100 + (SLOT_NUMBER if SLOT_NUMBER is not None else CHECKOUT_HASH % 800)
-STREAM_BASE = 5900  # a streamed session listens on 5900 + slot (TCP, and UDP for WebRTC)
-STREAM_USER = "player"  # the stream's login name; its password is new for every session
-SESSION = PLAY_OUT / "session.json"
-MARKS = PLAY_OUT / "marks.jsonl"
+PHASES = {"server": "Starting the game server", "client": "Starting the game"}  # session.sh's, as shown
 
 
 def find_client():
@@ -957,122 +917,29 @@ def find_client():
     return None
 
 
-def play_pid():
+def session_info(folder):
+    """The session.json T3 Code keeps in a session folder, or {}."""
     try:
-        pid = int(read_text(PLAY / "pid"))
-        os.kill(pid, 0)
-        return pid
-    except (ValueError, OSError):
-        return None
+        return json.loads(read_text(Path(folder) / "session.json") or "{}")
+    except ValueError:
+        return {}
 
 
-def session_alive():
-    """True while the session loop is beating. Works from inside another sandbox, where
-    the session's process cannot be seen or signalled."""
-    try:
-        return time.time() - (PLAY_OUT / "alive").stat().st_mtime < 5 and not (PLAY_OUT / "stop").exists()
-    except OSError:
-        return False
+def played_session():
+    """The live session's folder, else the newest in the output folder that became ready, else None."""
+    if LIVE:
+        return Path(LIVE)
+    ready = [(info.get("startedAt") or "", path.parent) for path in (OUT / "sessions").glob("*/session.json")
+             if (info := session_info(path.parent)).get("readyAt")]
+    return max(ready)[1] if ready else None
 
 
-def phase():
-    return read_text(PLAY_OUT / "phase").strip()
-
-
-def tailnet_address():
-    """This machine's Tailscale IPv4 address, or None without Tailscale or a connection."""
-    if not shutil.which("tailscale"):
-        return None
-    try:
-        done = subprocess.run(["tailscale", "ip", "-4"], capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    found = done.stdout.split() if done.returncode == 0 else []
-    return found[0] if found else None
-
-
-def stream_port(tcp, udp=None):
-    """5900 + the slot, or without one the first port from a per-checkout start in
-    5900-5999 that every address in `tcp` can bind over TCP and `udp`, if given, over UDP;
-    None when there is none."""
-    if SLOT_NUMBER is not None:
-        candidates = [STREAM_BASE + SLOT_NUMBER]
-    else:
-        candidates = [STREAM_BASE + (CHECKOUT_HASH + n) % 100 for n in range(100)]
-    family = lambda address: socket.AF_INET6 if ":" in address else socket.AF_INET
-    for port in candidates:
-        try:
-            for address in tcp:
-                with socket.socket(family(address)) as probe:
-                    probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # as the server binds it
-                    probe.bind((address, port))
-            if udp:
-                with socket.socket(family(udp), socket.SOCK_DGRAM) as probe:
-                    probe.bind((udp, port))
-            return port
-        except OSError:
-            continue
-    return None
-
-
-def stream_settings(args, ipc, kind, direct=False):
-    """Picks the stream's address and port and writes the stream server's settings with a new
-    password into `ipc`, which only the sandbox and this user can read. Returns the attach
-    details a client needs.
-
-    The stream is reachable on the address and also on 127.0.0.1, where a caller such as T3 Code
-    reverse-proxies it (under T3CODE_STREAM_PATH when set). Relayed, the relay listens on both;
-    direct, the stream server binds both itself (loopback is also its own signalling client's).
-    WebRTC media is offered and bound on one address."""
-    tailnet = tailnet_address()
-    address = args.listen or tailnet or "127.0.0.1"
-    if kind == "webrtc" and ":" in address:
-        die("a WebRTC stream needs an IPv4 --listen address; `--stream websockets` takes IPv6", 1)
-    everywhere = address in ("0.0.0.0", "::")
-    # The one address WebRTC offers viewers for the media; for every interface, the tailnet's.
-    offered = (tailnet or "127.0.0.1") if everywhere else address
-    if everywhere or address == "127.0.0.1" or (direct and kind == "vnc"):
-        bind = [address]  # already loopback or every interface; wayvnc binds one address
-    else:
-        bind = ["127.0.0.1", address]
-    port = stream_port(bind, udp=offered if kind == "webrtc" else None)
-    if not port:
-        die(f"no free stream port on {address}" + (f" (slot {SLOT_NUMBER} wants {STREAM_BASE + SLOT_NUMBER})"
-                                                    if SLOT_NUMBER is not None else " in 5900-5999"), 1)
-    network = ("loopback" if address.startswith("127.") or address == "::1" else
-               "all-interfaces" if address in ("0.0.0.0", "::") else
-               "tailnet" if address == tailnet else "other")
-    if network == "all-interfaces":
-        say(f"warning: the stream listens on every interface ({address}:{port}), not only the tailnet")
-    if kind == "vnc":
-        password = secrets.token_urlsafe(6)[:8]  # VNC authentication reads at most 8 characters
-        # DES "VNC authentication" is what stock viewers and noVNC all speak. The stream is
-        # reachable only on loopback or the tailnet, which WireGuard already encrypts. Never
-        # relax_encryption: it offers Apple DH, whose handshake from gtk-vnc aborts neatvnc 1.0.3.
-        config = ipc / "wayvnc.conf"
-        config.write_text(f"enable_auth=true\nallow_broken_crypto=true\npassword={password}\n")
-        config.chmod(0o600)
-        return {"protocol": "vnc", "host": address, "port": port, "display": port - STREAM_BASE, "password": password,
-                "url": f"vnc://{address}:{port}", "network": network, "relayed": not direct, "bind": bind,
-                "pointer": "absolute"}
-    password = secrets.token_urlsafe(12)
-    config = ipc / "selkies.env"
-    config.write_text(f"SELKIES_BASIC_AUTH_USER={STREAM_USER}\nSELKIES_BASIC_AUTH_PASSWORD={password}\n")
-    config.chmod(0o600)
-    tls = bool(args.tls_cert)
-    if tls:
-        # Copied in, because the sandbox sees no home directory; a renewed certificate takes effect next session.
-        for source, name in ((args.tls_cert, "tls.pem"), (args.tls_key, "tls.key")):
-            shutil.copyfile(source, ipc / name)
-            (ipc / name).chmod(0o600)
-    path = "/" + "".join(part + "/" for part in STREAM_PATH.split("/") if part)
-    host = f"[{address}]" if ":" in address else address
-    return {"protocol": "selkies", "transport": kind, "host": address, "port": port,
-            "udpPort": port if kind == "webrtc" else None, "offer": offered if kind == "webrtc" else None,
-            "url": f"{'https' if tls else 'http'}://{host}:{port}{path}", "path": path, "tls": tls,
-            "user": STREAM_USER, "password": password, "network": network,
-            "relayed": not direct, "bind": bind, "pointer": "relative",
-            "pointerLock": "Control+Shift+click on the picture, or gaming mode (Control+Shift+X)"}
+def live_session():
+    """The live session's folder. Refuses without one, and unless DISPLAY is a socket path, so
+    input never goes to the desktop this runs on."""
+    if not LIVE or not os.environ.get("DISPLAY", "").startswith("/"):
+        die(NO_SESSION, 1)
+    return Path(LIVE)
 
 
 FPS_MAX = 30
@@ -1101,194 +968,150 @@ def frame_cap(args, by, record):
     return cap
 
 
-def start_session(args):
-    """Starts this checkout's play session and returns what session.json records about it,
-    with the attach details.
+class Stopped(Exception):
+    pass
 
-    Each checkout has one session; sessions of different checkouts run side by side, real
-    game clients included. A streamed session also runs a stream server on the private
-    compositor and relays it out on one port, or with `--net direct` lets it bind that port
-    itself (see "Streamed sessions" in harness/README.md).
-    """
-    claim = getattr(args, "claim", None)
-    if claim:
-        validate_tour(claim)
-    need_install()
-    kind = getattr(args, "stream", None)
-    streamed = bool(kind or getattr(args, "streamed", False)) or getattr(args, "by", None) == "person"
-    kind = (kind or "webrtc") if streamed else None
-    by = getattr(args, "by", None) or ("person" if streamed else "agent")
-    net = getattr(args, "net", None) or "isolated"
-    direct = net == "direct"
-    record = getattr(args, "record", None)
-    record = not direct if record is None else record
-    if not (TOOLS / "usr/bin/sway").exists():
-        die("session tools missing; run `harness/gw setup`")
-    if kind == "vnc" and not (TOOLS / "usr/bin/wayvnc").exists():
-        die("a VNC stream needs wayvnc in the tools prefix; run `harness/gw setup`")
-    if kind in ("webrtc", "websockets") and selkies_problem():
-        die(selkies_problem())
-    tls = [getattr(args, "tls_cert", None), getattr(args, "tls_key", None)]
-    if any(tls) and not (all(tls) and kind in ("webrtc", "websockets")):
-        die("--tls-cert and --tls-key go together, for a Selkies stream", 2)
-    for path in filter(None, tls):
-        if not os.access(path, os.R_OK):
-            die(f"{path} is not a readable file", 2)
-    if session_running():
-        die("a play session for this checkout is already running; `harness/gw session stop` first")
 
-    client = find_client()
-    fps_max = frame_cap(args, by, record)
-    sid = f"{RUN_ID}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
-    if args.client_cmd:
-        client_cmd, client = args.client_cmd, None
-    elif client:
-        width, height = args.res.split("x")
-        client_cmd = ("cd /gw/client && SteamAppId=4000 SteamGameId=4000 "
-                      "MESA_SHADER_CACHE_DIR=/gw/mesa-cache LD_LIBRARY_PATH=/gw/compat exec ./hl2.sh "
-                      f"-steam -game garrysmod -windowed -noborder -w {width} -h {height} -novid -console -condebug "
-                      f"-nojoy -noworkshop +fps_max {fps_max} +sv_lan 1 +maxplayers 8 +gamemode {GAMEMODE} +map {args.map}")
-        if direct:
-            # On the machine's own network the listen server takes this checkout's ports, on
-            # loopback, so sessions of other checkouts do not collide, and announces nothing.
-            client_cmd += f" -ip 127.0.0.1 -port {PORT} +clientport {PORT + 800} -nomaster -nohltv"
-    else:
-        die("Garry's Mod client not found in any Steam library (install app 4000, or set GW_CLIENT_DIR). "
-            "The headless stage does not need it.")
+def session_group(pid):
+    """The process group bwrap (`pid`) runs session.sh in (--new-session), or None."""
+    for child in read_text(f"/proc/{pid}/task/{pid}/children").split():
+        stat = read_text(f"/proc/{child}/stat")
+        if stat and int(stat.rsplit(")", 1)[1].split()[2]) == int(child):
+            return int(child)
+    return None
 
-    stop_relays()
-    rmtree(PLAY)
-    rmtree(PLAY_OUT)
-    for path in (PLAY, PLAY_OUT, RPC["sv"]):
-        path.mkdir(parents=True)
-    (RPC["sv"] / "config.json").write_text(json.dumps({"mode": "play", "gamemode": GAMEMODE, "roots": gamemode_folders(REPO), "tour": claim}))
 
-    env = dict(os.environ, GW_RES=args.res, GW_FPS=str(args.fps), GW_CLIENT=client_cmd, GW_NET=net,
-               GW_RECORD="1" if record else "")
-    ipc = PLAY / "ipc"
-    ipc.mkdir(mode=0o700)
-    attach = None
-    if streamed:
-        attach = stream_settings(args, ipc, kind, direct=direct)
-        env.update(GW_STREAM=kind, GW_STREAM_FPS=str(args.stream_fps), GW_STREAM_PORT=str(attach["port"]),
-                   GW_STREAM_BIND=",".join(attach["bind"]), GW_SELKIES=f"/gw/tools/selkies/{SELKIES_VERSION}",
-                   GW_STREAM_PATH=attach.get("path") or "/", GW_STREAM_TLS="1" if attach.get("tls") else "")
-        if kind == "webrtc":
-            env["GW_STREAM_OFFER"] = attach["offer"]
-    if client and not direct:
-        env["GW_STEAM_PORT"] = str(STEAM_IPC_PORT)
-    if not client and not args.no_server:
-        # Without the game client (a stand-in command) a dedicated server is started so
-        # the server command channel can still be used.
-        env["GW_SERVER"] = " ".join(server_argv(args.map, PORT)[2:])
-    if direct:
-        say("network: direct. The session shares this machine's network: it can make outbound connections, "
-            "and what it listens on is reachable as on the host")
-    argv = sandbox(REPO, PLAY, RPC["sv"], net=direct, play={"out": PLAY_OUT, "client": client, "ipc": ipc})
-    with open(PLAY_OUT / "session.log", "wb") as log:
-        proc = subprocess.Popen(argv + ["/gw/session.sh"], env=env, stdin=subprocess.DEVNULL, stdout=log,
-                                stderr=subprocess.STDOUT, start_new_session=True)
-    (PLAY / "pid").write_text(str(proc.pid))
-    relay_argv = [sys.executable, str(HARNESS / "portproxy.py"), "--session", str(proc.pid)]
-    if client and not direct:
-        # Relay the Steam client's local IPC port into the sandbox; see portproxy.py.
-        relay = subprocess.Popen(relay_argv + ["host", str(ipc / "steam.sock"), str(STEAM_IPC_PORT)],
-                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                 stderr=subprocess.DEVNULL, start_new_session=True)
-        (PLAY / "relay.pid").write_text(str(relay.pid))
-    info = {"id": sid, "by": by, "checkout": str(REPO), "head": git("rev-parse", "HEAD", check=False),
-            "startedAt": now_iso(), "slot": SLOT_NUMBER, "client": "game" if client else "command",
-            "net": net, "outbound": direct, "streamed": streamed, "stream": kind, "recorded": record,
-            "fpsMax": fps_max if client else None,
-            "recording": str(PLAY_OUT / "session.mkv") if record else None, "marks": str(MARKS)}
-    if claim:
-        info["claim"] = claim
-    SESSION.write_text(json.dumps(info, indent=1) + "\n")
-    cap = (f", at most {fps_max} frames a second" if fps_max else ", no frame cap") if client else ""
-    say(f"play session starting (pid {proc.pid}, port {PORT}, {args.res}{cap}); logs in {PLAY_OUT}")
-
-    def failed(message):
-        stop_session()
-        die(message, 1)
-
-    deadline = time.time() + args.timeout
-    while time.time() < deadline:
-        if proc.poll() is not None or phase().startswith("failed"):
-            failed(f"session ended during startup ({phase() or 'no phase'}); see {PLAY_OUT / 'session.log'}")
-        if phase() == "running":
-            break
-        time.sleep(0.3)
-    else:
-        failed("session did not reach the running phase in time")
-    inner = read_text(f"/proc/{proc.pid}/task/{proc.pid}/children").split()
-    if inner:
-        (PLAY / "inner.pid").write_text(inner[0])
-
-    if attach and not direct:
-        # The stream server listens on a Unix socket in /gw/ipc; this relays one TCP address to
-        # it, and for WebRTC the same port over UDP to the media relay inside (see portproxy.py).
-        with open(PLAY_OUT / "stream-relay.log", "wb") as log:
-            relay = subprocess.Popen(relay_argv + ["expose", str(ipc / ("vnc.sock" if kind == "vnc" else "selkies.sock")),
-                                      ",".join(attach["bind"]), str(attach["port"])], stdin=subprocess.DEVNULL,
-                                     stdout=subprocess.DEVNULL, stderr=log, start_new_session=True)
-            (PLAY / "stream.pid").write_text(str(relay.pid))
-            if kind == "webrtc":
-                media = subprocess.Popen(relay_argv + ["udp-expose", str(ipc), attach["host"], str(attach["port"])],
-                                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=log,
-                                         start_new_session=True)
-                (PLAY / "stream-udp.pid").write_text(str(media.pid))
-        for _ in range(50):
-            if relay.poll() is not None:
-                failed(f"the stream relay could not listen on {' and '.join(attach['bind'])} port {attach['port']}; "
-                       f"see {PLAY_OUT / 'stream-relay.log'}")
-            try:
-                socket.create_connection((attach["host"], attach["port"]), timeout=1).close()
+def cmd_session_run(args):
+    """Plays this checkout on T3 Code's desktop in the foreground until the game exits, or until
+    SIGTERM, when it stops everything it started and exits 0. Prints {"phase"} lines while
+    starting, {"ready": true} once the game is playable, {"error"} before a failed exit."""
+    def stopped(*_):
+        raise Stopped()
+    signal.signal(signal.SIGTERM, stopped)
+    signal.signal(signal.SIGINT, stopped)
+    folder = live_session()
+    proc = relay = group = None
+    try:
+        emit({"phase": "Preparing the sandbox"})
+        if args.claim:
+            validate_tour(args.claim)
+        need_install()
+        direct = args.net == "direct"
+        client = None if args.client_cmd else find_client()
+        if not (client or args.client_cmd):
+            die("Garry's Mod client not found in any Steam library (install app 4000, or set GW_CLIENT_DIR); "
+                "`harness/gw doctor` checks it", 1)
+        client_cmd = args.client_cmd
+        if client:
+            fps_max = frame_cap(args, args.by, session_info(folder).get("recorded", True))
+            width, height = (os.environ.get("T3CODE_SCREEN_SIZE") or "1280x720").split("x")
+            client_cmd = ("cd /gw/client && SteamAppId=4000 SteamGameId=4000 "
+                          "MESA_SHADER_CACHE_DIR=/gw/mesa-cache LD_LIBRARY_PATH=/gw/compat exec ./hl2.sh "
+                          f"-steam -game garrysmod -windowed -noborder -w {width} -h {height} -novid -console -condebug "
+                          f"-nojoy -noworkshop +fps_max {fps_max} +sv_lan 1 +maxplayers 8 +gamemode {GAMEMODE} +map {args.map}")
+            if direct:
+                # On the machine's own network the listen server takes this checkout's ports, on
+                # loopback, so sessions of other checkouts do not collide, and announces nothing.
+                client_cmd += f" -ip 127.0.0.1 -port {PORT} +clientport {PORT + 800} -nomaster -nohltv"
+        rmtree(PLAY)
+        ipc, channel = PLAY / "ipc", folder / "rpc"
+        rmtree(channel)
+        for path in (ipc, channel):
+            path.mkdir(mode=0o700, parents=True)
+        (folder / "phase").unlink(missing_ok=True)
+        (channel / "config.json").write_text(json.dumps({"mode": "play", "gamemode": GAMEMODE,
+                                                         "roots": gamemode_folders(REPO), "tour": args.claim}))
+        env = dict(os.environ, GW_CLIENT=client_cmd)
+        if client and not direct:
+            env["GW_STEAM_PORT"] = str(STEAM_IPC_PORT)
+        if not client:
+            # Without the game client (a stand-in command) a dedicated server keeps the server's
+            # command channel (`play sv`) usable.
+            env["GW_SERVER"] = " ".join(server_argv(args.map, PORT)[2:])
+        argv = sandbox(REPO, PLAY, channel, net=direct,
+                       play={"out": folder, "client": client, "ipc": ipc, "display": os.environ["DISPLAY"]})
+        with open(folder / "session.log", "wb") as log:
+            # A session of its own, so T3 Code's SIGTERM reaches only this process, which stops the rest in order.
+            proc = subprocess.Popen(argv + ["/gw/session.sh"], env=env, stdin=subprocess.DEVNULL, stdout=log,
+                                    stderr=subprocess.STDOUT, start_new_session=True)
+        if client and not direct:
+            # Relay the Steam client's local IPC port into the sandbox; see portproxy.py.
+            relay = subprocess.Popen([sys.executable, str(HARNESS / "portproxy.py"), "--session", str(proc.pid), "host",
+                                      str(ipc / "steam.sock"), str(STEAM_IPC_PORT)], stdin=subprocess.DEVNULL,
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        say(f"session {folder.name}: {'game client' if client else 'stand-in client'}, network {args.net}, "
+            f"port {PORT}; logs in {folder}")
+        deadline, shown = time.time() + args.timeout, None
+        while True:
+            group = group or session_group(proc.pid)
+            now = read_text(folder / "phase").strip()
+            if now.startswith("failed") or proc.poll() is not None:
+                die((now.removeprefix("failed: ") if now.startswith("failed") else "the session ended while starting")
+                    + f" (logs in {folder}; session.log first)", 1)
+            if now == "running":
                 break
-            except OSError:
-                time.sleep(0.1)
-    elif attach:
-        # The stream server binds the port itself; it is up once it answers there.
-        probe = attach["bind"][-1] if attach["bind"][-1] not in ("0.0.0.0", "::") else "127.0.0.1"
-        for _ in range(300):
-            try:
-                socket.create_connection((probe, attach["port"]), timeout=1).close()
-                break
-            except OSError:
-                time.sleep(0.1)
-        else:
-            failed(f"the stream server did not listen on {probe}:{attach['port']}; see {PLAY_OUT / 'stream.log'}")
-    if attach:
-        stream = PLAY / "stream.json"
-        stream.write_text(json.dumps(attach))
-        stream.chmod(0o600)
-        say(f"streaming on {attach['url']}" + (" through a relay" if attach["relayed"] else ", served directly")
-            + "; the login is in the attach details (`harness/gw session status`)")
-
-    if client:
-        say("waiting for the game to load the map")
-        while time.time() < deadline:
-            try:
-                if rpc("cl", "state", timeout=5).get("connected"):
+            if now in PHASES and now != shown:
+                emit({"phase": PHASES[now]})
+                shown = now
+            if time.time() > deadline:
+                die(f"the session did not start within {args.timeout}s; see {folder / 'session.log'}", 1)
+            time.sleep(0.2)
+        if not client:
+            # A stand-in is playable once its window is up; the game, once it has loaded the map.
+            for _ in range(100):
+                if subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "."], capture_output=True).stdout:
                     break
-            except RpcError:
-                pass
-            if proc.poll() is not None:
-                failed(f"the game exited while loading; see {PLAY_OUT / 'client.log'}")
+                time.sleep(0.1)
         else:
-            failed(f"the game did not finish loading within {args.timeout}s; see {PLAY_OUT / 'client.log'}")
-    say("session running")
-    return dict(info, attach=attach, locks=[])
+            emit({"phase": "Loading the map"})
+            while True:
+                try:
+                    if rpc("cl", "state", timeout=5).get("connected"):
+                        break
+                except RpcError:
+                    pass
+                if proc.poll() is not None:
+                    die(f"the game exited while loading; see {folder / 'client.log'}", 1)
+                if time.time() > deadline:
+                    die(f"the game did not finish loading within {args.timeout}s; see {folder / 'client.log'}", 1)
+        emit({"ready": True})
+        proc.wait()
+        say("the game exited")
+        return 0
+    except Stopped:
+        say("stopping")
+        return 0
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        end_session(proc, relay, group, folder)
 
 
-def cmd_play_start(args):
-    start_session(args)
-    return 0
-
-
-def cmd_session_start(args):
-    """`play start` with a JSON answer: the session and how to attach to it."""
-    emit({"ok": True, **start_session(args)})
-    return 0
+def end_session(proc, relay, group, folder):
+    """Stops the sandbox and everything in it, then the Steam relay, and keeps the game's console log."""
+    if proc and proc.poll() is None:
+        try:
+            os.killpg(group, signal.SIGTERM) if group else proc.terminate()
+        except ProcessLookupError:
+            pass
+        try:
+            proc.wait(timeout=8)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+    if group:  # what the session started can outlive its script (the game runs as a child of hl2.sh)
+        try:
+            os.killpg(group, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    if relay:
+        relay.terminate()
+        relay.wait()
+    for console in (PLAY / "client-upper/garrysmod/console.log", PLAY / "upper/garrysmod/console.log"):
+        if console.exists():
+            shutil.copy(console, folder / "console.log")
+            (folder / "server-errors.json").write_text(json.dumps(scan_console(read_text(console)), indent=2))
+            break
 
 
 ATTACH_LIMIT = 9_500_000  # GitHub accepts attachments up to 10 MB on every plan
@@ -1303,16 +1126,17 @@ def media_seconds(path):
         return 0.0
 
 
-def encode_media():
-    """Turns the raw recording into an MP4 small enough to attach to a pull request.
+def encode_media(folder):
+    """Turns a finished session's recording into session.mp4, small enough to attach to a pull
+    request, and returns it, or None.
 
     A session that does not fit at normal speed is sped up just enough to fit, and the
     speed is written to speed.txt so the report can say so.
     """
-    raw, mp4 = PLAY_OUT / "session.mkv", PLAY_OUT / "session.mp4"
-    if not raw.exists() or not raw.stat().st_size:
-        unrecorded = json.loads(read_text(SESSION) or "{}").get("recorded") is False
-        say("the session was not recorded" if unrecorded else "no recording was produced")
+    raw, mp4 = folder / "recording.mkv", folder / "session.mp4"
+    if mp4.exists():
+        return mp4
+    if not session_info(folder).get("endedAt") or not raw.exists() or not raw.stat().st_size:
         return None
 
     def encode(extra):
@@ -1332,115 +1156,10 @@ def encode_media():
         speed = max(1.0, duration / (ATTACH_LIMIT * 8 * 0.95 / bitrate))
         encode(["-vf", f"setpts=PTS/{speed:.3f},fps=20", "-b:v", str(bitrate), "-maxrate", str(int(bitrate * 1.1)),
                 "-bufsize", str(bitrate * 2)])
-    (PLAY_OUT / "speed.txt").write_text(f"{speed:.2f}")
+    (folder / "speed.txt").write_text(f"{speed:.2f}")
     say(f"recording: {mp4} ({duration:.0f}s of play"
         + (f", sped up {speed:.1f}x to fit" if speed > 1 else "") + f", {mp4.stat().st_size // 1024} KiB)")
     return mp4
-
-
-def inner_pid():
-    """The session's own process group leader, a child of the bwrap we started: bwrap's
-    --new-session puts the session in a process group of its own. None once it has exited."""
-    try:
-        pid = int(read_text(PLAY / "inner.pid"))
-        stat = read_text(f"/proc/{pid}/stat")
-        return pid if stat and int(stat.rsplit(")", 1)[1].split()[2]) == pid else None
-    except (ValueError, IndexError):
-        return None
-
-
-def session_running():
-    """Whether this checkout's session has a live process, as seen from the host. (From
-    inside another sandbox, where its processes are invisible, see session_alive.)"""
-    return bool(play_pid() or inner_pid())
-
-
-def stop_relays():
-    """Stops this checkout's remaining relays, including those from older sessions.
-    A recorded pid is signalled only while its command line is still that relay's."""
-    for name in ("relay.pid", "stream.pid", "stream-udp.pid"):
-        try:
-            pid = int(read_text(PLAY / name))
-            argv = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
-            if str(HARNESS / "portproxy.py").encode() in argv and str(PLAY / "ipc").encode() in b" ".join(argv):
-                os.kill(pid, signal.SIGTERM)
-        except (ValueError, OSError):
-            pass
-        (PLAY / name).unlink(missing_ok=True)
-
-
-def stop_session():
-    """Stops the session and its relays and encodes the recording. Returns the encoded video,
-    or None."""
-    group = inner_pid()  # only a group whose leader is alive now is ours to empty below
-    if play_pid() or group or session_alive():
-        (PLAY_OUT / "stop").write_text("stop")
-        for _ in range(150):
-            if not (play_pid() or inner_pid()):
-                break
-            time.sleep(0.1)
-        for pid in (play_pid(), inner_pid()):
-            if pid:
-                os.killpg(pid, signal.SIGKILL)
-    # What the session started can outlive its script (the game runs as a child of
-    # hl2.sh), so the group is emptied.
-    for sig in (signal.SIGTERM, signal.SIGKILL) if group else ():
-        try:
-            os.killpg(group, sig)
-            for _ in range(50):
-                os.killpg(group, 0)
-                time.sleep(0.1)
-        except ProcessLookupError:
-            break
-    (PLAY / "inner.pid").unlink(missing_ok=True)
-    stop_relays()
-    (PLAY / "stream.json").unlink(missing_ok=True)
-    for console in (PLAY / "client-upper/garrysmod/console.log", PLAY / "upper/garrysmod/console.log"):
-        if console.exists():
-            shutil.copy(console, PLAY_OUT / "console.log")
-            (PLAY_OUT / "server-errors.json").write_text(json.dumps(scan_console(read_text(console)), indent=2))
-            break
-    video = encode_media()
-    say("session stopped")
-    return video
-
-
-def cmd_play_stop(_args):
-    stop_session()
-    return 0
-
-
-def cmd_session_stop(_args):
-    """`play stop` with a JSON answer: the recording, the video and the marks."""
-    session = json.loads(read_text(SESSION) or "{}")
-    if not session and not play_pid():
-        die("this checkout has no session to stop", 1)
-    video = stop_session()
-    raw = PLAY_OUT / "session.mkv"
-    recorded = raw.exists() and raw.stat().st_size > 0
-    emit({"ok": True, "id": session.get("id"), "by": session.get("by"), "net": session.get("net", "isolated"),
-          "recorded": session.get("recorded", True), "recording": str(raw) if recorded else None, "durationMs": round(media_seconds(raw) * 1000) if recorded else 0,
-          "video": str(video) if video else None, "speed": float(read_text(PLAY_OUT / "speed.txt") or 1) if video else None,
-          "marks": str(MARKS), "markCount": len(load_marks()), "locks": []})
-    return 0
-
-
-def cmd_play_status(_args):
-    session = json.loads(read_text(SESSION) or "{}")
-    say(f"{'running' if session_alive() else 'not running'}; phase: {phase() or 'none'}; port {PORT}"
-        + (f"; network {session.get('net', 'isolated')}" + (" (outbound possible)" if session.get("outbound") else "")
-           + ("; recorded" if session.get("recorded", True) else "; not recorded") if session else ""))
-    return 0 if session_alive() else 1
-
-
-def cmd_session_status(_args):
-    """This checkout's session, if any, as JSON."""
-    session = json.loads(read_text(SESSION) or "{}")
-    running = session_alive()
-    attach = json.loads(read_text(PLAY / "stream.json") or "null") if running else None
-    emit({"ok": True, "running": running, "phase": phase() or None, "session": session or None, "attach": attach,
-          "markCount": len(load_marks()) if session else 0, "locks": []})
-    return 0
 
 
 class RpcError(Exception):
@@ -1449,11 +1168,10 @@ class RpcError(Exception):
 
 def rpc(realm, op, timeout=20, **fields):
     """Sends one request to the server ("sv") or client ("cl") Lua state and returns its result."""
-    if not session_alive():
-        raise RpcError("no play session is running; `harness/gw play start`")
+    channel = live_session() / "rpc"
     request_id = f"{int(time.time() * 1000)}{os.getpid()}"
-    request = RPC[realm] / f"{realm}_req_{request_id}.json"
-    response = RPC[realm] / f"{realm}_res_{request_id}.json"
+    request = channel / f"{realm}_req_{request_id}.json"
+    response = channel / f"{realm}_res_{request_id}.json"
     tmp = request.with_suffix(".tmp")
     tmp.write_text(json.dumps(dict(fields, id=request_id, op=op)))
     tmp.rename(request)
@@ -1502,18 +1220,13 @@ def cmd_play_rpc(args):
 
 
 def xdo(*argv):
-    """Runs xdotool inside the session with these arguments and returns its output."""
-    if not session_alive():
-        die("no play session is running", 1)
-    (PLAY_OUT / "xdo.out").unlink(missing_ok=True)
-    tmp = PLAY_OUT / "xdo.req.tmp"
-    tmp.write_bytes(b"".join(arg.encode() + b"\0" for arg in argv))
-    tmp.rename(PLAY_OUT / "xdo.req")
-    for _ in range(300):
-        if (PLAY_OUT / "xdo.out").exists():
-            return read_text(PLAY_OUT / "xdo.out")
-        time.sleep(0.1)
-    die("xdotool did not answer", 1)
+    """Runs xdotool against the live session's desktop and returns what it printed."""
+    live_session()
+    try:
+        done = subprocess.run(["xdotool", *argv], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as err:
+        die(f"xdotool: {err}", 1)
+    return done.stdout + done.stderr
 
 
 def cmd_play_xdo(args):
@@ -1534,42 +1247,42 @@ def cmd_play_type(args):
 
 
 def take_shot(name):
-    """Has the session save a screenshot as shots/<name>.jpg; returns its path, or None.
-
-    Each request is its own file, so callers in other processes never overwrite each other's.
-    The shot's place in the recording is noted beside it (note_shot).
-    """
-    shots = PLAY_OUT / "shots"
+    """Saves a screenshot of the live session as shots/<name>.png with T3 Code's
+    T3CODE_SCREENSHOT and notes its place in the recording beside it; returns it, or None."""
+    folder, camera = live_session(), os.environ.get("T3CODE_SCREENSHOT")
+    if not camera:
+        die(NO_SESSION, 1)
+    shots = folder / "shots"
     shots.mkdir(exist_ok=True)
-    tmp = shots / f".{name}.tmp"
-    tmp.write_text("")
-    tmp.rename(shots / f"{name}.req")
-    for _ in range(100):
-        if (shots / f"{name}.jpg").exists():
-            note_shot(shots / f"{name}.jpg")
-            return shots / f"{name}.jpg"
-        if (shots / f"{name}.err").exists():
-            return None
-        time.sleep(0.05)
-    (shots / f"{name}.req").unlink(missing_ok=True)
-    return None
+    shot, part = shots / f"{name}.png", shots / f".{name}.png"
+    try:
+        done = subprocess.run([camera, str(part)], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as err:
+        done = subprocess.CompletedProcess([], 1, "", str(err))
+    if done.returncode or not part.is_file() or not part.stat().st_size:
+        part.unlink(missing_ok=True)
+        say(f"the screenshot failed: {done.stderr.strip()[-300:] or f'exit {done.returncode}'}")
+        return None
+    part.rename(shot)
+    note_shot(folder, shot)
+    return shot
 
 
-def note_shot(shot):
+def note_shot(folder, shot):
     """Writes shots/<name>.json beside a screenshot just taken: {"atMs": its place in the
     recording}, its file time measured from the recording's start. The file time is read
     here, where the session ran, because `.gw` is often copied before it is published, and a
     copy that does not keep file times gives every file the time of the copy, which would
     place every clip at the recording's end or past it. Nothing is noted without a recording.
     """
-    began = recording_began()
+    began = session_info(folder).get("recordingStartedAt")
     if began is not None:
         shot.with_suffix(".json").write_text(json.dumps({"atMs": round((shot.stat().st_mtime - began) * 1000)}) + "\n")
 
 
 def shot_seconds(shot, began):
     """A screenshot's place in the recording, in seconds: as noted when it was taken, else
-    (a shot taken before shots were noted) its file time measured from `began`."""
+    its file time measured from `began`."""
     try:
         return json.loads(shot.with_suffix(".json").read_text())["atMs"] / 1000
     except (OSError, ValueError, KeyError, TypeError):
@@ -1577,30 +1290,19 @@ def shot_seconds(shot, began):
 
 
 def cmd_play_shot(args):
-    if not session_alive():
-        die("no play session is running", 1)
-    shots = PLAY_OUT / "shots"
+    shots = live_session() / "shots"
     shots.mkdir(exist_ok=True)
-    name = f"{len(list(shots.glob('*.jpg'))) + 1:02d}_{re.sub(r'[^A-Za-z0-9_-]', '_', args.name)}"
+    name = f"{len(list(shots.glob('[0-9]*.png'))) + 1:02d}_{re.sub(r'[^A-Za-z0-9_-]', '_', args.name)}"
     shot = take_shot(name)
     if not shot:
-        die("screenshot was not produced; see recorder.log", 1)
+        die("the screenshot was not produced", 1)
     print(shot)
     return 0
 
 
-def recording_began():
-    """When the recorder started, as the session noted it, or None. A time in the
-    recording is wall time minus this (see session.sh)."""
-    try:
-        return float(read_text(PLAY_OUT / "recording.start"))
-    except ValueError:
-        return None
-
-
-def load_marks():
+def load_marks(folder):
     marks = []
-    for line in read_text(MARKS).splitlines():
+    for line in read_text(folder / "marks.jsonl").splitlines() if folder else []:
         try:
             marks.append(json.loads(line))
         except ValueError:
@@ -1619,24 +1321,25 @@ def parse_region(text):
 
 
 def cmd_mark(args):
-    """Records a moment, or a range ending now or given in recording seconds, against the
-    running session: one line appended to marks.jsonl, printed as JSON.
+    """Records a moment, or a range ending now or given in recording seconds, against the live
+    session's recording (or, with --from/--to, the newest session's): one line appended to
+    marks.jsonl in its folder, printed as JSON.
 
     The time is taken first, so the mark is where the caller was when it asked, however long
     the screenshot takes. Appends are serialised with flock, so any number of processes can
     mark one session at once.
     """
     marked = time.time()
-    began = recording_began()
-    alive = session_alive()
-    session = json.loads(read_text(SESSION) or "{}")
+    folder = Path(LIVE) if LIVE else played_session() if args.from_ is not None else None
+    if folder is None:
+        die(NO_SESSION + "; a finished session's recording takes marks only with --from/--to", 1)
+    session = session_info(folder)
+    alive = bool(LIVE) and not session.get("endedAt")
     if session.get("recorded") is False:
-        die("this session is not recorded (it was started without a recorder), so a mark has nothing to point "
-            "into; start it with --record to mark it", 1)
-    if not alive and args.from_ is None:
-        die("no play session is running; a stopped session's recording takes marks only with --from/--to", 1)
+        die("this session is not recorded, so a mark has nothing to point into", 1)
+    began = session.get("recordingStartedAt")
     if began is None:
-        die("the session has not recorded a frame yet", 1)
+        die("the recording has not started yet: marks can be made once the session is ready", 1)
     now_ms = round((marked - began) * 1000)
     entry = {"by": args.by or session.get("by") or "agent", "note": args.note.strip()}
     if not entry["note"]:
@@ -1663,23 +1366,21 @@ def cmd_mark(args):
             die("--claim takes a claim id: lowercase letters, digits and single hyphens", 2)
         entry["claim"] = claim
 
-    PLAY_OUT.mkdir(parents=True, exist_ok=True)
-    with open(MARKS, "a+") as marks:
+    with open(folder / "marks.jsonl", "a+") as marks:
         fcntl.flock(marks, fcntl.LOCK_EX)
         marks.seek(0)
         mark_id = f"m{sum(1 for line in marks if line.strip()) + 1}"
-        entry = {"id": mark_id, "session": json.loads(read_text(SESSION) or "{}").get("id"), **entry,
-                 "createdAt": now_iso()}
+        entry = {"id": mark_id, "session": session.get("id"), **entry, "createdAt": now_iso()}
         if args.shot:
             if not alive:
                 die("--shot needs the session running", 1)
             shot = take_shot(f"mark-{mark_id}")
             if shot:
-                entry["shot"] = str(shot.relative_to(PLAY_OUT))
+                entry["shot"] = str(shot.relative_to(folder))
             else:
                 say("warning: the screenshot was not produced; the mark is recorded without it")
         marks.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    emit(dict(entry, file=str(MARKS)))
+    emit(dict(entry, file=str(folder / "marks.jsonl")))
     return 0
 
 
@@ -1853,16 +1554,15 @@ def change_brief(claims):
 
 
 def cmd_playtest(args):
-    """Runs the playtest agent against the running session and saves its report."""
-    if not session_alive():
-        die("no play session is running; `harness/gw play start` first", 1)
+    """Runs the playtest agent in the live session and saves its report in the session's folder."""
+    folder = live_session()
     base = base_ref(args)
     prompt = (HARNESS / "playtest.md").read_text().format(
         change=change_brief(load_claims(args)),
         base=base, minutes=args.minutes,
         stat=git("diff", "--stat", f"{base}...HEAD", check=False) or "(no committed changes against the base)",
     )
-    report = PLAY_OUT / "playtest.md"
+    report = folder / "playtest.md"
     report.unlink(missing_ok=True)
     claude = args.model.startswith("claude")
     if claude:
@@ -1891,8 +1591,8 @@ def cmd_playtest(args):
     # A Claude Code session that runs gw (a lander, say) passes its own session's variables down, its messaging socket
     # among them; the playtest is a session of its own.
     env = {k: v for k, v in os.environ.items() if not (claude and k.startswith("CLAUDE"))}
-    say(f"playtest by {args.model} ({args.effort}) for up to ~{args.minutes} min; transcript in {PLAY_OUT / 'playtest.log'}")
-    with open(PLAY_OUT / "playtest.log", "wb") as log:
+    say(f"playtest by {args.model} ({args.effort}) for up to ~{args.minutes} min; transcript in {folder / 'playtest.log'}")
+    with open(folder / "playtest.log", "wb") as log:
         try:
             code = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, cwd=REPO,
                                   env=env, timeout=args.minutes * 60 * 3 + 600).returncode
@@ -1901,7 +1601,7 @@ def cmd_playtest(args):
     cost = None
     if claude:
         # The stream's last result event carries the final message (the report) and what the run cost.
-        for line in read_text(PLAY_OUT / "playtest.log").splitlines():
+        for line in read_text(folder / "playtest.log").splitlines():
             try:
                 event = json.loads(line)
             except ValueError:
@@ -1917,7 +1617,7 @@ def cmd_playtest(args):
     verdict = verdict.group(1).lower() if verdict else "blocked"
     if not text:
         report.write_text(f"VERDICT: blocked\n\nThe playtest agent produced no report (exit {code}).\n")
-    (PLAY_OUT / "playtest.json").write_text(json.dumps(
+    (folder / "playtest.json").write_text(json.dumps(
         {"verdict": verdict, "model": args.model, "exit": code, "cost_usd": cost, "head": git("rev-parse", "--short", "HEAD"),
          **parse_playtest(read_text(report))}, indent=1))
     say(f"playtest verdict: {verdict}")
@@ -1945,7 +1645,7 @@ def parse_playtest(text):
     highlights = []
     for title, sentence, media in re.findall(
             r"^[ \t]*(?:[-*][ \t]*)?HIGHLIGHT:[ \t]*(.+?)[ \t]*\|[ \t]*(.+?)[ \t]*\|[ \t]*`?([^\s`|]+)`?[ \t]*$", text, re.M):
-        first, _, last = media.replace(".jpg", "").partition("..")
+        first, _, last = re.sub(r"\.(png|jpg)", "", media).partition("..")
         highlights.append({"title": title.strip("*` "), "text": sentence, "from": first, "to": last or first})
     def lines(kind):
         return re.findall(rf"^[ \t]*(?:[-*][ \t]*)?{kind}:[ \t]*(.+?)[ \t]*$", text, re.M)
@@ -1953,21 +1653,21 @@ def parse_playtest(text):
     return {"highlights": highlights[:HIGHLIGHT_MAX], "blockers": lines("BLOCKER"), "notes": lines("NOTE")}
 
 
-def find_shot(name):
+def find_shot(folder, name):
     """A screenshot by the name the agent gave it, with or without its counter prefix."""
-    shots = PLAY_OUT / "shots"
-    if (shots / f"{name}.jpg").exists():
-        return shots / f"{name}.jpg"
-    return next(iter(sorted(shots.glob(f"*_{name}.jpg"))), None)
+    shots = folder / "shots"
+    if (shots / f"{name}.png").exists():
+        return shots / f"{name}.png"
+    return next(iter(sorted(shots.glob(f"*_{name}.png"))), None)
 
 
-def clip_range(item, began, length):
+def clip_range(folder, item, began, length):
     """(startMs, endMs) in the recording for a highlight that spans two screenshots, else None.
 
     A screenshot's place in the recording is the one noted when it was taken (shot_seconds);
     CLIP_MARGIN is kept on either side.
     """
-    first, last = find_shot(item["from"]), find_shot(item["to"])
+    first, last = find_shot(folder, item["from"]), find_shot(folder, item["to"])
     if not first or not last or first == last:
         return None
     start = round(max(shot_seconds(first, began) - CLIP_MARGIN, 0.0) * 1000)
@@ -1975,28 +1675,28 @@ def clip_range(item, began, length):
     return (start, end) if end - start >= 1000 else None
 
 
-def cut(start_ms, end_ms, dest, vf=None):
-    """Encodes startMs..endMs of the session recording to dest; returns dest, or None if nothing came out."""
+def cut(folder, start_ms, end_ms, dest, vf=None):
+    """Encodes startMs..endMs of the session's recording to dest; returns dest, or None if nothing came out."""
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{start_ms / 1000:.3f}", "-t", f"{(end_ms - start_ms) / 1000:.3f}",
-                    "-i", str(PLAY_OUT / "session.mkv"), "-map_metadata", "-1"] + (["-vf", vf] if vf else []) +
+                    "-i", str(folder / "recording.mkv"), "-map_metadata", "-1"] + (["-vf", vf] if vf else []) +
                    ["-c:v", "libx264", "-preset", "medium", "-crf", "27", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
                     "-an", str(dest)], stderr=subprocess.DEVNULL, check=False)
     return dest if dest.exists() and dest.stat().st_size else None
 
 
-def still(at_ms, dest):
+def still(folder, at_ms, dest):
     """The recording's frame at atMs as a JPEG; returns dest, or None if nothing came out."""
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{at_ms / 1000:.3f}", "-i", str(PLAY_OUT / "session.mkv"),
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{at_ms / 1000:.3f}", "-i", str(folder / "recording.mkv"),
                     "-frames:v", "1", "-map_metadata", "-1", "-q:v", "3", str(dest)], stderr=subprocess.DEVNULL, check=False)
     return dest if dest.exists() and dest.stat().st_size else None
 
 
-def mark_media(marks):
+def mark_media(folder, marks):
     """The media for each mark: a clip of exactly startMs..endMs for a range, the screenshot
     taken with it, and for a moment without one the recording's frame at that moment.
     Returns {mark id: [("clip", path, startMs, endMs) | ("image", path)]}.
     """
-    raw, clips = PLAY_OUT / "session.mkv", PLAY_OUT / "clips"
+    raw, clips = folder / "recording.mkv", folder / "clips"
     length = round(media_seconds(raw) * 1000) if raw.exists() else 0
     clips.mkdir(exist_ok=True)
     found = {}
@@ -2004,52 +1704,52 @@ def mark_media(marks):
         items = []
         if length and "startMs" in mark:
             start, end = min(mark["startMs"], length), min(mark["endMs"], length)
-            part = end - start >= 200 and cut(start, end, clips / f"mark-{mark['id']}.mp4")
+            part = end - start >= 200 and cut(folder, start, end, clips / f"mark-{mark['id']}.mp4")
             if part:
                 items.append(("clip", part, start, end))
-        shot = PLAY_OUT / mark["shot"] if mark.get("shot") else None
+        shot = folder / mark["shot"] if mark.get("shot") else None
         if shot and shot.is_file():
             items.append(("image", shot))
         elif length and "atMs" in mark:
-            frame = still(min(mark["atMs"], length - 1), clips / f"mark-{mark['id']}.jpg")
+            frame = still(folder, min(mark["atMs"], length - 1), clips / f"mark-{mark['id']}.jpg")
             if frame:
                 items.append(("image", frame))
         found[mark["id"]] = items
     return found
 
 
-def cut_clips(highlights):
+def cut_clips(folder, highlights):
     """Cuts the packet's clip for every highlight that spans two screenshots: exactly that
     stretch of the recording, in real time and without a caption, so a time in the clip is
     startMs plus that time in the recording, and its bytes change only when the stretch does.
     Returns {highlight index: (clip path, startMs, endMs)}.
     """
-    raw, clips = PLAY_OUT / "session.mkv", PLAY_OUT / "clips"
+    raw, clips = folder / "recording.mkv", folder / "clips"
     rmtree(clips)
     length = media_seconds(raw) if raw.exists() else 0.0
     if not length:
         return {}
     # Without the session's note of its first frame, the recorder wrote until the session stopped.
-    began = recording_began() or raw.stat().st_mtime - length
+    began = session_info(folder).get("recordingStartedAt") or raw.stat().st_mtime - length
     clips.mkdir()
     parts = {}
     for index, item in enumerate(highlights):
-        span = clip_range(item, began, length)
-        part = span and cut(*span, clips / f"{index}.mp4")
+        span = clip_range(folder, item, began, length)
+        part = span and cut(folder, *span, clips / f"{index}.mp4")
         if part:
             parts[index] = (part, *span)
     return parts
 
 
-def build_reel(items):
+def build_reel(folder, items):
     """Joins a captioned clip for each (caption, startMs, endMs) into reel.mp4 for the pull
     request; a span longer than CLIP_SECONDS is sped up to fit. Returns the reel, or None
     without clips or when it is too big to attach.
     """
-    reel, clips = PLAY_OUT / "reel.mp4", PLAY_OUT / "reel-clips"
+    reel, clips = folder / "reel.mp4", folder / "reel-clips"
     reel.unlink(missing_ok=True)
     rmtree(clips)
-    if not items or not (PLAY_OUT / "session.mkv").exists():
+    if not items or not (folder / "recording.mkv").exists():
         return None
     clips.mkdir(parents=True)
     parts = []
@@ -2057,7 +1757,7 @@ def build_reel(items):
         speed = max(1.0, (end_ms - start_ms) / 1000 / CLIP_SECONDS)
         caption = clips / f"{index}.txt"
         caption.write_text(title + (f"  ({speed:.0f}x)" if speed >= 1.5 else ""))
-        part = cut(start_ms, end_ms, clips / f"{index}.mp4",
+        part = cut(folder, start_ms, end_ms, clips / f"{index}.mp4",
                    f"setpts=PTS/{speed:.3f},fps=20,scale=960:-2,drawtext=textfile={caption}:x=24:y=h-th-24:fontsize=28:"
                    "fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=12")
         if part:
@@ -2140,11 +1840,13 @@ def build_packet(args):
 
     verdict = json.loads(read_text(OUT / "headless/verdict.json") or "{}")
     result = json.loads(read_text(OUT / "headless/result.json") or "{}")
-    play = json.loads(read_text(PLAY_OUT / "playtest.json") or "{}")
-    session = json.loads(read_text(SESSION) or "{}")
-    marks = load_marks()
+    # The live session, else the newest that became ready (finalize leaves it out when play was skipped).
+    folder = None if getattr(args, "no_play", False) else played_session()
+    play = json.loads(read_text(folder / "playtest.json") or "{}") if folder else {}
+    session = session_info(folder) if folder else {}
+    marks = load_marks(folder)
     # A person's session is a playtest without an agent report: its marks are the findings.
-    person = not play and session.get("by") == "person" and (marks or (PLAY_OUT / "session.mkv").exists())
+    person = not play and session.get("by") == "person" and (marks or (folder / "recording.mkv").exists())
     played_at = play.get("head") or (session.get("head") if person else None)
     if played_at and not head.startswith(played_at):
         if getattr(args, "pr", None) and not getattr(args, "dry_run", False):
@@ -2173,9 +1875,9 @@ def build_packet(args):
     highlights = play.get("highlights") or []
     for item in highlights:
         item["claim"] = claim_for(item["title"])
-    clips = cut_clips(highlights) if highlights else {}
-    marked = mark_media(marks) if marks else {}
-    recording = ("sha256:" + sha256_of(PLAY_OUT / "session.mkv")
+    clips = cut_clips(folder, highlights) if highlights else {}
+    marked = mark_media(folder, marks) if marks else {}
+    recording = ("sha256:" + sha256_of(folder / "recording.mkv")
                  if clips or any(kind == "clip" for items in marked.values() for kind, *_ in items) else None)
 
     (PACKET / "media").mkdir(parents=True, exist_ok=True)
@@ -2201,7 +1903,7 @@ def build_packet(args):
             clip, start, end = clips[index]
             found.append({"id": unique(f"{owner}-clip", used), "kind": "clip", "media": add_media(clip),
                           "recording": recording, "startMs": start, "endMs": end})
-        shot = find_shot(item["to"])
+        shot = find_shot(folder, item["to"])
         if shot:
             found.append({"id": unique(f"{owner}-shot", used), "kind": "image", "media": add_media(shot)})
         if item["claim"]:
@@ -2335,6 +2037,7 @@ def build_report(embed=True):
                   + " in a harness session.", ""]
 
     if play:
+        folder = played_session()
         claims = packet["claims"]
         who = "session" if play.get("by") == "person" else "playtest"
         shown = [{"title": c["title"], "text": c.get("observed", ""), "evidence": c["evidence"]} for c in claims if c["result"] == "seen"]
@@ -2346,12 +2049,12 @@ def build_report(embed=True):
         for item in shown:
             item["shot"] = next((files.get(e["media"]) for e in item["evidence"] if e["kind"] == "image"), None)
         clips = [(item["title"], e["startMs"], e["endMs"]) for item in shown for e in item["evidence"] if e["kind"] == "clip"]
-        reel = build_reel(clips) if embed else None
-        whole = PLAY_OUT / "session.mp4"
+        reel = build_reel(folder, clips) if embed and folder else None
+        whole = encode_media(folder) if embed and folder and not reel else None
         if reel:
             lines += [f"![]({ref(reel)})", ""]  # alone in its paragraph, so it renders as a player
-        elif embed and whole.exists() and whole.stat().st_size <= ATTACH_LIMIT:
-            speed = float(read_text(PLAY_OUT / "speed.txt") or 1)
+        elif whole and whole.stat().st_size <= ATTACH_LIMIT:
+            speed = float(read_text(folder / "speed.txt") or 1)
             lines += [f"The whole session{f', sped up {speed:.0f}x' if speed > 1 else ''}:", "", f"![]({ref(whole)})", ""]
 
         def cell(text):
@@ -2368,7 +2071,7 @@ def build_report(embed=True):
             lines += ["| " + " | ".join(cell(item["text"]) for item in pair) + " |", ""]
         if not shown:
             lines += ["_No marks were made in the session._" if who == "session" else
-                      "_The playtest named no highlights; its report is in `.gw/play/playtest.md`._", ""]
+                      "_The playtest named no highlights; its report is in the session folder's `playtest.md`._", ""]
         if hidden:
             lines += [f"_{len(hidden)} more with evidence in the packet: {', '.join(item['text'] for item in hidden)[:300]}._", ""]
         unseen = [c["title"] for c in claims if c["result"] != "seen"]
@@ -2384,7 +2087,7 @@ def build_report(embed=True):
         if notes:
             lines += [f"<details><summary>{len(notes)} playtester note(s): suggestions, not requirements</summary>", ""]
             lines += [f"- {note}" for note in notes] + ["", "</details>", ""]
-        errors = json.loads(read_text(PLAY_OUT / "server-errors.json") or "[]")
+        errors = json.loads(read_text(folder / "server-errors.json") or "[]") if folder else []
         if errors:
             lines += [f"<details><summary>{len(errors)} error(s) in the game console during play</summary>", "", "```"]
             lines += errors[:20] + ["```", "", "</details>", ""]
@@ -2809,7 +2512,7 @@ def publish(args):
     post_status(packet, dry_run=args.dry_run)
     embed = gh_can_attach()
     if not embed:
-        notes.append(f"media NOT attached: this gh has no --attach (needs 2.99 or newer). It is in {PLAY_OUT}; drag it into the PR.")
+        notes.append(f"media NOT attached: this gh has no --attach (needs 2.99 or newer). It is in {played_session()}; drag it into the PR.")
     path, files = build_report(embed)
     report = read_text(path)
     if args.dry_run:
@@ -2846,7 +2549,7 @@ def publish(args):
             failed = True
             break
     if failed:
-        notes.append(f"gh could not finish updating the pull request; media that is missing from it is in {PLAY_OUT}")
+        notes.append(f"gh could not finish updating the pull request; media that is missing from it is in {played_session()}")
     else:
         say(f"report written into the body of pull request #{args.pr}" + (f" with {len(files)} media file(s) attached" if files else ""))
     for note in notes:
@@ -2873,30 +2576,26 @@ def cmd_finalize(args):
     starting_head = git("rev-parse", "HEAD")
     if lint_gate(base):
         return 1
-    if session_running():
-        die("this checkout's play session is still running; `harness/gw session stop` first")
     code = cmd_headless(argparse.Namespace(map=args.map, timeout=180, only=None, compare=base, show=25))
     played = 0
-    session = json.loads(read_text(SESSION) or "{}")
+    folder = played_session()
+    session = session_info(folder) if folder else {}
     if session.get("by") == "person" and session.get("recorded") is False:
         say(f"the person's session {session.get('id')} was not recorded, so it cannot be the playtest")
-    if session.get("by") == "person" and session.get("recorded") is not False and session.get("head") == git("rev-parse", "HEAD"):
+    if (not LIVE and session.get("by") == "person" and session.get("recorded") is not False
+            and session.get("head") == git("rev-parse", "HEAD")):
         # A person's session at this commit is the playtest; an agent run would replace it.
-        say(f"playtest: using the person's session {session.get('id')} with {len(load_marks())} mark(s)")
+        say(f"playtest: using the person's session {session.get('id')} with {len(load_marks(folder))} mark(s)")
     elif args.skip_play:
         say("playtest skipped by --skip-play")
-        rmtree(PLAY_OUT)
-    elif not find_client():
-        say("playtest NOT RUN: the Garry's Mod client is not installed (see `harness/gw doctor`)")
-        rmtree(PLAY_OUT)
-        played = 1
+        args.no_play = True
+    elif LIVE:
+        played = cmd_playtest(args)
     else:
-        start_session(argparse.Namespace(map=args.map, res="1280x720", fps=30, timeout=240, no_server=False,
-                                         client_cmd=None, by="agent", streamed=False))
-        try:
-            played = cmd_playtest(args)
-        finally:
-            stop_session()
+        say("playtest NOT RUN: it plays in a live session, which only T3 Code starts. " + NO_SESSION
+            + ", or finalize with --skip-play")
+        args.no_play = True
+        played = 1
     if git("rev-parse", "HEAD") != starting_head:
         die("the checkout changed during finalization; finalize the new revision")
     cmd_packet(args)
@@ -2931,9 +2630,6 @@ def cmd_setup(args):
     say(f"installing/updating Garry's Mod dedicated server (x86-64 branch) into {DS}")
     subprocess.run([str(STEAMCMD / "steamcmd.sh"), "+force_install_dir", str(DS), "+login", "anonymous",
                     "+app_update", "4020", "-beta", "x86-64", "validate", "+quit"], check=True)
-    install_tools()
-    if not install_selkies():
-        say(f"could not fetch Selkies {SELKIES_VERSION}; streamed sessions need it (`--stream vnc` does not)")
     if not install_glualint():
         say(f"could not fetch glualint {GLUALINT_VERSION}; `harness/gw lint` will try again on first use")
     install_compat()
@@ -3035,28 +2731,6 @@ def install_addons():
             say(f"  could not unpack {workshop_id}")
 
 
-SESSION_TOOLS = ["sway", "wf-recorder", "grim", "wayvnc"]  # Arch packages, each named after its program
-
-
-def install_tools():
-    """Unpacks the compositor, capture and stream tools into a private prefix; nothing is
-    installed system-wide. Only the tools the prefix lacks are fetched, with the libraries
-    they need that this system does not have."""
-    missing = [name for name in SESSION_TOOLS if not (TOOLS / "usr/bin" / name).exists()]
-    if not missing:
-        return
-    say(f"fetching {', '.join(missing)} into {TOOLS}")
-    (TOOLS / "pkg").mkdir(parents=True, exist_ok=True)
-    urls = subprocess.run(["pacman", "-Sp", *missing], capture_output=True, text=True, check=True)
-    for url in urls.stdout.split():
-        if "wayland-protocols" in url:
-            continue
-        archive = TOOLS / "pkg" / url.rsplit("/", 1)[1]
-        if not archive.exists():
-            subprocess.run(["curl", "-fsSL", "-o", str(archive), url], check=True)
-        subprocess.run(["bsdtar", "-xf", str(archive), "-C", str(TOOLS), "usr"], check=True)
-
-
 def relay_nodelay():
     """Whether portproxy.py's own check finds TCP_NODELAY on the sockets its TCP relays use."""
     return subprocess.run([sys.executable, str(HARNESS / "portproxy.py"), "check"], capture_output=True,
@@ -3065,24 +2739,16 @@ def relay_nodelay():
 
 def doctor_rows():
     """(id, name, present, detail, fix) for each external dependency."""
-    tailnet = tailnet_address()
     return [
         ("dedicated-server", "dedicated server", (DS / "bin/linux64/srcds").exists(), str(DS), "harness/gw setup"),
         ("bubblewrap", "bubblewrap", bool(shutil.which("bwrap")), "sandbox", "pacman -S bubblewrap"),
         ("ffmpeg", "ffmpeg", bool(shutil.which("ffmpeg")), "video encoding", "pacman -S ffmpeg"),
-        ("session-tools", "session tools", all((TOOLS / "usr/bin" / name).exists() for name in SESSION_TOOLS[:3]),
-         "sway, wf-recorder, grim in a private prefix", "harness/gw setup"),
-        ("stream-server", "stream server", not selkies_problem(),
-         selkies_problem() or f"Selkies {SELKIES_VERSION} in the private prefix, for `session start --streamed`",
-         "harness/gw setup"),
-        ("vnc-server", "VNC server", (TOOLS / "usr/bin/wayvnc").exists(),
-         "wayvnc in the private prefix, for `session start --stream vnc`", "harness/gw setup"),
+        ("xdotool", "xdotool", bool(shutil.which("xdotool")), "input for `gw play xdo` and the game's startup warning",
+         "pacman -S xdotool"),
         ("relay-nodelay", "relay TCP_NODELAY", relay_nodelay(),
          "the Steam relay of an isolated session sends small writes at once", "see harness/portproxy.py"),
         ("network", "network profiles", True, "isolated (default): no outbound network; `--net direct`: shares this "
-         "machine's network, outbound connections possible, no relays", ""),
-        ("tailscale", "tailscale", bool(tailnet), f"streams listen on {tailnet}" if tailnet else
-         "not connected: streams listen on 127.0.0.1 only", "install Tailscale and run `tailscale up`"),
+         "machine's network, outbound connections possible, no Steam relay", ""),
         ("game-client", "game client", bool(find_client()), str(find_client() or "needed for play sessions only"),
          "install Garry's Mod (app 4000) through Steam"),
         ("codex", "codex", bool(shutil.which("codex")), "runs the playtest agent", "install the Codex CLI"),
@@ -3113,7 +2779,7 @@ def main():
     parser = argparse.ArgumentParser(prog="gw", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("setup", help="install or update the dedicated server and the session tools").set_defaults(
+    sub.add_parser("setup", help="install or update the dedicated server, glualint and the Workshop content").set_defaults(
         fn=cmd_setup, json_out=True)
     sub.add_parser("prepare", help="prepare this checkout (nothing to do: its run state is made on first use)").set_defaults(
         fn=cmd_prepare, json_out=True)
@@ -3152,32 +2818,6 @@ def main():
     p.add_argument("--timeout", type=int, default=180)
     p.set_defaults(fn=cmd_dump)
 
-    def start_options(p):
-        p.add_argument("--map", default="gm_construct")
-        p.add_argument("--res", default="1280x720")
-        p.add_argument("--fps", type=int, default=30, help="recording frame rate")
-        p.add_argument("--fps-max", type=int, metavar="N",
-                       help=f"the game's frame cap, 0 for none (default: none for a person's session, else "
-                            f"GMOD_FPS_MAX or {FPS_MAX}; never below --fps while recording)")
-        p.add_argument("--timeout", type=int, default=240)
-        p.add_argument("--no-server", action="store_true")
-        p.add_argument("--client-cmd", help="run this instead of the game client (for testing the session itself)")
-        p.add_argument("--by", choices=["person", "agent"], help="who plays; a person's session is always streamed")
-        p.add_argument("--streamed", action="store_true", help="serve the session to a browser on the tailnet (or loopback)")
-        p.add_argument("--stream", choices=["webrtc", "websockets", "vnc"],
-                       help="how a streamed session is served (default webrtc; implies --streamed)")
-        p.add_argument("--listen", metavar="ADDRESS", help="stream address (default: this machine's tailnet IPv4, else 127.0.0.1)")
-        p.add_argument("--stream-fps", type=int, default=60, help="highest frame rate the stream sends")
-        p.add_argument("--tls-cert", metavar="FILE", help="serve the Selkies page over HTTPS with this certificate (PEM)")
-        p.add_argument("--tls-key", metavar="FILE", help="the certificate's private key (PEM)")
-        p.add_argument("--net", choices=["isolated", "direct"], default="isolated",
-                       help="isolated (default): the session has only its own loopback and no outbound network; "
-                            "Steam and the stream cross through relays. direct: the session shares this machine's "
-                            "network, so it CAN make outbound connections; no relays, the stream server binds its "
-                            "port itself and the game reaches Steam directly")
-        p.add_argument("--record", action=argparse.BooleanOptionalAction,
-                       help="run the screen recorder that marks and the packet need (default: on, off with --net direct)")
-
     def mark_options(p):
         p.add_argument("note", help="what happened, in a sentence")
         span = p.add_mutually_exclusive_group()
@@ -3190,26 +2830,29 @@ def main():
         p.add_argument("--by", choices=["person", "agent"], help="who marks (default: who the session is by)")
         p.set_defaults(fn=cmd_mark, json_out=True)
 
-    session = sub.add_parser("session", help="a recorded play session as JSON verbs: start, stop, status")
-    ssub = session.add_subparsers(dest="session_cmd", required=True)
-    p = ssub.add_parser("start", help="start this checkout's session; streamed for a person")
-    start_options(p)
+    session = sub.add_parser("session", help="T3 Code's play session (harness contract 2)")
+    p = session.add_subparsers(dest="session_cmd", required=True).add_parser(
+        "run", help="play this checkout on the desktop T3 Code gives, in the foreground, until the game exits")
+    p.add_argument("--by", choices=["person", "agent"], default="agent", help="who plays: a person's session has no frame cap")
+    p.add_argument("--net", choices=["isolated", "direct"], default="isolated",
+                   help="isolated (default): the game has only its own loopback and no outbound network; Steam "
+                        "crosses through a relay. direct: it shares this machine's network, so it CAN make outbound "
+                        "connections, and reaches Steam directly")
     p.add_argument("--claim", help="start this claim tour when the character loads")
-    p.set_defaults(fn=cmd_session_start, json_out=True)
-    ssub.add_parser("stop", help="stop the session and finish the recording").set_defaults(fn=cmd_session_stop, json_out=True)
-    ssub.add_parser("status", help="the running session and how to attach to it").set_defaults(
-        fn=cmd_session_status, json_out=True)
-    mark_options(sub.add_parser("mark", help="mark a moment or range of the running session with a note"))
+    p.add_argument("--map", default="gm_construct")
+    p.add_argument("--fps-max", type=int, metavar="N",
+                   help=f"the game's frame cap, 0 for none (default: none for a person's session, else "
+                        f"GMOD_FPS_MAX or {FPS_MAX}; never below the recording's 30)")
+    p.add_argument("--timeout", type=int, default=240, help="seconds the game has to start and load the map")
+    p.add_argument("--client-cmd", default=os.environ.get("GW_CLIENT_CMD") or None,
+                   help="run this instead of the game client, with a dedicated server (default: GW_CLIENT_CMD)")
+    p.set_defaults(fn=cmd_session_run, json_out=True, lines=True)
+    mark_options(sub.add_parser("mark", help="mark a moment or range of the live session with a note"))
 
-    play = sub.add_parser("play", help="drive a recorded client session in an isolated Wayland session")
+    play = sub.add_parser("play", help="drive the live session T3 Code started (its variables set)")
     psub = play.add_subparsers(dest="play_cmd", required=True)
-    p = psub.add_parser("start", help="start compositor, server, recorder and client")
-    start_options(p)
-    p.set_defaults(fn=cmd_play_start)
-    psub.add_parser("stop", help="stop the session and encode the recording").set_defaults(fn=cmd_play_stop)
-    psub.add_parser("status").set_defaults(fn=cmd_play_status)
     mark_options(psub.add_parser("mark", help="same as `gw mark`"))
-    p = psub.add_parser("shot", help="save a screenshot of the session")
+    p = psub.add_parser("shot", help="save a screenshot of the session as shots/NN_<name>.png in its folder")
     p.add_argument("name")
     p.set_defaults(fn=cmd_play_shot)
     p = psub.add_parser("type", help="type TEXT into the focused field with real key events")
@@ -3249,7 +2892,7 @@ def main():
         p.add_argument("--effort", default="medium", help="reasoning effort: low, medium, high, xhigh")
         p.add_argument("--minutes", type=int, default=10)
 
-    p = sub.add_parser("playtest", help="have the playtest agent drive the running session")
+    p = sub.add_parser("playtest", help="have the playtest agent drive the live session")
     playtest_options(p)
     p.set_defaults(fn=cmd_playtest)
 
@@ -3271,7 +2914,7 @@ def main():
     p.add_argument("--dry-run", action="store_true", help="build the report but upload, edit and post nothing")
     p.set_defaults(fn=cmd_publish)
 
-    p = sub.add_parser("finalize", help="headless gate + recorded playtest + report; the one command for a PR")
+    p = sub.add_parser("finalize", help="headless gate + playtest in the live session + report; the one command for a PR")
     playtest_options(p)
     p.add_argument("--map", default="gm_construct")
     p.add_argument("--skip-play", action="store_true", help="headless stage only")
@@ -3280,8 +2923,9 @@ def main():
     p.set_defaults(fn=cmd_finalize)
 
     args = parser.parse_args()
-    global JSON_MODE, RESULT
+    global JSON_MODE, LINES, RESULT
     JSON_MODE = getattr(args, "json_out", False) or getattr(args, "json", False)
+    LINES = getattr(args, "lines", False)
     if JSON_MODE:
         # The one document keeps standard output; what anything else writes there, SteamCMD and
         # the server included, goes to standard error.
@@ -3292,8 +2936,6 @@ def main():
         die(f"T3CODE_SLOT must be a whole number from 0 to 99, not {SLOT!r}")
     if not REPO.is_dir():
         die(f"T3CODE_WORKTREE_PATH is not a folder: {REPO}")
-    if STREAM_PATH and not re.fullmatch(r"/?([A-Za-z0-9._~-]+/)*[A-Za-z0-9._~-]*", STREAM_PATH):
-        die(f"T3CODE_STREAM_PATH must be a URL path of letters, digits and ._~-, not {STREAM_PATH!r}")
     if not JSON_MODE:
         sys.exit(args.fn(args))
     try:

@@ -40,7 +40,7 @@ Everything goes through `harness/gw play <command>`; each prints JSON.
   screen); `worldPanel`, when one is open, is the list of options beside a thing (or held in
   front of you), with each row's `label`, whether it is `enabled` and which one is `aimed` at.
   Start here, and call it after every action that should have changed something.
-- `shot <name>` — saves a screenshot and prints its path. Open the image and look at it:
+- `shot <name>` — saves a screenshot (PNG) and prints its path. Open the image and look at it:
   it is the only way to know what the screen really shows. Take one before and after each
   thing you verify, with a name that says what it shows.
 - `panels` — visible UI panels with text, rectangles and click centres.

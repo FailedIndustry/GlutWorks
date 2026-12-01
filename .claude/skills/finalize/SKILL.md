@@ -38,5 +38,8 @@ harness/gw finalize --pr <number>
   checks file for that plugin or feature (see `harness/README.md`, "Adding a check") in the
   same PR. Read the checks already in that file first; they are the ones the change is most
   likely to break.
-- `harness/gw doctor` explains anything missing. Never work around a missing game client by
-  claiming the playtest passed; report it as not run.
+- The playtest plays in a live session, which only T3 Code starts: call the
+  `harness_session_start` tool and run finalize with the variables it
+  returns. From a plain shell finalize reports the playtest as not run.
+- `harness/gw doctor` explains anything missing. Never work around a missing game client or
+  session by claiming the playtest passed; report it as not run.
