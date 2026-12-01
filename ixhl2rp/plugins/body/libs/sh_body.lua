@@ -69,7 +69,7 @@ local LAYER_ORDER = {
 
 local function Definition(item)
 	if (isstring(item)) then
-		return ix.item.list[item]
+		return gr.item.list[item]
 	end
 
 	return item
@@ -226,7 +226,7 @@ function gr.body.HasBiomonitor(client)
 
 	local character = client:GetCharacter()
 	local factionIndex = character and character:GetFaction() or client:Team()
-	local faction = ix.faction and ix.faction.indices and ix.faction.indices[factionIndex]
+	local faction = gr.faction and gr.faction.indices and gr.faction.indices[factionIndex]
 
 	return faction != nil and faction.bClimateSealed == true
 end

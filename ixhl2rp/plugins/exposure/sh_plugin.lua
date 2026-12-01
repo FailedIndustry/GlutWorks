@@ -20,7 +20,7 @@ gr.exposure.heatSources = gr.exposure.heatSources or {}
 
 gr.char.RegisterVar("temperature", {
 	field = "temperature",
-	fieldType = ix.type.number,
+	fieldType = gr.type.number,
 	default = 0,
 	isLocal = true,
 	bNoDisplay = true
@@ -28,35 +28,35 @@ gr.char.RegisterVar("temperature", {
 
 gr.char.RegisterVar("wetness", {
 	field = "wetness",
-	fieldType = ix.type.number,
+	fieldType = gr.type.number,
 	default = 0,
 	isLocal = true,
 	bNoDisplay = true
 })
 
-ix.config.Add("exposureEnabled", true, "Whether characters get cold, hot and wet. Off puts everyone back to comfortable and dry.", function(oldValue, newValue)
+gr.config.Add("exposureEnabled", true, "Whether characters get cold, hot and wet. Off puts everyone back to comfortable and dry.", function(oldValue, newValue)
 	if (SERVER) then
 		PLUGIN:OnEnabledChanged(newValue)
 	end
 end, {category = "Exposure"})
 
-ix.config.Add("exposureTickTime", 5, "Seconds between body temperature and wetness updates.", function(oldValue, newValue)
+gr.config.Add("exposureTickTime", 5, "Seconds between body temperature and wetness updates.", function(oldValue, newValue)
 	if (SERVER) then
 		PLUGIN:StartTimer()
 	end
 end, {data = {min = 1, max = 60}, category = "Exposure"})
 
-ix.config.Add("exposureAdjustTime", 20, "Minutes the body takes to go from comfortable to the worst cold or heat. Recovering is faster.", nil, {
+gr.config.Add("exposureAdjustTime", 20, "Minutes the body takes to go from comfortable to the worst cold or heat. Recovering is faster.", nil, {
 	data = {min = 1, max = 240},
 	category = "Exposure"
 })
 
-ix.config.Add("exposureDamage", 1, "Damage per tick while hypothermic or in heatstroke. 0 disables it.", nil, {
+gr.config.Add("exposureDamage", 1, "Damage per tick while hypothermic or in heatstroke. 0 disables it.", nil, {
 	data = {min = 0, max = 50},
 	category = "Exposure"
 })
 
-ix.config.Add("exposureLethal", false, "Whether exposure alone can kill. When off it never takes a player below a little health.", nil, {
+gr.config.Add("exposureLethal", false, "Whether exposure alone can kill. When off it never takes a player below a little health.", nil, {
 	category = "Exposure"
 })
 
@@ -170,7 +170,7 @@ end
 function gr.exposure.GetFaction(client)
 	local character = IsValid(client) and client:GetCharacter()
 
-	return character and ix.faction.indices[character:GetFaction()] or nil
+	return character and gr.faction.indices[character:GetFaction()] or nil
 end
 
 --- Whether the player's faction wears a climate-sealed suit and so stays out of the system.
@@ -183,7 +183,7 @@ end
 --- Whether the system applies to the player now: enabled, alive with a character, not in noclip or observing,
 -- not climate-sealed.
 function gr.exposure.Applies(client)
-	if (!ix.config.Get("exposureEnabled", true) or !IsValid(client) or !client:GetCharacter() or !client:Alive()) then
+	if (!gr.config.Get("exposureEnabled", true) or !IsValid(client) or !client:GetCharacter() or !client:Alive()) then
 		return false
 	end
 
@@ -251,8 +251,8 @@ function PLUGIN:SetupMove(client, moveData)
 	end
 end
 
-ix.util.Include("sv_plugin.lua")
-ix.util.Include("cl_plugin.lua")
+gr.util.Include("sv_plugin.lua")
+gr.util.Include("cl_plugin.lua")
 
 -- Built-in heat sources. A smelter's station class is added at InitializedPlugins (sv_plugin.lua).
 gr.exposure.RegisterHeatSource("env_fire", {
@@ -266,13 +266,13 @@ gr.exposure.RegisterHeatSource("env_fire", {
 })
 
 local function SetCommand(name, setter, low, high, phrase)
-	ix.command.Add(name, {
+	gr.command.Add(name, {
 		description = "@cmd" .. name,
 		privilege = "Manage Character Attributes",
 		adminOnly = true,
 		arguments = {
-			ix.type.character,
-			ix.type.number
+			gr.type.character,
+			gr.type.number
 		},
 		OnRun = function(self, client, target, value)
 			local amount = math.Clamp(math.Round(value), low, high)

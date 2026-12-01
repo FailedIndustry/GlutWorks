@@ -1,6 +1,6 @@
 local pad = gr.datapad
-local INVENTORY = ix.meta.inventory
-local ITEM = ix.meta.item
+local INVENTORY = gr.meta.inventory
+local ITEM = gr.meta.item
 util.AddNetworkString("grPadFrisk")
 util.AddNetworkString("grPadFriskStart")
 pad.HIDDEN_THRESHOLD = pad.HIDDEN_THRESHOLD or 0.7
@@ -91,7 +91,7 @@ local function friskFilterFor(client, inv)
 		return info.datapadFoundIDs, info.entity
 	end
 
-	local open = IsValid(client) and client.ixOpenStorage
+	local open = IsValid(client) and client.grOpenStorage
 	local openInfo = open and open.storageInfo
 	if (!openInfo or !openInfo.datapadFoundIDs) then return nil end
 	if (inv == open) then
@@ -209,7 +209,7 @@ function pad.WrapFriskReplication()
 				end
 			end
 
-			net.Start("ixInventorySync")
+			net.Start("grInventorySync")
 				net.WriteTable(slots)
 				net.WriteUInt(self:GetID(), 32)
 				net.WriteUInt(self.w, 6)
@@ -273,7 +273,7 @@ function pad.WrapFriskReplication()
 			return pad.stockSetData(self, key, value, receivers, noSave, noCheckEntity)
 		end
 
-		local inv = ix.item.inventories[self.invID or 0]
+		local inv = gr.item.inventories[self.invID or 0]
 		if (!inv) then
 			return pad.stockSetData(self, key, value, receivers, noSave, noCheckEntity)
 		end
@@ -307,7 +307,7 @@ function pad.WrapFriskReplication()
 
 	pad.friskTransfer = function(self, invID, x, y, client, noReplication, isLogical)
 		if (IsValid(client)) then
-			local curInv = ix.item.inventories[self.invID or 0]
+			local curInv = gr.item.inventories[self.invID or 0]
 
 			if (curInv and !pad.FriskCanSee(client, curInv, self.id)) then
 				return false, "notAllowed"
@@ -318,7 +318,7 @@ function pad.WrapFriskReplication()
 	end
 
 	pad.friskItemRemove = function(self, bNoReplication, bNoDelete)
-		local inv = ix.item.inventories[self.invID or 0]
+		local inv = gr.item.inventories[self.invID or 0]
 
 		if (bNoReplication or !inv or (self.invID or 0) == 0) then
 			return pad.stockItemRemove(self, bNoReplication, bNoDelete)
@@ -401,13 +401,13 @@ function pad.EndFrisk(client)
 	if (!s) then return end
 	sessions[client], subjects[s.target] = nil, nil
 	update(s)
-	if (IsValid(client) and client.ixOpenStorage == s.inv) then gr.storage.Close(s.inv, client) end
+	if (IsValid(client) and client.grOpenStorage == s.inv) then gr.storage.Close(s.inv, client) end
 end
 
 function pad.BeginFrisk(client, target, mode)
 	if (!reachable(client, target) or !target:GetCharacter() or client == target) then return false end
 	local inv = target:GetCharacter():GetInventory()
-	if (!inv or subjects[target] or sessions[client] or client.ixOpenStorage or ix.storage.InUse(inv)) then return false end
+	if (!inv or subjects[target] or sessions[client] or client.grOpenStorage or gr.storage.InUse(inv)) then return false end
 	mode = pad.NormalizeFriskMode(mode)
 	local plan, stepDuration = pad.BuildFriskPlan(inv, mode)
 	local s = {
@@ -443,7 +443,7 @@ end
 function pad.UpdateFrisks(now)
 	for client, s in pairs(sessions) do
 		if (!reachable(client, s.target) or client:GetCharacter() != s.char or !s.target:GetCharacter()
-			or s.target:GetCharacter():GetInventory() != s.inv or (client.ixOpenStorage and client.ixOpenStorage != s.inv)) then
+			or s.target:GetCharacter():GetInventory() != s.inv or (client.grOpenStorage and client.grOpenStorage != s.inv)) then
 			pad.EndFrisk(client)
 		elseif (!s.complete and now >= s.next) then
 			local stage = s.plan[s.stage]
@@ -473,7 +473,7 @@ function pad.UpdateFrisks(now)
 			update(s, nextStage or {region = "complete", label = "Search complete", hidden = false}, found, false)
 			if (!nextStage) then
 				s.complete = true
-				if (ix.storage.InUse(s.inv)) then
+				if (gr.storage.InUse(s.inv)) then
 					pad.EndFrisk(client)
 				else
 					local foundFilter = s.mode == "hasty" and table.Copy(s.foundIDs) or nil

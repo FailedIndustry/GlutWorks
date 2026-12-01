@@ -55,7 +55,7 @@ if (SERVER) then
 			return 1
 		end
 
-		local regen = math.max(tonumber(ix.config.Get("oreRichnessRegen", 7200)) or 7200, 1)
+		local regen = math.max(tonumber(gr.config.Get("oreRichnessRegen", 7200)) or 7200, 1)
 		local elapsed = math.max(os.time() - (tonumber(self.lastHarvest) or os.time()), 0)
 
 		return math.Clamp(richness + elapsed / regen, 0, 1)
@@ -69,7 +69,7 @@ if (SERVER) then
 	end
 
 	function ENT:GetRichnessFloor()
-		return math.Clamp(tonumber(ix.config.Get("oreRichnessFloor", 0.25)) or 0.25, 0, 1)
+		return math.Clamp(tonumber(gr.config.Get("oreRichnessFloor", 0.25)) or 0.25, 0, 1)
 	end
 
 	function ENT:ApplyStage()
@@ -175,7 +175,7 @@ if (SERVER) then
 
 	--- Hides the node until `respawnAt` (os.time), by default the configured delay from now.
 	function ENT:Deplete(respawnAt)
-		self.respawnAt = respawnAt or os.time() + ix.config.Get("oreNodeRespawnTime", 1800)
+		self.respawnAt = respawnAt or os.time() + gr.config.Get("oreNodeRespawnTime", 1800)
 		self:SetNoDraw(true)
 		self:SetNotSolid(true)
 		self:DrawShadow(false)

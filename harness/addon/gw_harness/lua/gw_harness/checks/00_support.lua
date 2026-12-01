@@ -196,7 +196,7 @@ end
 
 -- The plugin with this unique ID, or nil after reporting it as missing through fail.
 local function Plugin(uniqueID, fail)
-	local plugin = ix.plugin.list[uniqueID]
+	local plugin = gr.plugin.list[uniqueID]
 
 	if (!plugin) then
 		fail(uniqueID .. " is not loaded")
@@ -210,14 +210,14 @@ local function WithConfig(values, fn)
 	local old = {}
 
 	for k, v in pairs(values) do
-		old[k] = ix.config.Get(k)
-		ix.config.Set(k, v)
+		old[k] = gr.config.Get(k)
+		gr.config.Set(k, v)
 	end
 
 	local ok, err = pcall(fn)
 
 	for k, v in pairs(old) do
-		ix.config.Set(k, v)
+		gr.config.Set(k, v)
 	end
 
 	if (!ok) then error(err, 0) end
@@ -259,12 +259,12 @@ local function ResetBot(bot)
 		bot:Spawn()
 	end
 
-	if (IsValid(bot.ixRagdoll)) then
-		bot.ixRagdoll.ixWeapons = nil
+	if (IsValid(bot.grRagdoll)) then
+		bot.grRagdoll.grWeapons = nil
 		bot:SetRagdolled(false)
 	end
 
-	bot.ixRagdoll = nil
+	bot.grRagdoll = nil
 	bot.grKnockoutGrace = nil
 	bot:SetHealth(100)
 	bot:SetArmor(0)
@@ -282,7 +282,7 @@ end
 local function ClearAround(bot, keep)
 	for _, entity in ipairs(ents.FindInSphere(bot:GetShootPos(), 200)) do
 		if (entity != keep and entity != bot and entity:GetOwner() != bot and !entity:IsPlayer() and
-			(entity:GetClass() == "ix_item" or IsValid(entity:GetPhysicsObject()))) then
+			(entity:GetClass() == "gr_item" or IsValid(entity:GetPhysicsObject()))) then
 			entity:SetPos(entity:GetPos() + Vector(0, 0, 4000))
 		end
 	end
@@ -294,7 +294,7 @@ end
 local function Occupied(bot, position)
 	for _, entity in ipairs(ents.FindInSphere(position + Vector(0, 0, 36), 96)) do
 		if (entity != bot and !(entity:GetOwner() == bot and !entity:IsMarkedForDeletion())) then
-			if (entity:IsPlayer() or entity:IsWeapon() or entity:GetClass() == "ix_item" or IsValid(entity:GetPhysicsObject())) then
+			if (entity:IsPlayer() or entity:IsWeapon() or entity:GetClass() == "gr_item" or IsValid(entity:GetPhysicsObject())) then
 				return true
 			end
 		end
@@ -363,8 +363,8 @@ local function ResetBotFully(bot)
 		bot:SetRestricted(false)
 	end
 
-	if (IsValid(bot.ixRagdoll)) then
-		bot.ixRagdoll.ixWeapons = nil
+	if (IsValid(bot.grRagdoll)) then
+		bot.grRagdoll.grWeapons = nil
 		bot:SetRagdolled(false)
 	end
 
@@ -372,7 +372,7 @@ local function ResetBotFully(bot)
 		bot:GodDisable()
 	end
 
-	bot.ixRagdoll = nil
+	bot.grRagdoll = nil
 	bot.grKnockoutGrace = nil
 	bot:SetNetVar("deathTime", nil)
 	bot:SetHealth(100)
@@ -406,23 +406,23 @@ local function NewCharacter(client)
 
 	local current = client:GetCharacter()
 	local id = standInCharacterID
-	local character = ix.char.New({
+	local character = gr.char.New({
 		name = "Hygiene " .. id,
-		faction = ix.faction.indices[current:GetFaction()].uniqueID,
+		faction = gr.faction.indices[current:GetFaction()].uniqueID,
 		model = current:GetModel()
 	}, id, client, client:SteamID64())
 	character.isBot = true
 
-	local inventory = ix.inventory.Create(ix.config.Get("inventoryWidth"), ix.config.Get("inventoryHeight"), id)
+	local inventory = gr.inventory.Create(gr.config.Get("inventoryWidth"), gr.config.Get("inventoryHeight"), id)
 	inventory:SetOwner(id)
 	inventory.noSave = true
 	character.vars.inv = {inventory}
-	ix.char.loaded[id] = character
+	gr.char.loaded[id] = character
 
 	return character
 end
 
--- Switches client to character with the same steps as Helix's ixCharacterChoose receiver. The character is
+-- Switches client to character with the same steps as Helix's grCharacterChoose receiver. The character is
 -- changed even if a hook throws.
 local function Switch(client, character)
 	local previous = client:GetCharacter()
@@ -452,20 +452,20 @@ local function GiveItem(inventory, uniqueID)
 	error(uniqueID .. " was added but is not in the inventory")
 end
 
--- The ix_item entities that exist now, as a set, for NewItemEntities.
+-- The gr_item entities that exist now, as a set, for NewItemEntities.
 local function ItemEntities()
 	local result = {}
 
-	for _, v in ipairs(ents.FindByClass("ix_item")) do result[v] = true end
+	for _, v in ipairs(ents.FindByClass("gr_item")) do result[v] = true end
 
 	return result
 end
 
--- The ix_item entities that were not in `before` (from ItemEntities).
+-- The gr_item entities that were not in `before` (from ItemEntities).
 local function NewItemEntities(before)
 	local result = {}
 
-	for _, v in ipairs(ents.FindByClass("ix_item")) do
+	for _, v in ipairs(ents.FindByClass("gr_item")) do
 		if (!before[v]) then result[#result + 1] = v end
 	end
 
@@ -569,7 +569,7 @@ local function Capture(client, fn)
 
 	Scoped(function(defer)
 		local notifyLocalized, notify = gr.util.NotifyLocalized, gr.util.Notify
-		local start, logAdd = net.Start, ix.log.Add
+		local start, logAdd = net.Start, gr.log.Add
 
 		Replace(defer, gr.util, "NotifyLocalized", function(message, recipient, ...)
 			if (recipient == client) then seen.notices[#seen.notices + 1] = message end
@@ -583,7 +583,7 @@ local function Capture(client, fn)
 			seen.nets[#seen.nets + 1] = name
 			return start(name, ...)
 		end)
-		Replace(defer, ix.log, "Add", function(logClient, logType, ...)
+		Replace(defer, gr.log, "Add", function(logClient, logType, ...)
 			seen.logs[#seen.logs + 1] = logType
 			return logAdd(logClient, logType, ...)
 		end)
@@ -782,8 +782,8 @@ end
 
 -- Runs a chat command as the client, clearing the command cooldown first.
 function S.Command(client, text)
-	client.ixCommandCooldown = nil
-	ix.command.Parse(client, text)
+	client.grCommandCooldown = nil
+	gr.command.Parse(client, text)
 end
 
 -- How much of an item the inventory holds (gr.stack.Count when stacking is loaded).

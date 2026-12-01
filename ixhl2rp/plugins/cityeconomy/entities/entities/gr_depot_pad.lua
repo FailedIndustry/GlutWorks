@@ -31,10 +31,10 @@ if (SERVER) then
 		self.grImportQueue = self.grImportQueue or {}
 
 		if (!self.grNextDeparture) then
-			self.grNextDeparture = os.time() + math.max(math.floor(tonumber(ix.config.Get("depotInterval", 1800)) or 1800), 1)
+			self.grNextDeparture = os.time() + math.max(math.floor(tonumber(gr.config.Get("depotInterval", 1800)) or 1800), 1)
 		end
 
-		local plugin = ix.plugin.list.cityeconomy
+		local plugin = gr.plugin.list.cityeconomy
 
 		if (plugin and !self.grRestoring) then
 			plugin:QueueSave()
@@ -42,13 +42,13 @@ if (SERVER) then
 	end
 
 	function ENT:Use(activator)
-		if (!IsValid(activator) or !activator:IsPlayer() or (activator.ixNextOpen or 0) >= CurTime()) then
+		if (!IsValid(activator) or !activator:IsPlayer() or (activator.grNextOpen or 0) >= CurTime()) then
 			return
 		end
 
-		activator.ixNextOpen = CurTime() + 1
+		activator.grNextOpen = CurTime() + 1
 
-		local plugin = ix.plugin.list.cityeconomy
+		local plugin = gr.plugin.list.cityeconomy
 
 		if (!plugin or !plugin:OpenDepot(activator, self)) then
 			self:EmitSound("doors/default_locked.wav")
@@ -56,7 +56,7 @@ if (SERVER) then
 	end
 
 	function ENT:OnRemove()
-		local plugin = ix.plugin.list.cityeconomy
+		local plugin = gr.plugin.list.cityeconomy
 
 		if (plugin) then
 			plugin:QueueSave()

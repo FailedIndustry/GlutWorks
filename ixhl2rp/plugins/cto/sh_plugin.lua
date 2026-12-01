@@ -3,12 +3,12 @@ PLUGIN.name = "Combine Technology Overlay"
 PLUGIN.author = "Trudeau & Aspect™"
 PLUGIN.description = "A Helix port of the modern overhaul of Combine technology designed with non-intrusiveness and responsiveness in mind."
 
-ix.util.Include("cl_hooks.lua")
-ix.util.Include("cl_plugin.lua")
-ix.util.Include("sh_commands.lua")
-ix.util.Include("sh_configs.lua")
-ix.util.Include("sv_hooks.lua")
-ix.util.Include("sv_plugin.lua")
+gr.util.Include("cl_hooks.lua")
+gr.util.Include("cl_plugin.lua")
+gr.util.Include("sh_commands.lua")
+gr.util.Include("sh_configs.lua")
+gr.util.Include("sv_hooks.lua")
+gr.util.Include("sv_plugin.lua")
 
 PLUGIN.sociostatusColors = {
 	GREEN = Color(0, 255, 0),

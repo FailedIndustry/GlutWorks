@@ -1,16 +1,16 @@
 local PLUGIN = PLUGIN
 
-ix.log.AddType("datafile_entryadd", function(player, ...)
+gr.log.AddType("datafile_entryadd", function(player, ...)
 	local arg = {...}
 	return Format("%s has added an entry to %s's datafile with category: %s", player:Name(), arg[1], arg[2])
 end, FLAG_WARNING)
 
-ix.log.AddType("datafile_entryrem", function(player, ...)
+gr.log.AddType("datafile_entryrem", function(player, ...)
 	local arg = {...}
 	return Format("%s has removed an entry of %s's datafile with category: %s", player:Name(), arg[1], arg[2])
 end, FLAG_WARNING)
 
-ix.log.AddType("datafile_civilstatus", function(player, ...)
+gr.log.AddType("datafile_civilstatus", function(player, ...)
 	local arg = {...}
 	return Format("%s has changed %s's Civil Status to: %s", player:Name(), arg[1], arg[2])
 end, FLAG_WARNING)
@@ -44,7 +44,7 @@ function Datafile:UpdateDatafile(player, GenericData, datafile)
 		return
 	end
 
-	local updateObj = mysql:Update("ix_datafile")
+	local updateObj = mysql:Update("gr_datafile")
 		updateObj:Where("CharacterID", character:GetID())
 		updateObj:Where("SteamID", player:SteamID())
 		updateObj:Where("Schema", Schema.folder)
@@ -105,7 +105,7 @@ function Datafile:AddEntry(category, text, points, player, poster, bCommand)
 	self:UpdateDatafile(player, GenericData, datafile)
 
 	if (!bCommand) then
-		ix.log.Add(poster, "datafile_entryadd", player:Name(), category)
+		gr.log.Add(poster, "datafile_entryadd", player:Name(), category)
 	end
 
 	return true
@@ -141,7 +141,7 @@ function Datafile:SetCivilStatus(player, poster, civilStatus)
 	self:AddEntry("union", poster:GetCharacter():GetName() .. " has changed " .. player:GetCharacter():GetName() .. "'s Civil Status to: " .. civilStatus, 0, player, poster)
 	self:UpdateDatafile(player, GenericData, self:ReturnDatafile(player))
 
-	ix.log.Add(poster, "datafile_civilstatus", player:Name(), civilStatus)
+	gr.log.Add(poster, "datafile_civilstatus", player:Name(), civilStatus)
 
 	return true
 end
@@ -218,7 +218,7 @@ function Datafile:RemoveEntry(player, target, key, date, category, text)
 
 	self:UpdateDatafile(target, self:ReturnGenericData(target), datafile)
 
-	ix.log.Add(player, "datafile_entryrem", target:Name(), category)
+	gr.log.Add(player, "datafile_entryrem", target:Name(), category)
 
 	return true
 end
@@ -303,7 +303,7 @@ end
 
 -- If the player is apart of any of the factions allowing a datafile, return false.
 function Datafile:IsRestrictedFaction(player)
-	local factionTable = ix.faction.indices[player:Team()]
+	local factionTable = gr.faction.indices[player:Team()]
 
 	return !(factionTable and factionTable.bAllowDatafile)
 end

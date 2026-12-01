@@ -112,7 +112,7 @@ function PLUGIN:PlaceItem(item, data)
 		return false
 	end
 	if (!gr.stack.Take(client:GetCharacter():GetInventory(), stock.item, cost)) then
-		client:Notify("You need " .. cost .. " kg of " .. ix.item.list[stock.item].name:lower() .. ".")
+		client:Notify("You need " .. cost .. " kg of " .. gr.item.list[stock.item].name:lower() .. ".")
 		return false
 	end
 	local entity = self:SpawnStock(kind, pose, owner, nil, trace.Entity.fieldID)

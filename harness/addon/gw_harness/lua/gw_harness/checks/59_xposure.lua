@@ -83,7 +83,7 @@ local function Environment(weather, hour, month, bOutdoors, extra)
 	local definition = gr.weather.types[weather]
 	local outdoor = gr.weather.ComputeTemperature(hour, month, definition.temperature)
 	local env = {
-		air = bOutdoors and outdoor or Lerp(gr.weather.INDOOR_DAMPING, outdoor, ix.config.Get("weatherIndoorTemperature", 15)),
+		air = bOutdoors and outdoor or Lerp(gr.weather.INDOOR_DAMPING, outdoor, gr.config.Get("weatherIndoorTemperature", 15)),
 		outdoors = bOutdoors,
 		precipitation = bOutdoors and definition.precipitation or 0,
 		wind = bOutdoors and definition.wind or definition.wind * gr.weather.INDOOR_WIND,
@@ -107,7 +107,7 @@ GWH.Check("exposure: comfort band and targets meet the sanity targets under the 
 		Expect(fail, "unclothed band low", low, 18)
 		Expect(fail, "unclothed band high", high, 26)
 
-		local citizen = ix.faction.indices[FACTION_CITIZEN].warmth
+		local citizen = gr.faction.indices[FACTION_CITIZEN].warmth
 		Expect(fail, "citizen faction warmth", citizen, 8)
 
 		low, high = plugin:GetComfortBand(citizen)
@@ -121,7 +121,7 @@ GWH.Check("exposure: comfort band and targets meet the sanity targets under the 
 		Expect(fail, "the target is proportional", plugin:GetTarget(6), 50)
 		Expect(fail, "the target is clamped", plugin:GetTarget(40), 100)
 
-		local coat = citizen + ix.item.list.winter_coat.warmth + ix.item.list.rain_poncho.warmth
+		local coat = citizen + gr.item.list.winter_coat.warmth + gr.item.list.rain_poncho.warmth
 		local cases = {
 			{"clear spring noon outdoors", Environment("clear", 12, 4.5, true), 0, citizen, 0, 0},
 			{"clear summer 15:00 outdoors", Environment("clear", 15, 7.5, true), 0, citizen, 0, 0},
@@ -191,7 +191,7 @@ GWH.Check("exposure: clothing warmth follows condition, faction base and the sea
 		poncho:SetData("equip", nil)
 
 		S.Become(bot, FACTION_MPF)
-		Near(fail, "MPF base warmth", plugin:GetClothing(bot).warmth, ix.faction.indices[FACTION_MPF].warmth)
+		Near(fail, "MPF base warmth", plugin:GetClothing(bot).warmth, gr.faction.indices[FACTION_MPF].warmth)
 		Near(fail, "MPF base rain protection", plugin:GetClothing(bot).waterproof, 0.7)
 
 		if (gr.exposure.IsSealed(bot)) then fail("MPF counts as sealed") end
@@ -246,7 +246,7 @@ GWH.Check("exposure: temperature moves at the configured rate and recovers faste
 
 		if (back >= minutes / 2) then fail("warming back took " .. back .. " minutes, cooling " .. minutes) end
 
-		ix.config.Set("exposureAdjustTime", 10)
+		gr.config.Set("exposureAdjustTime", 10)
 		Near(fail, "faster with a shorter adjust time", plugin:ApproachTemperature(0, -100, 60), -10, 1e-6)
 	end)
 end)
@@ -313,7 +313,7 @@ GWH.Check("exposure: heat sources warm by distance, and the registry", function(
 
 	if (!gr.exposure.heatSources.env_fire) then fail("env_fire is not a heat source") end
 
-	local craft = ix.plugin.list.ixcraft and ix.plugin.list.ixcraft.craft
+	local craft = gr.plugin.list.ixcraft and gr.plugin.list.ixcraft.craft
 	local smelters = 0
 
 	for id, station in pairs(craft and craft.stations or {}) do
@@ -406,7 +406,7 @@ GWH.Check("exposure: effects at their levels: slowdown, thirst, stamina, damage"
 		Expect(fail, "speed when comfortable", speeds.client, 200)
 
 		-- heat drains thirst
-		if (ix.plugin.list.survivaladditions) then
+		if (gr.plugin.list.survivaladditions) then
 			local thirst = character:GetThirst()
 
 			defer(function() character:SetThirst(thirst) end)
@@ -420,7 +420,7 @@ GWH.Check("exposure: effects at their levels: slowdown, thirst, stamina, damage"
 				result = plugin:ApplyEffects(bot, character, 30, 0, 60, false)
 				Expect(fail, "thirst when only warm", result.thirst, 0)
 
-				ix.config.Set("hungerthirstEnabled", false)
+				gr.config.Set("hungerthirstEnabled", false)
 				character:SetThirst(50)
 				result = plugin:ApplyEffects(bot, character, 100, 0, 1, false)
 				Expect(fail, "thirst with hunger and thirst off", result.thirst, 0)
@@ -459,7 +459,7 @@ GWH.Check("exposure: effects at their levels: slowdown, thirst, stamina, damage"
 			Expect(fail, "stays at the floor", bot:Health(), tuning.healthFloor)
 			if (!bot:Alive()) then fail("non-lethal exposure killed") end
 
-			ix.config.Set("exposureDamage", 0)
+			gr.config.Set("exposureDamage", 0)
 			bot:SetHealth(50)
 			plugin:ApplyEffects(bot, character, -100, 0, 5, false)
 			Expect(fail, "exposureDamage 0", bot:Health(), 50)
@@ -528,7 +528,7 @@ GWH.Check("exposure: a line in words once per level crossing, and for soaked and
 		end
 
 		for _, phrase in ipairs(told) do
-			if (!ix.lang.stored.english[phrase] or !ix.lang.stored.spanish[phrase]) then fail(phrase .. " is missing a translation") end
+			if (!gr.lang.stored.english[phrase] or !gr.lang.stored.spanish[phrase]) then fail(phrase .. " is missing a translation") end
 		end
 	end)
 
@@ -537,14 +537,14 @@ GWH.Check("exposure: a line in words once per level crossing, and for soaked and
 		local bot = GWH.Bot()
 		local sent = {}
 
-		Replace(defer, ix.plugin.list, "immersion", {SendPrivate = function(_, client, text) sent[#sent + 1] = {client, text} end})
+		Replace(defer, gr.plugin.list, "immersion", {SendPrivate = function(_, client, text) sent[#sent + 1] = {client, text} end})
 		plugin:Tell(bot, "exposureCold2")
 
 		if (#sent != 1 or sent[1][1] != bot or sent[1][2] != L("exposureCold2", bot)) then
 			fail("Tell did not go through the immersion plugin's SendPrivate: " .. util.TableToJSON(sent))
 		end
 
-		ix.plugin.list.immersion = nil
+		gr.plugin.list.immersion = nil
 
 		local seen = Lib.Capture(bot, function() plugin:Tell(bot, "exposureCold2") end)
 
@@ -589,9 +589,9 @@ GWH.Check("exposure: soaked clothes wear, and boots wear faster in rain", functi
 			weather.precipitation = 0.5
 			Near(fail, "through the modifier chain", gr.wear.ApplyModifiers(bot, boots, "walk", 1), 1 + 0.5 * tuning.rainBootWear)
 
-			ix.config.Set("exposureEnabled", false)
+			gr.config.Set("exposureEnabled", false)
 			Expect(fail, "boots with exposure off", gr.exposure.BootsInRain(bot, boots, "walk", 1), nil)
-			ix.config.Set("exposureEnabled", true)
+			gr.config.Set("exposureEnabled", true)
 		end)
 	end)
 end)
@@ -606,10 +606,10 @@ GWH.Check("exposure: /Feel carries temperature and wetness through a stand-in im
 			DescribeCondition = function(_, client, state) return "Base." end
 		}
 
-		Replace(defer, ix.plugin.list, "immersion", nil)
+		Replace(defer, gr.plugin.list, "immersion", nil)
 		if (plugin:WrapImmersion() != false) then fail("wrapping without the immersion plugin did something") end
 
-		ix.plugin.list.immersion = standIn
+		gr.plugin.list.immersion = standIn
 
 		if (plugin:WrapImmersion() != true) then fail("the stand-in was not wrapped") end
 		if (plugin:WrapImmersion() != false) then fail("the stand-in was wrapped twice") end
@@ -703,11 +703,11 @@ GWH.Check("exposure: a full tick moves both, and nothing happens in noclip, when
 			Expect(fail, "wetness in noclip", character:GetWetness(), wetness)
 
 			-- disabled: nothing ticks and everyone goes back to comfortable and dry
-			ix.config.Set("exposureEnabled", false)
+			gr.config.Set("exposureEnabled", false)
 			if (plugin:ExposureTick(bot, character, 60) != nil) then fail("ticked with exposureEnabled off") end
 			Expect(fail, "temperature after disabling", character:GetTemperature(), 0)
 			Expect(fail, "wetness after disabling", character:GetWetness(), 0)
-			ix.config.Set("exposureEnabled", true)
+			gr.config.Set("exposureEnabled", true)
 
 			-- death resets both
 			character:SetTemperature(-70)

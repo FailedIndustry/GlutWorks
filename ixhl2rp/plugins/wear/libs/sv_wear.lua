@@ -72,7 +72,7 @@ end
 --- Wears the item by `amount` condition points, divided by its durability and run through the modifiers.
 -- Tells the wearer when an equipped item gets worse by a level. Returns the condition actually removed.
 function gr.wear.Damage(item, amount, cause, client)
-	if (!ix.config.Get("wearEnabled", true) or !IsInstance(item) or !gr.wear.IsWearable(item)) then
+	if (!gr.config.Get("wearEnabled", true) or !IsInstance(item) or !gr.wear.IsWearable(item)) then
 		return 0
 	end
 
@@ -189,7 +189,7 @@ function gr.wear.FinishRepair(client, itemID, kind, characterID)
 		return false
 	end
 
-	local item = ix.item.instances[itemID]
+	local item = gr.item.instances[itemID]
 
 	if (!item) then
 		client:NotifyLocalized("wearCannotRepair")

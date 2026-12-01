@@ -43,7 +43,7 @@ if (SERVER) then
 
 	function ENT:OnOptionSelected(client, _, action)
 		if (action != "recover" or self:IsMarkedForDeletion() or !self:CanRecover(client)
-			or !ix.plugin.list.interaction:CanUseEntity(client, self)) then return end
+			or !gr.plugin.list.interaction:CanUseEntity(client, self)) then return end
 		if (PLUGIN:SupportsCut(self)) then client:Notify("Remove the pieces attached to this one first.") return end
 		local kind, size = self:GetStock(), self:GetSize()
 		self:Remove()
@@ -62,7 +62,7 @@ else
 		local stock = PLUGIN.stock[self:GetStock()]
 		if (!stock) then return end
 		local half = self:GetSize() / 2
-		render.SetMaterial(ix.util.GetMaterial(stock.material))
+		render.SetMaterial(gr.util.GetMaterial(stock.material))
 		render.DrawBox(self:GetPos(), self:GetAngles(), -half, half, color_white)
 	end
 

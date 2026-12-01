@@ -13,7 +13,7 @@ function PLUGIN.craft.LoadFromDir(directory, pathType)
 			RECIPE = setmetatable({
 				uniqueID = niceName
 			}, PLUGIN.meta.recipe)
-				ix.util.Include(directory.."/"..v, "shared")
+				gr.util.Include(directory.."/"..v, "shared")
 
 				PLUGIN.craft.recipes[niceName] = RECIPE
 			RECIPE = nil
@@ -21,7 +21,7 @@ function PLUGIN.craft.LoadFromDir(directory, pathType)
 			STATION = setmetatable({
 				uniqueID = niceName
 			}, PLUGIN.meta.station)
-				ix.util.Include(directory.."/"..v, "shared")
+				gr.util.Include(directory.."/"..v, "shared")
 
 				local class = "gr_station_"..niceName
 				local stationEntity = scripted_ents.Get(class)
@@ -64,7 +64,7 @@ end
 -- worked out on read with no timer. A character that has never crafted is rested (the maximum).
 -- Character data reaches only its owner, which is who the station panel asks for: no new netvar.
 function PLUGIN.craft.GetStamina(client)
-	local maximum = ix.config.Get("craftStaminaMax", 100)
+	local maximum = gr.config.Get("craftStaminaMax", 100)
 	local character = IsValid(client) and client:GetCharacter()
 
 	if (!character) then
@@ -78,7 +78,7 @@ function PLUGIN.craft.GetStamina(client)
 	end
 
 	local spentAt = character:GetData("craftStaminaAt")
-	local regen = ix.config.Get("craftStaminaRegen", 5)
+	local regen = gr.config.Get("craftStaminaRegen", 5)
 
 	if (isnumber(spentAt) and regen > 0) then
 		stored = stored + math.max(0, os.time() - spentAt) / 60 * regen
@@ -96,7 +96,7 @@ if (SERVER) then
 			return false
 		end
 
-		value = math.Clamp(value, 0, ix.config.Get("craftStaminaMax", 100))
+		value = math.Clamp(value, 0, gr.config.Get("craftStaminaMax", 100))
 		character:SetData("craftStamina", value)
 		character:SetData("craftStaminaAt", os.time())
 
@@ -241,7 +241,7 @@ end
 
 -- "Metal Scrap (2 kg)", "Box of Gears (2 gears)", "Pipe", "2x Pipe", "1-3x Bolt".
 local function DescribeAmount(uniqueID, amount)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 	local name = itemTable and itemTable.name or uniqueID
 
 	if (itemTable and itemTable.stackUnit) then
@@ -263,7 +263,7 @@ function PLUGIN.craft.GetRecipeParts(recipe)
 	local parts = {tools = {}, requirements = {}, interchangeable = {}, results = {}}
 
 	for _, uniqueID in ipairs(recipe.tools or {}) do
-		local itemTable = ix.item.list[uniqueID]
+		local itemTable = gr.item.list[uniqueID]
 
 		parts.tools[#parts.tools + 1] = itemTable and itemTable.name or uniqueID
 	end
@@ -337,7 +337,7 @@ if (SERVER) then
 	--- Whether the player is in a state to craft at all: alive, not tied and not ragdolled.
 	function PLUGIN.craft.CanPlayerCraft(client)
 		return IsValid(client) and client:GetCharacter() != nil and client:Alive() and !client:IsRestricted() and
-			!IsValid(client.ixRagdoll)
+			!IsValid(client.grRagdoll)
 	end
 
 	--- Crafts a recipe for a player, checking everything first. What happened is told to the player: by
@@ -475,7 +475,7 @@ if (SERVER) then
 	-- @treturn bool Whether it was crafted
 	function PLUGIN.craft.CraftFromItem(client, entity, recipeID, Tell)
 		local recipe = PLUGIN.craft.recipes[recipeID]
-		local itemTable = IsValid(entity) and entity:GetClass() == "ix_item" and entity.GetItemTable and entity:GetItemTable()
+		local itemTable = IsValid(entity) and entity:GetClass() == "gr_item" and entity.GetItemTable and entity:GetItemTable()
 
 		Tell = Tell or function(text)
 			client:Notify(text)
@@ -492,7 +492,7 @@ if (SERVER) then
 			return false
 		end
 
-		local interaction = ix.plugin.list.interaction
+		local interaction = gr.plugin.list.interaction
 
 		if (interaction and interaction.CanUseEntity) then
 			if (!interaction:CanUseEntity(client, entity)) then
@@ -567,14 +567,14 @@ end
 
 do
 	local COMMAND = {}
-	COMMAND.arguments = ix.type.string
+	COMMAND.arguments = gr.type.string
 	COMMAND.description = "@cmdCraftRecipe"
 
 	function COMMAND:OnRun(client, recipe)
 		PLUGIN.craft.CraftRecipe(client, PLUGIN.craft.FindByName(recipe))
 	end
 
-	ix.command.Add("CraftRecipe", COMMAND)
+	gr.command.Add("CraftRecipe", COMMAND)
 end
 
 hook.Add("DoPluginIncludes", "grCraftPaths", function(path, pluginTable)

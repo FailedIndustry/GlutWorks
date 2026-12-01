@@ -28,7 +28,7 @@ function ENT:SetupDataTables()
 end
 
 function ENT:GetInventory()
-	return ix.item.inventories[self:GetID()]
+	return gr.item.inventories[self:GetID()]
 end
 
 if (SERVER) then
@@ -86,7 +86,7 @@ if (SERVER) then
 		-- there; a new one is set up stocked-empty by cityeconomy, which owns the stock,
 		-- the ration config and the operator terminal. Without that plugin the dispenser
 		-- keeps its old behaviour: free rations, Combine Use as the enable toggle.
-		local economy = ix.plugin.list.cityeconomy
+		local economy = gr.plugin.list.cityeconomy
 
 		if (economy and !self.grRestoring) then
 			economy:SetupRationDispenser(self)
@@ -104,7 +104,7 @@ if (SERVER) then
 	function ENT:SpawnRation(callback, releaseDelay, data)
 		releaseDelay = releaseDelay or 1.2
 
-		local itemTable = ix.item.Get("ration")
+		local itemTable = gr.item.Get("ration")
 
 		self.dummy:SetModel(itemTable:GetModel())
 		self.dummy:SetNoDraw(false)
@@ -114,7 +114,7 @@ if (SERVER) then
 		end
 
 		timer.Simple(releaseDelay, function()
-			ix.item.Spawn("ration", self.dummy:GetPos(), function(item, entity)
+			gr.item.Spawn("ration", self.dummy:GetPos(), function(item, entity)
 				self.dummy:SetNoDraw(true)
 			end, self.dummy:GetAngles(), data)
 
@@ -166,7 +166,7 @@ if (SERVER) then
 
 			-- An unstocked station sits OFFLINE (its display stays there until a draw
 			-- succeeds) and turns the citizen away without touching their card.
-			local economy = ix.plugin.list.cityeconomy
+			local economy = gr.plugin.list.cityeconomy
 
 			if (economy and !economy:CanDispenseRation(self)) then
 				self:SetDisplay(6)
@@ -209,7 +209,7 @@ if (SERVER) then
 							return
 						end
 					else
-						cid:SetData("nextRationTime", os.time() + ix.config.Get("rationInterval", 1))
+						cid:SetData("nextRationTime", os.time() + gr.config.Get("rationInterval", 1))
 					end
 
 					self:SetDisplay(8)
@@ -227,7 +227,7 @@ if (SERVER) then
 		else
 			-- An operator's Use opens the station's terminal (cityeconomy), where the old
 			-- enable toggle now lives; citizens above keep the draw flow.
-			local economy = ix.plugin.list.cityeconomy
+			local economy = gr.plugin.list.cityeconomy
 
 			if (economy and economy:IsOperator(client)) then
 				economy:OpenRationTerminal(client, self)
@@ -244,7 +244,7 @@ if (SERVER) then
 	end
 
 	function ENT:OnRemove()
-		if (!ix.shuttingDown and !Schema.bCleaningUp) then
+		if (!gr.shuttingDown and !Schema.bCleaningUp) then
 			Schema:SaveRationDispensers()
 		end
 	end

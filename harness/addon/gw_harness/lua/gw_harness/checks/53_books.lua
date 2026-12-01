@@ -2,12 +2,12 @@
 
 GWH.Check("removed book items are gone and books remain", function(fail)
 	for _, uniqueID in ipairs({"bookexample", "dustytestbook", "book_stillirise"}) do
-		if (ix.item.list[uniqueID]) then fail(uniqueID .. " is still registered") end
+		if (gr.item.list[uniqueID]) then fail(uniqueID .. " is still registered") end
 	end
 
 	local books = 0
 
-	for _, item in pairs(ix.item.list) do
+	for _, item in pairs(gr.item.list) do
 		if (item.base == "base_books") then books = books + 1 end
 	end
 

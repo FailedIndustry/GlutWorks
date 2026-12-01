@@ -1,10 +1,10 @@
 
 --- Helper library for loading/getting faction information.
--- @module ix.faction
+-- @module gr.faction
 
-ix.faction = ix.faction or {}
-ix.faction.teams = ix.faction.teams or {}
-ix.faction.indices = ix.faction.indices or {}
+gr.faction = gr.faction or {}
+gr.faction.teams = gr.faction.teams or {}
+gr.faction.indices = gr.faction.indices or {}
 
 local CITIZEN_MODELS = {
 	"models/humans/group01/male_01.mdl",
@@ -34,16 +34,16 @@ local CITIZEN_MODELS = {
 --- Loads factions from a directory.
 -- @realm shared
 -- @string directory The path to the factions files.
-function ix.faction.LoadFromDir(directory)
+function gr.faction.LoadFromDir(directory)
 	for _, v in ipairs(file.Find(directory.."/*.lua", "LUA")) do
 		local niceName = v:sub(4, -5)
 
-		FACTION = ix.faction.teams[niceName] or {index = table.Count(ix.faction.teams) + 1, isDefault = false}
+		FACTION = gr.faction.teams[niceName] or {index = table.Count(gr.faction.teams) + 1, isDefault = false}
 			if (PLUGIN) then
 				FACTION.plugin = PLUGIN.uniqueID
 			end
 
-			ix.util.Include(directory.."/"..v, "shared")
+			gr.util.Include(directory.."/"..v, "shared")
 
 			if (!FACTION.name) then
 				FACTION.name = "Unknown"
@@ -74,8 +74,8 @@ function ix.faction.LoadFromDir(directory)
 				end
 			end
 
-			ix.faction.indices[FACTION.index] = FACTION
-			ix.faction.teams[niceName] = FACTION
+			gr.faction.indices[FACTION.index] = FACTION
+			gr.faction.teams[niceName] = FACTION
 		FACTION = nil
 	end
 end
@@ -84,18 +84,18 @@ end
 -- @realm shared
 -- @param identifier Index or name of the faction
 -- @treturn table Faction table
--- @usage print(ix.faction.Get(Entity(1):Team()).name)
+-- @usage print(gr.faction.Get(Entity(1):Team()).name)
 -- > "Citizen"
-function ix.faction.Get(identifier)
-	return ix.faction.indices[identifier] or ix.faction.teams[identifier]
+function gr.faction.Get(identifier)
+	return gr.faction.indices[identifier] or gr.faction.teams[identifier]
 end
 
 --- Retrieves a faction index.
 -- @realm shared
 -- @string uniqueID Unique ID of the faction
 -- @treturn number Faction index
-function ix.faction.GetIndex(uniqueID)
-	for k, v in ipairs(ix.faction.indices) do
+function gr.faction.GetIndex(uniqueID)
+	for k, v in ipairs(gr.faction.indices) do
 		if (v.uniqueID == uniqueID) then
 			return k
 		end
@@ -107,17 +107,17 @@ if (CLIENT) then
 	-- @realm client
 	-- @number faction Index of the faction
 	-- @treturn bool Whether or not the player is whitelisted for this faction.
-	function ix.faction.HasWhitelist(faction)
-		local data = ix.faction.indices[faction]
+	function gr.faction.HasWhitelist(faction)
+		local data = gr.faction.indices[faction]
 
 		if (data) then
 			if (data.isDefault) then
 				return true
 			end
 
-			local ixData = ix.localData and ix.localData.whitelists or {}
+			local grData = gr.localData and gr.localData.whitelists or {}
 
-			return ixData[Schema.folder] and ixData[Schema.folder][data.uniqueID] == true or false
+			return grData[Schema.folder] and grData[Schema.folder][data.uniqueID] == true or false
 		end
 
 		return false

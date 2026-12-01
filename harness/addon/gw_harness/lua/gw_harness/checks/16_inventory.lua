@@ -63,10 +63,10 @@ GWH.Check("inventory: a position given to Add is checked like a found one", func
 		local mine = GiveItem(own, FILLER)
 		local x, y = mine.gridX, mine.gridY
 
-		local other = ix.inventory.Create(2, 2, 2100300001)
+		local other = gr.inventory.Create(2, 2, 2100300001)
 		defer(function()
 			for _, v in pairs(other:GetItems()) do v:Remove() end
-			ix.item.inventories[other:GetID()] = nil
+			gr.item.inventories[other:GetID()] = nil
 		end)
 
 		local theirs = GiveItem(other, FILLER)

@@ -41,7 +41,7 @@ if (SERVER) then
 
 	function ENT:OnOptionSelected(client, _, action)
 		if (action != "salvage_" .. self:GetKind() or self:IsMarkedForDeletion() or !self:CanSalvage(client)
-			or !ix.plugin.list.interaction:CanUseEntity(client, self)) then return end
+			or !gr.plugin.list.interaction:CanUseEntity(client, self)) then return end
 		local kind = self:GetKind()
 		if (PLUGIN:SupportsCut(self)) then client:Notify("Remove the pieces attached to this one first.") return end
 		if (kind == "frame" and PLUGIN:HoldsRoof(self)) then

@@ -1,6 +1,6 @@
 
 -- gr.station: placing station entities from their items, picking them back up, and keeping them
--- (with their smelter contents) across restarts. The entities themselves are ix_station_<id> in
+-- (with their smelter contents) across restarts. The entities themselves are gr_station_<id> in
 -- the ixcraft plugin.
 local PLUGIN = PLUGIN
 
@@ -13,14 +13,14 @@ gr.station.unloaded = gr.station.unloaded or {}
 local PLACE_RANGE = 128
 
 local function GetStations()
-	local ixcraft = ix.plugin.list.ixcraft
+	local ixcraft = gr.plugin.list.ixcraft
 
 	return ixcraft and ixcraft.craft and ixcraft.craft.stations or {}
 end
 
 --- The uniqueID of the item that places this station.
 function gr.station.GetItemID(stationID)
-	for uniqueID, itemTable in pairs(ix.item.list) do
+	for uniqueID, itemTable in pairs(gr.item.list) do
 		if (itemTable.base == "base_station" and itemTable.entityName == stationID) then
 			return uniqueID
 		end
@@ -166,7 +166,7 @@ end
 
 --- Saves shortly after, coalescing many changes (such as a map cleanup) into one write.
 function gr.station.QueueSave()
-	if (!ix.shuttingDown) then
+	if (!gr.shuttingDown) then
 		timer.Create("grStationSave", 1, 1, gr.station.Save)
 	end
 end

@@ -1,21 +1,21 @@
 do
 	local COMMAND = {}
-	COMMAND.arguments = ix.type.text
+	COMMAND.arguments = gr.type.text
 
 	function COMMAND:OnRun(client, message)
 		if (!client:IsRestricted()) then
-			ix.chat.Send(client, "dispatch", message)
+			gr.chat.Send(client, "dispatch", message)
 		else
 			return "@notNow"
 		end
 	end
 
-	ix.command.Add("Dispatch", COMMAND)
+	gr.command.Add("Dispatch", COMMAND)
 end
 
 do
 	local COMMAND = {}
-	COMMAND.arguments = ix.type.text
+	COMMAND.arguments = gr.type.text
 
 	function COMMAND:OnRun(client, message)
 		local character = client:GetCharacter()
@@ -31,8 +31,8 @@ do
 
 		if (item) then
 			if (!client:IsRestricted()) then
-				ix.chat.Send(client, "radio", message)
-				ix.chat.Send(client, "radio_eavesdrop", message)
+				gr.chat.Send(client, "radio", message)
+				gr.chat.Send(client, "radio_eavesdrop", message)
 			else
 				return "@notNow"
 			end
@@ -43,13 +43,13 @@ do
 		end
 	end
 
-	ix.command.Add("Radio", COMMAND)
+	gr.command.Add("Radio", COMMAND)
 end
 
 do
 	local COMMAND = {}
 	-- a string, because a number argument loses the decimal of "100.0"
-	COMMAND.arguments = ix.type.string
+	COMMAND.arguments = gr.type.string
 
 	function COMMAND:OnRun(client, frequency)
 		local value = tonumber(frequency)
@@ -77,12 +77,12 @@ do
 		return "@radioFrequencySet", frequency
 	end
 
-	ix.command.Add("SetFreq", COMMAND)
+	gr.command.Add("SetFreq", COMMAND)
 end
 
 do
 	local COMMAND = {}
-	COMMAND.arguments = ix.type.text
+	COMMAND.arguments = gr.type.text
 
 	function COMMAND:OnRun(client, message)
 		local character = client:GetCharacter()
@@ -93,8 +93,8 @@ do
 				Schema:AddCombineDisplayMessage("@cRequest")
 				hook.Run("PlayerCombineRequest", client, message)
 
-				ix.chat.Send(client, "request", message)
-				ix.chat.Send(client, "request_eavesdrop", message)
+				gr.chat.Send(client, "request", message)
+				gr.chat.Send(client, "request_eavesdrop", message)
 			else
 				return "@notNow"
 			end
@@ -103,49 +103,49 @@ do
 		end
 	end
 
-	ix.command.Add("Request", COMMAND)
+	gr.command.Add("Request", COMMAND)
 end
 
 do
 	local COMMAND = {}
-	COMMAND.arguments = ix.type.text
+	COMMAND.arguments = gr.type.text
 
 	function COMMAND:OnRun(client, message)
 		if (!client:IsRestricted()) then
-			ix.chat.Send(client, "broadcast", message)
+			gr.chat.Send(client, "broadcast", message)
 		else
 			return "@notNow"
 		end
 	end
 
-	ix.command.Add("Broadcast", COMMAND)
+	gr.command.Add("Broadcast", COMMAND)
 end
 
 do
 	local COMMAND = {}
 	COMMAND.adminOnly = true
 	COMMAND.arguments = {
-		ix.type.character,
-		ix.type.text
+		gr.type.character,
+		gr.type.text
 	}
 
 	function COMMAND:OnRun(client, target, permit)
-		local itemTable = ix.item.Get("permit_" .. permit:lower())
+		local itemTable = gr.item.Get("permit_" .. permit:lower())
 
 		if (itemTable) then
 			target:GetInventory():Add(itemTable.uniqueID)
 		end
 	end
 
-	ix.command.Add("PermitGive", COMMAND)
+	gr.command.Add("PermitGive", COMMAND)
 end
 
 do
 	local COMMAND = {}
 	COMMAND.adminOnly = true
 	COMMAND.arguments = {
-		ix.type.character,
-		ix.type.text
+		gr.type.character,
+		gr.type.text
 	}
 	COMMAND.syntax = "<string name> <string permit>"
 
@@ -158,12 +158,12 @@ do
 		end
 	end
 
-	ix.command.Add("PermitTake", COMMAND)
+	gr.command.Add("PermitTake", COMMAND)
 end
 
 do
 	local COMMAND = {}
-	COMMAND.arguments = ix.type.character
+	COMMAND.arguments = gr.type.character
 
 	function COMMAND:OnRun(client, target)
 		local targetClient = target:GetPlayer()
@@ -175,7 +175,7 @@ do
 		netstream.Start(client, "ViewData", targetClient, target:GetData("cid") or false, target:GetData("combineData"))
 	end
 
-	ix.command.Add("ViewData", COMMAND)
+	gr.command.Add("ViewData", COMMAND)
 end
 
 do
@@ -189,12 +189,12 @@ do
 		netstream.Start(client, "ViewObjectives", Schema.CombineObjectives)
 	end
 
-	ix.command.Add("ViewObjectives", COMMAND)
+	gr.command.Add("ViewObjectives", COMMAND)
 end
 
 do
 	local COMMAND = {}
-	COMMAND.arguments = bit.bor(ix.type.string, ix.type.optional)
+	COMMAND.arguments = bit.bor(gr.type.string, gr.type.optional)
 
 	function COMMAND:OnRun(client, mode)
 		local data = {}
@@ -212,5 +212,5 @@ do
 		end
 	end
 
-	ix.command.Add("CharSearch", COMMAND)
+	gr.command.Add("CharSearch", COMMAND)
 end

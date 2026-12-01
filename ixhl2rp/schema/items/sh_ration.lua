@@ -23,7 +23,7 @@ ITEM.functions.Open = {
 				local uniqueID = istable(entry) and (entry.uniqueID or entry[1])
 				local amount = math.floor(tonumber(istable(entry) and (entry.amount or entry[2])) or 0)
 
-				if (!isstring(uniqueID) or !ix.item.list[uniqueID] or amount <= 0) then
+				if (!isstring(uniqueID) or !gr.item.list[uniqueID] or amount <= 0) then
 					continue
 				end
 
@@ -32,7 +32,7 @@ ITEM.functions.Open = {
 				else
 					for _ = 1, amount do
 						if (!inventory:Add(uniqueID)) then
-							ix.item.Spawn(uniqueID, client)
+							gr.item.Spawn(uniqueID, client)
 						end
 					end
 				end
@@ -46,7 +46,7 @@ ITEM.functions.Open = {
 		else
 			for _, v in ipairs(itemTable.items) do
 				if (!inventory:Add(v)) then
-					ix.item.Spawn(v, client)
+					gr.item.Spawn(v, client)
 				end
 			end
 		end

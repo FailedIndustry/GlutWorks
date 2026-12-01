@@ -82,7 +82,7 @@ PLUGIN.MAX_SAMPLE_SPEED = 1000
 -- or a ragdoll.
 function PLUGIN:CanWearFromMovement(client)
 	return IsValid(client) and client:GetCharacter() != nil and client:Alive() and
-		client:GetMoveType() != MOVETYPE_NOCLIP and !client:InVehicle() and !IsValid(client.ixRagdoll)
+		client:GetMoveType() != MOVETYPE_NOCLIP and !client:InVehicle() and !IsValid(client.grRagdoll)
 end
 
 --- The highest damage factor among the type bits in damageType.
@@ -159,7 +159,7 @@ function PLUGIN:WearFeet(client, distance, circumstances)
 		kilometres = kilometres * self:GetDistanceMultiplier(circumstances)
 	end
 
-	local points = kilometres / math.max(ix.config.Get("wearBootsDistance", 100), 0.001) * 100
+	local points = kilometres / math.max(gr.config.Get("wearBootsDistance", 100), 0.001) * 100
 
 	return gr.wear.Damage(item, points, "walk", client)
 end
@@ -176,7 +176,7 @@ function PLUGIN:WearFromDamage(client, damage, damageType, hitGroup, absorbed)
 
 	damageType = damageType or DMG_GENERIC
 
-	local scale = ix.config.Get("wearDamageScale", 1)
+	local scale = gr.config.Get("wearDamageScale", 1)
 	local points = damage * self:GetDamageFactor(damageType) * scale
 	local bFall = bit.band(damageType, DMG_FALL) != 0
 	local bLocated = bit.band(damageType, self.LOCATED_DAMAGE) != 0
@@ -245,7 +245,7 @@ function PLUGIN:WearFromTime(client, seconds)
 	end
 
 	local hours = seconds / 3600
-	local perHour = ix.config.Get("wearPerHour", 1)
+	local perHour = gr.config.Get("wearPerHour", 1)
 	local water = self.WATER_PER_HOUR[client:WaterLevel()]
 	local total = 0
 
@@ -299,7 +299,7 @@ end
 
 function PLUGIN:StartTimers()
 	timer.Create("grWearMovement", self.SAMPLE_INTERVAL, 0, function()
-		if (!ix.config.Get("wearEnabled", true)) then
+		if (!gr.config.Get("wearEnabled", true)) then
 			return
 		end
 
@@ -309,7 +309,7 @@ function PLUGIN:StartTimers()
 	end)
 
 	timer.Create("grWearTime", self.TIME_INTERVAL, 0, function()
-		if (!ix.config.Get("wearEnabled", true)) then
+		if (!gr.config.Get("wearEnabled", true)) then
 			return
 		end
 

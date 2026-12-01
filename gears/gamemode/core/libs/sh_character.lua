@@ -5,9 +5,8 @@ Character creation and management.
 **NOTE:** For the most part you shouldn't use this library unless you know what you're doing. You can very easily corrupt
 character data using these functions!
 ]]
--- @module ix.char
+-- @module gr.char
 
-ix.char = ix.char or {}
 gr.char = gr.char or {}
 
 --- Characters that are currently loaded into memory. This is **not** a table of characters that players are currently using.
@@ -17,25 +16,25 @@ gr.char = gr.char or {}
 --
 -- The keys in this table are the IDs of characters, and the values are the `Character` objects that the ID corresponds to.
 -- @realm shared
--- @table ix.char.loaded
--- @usage print(ix.char.loaded[1])
+-- @table gr.char.loaded
+-- @usage print(gr.char.loaded[1])
 -- > character[1]
-ix.char.loaded = ix.char.loaded or {}
+gr.char.loaded = gr.char.loaded or {}
 
 --- Variables that are stored on characters. This table is populated automatically by `gr.char.RegisterVar`.
 -- @realm shared
--- @table ix.char.vars
--- @usage print(ix.char.vars["name"])
+-- @table gr.char.vars
+-- @usage print(gr.char.vars["name"])
 -- > table: 0xdeadbeef
-ix.char.vars = ix.char.vars or {}
+gr.char.vars = gr.char.vars or {}
 
---- Functions similar to `ix.char.loaded`, but is serverside only. This contains a table of all loaded characters grouped by
+--- Functions similar to `gr.char.loaded`, but is serverside only. This contains a table of all loaded characters grouped by
 -- the SteamID64 of the player that owns them.
 -- @realm server
--- @table ix.char.cache
-ix.char.cache = ix.char.cache or {}
+-- @table gr.char.cache
+gr.char.cache = gr.char.cache or {}
 
-ix.util.Include("gears/gamemode/core/meta/sh_character.lua")
+gr.util.Include("gears/gamemode/core/meta/sh_character.lua")
 
 if (SERVER) then
 	--- Creates a character object with its assigned properties and saves it to the database.
@@ -43,15 +42,15 @@ if (SERVER) then
 	-- @tab data Properties to assign to this character. If fields are missing from the table, then it will use the default
 	-- value for that property
 	-- @func callback Function to call after the character saves
-	function ix.char.Create(data, callback)
+	function gr.char.Create(data, callback)
 		local timeStamp = math.floor(os.time())
 
-		data.money = data.money or ix.config.Get("defaultMoney", 0)
+		data.money = data.money or gr.config.Get("defaultMoney", 0)
 		data.schema = Schema and Schema.folder or "gears"
 		data.createTime = timeStamp
 		data.lastJoinTime = timeStamp
 
-		local query = mysql:Insert("ix_characters")
+		local query = mysql:Insert("gr_characters")
 			query:Insert("name", data.name or "")
 			query:Insert("description", data.description or "")
 			query:Insert("model", data.model or "models/error.mdl")
@@ -63,22 +62,22 @@ if (SERVER) then
 			query:Insert("money", data.money)
 			query:Insert("data", util.TableToJSON(data.data or {}))
 			query:Callback(function(result, status, lastID)
-				local invQuery = mysql:Insert("ix_inventories")
+				local invQuery = mysql:Insert("gr_inventories")
 					invQuery:Insert("character_id", lastID)
 					invQuery:Callback(function(invResult, invStats, invLastID)
 						local client = player.GetBySteamID64(data.steamID)
 
-						ix.char.RestoreVars(data, data)
+						gr.char.RestoreVars(data, data)
 
-						local w, h = ix.config.Get("inventoryWidth"), ix.config.Get("inventoryHeight")
-						local character = ix.char.New(data, lastID, client, data.steamID)
-						local inventory = ix.inventory.Create(w, h, invLastID)
+						local w, h = gr.config.Get("inventoryWidth"), gr.config.Get("inventoryHeight")
+						local character = gr.char.New(data, lastID, client, data.steamID)
+						local inventory = gr.inventory.Create(w, h, invLastID)
 
 						character.vars.inv = {inventory}
 						inventory:SetOwner(lastID)
 
-						ix.char.loaded[lastID] = character
-						table.insert(ix.char.cache[data.steamID], lastID)
+						gr.char.loaded[lastID] = character
+						table.insert(gr.char.cache[data.steamID], lastID)
 
 						if (callback) then
 							callback(lastID)
@@ -96,13 +95,13 @@ if (SERVER) then
 	-- @bool[opt=false] bNoCache Whether or not to skip the cache; players that leave and join again later will already have
 	-- their characters loaded which will skip the database query and load quicker
 	-- @number[opt=nil] id The ID of a specific character to load instead of all of the player's characters
-	function ix.char.Restore(client, callback, bNoCache, id)
+	function gr.char.Restore(client, callback, bNoCache, id)
 		local steamID64 = client:SteamID64()
-		local cache = ix.char.cache[steamID64]
+		local cache = gr.char.cache[steamID64]
 
 		if (cache and !bNoCache) then
 			for _, v in ipairs(cache) do
-				local character = ix.char.loaded[v]
+				local character = gr.char.loaded[v]
 
 				if (character and !IsValid(character.client)) then
 					character.player = client
@@ -116,10 +115,10 @@ if (SERVER) then
 			return
 		end
 
-		local query = mysql:Select("ix_characters")
+		local query = mysql:Select("gr_characters")
 			query:Select("id")
 
-			ix.char.RestoreVars(query)
+			gr.char.RestoreVars(query)
 
 			query:Where("schema", Schema.folder)
 			query:Where("steamid", steamID64)
@@ -139,17 +138,17 @@ if (SERVER) then
 							steamID = steamID64
 						}
 
-						ix.char.RestoreVars(data, v)
+						gr.char.RestoreVars(data, v)
 
 						characters[#characters + 1] = charID
-						local character = ix.char.New(data, charID, client)
+						local character = gr.char.New(data, charID, client)
 
 						hook.Run("CharacterRestored", character)
 						character.vars.inv = {
 							[1] = -1,
 						}
 
-						local invQuery = mysql:Select("ix_inventories")
+						local invQuery = mysql:Select("gr_inventories")
 							invQuery:Select("inventory_id")
 							invQuery:Select("inventory_type")
 							invQuery:Where("character_id", charID)
@@ -163,11 +162,11 @@ if (SERVER) then
 										end
 
 										if (hook.Run("ShouldRestoreInventory", charID, v2.inventory_id, v2.inventory_type) != false) then
-											local w, h = ix.config.Get("inventoryWidth"), ix.config.Get("inventoryHeight")
+											local w, h = gr.config.Get("inventoryWidth"), gr.config.Get("inventoryHeight")
 											local invType
 
 											if (v2.inventory_type) then
-												invType = ix.item.inventoryTypes[v2.inventory_type]
+												invType = gr.item.inventoryTypes[v2.inventory_type]
 
 												if (invType) then
 													w, h = invType.w, invType.h
@@ -191,11 +190,11 @@ if (SERVER) then
 										inventory:SetOwner(charID)
 									end, true)
 								else
-									local insertQuery = mysql:Insert("ix_inventories")
+									local insertQuery = mysql:Insert("gr_inventories")
 										insertQuery:Insert("character_id", charID)
 										insertQuery:Callback(function(_, status, lastID)
-											local w, h = ix.config.Get("inventoryWidth"), ix.config.Get("inventoryHeight")
-											local inventory = ix.inventory.Create(w, h, lastID)
+											local w, h = gr.config.Get("inventoryWidth"), gr.config.Get("inventoryHeight")
+											local inventory = gr.inventory.Create(w, h, lastID)
 											inventory:SetOwner(charID)
 
 											character.vars.inv = {
@@ -207,7 +206,7 @@ if (SERVER) then
 							end)
 						invQuery:Execute()
 
-						ix.char.loaded[charID] = character
+						gr.char.loaded[charID] = character
 					else
 						ErrorNoHalt("[Helix] Attempt to load character with invalid ID '" .. tostring(id) .. "'!")
 					end
@@ -217,22 +216,22 @@ if (SERVER) then
 					callback(characters)
 				end
 
-				ix.char.cache[steamID64] = characters
+				gr.char.cache[steamID64] = characters
 			end)
 		query:Execute()
 	end
 
-	--- Adds character properties to a table. This is done automatically by `ix.char.Restore`, so that should be used instead if
+	--- Adds character properties to a table. This is done automatically by `gr.char.Restore`, so that should be used instead if
 	-- you are loading characters.
 	-- @realm server
 	-- @internal
 	-- @tab data Table of fields to apply to the table. If this is an SQL query object, it will instead populate the query with
-	-- `SELECT` statements for each applicable character var in `ix.char.vars`.
+	-- `SELECT` statements for each applicable character var in `gr.char.vars`.
 	-- @tab characterInfo Table to apply the properties to. This can be left as `nil` if an SQL query object is passed in `data`
-	function ix.char.RestoreVars(data, characterInfo)
+	function gr.char.RestoreVars(data, characterInfo)
 		if (data.queryType) then
 			-- populate query
-			for _, v in pairs(ix.char.vars) do
+			for _, v in pairs(gr.char.vars) do
 				if (v.field and v.fieldType and !v.bSaveLoadInitialOnly) then
 					data:Select(v.field)
 
@@ -245,7 +244,7 @@ if (SERVER) then
 			end
 		else
 			-- populate character data
-			for k, v in pairs(ix.char.vars) do
+			for k, v in pairs(gr.char.vars) do
 				if (v.field and characterInfo[v.field] and !v.bSaveLoadInitialOnly) then
 					local value = characterInfo[v.field]
 
@@ -270,14 +269,14 @@ if (SERVER) then
 	end
 end
 
---- Creates a new empty `Character` object. If you are looking to create a usable character, see `ix.char.Create`.
+--- Creates a new empty `Character` object. If you are looking to create a usable character, see `gr.char.Create`.
 -- @realm shared
 -- @internal
 -- @tab data Character vars to assign
 -- @number id Unique ID of the character
 -- @player client Player that will own the character
 -- @string[opt=client:SteamID64()] steamID SteamID64 of the player that will own the character
-function ix.char.New(data, id, client, steamID)
+function gr.char.New(data, id, client, steamID)
 	if (data.name) then
 		data.name = data.name:gsub("#", "#​")
 	end
@@ -286,7 +285,7 @@ function ix.char.New(data, id, client, steamID)
 		data.description = data.description:gsub("#", "#​")
 	end
 
-	local character = setmetatable({vars = {}}, ix.meta.character)
+	local character = setmetatable({vars = {}}, gr.meta.character)
 		for k, v in pairs(data) do
 			if (v != nil) then
 				character.vars[k] = v
@@ -302,11 +301,11 @@ function ix.char.New(data, id, client, steamID)
 	return character
 end
 
-ix.char.varHooks = ix.char.varHooks or {}
-function ix.char.HookVar(varName, hookName, func)
-	ix.char.varHooks[varName] = ix.char.varHooks[varName] or {}
+gr.char.varHooks = gr.char.varHooks or {}
+function gr.char.HookVar(varName, hookName, func)
+	gr.char.varHooks[varName] = gr.char.varHooks[varName] or {}
 
-	ix.char.varHooks[varName][hookName] = func
+	gr.char.varHooks[varName][hookName] = func
 end
 
 do
@@ -324,7 +323,7 @@ do
 	-- @function GetName
 	gr.char.RegisterVar("name", {
 		field = "name",
-		fieldType = ix.type.string,
+		fieldType = gr.type.string,
 		default = "John Doe",
 		index = 1,
 		OnValidate = function(self, value, payload, client)
@@ -335,8 +334,8 @@ do
 			value = tostring(value):gsub("\r\n", ""):gsub("\n", "")
 			value = string.Trim(value)
 
-			local minLength = ix.config.Get("minNameLength", 4)
-			local maxLength = ix.config.Get("maxNameLength", 32)
+			local minLength = gr.config.Get("minNameLength", 4)
+			local maxLength = gr.config.Get("maxNameLength", 32)
 
 			if (value:utf8len() < minLength) then
 				return false, "nameMinLen", minLength
@@ -349,7 +348,7 @@ do
 			return hook.Run("GetDefaultCharacterName", client, payload.faction) or value:utf8sub(1, 70)
 		end,
 		OnPostSetup = function(self, panel, payload)
-			local faction = ix.faction.indices[payload.faction]
+			local faction = gr.faction.indices[payload.faction]
 			local name, disabled = hook.Run("GetDefaultCharacterName", LocalPlayer(), payload.faction)
 
 			if (name) then
@@ -377,12 +376,12 @@ do
 	-- @function GetDescription
 	gr.char.RegisterVar("description", {
 		field = "description",
-		fieldType = ix.type.text,
+		fieldType = gr.type.text,
 		default = "",
 		index = 2,
 		OnValidate = function(self, value, payload)
 			value = string.Trim((tostring(value):gsub("\r\n", ""):gsub("\n", "")))
-			local minLength = ix.config.Get("minDescriptionLength", 16)
+			local minLength = gr.config.Get("minDescriptionLength", 16)
 
 			if (value:utf8len() < minLength) then
 				return false, "descMinLen", minLength
@@ -394,7 +393,7 @@ do
 		end,
 		OnPostSetup = function(self, panel, payload)
 			panel:SetMultiline(true)
-			panel:SetFont("ixMenuButtonFont")
+			panel:SetFont("grMenuButtonFont")
 			panel:SetTall(panel:GetTall() * 2 + 6) -- add another line
 			panel.AllowInput = function(_, character)
 				if (character == "\n" or character == "\r") then
@@ -417,7 +416,7 @@ do
 	-- @function GetModel
 	gr.char.RegisterVar("model", {
 		field = "model",
-		fieldType = ix.type.string,
+		fieldType = gr.type.string,
 		default = "models/error.mdl",
 		index = 3,
 		OnSet = function(character, value)
@@ -444,7 +443,7 @@ do
 			layout:SetSpaceX(1)
 			layout:SetSpaceY(1)
 
-			local faction = ix.faction.indices[payload.faction]
+			local faction = gr.faction.indices[payload.faction]
 
 			if (faction) then
 				local models = faction:GetModels(LocalPlayer())
@@ -458,7 +457,7 @@ do
 					end
 					icon.PaintOver = function(this, w, h)
 						if (payload.model == k) then
-							local color = ix.config.Get("color", color_white)
+							local color = gr.config.Get("color", color_white)
 
 							surface.SetDrawColor(color.r, color.g, color.b, 200)
 
@@ -480,7 +479,7 @@ do
 			return scroll
 		end,
 		OnValidate = function(self, value, payload, client)
-			local faction = ix.faction.indices[payload.faction]
+			local faction = gr.faction.indices[payload.faction]
 
 			if (faction) then
 				local models = faction:GetModels(client)
@@ -493,7 +492,7 @@ do
 			end
 		end,
 		OnAdjust = function(self, client, data, value, newData)
-			local faction = ix.faction.indices[data.faction]
+			local faction = gr.faction.indices[data.faction]
 
 			if (faction) then
 				local model = faction:GetModels(client)[value]
@@ -517,7 +516,7 @@ do
 			end
 		end,
 		ShouldDisplay = function(self, container, payload)
-			local faction = ix.faction.indices[payload.faction]
+			local faction = gr.faction.indices[payload.faction]
 			return #faction:GetModels(LocalPlayer()) > 1
 		end
 	})
@@ -544,14 +543,14 @@ do
 	-- @function GetFaction
 	gr.char.RegisterVar("faction", {
 		field = "faction",
-		fieldType = ix.type.string,
+		fieldType = gr.type.string,
 		default = "Citizen",
 		bNoDisplay = true,
 		FilterValues = function(self)
 			-- make sequential table of faction unique IDs
 			local values = {}
 
-			for k, v in ipairs(ix.faction.indices) do
+			for k, v in ipairs(gr.faction.indices) do
 				values[k] = v.uniqueID
 			end
 
@@ -562,12 +561,12 @@ do
 
 			if (IsValid(client)) then
 				local oldVar = self:GetFaction()
-				self.vars.faction = ix.faction.indices[value] and ix.faction.indices[value].uniqueID
+				self.vars.faction = gr.faction.indices[value] and gr.faction.indices[value].uniqueID
 
 				client:SetTeam(value)
 
 				-- @todo refactor networking of character vars so this doesn't need to be repeated on every OnSet override
-				net.Start("ixCharacterVarChanged")
+				net.Start("grCharacterVarChanged")
 					net.WriteUInt(self:GetID(), 32)
 					net.WriteString("faction")
 					net.WriteType(self.vars.faction)
@@ -577,7 +576,7 @@ do
 			end
 		end,
 		OnGet = function(self, default)
-			local faction = ix.faction.teams[self.vars.faction]
+			local faction = gr.faction.teams[self.vars.faction]
 
 			return faction and faction.index or 0
 		end,
@@ -589,14 +588,14 @@ do
 			return false
 		end,
 		OnAdjust = function(self, client, data, value, newData)
-			newData.faction = ix.faction.indices[value].uniqueID
+			newData.faction = gr.faction.indices[value].uniqueID
 		end
 	})
 
-	-- attribute manipulation should be done with methods from the ix.attributes library
+	-- attribute manipulation should be done with methods from the gr.attributes library
 	gr.char.RegisterVar("attributes", {
 		field = "attributes",
-		fieldType = ix.type.text,
+		fieldType = gr.type.text,
 		default = {},
 		index = 4,
 		category = "attributes",
@@ -617,7 +616,7 @@ do
 			payload.attributes = {}
 
 			-- total spendable attribute points
-			local totalBar = attributes:Add("ixAttributeBar")
+			local totalBar = attributes:Add("grAttributeBar")
 			totalBar:SetMax(maximum)
 			totalBar:SetValue(maximum)
 			totalBar:Dock(TOP)
@@ -628,10 +627,10 @@ do
 
 			y = totalBar:GetTall() + 4
 
-			for k, v in SortedPairsByMemberValue(ix.attributes.list, "name") do
+			for k, v in SortedPairsByMemberValue(gr.attributes.list, "name") do
 				payload.attributes[k] = 0
 
-				local bar = attributes:Add("ixAttributeBar")
+				local bar = attributes:Add("grAttributeBar")
 				bar:SetMax(v.maxValue or maximum)
 				bar:Dock(TOP)
 				bar:DockMargin(2, 2, 2, 2)
@@ -675,7 +674,7 @@ do
 			end
 		end,
 		ShouldDisplay = function(self, container, payload)
-			return !table.IsEmpty(ix.attributes.list)
+			return !table.IsEmpty(gr.attributes.list)
 		end
 	})
 
@@ -690,7 +689,7 @@ do
 	-- @function GetMoney
 	gr.char.RegisterVar("money", {
 		field = "money",
-		fieldType = ix.type.number,
+		fieldType = gr.type.number,
 		default = 0,
 		isLocal = true,
 		bNoDisplay = true
@@ -717,7 +716,7 @@ do
 		isLocal = true,
 		bNoDisplay = true,
 		field = "data",
-		fieldType = ix.type.text,
+		fieldType = gr.type.text,
 		OnSet = function(character, key, value, noReplication, receiver)
 			local data = character:GetData()
 			local client = character:GetPlayer()
@@ -725,7 +724,7 @@ do
 			data[key] = value
 
 			if (!noReplication and IsValid(client)) then
-				net.Start("ixCharacterData")
+				net.Start("grCharacterData")
 					net.WriteUInt(character:GetID(), 32)
 					net.WriteString(key)
 					net.WriteType(value)
@@ -769,7 +768,7 @@ do
 					id = character:GetID()
 				end
 
-				net.Start("ixCharacterVar")
+				net.Start("grCharacterVar")
 					net.WriteUInt(id, 32)
 					net.WriteString(key)
 					net.WriteType(value)
@@ -802,7 +801,7 @@ do
 	-- @function GetCreateTime
 	gr.char.RegisterVar("createTime", {
 		field = "create_time",
-		fieldType = ix.type.number,
+		fieldType = gr.type.number,
 		bNoDisplay = true,
 		bNoNetworking = true,
 		bNotModifiable = true
@@ -814,7 +813,7 @@ do
 	-- @function GetLastJoinTime
 	gr.char.RegisterVar("lastJoinTime", {
 		field = "last_join_time",
-		fieldType = ix.type.number,
+		fieldType = gr.type.number,
 		bNoDisplay = true,
 		bNoNetworking = true,
 		bNotModifiable = true,
@@ -828,7 +827,7 @@ do
 	-- @function GetSchema
 	gr.char.RegisterVar("schema", {
 		field = "schema",
-		fieldType = ix.type.string,
+		fieldType = gr.type.string,
 		bNoDisplay = true,
 		bNoNetworking = true,
 		bNotModifiable = true,
@@ -841,7 +840,7 @@ do
 	-- @function GetSteamID
 	gr.char.RegisterVar("steamID", {
 		field = "steamid",
-		fieldType = ix.type.steamid,
+		fieldType = gr.type.steamid,
 		bNoDisplay = true,
 		bNoNetworking = true,
 		bNotModifiable = true,
@@ -852,40 +851,40 @@ end
 -- Networking information here.
 do
 	if (SERVER) then
-		util.AddNetworkString("ixCharacterMenu")
-		util.AddNetworkString("ixCharacterChoose")
+		util.AddNetworkString("grCharacterMenu")
+		util.AddNetworkString("grCharacterChoose")
 		util.AddNetworkString("grCharacterCreate")
-		util.AddNetworkString("ixCharacterDelete")
-		util.AddNetworkString("ixCharacterLoaded")
-		util.AddNetworkString("ixCharacterLoadFailure")
+		util.AddNetworkString("grCharacterDelete")
+		util.AddNetworkString("grCharacterLoaded")
+		util.AddNetworkString("grCharacterLoadFailure")
 
-		util.AddNetworkString("ixCharacterAuthed")
-		util.AddNetworkString("ixCharacterAuthFailed")
+		util.AddNetworkString("grCharacterAuthed")
+		util.AddNetworkString("grCharacterAuthFailed")
 
-		util.AddNetworkString("ixCharacterInfo")
-		util.AddNetworkString("ixCharacterData")
+		util.AddNetworkString("grCharacterInfo")
+		util.AddNetworkString("grCharacterData")
 		util.AddNetworkString("grCharacterKick")
-		util.AddNetworkString("ixCharacterSet")
-		util.AddNetworkString("ixCharacterVar")
-		util.AddNetworkString("ixCharacterVarChanged")
+		util.AddNetworkString("grCharacterSet")
+		util.AddNetworkString("grCharacterVar")
+		util.AddNetworkString("grCharacterVarChanged")
 
-		net.Receive("ixCharacterChoose", function(length, client)
+		net.Receive("grCharacterChoose", function(length, client)
 			local id = net.ReadUInt(32)
 
 			if (client:GetCharacter() and client:GetCharacter():GetID() == id) then
-				net.Start("ixCharacterLoadFailure")
+				net.Start("grCharacterLoadFailure")
 					net.WriteString("@usingChar")
 				net.Send(client)
 				return
 			end
 
-			local character = ix.char.loaded[id]
+			local character = gr.char.loaded[id]
 
 			if (character and character:GetPlayer() == client) then
 				local status, result = hook.Run("CanPlayerUseCharacter", client, character)
 
 				if (status == false) then
-					net.Start("ixCharacterLoadFailure")
+					net.Start("grCharacterLoadFailure")
 						net.WriteString(result or "")
 					net.Send(client)
 					return
@@ -909,7 +908,7 @@ do
 
 				hook.Run("PlayerLoadedCharacter", client, character, currentChar)
 			else
-				net.Start("ixCharacterLoadFailure")
+				net.Start("grCharacterLoadFailure")
 					net.WriteString("@unknownError")
 				net.Send(client)
 
@@ -918,12 +917,12 @@ do
 		end)
 
 		net.Receive("grCharacterCreate", function(length, client)
-			if ((client.ixNextCharacterCreate or 0) > RealTime()) then
+			if ((client.grNextCharacterCreate or 0) > RealTime()) then
 				return
 			end
 
-			local maxChars = hook.Run("GetMaxPlayerCharacter", client) or ix.config.Get("maxCharacters", 5)
-			local charList = client.ixCharList
+			local maxChars = hook.Run("GetMaxPlayerCharacter", client) or gr.config.Get("maxCharacters", 5)
+			local charList = client.grCharList
 
 			if (!istable(charList)) then
 				return
@@ -932,7 +931,7 @@ do
 			local charCount = table.Count(charList)
 
 			if (charCount >= maxChars) then
-				net.Start("ixCharacterAuthFailed")
+				net.Start("grCharacterAuthFailed")
 					net.WriteString("maxCharacters")
 					net.WriteTable({})
 				net.Send(client)
@@ -940,7 +939,7 @@ do
 				return
 			end
 
-			client.ixNextCharacterCreate = RealTime() + 1
+			client.grNextCharacterCreate = RealTime() + 1
 
 			local indicies = net.ReadUInt(8)
 			local payload = {}
@@ -960,7 +959,7 @@ do
 			local results = {hook.Run("CanPlayerCreateCharacter", client, payload)}
 
 			if (table.remove(results, 1) == false) then
-				net.Start("ixCharacterAuthFailed")
+				net.Start("grCharacterAuthFailed")
 					net.WriteString(table.remove(results, 1) or "unknownError")
 					net.WriteTable(results)
 				net.Send(client)
@@ -969,14 +968,14 @@ do
 			end
 
 			for k, _ in pairs(payload) do
-				local info = ix.char.vars[k]
+				local info = gr.char.vars[k]
 
 				if (!info or (!info.OnValidate and info.bNoDisplay)) then
 					payload[k] = nil
 				end
 			end
 
-			for k, v in SortedPairsByMemberValue(ix.char.vars, "index") do
+			for k, v in SortedPairsByMemberValue(gr.char.vars, "index") do
 				local value = payload[k]
 
 				if (v.OnValidate) then
@@ -988,7 +987,7 @@ do
 						table.remove(result, 2)
 						table.remove(result, 1)
 
-						net.Start("ixCharacterAuthFailed")
+						net.Start("grCharacterAuthFailed")
 							net.WriteString(fault)
 							net.WriteTable(result)
 						net.Send(client)
@@ -1010,70 +1009,70 @@ do
 				hook.Run("AdjustCreationPayload", client, payload, newPayload)
 			payload = table.Merge(payload, newPayload)
 
-			ix.char.Create(payload, function(id)
+			gr.char.Create(payload, function(id)
 				if (IsValid(client)) then
-					ix.char.loaded[id]:Sync(client)
+					gr.char.loaded[id]:Sync(client)
 
-					net.Start("ixCharacterAuthed")
+					net.Start("grCharacterAuthed")
 					net.WriteUInt(id, 32)
-					net.WriteUInt(#client.ixCharList, 6)
+					net.WriteUInt(#client.grCharList, 6)
 
-					for _, v in ipairs(client.ixCharList) do
+					for _, v in ipairs(client.grCharList) do
 						net.WriteUInt(v, 32)
 					end
 
 					net.Send(client)
 
 					MsgN("Created character '" .. id .. "' for " .. client:SteamName() .. ".")
-					hook.Run("OnCharacterCreated", client, ix.char.loaded[id])
+					hook.Run("OnCharacterCreated", client, gr.char.loaded[id])
 				end
 			end)
 		end)
 
-		net.Receive("ixCharacterDelete", function(length, client)
+		net.Receive("grCharacterDelete", function(length, client)
 			local id = net.ReadUInt(32)
-			local character = ix.char.loaded[id]
+			local character = gr.char.loaded[id]
 			local steamID = client:SteamID64()
 			local isCurrentChar = client:GetCharacter() and client:GetCharacter():GetID() == id
 
 			if (character and character.steamID == steamID) then
-				for k, v in ipairs(client.ixCharList or {}) do
+				for k, v in ipairs(client.grCharList or {}) do
 					if (v == id) then
-						table.remove(client.ixCharList, k)
+						table.remove(client.grCharList, k)
 					end
 				end
 
 				hook.Run("PreCharacterDeleted", client, character)
-				ix.char.loaded[id] = nil
+				gr.char.loaded[id] = nil
 
-				net.Start("ixCharacterDelete")
+				net.Start("grCharacterDelete")
 					net.WriteUInt(id, 32)
 				net.Broadcast()
 
 				-- remove character from database
-				local query = mysql:Delete("ix_characters")
+				local query = mysql:Delete("gr_characters")
 					query:Where("id", id)
 					query:Where("steamid", client:SteamID64())
 				query:Execute()
 
 				-- DBTODO: setup relations instead
 				-- remove inventory from database
-				query = mysql:Select("ix_inventories")
+				query = mysql:Select("gr_inventories")
 					query:Select("inventory_id")
 					query:Where("character_id", id)
 					query:Callback(function(result)
 						if (istable(result)) then
 							-- remove associated items from database
 							for _, v in ipairs(result) do
-								local itemQuery = mysql:Delete("ix_items")
+								local itemQuery = mysql:Delete("gr_items")
 									itemQuery:Where("inventory_id", v.inventory_id)
 								itemQuery:Execute()
 
-								ix.item.inventories[tonumber(v.inventory_id)] = nil
+								gr.item.inventories[tonumber(v.inventory_id)] = nil
 							end
 						end
 
-						local invQuery = mysql:Delete("ix_inventories")
+						local invQuery = mysql:Delete("gr_inventories")
 							invQuery:Where("character_id", id)
 						invQuery:Execute()
 					end)
@@ -1090,17 +1089,17 @@ do
 			end
 		end)
 	else
-		net.Receive("ixCharacterInfo", function()
+		net.Receive("grCharacterInfo", function()
 			local data = net.ReadTable()
 			local id = net.ReadUInt(32)
 			local client = net.ReadUInt(8)
 
-			ix.char.loaded[id] = ix.char.New(data, id, client)
+			gr.char.loaded[id] = gr.char.New(data, id, client)
 		end)
 
-		net.Receive("ixCharacterVarChanged", function()
+		net.Receive("grCharacterVarChanged", function()
 			local id = net.ReadUInt(32)
-			local character = ix.char.loaded[id]
+			local character = gr.char.loaded[id]
 
 			if (character) then
 				local key = net.ReadString()
@@ -1112,9 +1111,9 @@ do
 
 		-- Used for setting random access vars on the "var" character var (really stupid).
 		-- Clean this up someday.
-		net.Receive("ixCharacterVar", function()
+		net.Receive("grCharacterVar", function()
 			local id = net.ReadUInt(32)
-			local character = ix.char.loaded[id]
+			local character = gr.char.loaded[id]
 
 			if (character) then
 				local key = net.ReadString()
@@ -1126,7 +1125,7 @@ do
 			end
 		end)
 
-		net.Receive("ixCharacterMenu", function()
+		net.Receive("grCharacterMenu", function()
 			local indices = net.ReadUInt(6)
 			local charList = {}
 
@@ -1135,13 +1134,13 @@ do
 			end
 
 			if (charList) then
-				ix.characters = charList
+				gr.characters = charList
 			end
 
 			vgui.Create("grCharMenu")
 		end)
 
-		net.Receive("ixCharacterLoadFailure", function()
+		net.Receive("grCharacterLoadFailure", function()
 			local message = net.ReadString()
 
 			if (isstring(message) and message:sub(1, 1) == "@") then
@@ -1150,18 +1149,18 @@ do
 
 			message = message != "" and message or L("unknownError")
 
-			if (IsValid(ix.gui.characterMenu)) then
-				ix.gui.characterMenu:OnCharacterLoadFailed(message)
+			if (IsValid(gr.gui.characterMenu)) then
+				gr.gui.characterMenu:OnCharacterLoadFailed(message)
 			else
 				gr.util.Notify(message)
 			end
 		end)
 
-		net.Receive("ixCharacterData", function()
+		net.Receive("grCharacterData", function()
 			local id = net.ReadUInt(32)
 			local key = net.ReadString()
 			local value = net.ReadType()
-			local character = ix.char.loaded[id]
+			local character = gr.char.loaded[id]
 
 			if (character) then
 				character.vars.data = character.vars.data or {}
@@ -1169,24 +1168,24 @@ do
 			end
 		end)
 
-		net.Receive("ixCharacterDelete", function()
+		net.Receive("grCharacterDelete", function()
 			local id = net.ReadUInt(32)
 			local isCurrentChar = LocalPlayer():GetCharacter() and LocalPlayer():GetCharacter():GetID() == id
-			local character = ix.char.loaded[id]
+			local character = gr.char.loaded[id]
 
-			ix.char.loaded[id] = nil
+			gr.char.loaded[id] = nil
 
-			for k, v in ipairs(ix.characters) do
+			for k, v in ipairs(gr.characters) do
 				if (v == id) then
-					table.remove(ix.characters, k)
+					table.remove(gr.characters, k)
 
-					if (IsValid(ix.gui.characterMenu)) then
-						ix.gui.characterMenu:OnCharacterDeleted(character)
+					if (IsValid(gr.gui.characterMenu)) then
+						gr.gui.characterMenu:OnCharacterDeleted(character)
 					end
 				end
 			end
 
-			if (isCurrentChar and !IsValid(ix.gui.characterMenu)) then
+			if (isCurrentChar and !IsValid(gr.gui.characterMenu)) then
 				vgui.Create("grCharMenu")
 			end
 		end)
@@ -1194,24 +1193,24 @@ do
 		net.Receive("grCharacterKick", function()
 			local isCurrentChar = net.ReadBool()
 
-			if (ix.gui.menu and ix.gui.menu:IsVisible()) then
-				ix.gui.menu:Remove()
+			if (gr.gui.menu and gr.gui.menu:IsVisible()) then
+				gr.gui.menu:Remove()
 			end
 
-			if (!IsValid(ix.gui.characterMenu)) then
+			if (!IsValid(gr.gui.characterMenu)) then
 				vgui.Create("grCharMenu")
-			elseif (ix.gui.characterMenu:IsClosing()) then
-				ix.gui.characterMenu:Remove()
+			elseif (gr.gui.characterMenu:IsClosing()) then
+				gr.gui.characterMenu:Remove()
 				vgui.Create("grCharMenu")
 			end
 
 			if (isCurrentChar) then
-				ix.gui.characterMenu.mainPanel:UpdateReturnButton(false)
+				gr.gui.characterMenu.mainPanel:UpdateReturnButton(false)
 			end
 		end)
 
-		net.Receive("ixCharacterLoaded", function()
-			hook.Run("CharacterLoaded", ix.char.loaded[net.ReadUInt(32)])
+		net.Receive("grCharacterLoaded", function()
+			hook.Run("CharacterLoaded", gr.char.loaded[net.ReadUInt(32)])
 		end)
 	end
 end
@@ -1228,7 +1227,7 @@ do
 	-- @treturn[1] Character Currently loaded character
 	-- @treturn[2] nil If this player has no character loaded
 	function playerMeta:GetCharacter()
-		return ix.char.loaded[self:GetNetVar("char")]
+		return gr.char.loaded[self:GetNetVar("char")]
 	end
 
 	playerMeta.GetChar = playerMeta.GetCharacter

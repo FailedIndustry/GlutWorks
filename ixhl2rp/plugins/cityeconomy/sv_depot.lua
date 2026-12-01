@@ -16,7 +16,7 @@ local PLUGIN = PLUGIN
 function PLUGIN:SealCrate(client, crate)
 	if (!IsValid(crate) or crate:GetClass() != "gr_shipping_crate" or crate:GetSealed() or
 		!IsValid(client) or !client:Alive() or !client:GetCharacter() or client:IsRestricted() or
-		IsValid(client.ixRagdoll) or !self:InReach(client, crate)) then
+		IsValid(client.grRagdoll) or !self:InReach(client, crate)) then
 		return false
 	end
 
@@ -44,7 +44,7 @@ end
 function PLUGIN:UnsealCrate(client, crate)
 	if (!IsValid(crate) or crate:GetClass() != "gr_shipping_crate" or !crate:GetSealed() or
 		!IsValid(client) or !client:Alive() or !client:GetCharacter() or client:IsRestricted() or
-		IsValid(client.ixRagdoll) or !self:InReach(client, crate)) then
+		IsValid(client.grRagdoll) or !self:InReach(client, crate)) then
 		return false
 	end
 
@@ -71,7 +71,7 @@ function PLUGIN:FillArrivalCrate(crate)
 	crate.grPendingContents = nil
 
 	for uniqueID, amount in pairs(contents) do
-		if (ix.item.list[uniqueID] and amount > 0) then
+		if (gr.item.list[uniqueID] and amount > 0) then
 			gr.stack.Give(inventory, uniqueID, amount)
 		end
 	end
@@ -119,7 +119,7 @@ function PLUGIN:GetCrateValue(crate)
 	local total = 0
 
 	for _, item in pairs(inventory:GetItems()) do
-		local itemTable = ix.item.list[item.uniqueID]
+		local itemTable = gr.item.list[item.uniqueID]
 		local price = itemTable and tonumber(itemTable.price) or 0
 
 		total = total + price * gr.stack.GetQuantity(item)
@@ -183,8 +183,8 @@ function PLUGIN:RunDeparture(pad, now)
 
 	now = now or os.time()
 
-	local interval = math.max(math.floor(tonumber(ix.config.Get("depotInterval", 1800)) or 1800), 1)
-	local levy = math.Clamp(tonumber(ix.config.Get("depotLevy", 0.3)) or 0.3, 0, 1)
+	local interval = math.max(math.floor(tonumber(gr.config.Get("depotInterval", 1800)) or 1800), 1)
+	local levy = math.Clamp(tonumber(gr.config.Get("depotLevy", 0.3)) or 0.3, 0, 1)
 
 	pad.grNextDeparture = now + interval
 
@@ -211,7 +211,7 @@ function PLUGIN:RunDeparture(pad, now)
 				item:Remove()
 			end
 
-			ix.item.inventories[inventory:GetID()] = nil
+			gr.item.inventories[inventory:GetID()] = nil
 		end
 
 		crate.grExported = true
@@ -224,7 +224,7 @@ function PLUGIN:RunDeparture(pad, now)
 	pad.grImportQueue = {}
 
 	for _, order in ipairs(queue) do
-		if (isstring(order.uniqueID) and ix.item.list[order.uniqueID]) then
+		if (isstring(order.uniqueID) and gr.item.list[order.uniqueID]) then
 			self:SpawnArrivalCrate(pad, order.uniqueID, math.max(math.floor(tonumber(order.amount) or 1), 1))
 		end
 	end
@@ -259,14 +259,14 @@ end
 -- import list with a base price, at ceil(price x quantity x markup).
 function PLUGIN:GetImportPrice(uniqueID)
 	local quantity = self.importGoods[uniqueID]
-	local itemTable = quantity and ix.item.list[uniqueID]
+	local itemTable = quantity and gr.item.list[uniqueID]
 	local price = itemTable and tonumber(itemTable.price)
 
 	if (!price or price <= 0) then
 		return
 	end
 
-	local markup = math.max(tonumber(ix.config.Get("depotImportMarkup", 1.5)) or 1.5, 0)
+	local markup = math.max(tonumber(gr.config.Get("depotImportMarkup", 1.5)) or 1.5, 0)
 
 	return math.ceil(price * quantity * markup), quantity
 end

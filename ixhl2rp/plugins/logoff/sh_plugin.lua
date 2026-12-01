@@ -28,12 +28,12 @@ Quitting is never blocked; what it does depends on where you are (the owner, 202
   model, skin and bodygroups but not what's worn over them.
 ]]
 
-ix.config.Add("logoffSleepTime", 300, "How long a body left asleep somewhere ordinary stays (seconds).", nil, {
+gr.config.Add("logoffSleepTime", 300, "How long a body left asleep somewhere ordinary stays (seconds).", nil, {
 	data = {min = 0, max = 3600},
 	category = "Logging off"
 })
 
-ix.config.Add("logoffFightMemory", 300, "For how long after hurting another player, or being hurt by one, a body left asleep stays the whole time away (seconds).", nil, {
+gr.config.Add("logoffFightMemory", 300, "For how long after hurting another player, or being hurt by one, a body left asleep stays the whole time away (seconds).", nil, {
 	data = {min = 0, max = 3600},
 	category = "Logging off"
 })
@@ -45,19 +45,19 @@ gr.logoff.ORDINARY = "ordinary"
 gr.logoff.DANGEROUS = "dangerous"
 
 function PLUGIN:SetupAreaProperties()
-	ix.area.AddType("safe", "Safe (leave cleanly, switch characters)")
-	ix.area.AddType("dangerous", "Dangerous (leaving always leaves you asleep)")
+	gr.area.AddType("safe", "Safe (leave cleanly, switch characters)")
+	gr.area.AddType("dangerous", "Dangerous (leaving always leaves you asleep)")
 end
 
 --- How safe it is for a player to leave from where they are (or from `pos`): gr.logoff.SAFE, ORDINARY or
 -- DANGEROUS. Areas of type `safe` or `dangerous` and the GetLogOffSafety hook decide; dangerous wins. Staff
 -- watching in noclip are where they were before it (the place Spawn Saver keeps).
 function gr.logoff.GetSafety(client, pos)
-	pos = pos or ((client.ixObsData and client.ixObsData[1] or client:GetPos()) + client:OBBCenter())
+	pos = pos or ((client.grObsData and client.grObsData[1] or client:GetPos()) + client:OBBCenter())
 
 	local bSafe = false
 
-	for _, area in pairs(ix.area and ix.area.stored or {}) do
+	for _, area in pairs(gr.area and gr.area.stored or {}) do
 		if (pos:WithinAABox(area.startPosition, area.endPosition)) then
 			if (area.type == gr.logoff.DANGEROUS) then
 				return gr.logoff.DANGEROUS
@@ -84,5 +84,5 @@ function gr.logoff.IsSafe(client, pos)
 end
 
 -- the body left asleep by leaving anywhere else
-ix.util.Include("sv_sleep.lua")
-ix.util.Include("cl_sleep.lua")
+gr.util.Include("sv_sleep.lua")
+gr.util.Include("cl_sleep.lua")

@@ -181,7 +181,7 @@ function pad.ReadBody(client, viewer)
 		body.hot = level > 0
 	end
 
-	if (ix.config.Get("hungerthirstEnabled", false) and char.GetThirst) then
+	if (gr.config.Get("hungerthirstEnabled", false) and char.GetThirst) then
 		local thirstVal = char:GetThirst()
 		local hungerVal = char:GetHunger()
 

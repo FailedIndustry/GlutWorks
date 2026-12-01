@@ -46,7 +46,7 @@ function PANEL:SetModel(model, skin, bodygroups)
 
 	-- we don't have a cached spawnicon texture, so we need to forcefully generate one
 	if (material:IsError()) then
-		self.id = "ixScoreboardIcon" .. self.path
+		self.id = "grScoreboardIcon" .. self.path
 		self.renderer = self:Add("ModelImage")
 		self.renderer:SetVisible(false)
 		self.renderer:SetModel(model, skin, self.bodygroups)
@@ -114,7 +114,7 @@ function PANEL:Remove()
 	end
 end
 
-vgui.Register("ixScoreboardIcon", PANEL, "Panel")
+vgui.Register("grScoreboardIcon", PANEL, "Panel")
 
 -- player row
 PANEL = {}
@@ -124,7 +124,7 @@ AccessorFunc(PANEL, "paintFunction", "BackgroundPaintFunction")
 function PANEL:Init()
 	self:SetTall(64)
 
-	self.icon = self:Add("ixScoreboardIcon")
+	self.icon = self:Add("grScoreboardIcon")
 	self.icon:Dock(LEFT)
 	self.icon.DoRightClick = function()
 		local client = self.player
@@ -151,7 +151,7 @@ function PANEL:Init()
 		local client = self.player
 
 		if (IsValid(self) and IsValid(client)) then
-			ix.hud.PopulatePlayerTooltip(tooltip, client)
+			gr.hud.PopulatePlayerTooltip(tooltip, client)
 		end
 	end)
 
@@ -159,13 +159,13 @@ function PANEL:Init()
 	self.name:DockMargin(4, 4, 0, 0)
 	self.name:Dock(TOP)
 	self.name:SetTextColor(color_white)
-	self.name:SetFont("ixGenericFont")
+	self.name:SetFont("grGenericFont")
 
 	self.description = self:Add("DLabel")
 	self.description:DockMargin(5, 0, 0, 0)
 	self.description:Dock(TOP)
 	self.description:SetTextColor(color_white)
-	self.description:SetFont("ixSmallFont")
+	self.description:SetFont("grSmallFont")
 
 	self.paintFunction = rowPaintFunctions[1]
 	self.nextThink = CurTime() + 1
@@ -237,7 +237,7 @@ function PANEL:Paint(width, height)
 	self.paintFunction(width, height)
 end
 
-vgui.Register("ixScoreboardRow", PANEL, "EditablePanel")
+vgui.Register("grScoreboardRow", PANEL, "EditablePanel")
 
 -- faction grouping
 PANEL = {}
@@ -257,14 +257,14 @@ function PANEL:AddPlayer(client, index)
 	end
 
 	local id = index % 2 == 0 and 1 or 2
-	local panel = self:Add("ixScoreboardRow")
+	local panel = self:Add("grScoreboardRow")
 	panel:SetPlayer(client)
 	panel:Dock(TOP)
 	panel:SetZPos(2)
 	panel:SetBackgroundPaintFunction(rowPaintFunctions[id])
 
 	self:SizeToContents()
-	client.ixScoreboardSlot = panel
+	client.grScoreboardSlot = panel
 
 	return true
 end
@@ -286,12 +286,12 @@ function PANEL:Update()
 		local bHasPlayers
 
 		for k, v in ipairs(team.GetPlayers(faction.index)) do
-			if (!IsValid(v.ixScoreboardSlot)) then
+			if (!IsValid(v.grScoreboardSlot)) then
 				if (self:AddPlayer(v, k)) then
 					bHasPlayers = true
 				end
 			else
-				v.ixScoreboardSlot:Update()
+				v.grScoreboardSlot:Update()
 				bHasPlayers = true
 			end
 		end
@@ -300,14 +300,14 @@ function PANEL:Update()
 	end
 end
 
-vgui.Register("ixScoreboardFaction", PANEL, "ixCategoryPanel")
+vgui.Register("grScoreboardFaction", PANEL, "grCategoryPanel")
 
 -- main scoreboard panel
 PANEL = {}
 
 function PANEL:Init()
-	if (IsValid(ix.gui.scoreboard)) then
-		ix.gui.scoreboard:Remove()
+	if (IsValid(gr.gui.scoreboard)) then
+		gr.gui.scoreboard:Remove()
 	end
 
 	self:Dock(FILL)
@@ -315,17 +315,17 @@ function PANEL:Init()
 	self.factions = {}
 	self.nextThink = 0
 
-	for i = 1, #ix.faction.indices do
-		local faction = ix.faction.indices[i]
+	for i = 1, #gr.faction.indices do
+		local faction = gr.faction.indices[i]
 
-		local panel = self:Add("ixScoreboardFaction")
+		local panel = self:Add("grScoreboardFaction")
 		panel:SetFaction(faction)
 		panel:Dock(TOP)
 
 		self.factions[i] = panel
 	end
 
-	ix.gui.scoreboard = self
+	gr.gui.scoreboard = self
 end
 
 function PANEL:Think()
@@ -340,10 +340,10 @@ function PANEL:Think()
 	end
 end
 
-vgui.Register("ixScoreboard", PANEL, "DScrollPanel")
+vgui.Register("grScoreboard", PANEL, "DScrollPanel")
 
-hook.Add("CreateMenuButtons", "ixScoreboard", function(tabs)
+hook.Add("CreateMenuButtons", "grScoreboard", function(tabs)
 	tabs["scoreboard"] = function(container)
-		container:Add("ixScoreboard")
+		container:Add("grScoreboard")
 	end
 end)

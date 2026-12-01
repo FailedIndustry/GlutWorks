@@ -22,7 +22,7 @@ end
 -- the chat wrapper below keeps it as a notice; with the HUD shown it is a toast from Helix's notice
 -- manager, whose AddNotice is wrapped here.
 local function WrapToasts()
-	local manager = ix and ix.gui and ix.gui.notices
+	local manager = gr and gr.gui and gr.gui.notices
 
 	if (!IsValid(manager) or manager.gwhAddNotice) then return end
 
@@ -87,14 +87,14 @@ end)
 hook.Add("LoadIntro", "gw_harness", function() return true end)
 
 timer.Create("gw_harness_intro", 0.25, 0, function()
-	if (!ix or !ix.option) then return end
+	if (!gr or !gr.option) then return end
 
-	if (ix.option.Get("showIntro", true)) then
-		ix.option.Set("showIntro", false)
+	if (gr.option.Get("showIntro", true)) then
+		gr.option.Set("showIntro", false)
 	end
 
 	for _, panel in ipairs(vgui.GetWorldPanel():GetChildren()) do
-		if (panel:GetName() == "ixIntro") then panel:Remove(true) end
+		if (panel:GetName() == "grIntro") then panel:Remove(true) end
 	end
 end)
 
@@ -127,7 +127,7 @@ end
 
 -- The open world panel (gr.worldui): what it is beside, its title and rows, and the aimed row.
 local function WorldPanel()
-	local panel = ix and gr.worldui and gr.worldui.GetOpen()
+	local panel = gr and gr.worldui and gr.worldui.GetOpen()
 
 	if (!panel) then return nil end
 
@@ -178,7 +178,7 @@ GWH.Op("state", function(request)
 				pos = entity:GetPos()
 			}
 
-			if (class == "ix_item" and entity.GetItemTable and entity:GetItemTable()) then
+			if (class == "gr_item" and entity.GetItemTable and entity:GetItemTable()) then
 				row.item = entity:GetItemTable().uniqueID
 			end
 
@@ -189,7 +189,7 @@ GWH.Op("state", function(request)
 	table.SortByMember(nearby, "distance", true)
 
 	local weapon = client:GetActiveWeapon()
-	local interaction = ix and ix.plugin and ix.plugin.list.interaction
+	local interaction = gr and gr.plugin and gr.plugin.list.interaction
 	local focus = interaction and interaction:GetFocus()
 
 	return {
@@ -211,7 +211,7 @@ GWH.Op("state", function(request)
 		character = character and {
 			id = character:GetID(),
 			name = character:GetName(),
-			faction = ix.faction.indices[character:GetFaction()] and ix.faction.indices[character:GetFaction()].name,
+			faction = gr.faction.indices[character:GetFaction()] and gr.faction.indices[character:GetFaction()].name,
 			money = character:GetMoney(),
 			vars = request.vars and character.vars or nil,
 			inventory = Inventory(character)
@@ -220,8 +220,8 @@ GWH.Op("state", function(request)
 		focus = IsValid(focus) and {ent = focus:EntIndex(), class = focus:GetClass()} or nil,
 		worldPanel = WorldPanel(),
 		cursorVisible = vgui.CursorVisible(),
-		characterMenuOpen = ix and ix.gui and IsValid(ix.gui.characterMenu) and ix.gui.characterMenu:IsVisible() or false,
-		menuOpen = ix and ix.gui and IsValid(ix.gui.menu) or false,
+		characterMenuOpen = gr and gr.gui and IsValid(gr.gui.characterMenu) and gr.gui.characterMenu:IsVisible() or false,
+		menuOpen = gr and gr.gui and IsValid(gr.gui.menu) or false,
 		nearby = nearby,
 		recent = notices,
 		luaErrors = #GWH.errors
@@ -447,7 +447,7 @@ end
 GWH.Op("look", function(request)
 	local client = LocalPlayer()
 	-- from the camera in third person, so the thing ends up where the player is looking
-	local origin = (ix and gr.worldui) and gr.worldui.GetView(client) or client:EyePos()
+	local origin = (gr and gr.worldui) and gr.worldui.GetView(client) or client:EyePos()
 	local angles
 
 	if (request.ent) then
@@ -471,7 +471,7 @@ end)
 -- waits for the panel to see it aimed at, then confirms it through panel:Select(), the code a
 -- left click or releasing a held Use runs. Matches the label case-insensitively, exact first.
 GWH.Op("choose", function(request, reply)
-	local panel = ix and gr.worldui and gr.worldui.GetOpen()
+	local panel = gr and gr.worldui and gr.worldui.GetOpen()
 
 	if (!panel) then error("no world panel is open (hold e on something, or tap e on a station)", 0) end
 

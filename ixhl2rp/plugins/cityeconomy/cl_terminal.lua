@@ -81,7 +81,7 @@ local function chassis()
 end
 
 local function ItemName(uniqueID)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 
 	return itemTable and L(itemTable.name) or uniqueID
 end
@@ -165,7 +165,7 @@ end
 local function AddGood(s, uniqueID)
 	if (!isstring(uniqueID) or uniqueID == "") then return end
 
-	if (!ix.item.list[uniqueID]) then
+	if (!gr.item.list[uniqueID]) then
 		s.notice, s.noticeColor = "No such item: " .. uniqueID, harm
 		return
 	end
@@ -531,7 +531,7 @@ netstream.Hook("grDepotOpen", function(data)
 end)
 
 netstream.Hook("grDepotResult", function(bSuccess, text)
-	local interaction = ix.plugin.list.interaction
+	local interaction = gr.plugin.list.interaction
 
 	if (interaction and interaction.PlayFeedbackSound) then
 		interaction:PlayFeedbackSound(bSuccess and "complete" or "cancel")
@@ -565,7 +565,7 @@ local function TradeUnit(uniqueID)
 end
 
 local function TradeLabel(uniqueID)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 	local name = ItemName(uniqueID)
 
 	if (!itemTable or !gr.stack or !gr.stack.IsStackable(itemTable)) then
@@ -609,7 +609,7 @@ function PLUGIN:BuildTraderRows()
 		local unit = TradeUnit(uniqueID)
 		local held = inventory and gr.stack and gr.stack.Count(inventory, uniqueID) or 0
 
-		if (!ix.item.list[uniqueID] or held < unit) then
+		if (!gr.item.list[uniqueID] or held < unit) then
 			continue
 		end
 
@@ -632,7 +632,7 @@ function PLUGIN:BuildTraderRows()
 	rows[#rows + 1] = {label = "Buy from cache", heading = true}
 
 	for _, uniqueID in ipairs(SortedKeys(self.traderSell)) do
-		if (!ix.item.list[uniqueID]) then
+		if (!gr.item.list[uniqueID]) then
 			continue
 		end
 
@@ -746,7 +746,7 @@ netstream.Hook("grTraderState", function(data)
 end)
 
 netstream.Hook("grTraderResult", function(bSuccess, text)
-	local interaction = ix.plugin.list.interaction
+	local interaction = gr.plugin.list.interaction
 
 	if (interaction and interaction.PlayFeedbackSound) then
 		interaction:PlayFeedbackSound(bSuccess and "complete" or "cancel")
@@ -760,7 +760,7 @@ netstream.Hook("grTraderResult", function(bSuccess, text)
 end)
 
 -- Sealing and unsealing a shipping crate, and staff stock access on a trade cache, are
--- entity-menu options beside the entity; each choice runs through ix.menu.NetworkChoice to
+-- entity-menu options beside the entity; each choice runs through gr.menu.NetworkChoice to
 -- the entity's OnOptionSelected, which validates again server-side.
 function PLUGIN:PopulateInteractionOptions(entity, client, options)
 	if (!IsValid(entity)) then

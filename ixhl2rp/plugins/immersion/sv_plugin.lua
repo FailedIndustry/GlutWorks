@@ -23,7 +23,7 @@ PLUGIN.magazineWords = {
 }
 
 local function Survival()
-	return ix.plugin.Get("survivaladditions")
+	return gr.plugin.Get("survivaladditions")
 end
 
 --- The sentence for one need, or nil when it is not worth mentioning (above the second step).
@@ -74,7 +74,7 @@ function PLUGIN:DescribeCondition(client, state)
 
 	local survival = Survival()
 
-	if (survival and ix.config.Get("hungerthirstEnabled", false)) then
+	if (survival and gr.config.Get("hungerthirstEnabled", false)) then
 		local hunger = NeedWord(survival.hungerLevels, state.hunger, "feelHunger", client)
 		local thirst = NeedWord(survival.thirstLevels, state.thirst, "feelThirst", client)
 
@@ -113,7 +113,7 @@ do
 		if (bState) then
 			self.grRestrictAskedNoMessage = bNoMessage and true or nil
 
-			if (ix.config.Get("immersionHideHUD", true)) then
+			if (gr.config.Get("immersionHideHUD", true)) then
 				bNoMessage = true
 			end
 		else
@@ -126,7 +126,7 @@ end
 
 --- Brings the restrained text back, or takes it away, for every tied player after the config changes.
 function PLUGIN:UpdateRestraintText()
-	local bHidden = ix.config.Get("immersionHideHUD", true)
+	local bHidden = gr.config.Get("immersionHideHUD", true)
 
 	for _, client in player.Iterator() do
 		if (client:IsRestricted()) then
@@ -171,7 +171,7 @@ end
 function PLUGIN:SendPrivate(client, text, tone)
 	local data = isstring(tone) and {tone = tone} or nil
 
-	ix.chat.Send(client, "feel", text, false, {client}, data)
+	gr.chat.Send(client, "feel", text, false, {client}, data)
 end
 
 function PLUGIN:SendFeeling(client)
@@ -185,7 +185,7 @@ end
 --- Tells a player how full their weapon's magazine feels. `bAsked` is true for /CheckAmmo, which
 -- answers with a short line for a weapon without a magazine; Walk + Reload stays silent then.
 function PLUGIN:CheckMagazine(client, bAsked)
-	if (!IsValid(client) or !client:GetCharacter() or !client:Alive() or IsValid(client.ixRagdoll)) then
+	if (!IsValid(client) or !client:GetCharacter() or !client:Alive() or IsValid(client.grRagdoll)) then
 		return
 	end
 

@@ -36,7 +36,7 @@ if (SERVER) then
 		self:EmitSound("buttons/button14.wav", 100, 75)
 		self:SetNetVar("InUse", true)
 
-		user:SelectWeapon("ix_hands")
+		user:SelectWeapon("gr_hands")
 		user:Freeze(true)
 		user:SetAction("Logging in...", 2)
 

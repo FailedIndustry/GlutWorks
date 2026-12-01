@@ -1,6 +1,6 @@
 
 if (SERVER) then
-	util.AddNetworkString("ixBagDrop")
+	util.AddNetworkString("grBagDrop")
 end
 
 ITEM.name = "Bag"
@@ -18,9 +18,9 @@ ITEM.functions.View = {
 		local index = item:GetData("id", "")
 
 		if (index) then
-			local panel = ix.gui["inv"..index]
-			local inventory = ix.item.inventories[index]
-			local parent = IsValid(ix.gui.menuInventoryContainer) and ix.gui.menuInventoryContainer or ix.gui.openedStorage
+			local panel = gr.gui["inv"..index]
+			local inventory = gr.item.inventories[index]
+			local parent = IsValid(gr.gui.menuInventoryContainer) and gr.gui.menuInventoryContainer or gr.gui.openedStorage
 
 			if (IsValid(panel)) then
 				panel:Remove()
@@ -32,17 +32,17 @@ ITEM.functions.View = {
 				panel:ShowCloseButton(true)
 				panel:SetTitle(item.GetName and item:GetName() or L(item.name))
 
-				if (parent != ix.gui.menuInventoryContainer) then
+				if (parent != gr.gui.menuInventoryContainer) then
 					panel:Center()
 
-					if (parent == ix.gui.openedStorage) then
+					if (parent == gr.gui.openedStorage) then
 						panel:MakePopup()
 					end
 				else
 					panel:MoveToFront()
 				end
 
-				ix.gui["inv"..index] = panel
+				gr.gui["inv"..index] = panel
 			else
 				ErrorNoHalt("[Helix] Attempt to view an uninitialized inventory '"..index.."'\n")
 			end
@@ -51,12 +51,12 @@ ITEM.functions.View = {
 		return false
 	end,
 	OnCanRun = function(item)
-		return !IsValid(item.entity) and item:GetData("id") and !IsValid(ix.gui["inv" .. item:GetData("id", "")])
+		return !IsValid(item.entity) and item:GetData("id") and !IsValid(gr.gui["inv" .. item:GetData("id", "")])
 	end
 }
 ITEM.functions.combine = {
 	OnRun = function(item, data)
-		ix.item.instances[data[1]]:Transfer(item:GetData("id"), nil, nil, item.player)
+		gr.item.instances[data[1]]:Transfer(item:GetData("id"), nil, nil, item.player)
 
 		return false
 	end,
@@ -64,7 +64,7 @@ ITEM.functions.combine = {
 		local index = item:GetData("id", "")
 
 		if (index) then
-			local inventory = ix.item.inventories[index]
+			local inventory = gr.item.inventories[index]
 
 			if (inventory) then
 				return true
@@ -77,7 +77,7 @@ ITEM.functions.combine = {
 
 if (CLIENT) then
 	function ITEM:PaintOver(item, width, height)
-		local panel = ix.gui["inv" .. item:GetData("id", "")]
+		local panel = gr.gui["inv" .. item:GetData("id", "")]
 
 		if (!IsValid(panel)) then
 			return
@@ -93,9 +93,9 @@ end
 
 -- Called when a new instance of this item has been made.
 function ITEM:OnInstanced(invID, x, y)
-	local inventory = ix.item.inventories[invID]
+	local inventory = gr.item.inventories[invID]
 
-	ix.inventory.New(inventory and inventory.owner or 0, self.uniqueID, function(inv)
+	gr.inventory.New(inventory and inventory.owner or 0, self.uniqueID, function(inv)
 		local client = inv:GetOwner()
 
 		inv.vars.isBag = self.uniqueID
@@ -111,7 +111,7 @@ function ITEM:GetInventory()
 	local index = self:GetData("id")
 
 	if (index) then
-		return ix.item.inventories[index]
+		return gr.item.inventories[index]
 	end
 end
 
@@ -122,7 +122,7 @@ function ITEM:OnSendData()
 	local index = self:GetData("id")
 
 	if (index) then
-		local inventory = ix.item.inventories[index]
+		local inventory = gr.item.inventories[index]
 
 		if (inventory) then
 			inventory.vars.isBag = self.uniqueID
@@ -139,7 +139,7 @@ function ITEM:OnSendData()
 					return
 				end
 
-				for client, character in ix.util.GetCharacters() do
+				for client, character in gr.util.GetCharacters() do
 					if (character:GetID() == inv.owner) then
 						inv:AddReceiver(client)
 						break
@@ -148,7 +148,7 @@ function ITEM:OnSendData()
 			end)
 		end
 	else
-		ix.inventory.New(self.player:GetCharacter():GetID(), self.uniqueID, function(inv)
+		gr.inventory.New(self.player:GetCharacter():GetID(), self.uniqueID, function(inv)
 			self:SetData("id", inv:GetID())
 		end)
 	end
@@ -157,20 +157,20 @@ end
 ITEM.postHooks.drop = function(item, result)
 	local index = item:GetData("id")
 
-	local query = mysql:Update("ix_inventories")
+	local query = mysql:Update("gr_inventories")
 		query:Update("character_id", 0)
 		query:Where("inventory_id", index)
 	query:Execute()
 
-	net.Start("ixBagDrop")
+	net.Start("grBagDrop")
 		net.WriteUInt(index, 32)
 	net.Send(item.player)
 end
 
 if (CLIENT) then
-	net.Receive("ixBagDrop", function()
+	net.Receive("grBagDrop", function()
 		local index = net.ReadUInt(32)
-		local panel = ix.gui["inv"..index]
+		local panel = gr.gui["inv"..index]
 
 		if (panel and panel:IsVisible()) then
 			panel:Close()
@@ -183,11 +183,11 @@ function ITEM:OnRemoved()
 	local index = self:GetData("id")
 
 	if (index) then
-		local query = mysql:Delete("ix_items")
+		local query = mysql:Delete("gr_items")
 			query:Where("inventory_id", index)
 		query:Execute()
 
-		query = mysql:Delete("ix_inventories")
+		query = mysql:Delete("gr_inventories")
 			query:Where("inventory_id", index)
 		query:Execute()
 	end
@@ -244,5 +244,5 @@ end
 
 -- Called after the item is registered into the item tables.
 function ITEM:OnRegistered()
-	ix.inventory.Register(self.uniqueID, self.invWidth, self.invHeight, true)
+	gr.inventory.Register(self.uniqueID, self.invWidth, self.invHeight, true)
 end

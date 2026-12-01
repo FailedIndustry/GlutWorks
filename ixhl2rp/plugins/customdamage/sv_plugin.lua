@@ -28,24 +28,24 @@ end
 function PLUGIN:KnockOut(client, time)
 	client:SetRagdolled(true, time)
 
-	local ragdoll = client.ixRagdoll
+	local ragdoll = client.grRagdoll
 
 	if (IsValid(ragdoll)) then
 		ragdoll.grKnockout = true
-		ragdoll.ixFallGrace = CurTime() + self.knockoutGrace
+		ragdoll.grFallGrace = CurTime() + self.knockoutGrace
 		client.grKnockoutGrace = CurTime() + self.knockoutGrace
 	end
 end
 
 --- Seconds left of a knockout started by this plugin, or nil if the player is not knocked out.
 function PLUGIN:GetKnockoutRemaining(client)
-	local ragdoll = client.ixRagdoll
+	local ragdoll = client.grRagdoll
 
 	if (!IsValid(ragdoll) or !ragdoll.grKnockout) then
 		return
 	end
 
-	return math.max((ragdoll.ixFinish or CurTime()) - CurTime(), 1)
+	return math.max((ragdoll.grFinish or CurTime()) - CurTime(), 1)
 end
 
 function PLUGIN:EntityTakeDamage(target, dmg)
@@ -60,7 +60,7 @@ function PLUGIN:EntityTakeDamage(target, dmg)
 	end
 
 	-- A downed player only takes damage through their ragdoll; Helix forwards it here.
-	if (IsValid(target.ixRagdoll)) then
+	if (IsValid(target.grRagdoll)) then
 		if ((target.grKnockoutGrace or 0) > CurTime()) then
 			dmg:SetDamage(0)
 			return
@@ -84,21 +84,21 @@ function PLUGIN:PostEntityTakeDamage(target, dmg, bTook)
 		return
 	end
 
-	if (!target:Alive() or target:HasGodMode() or IsValid(target.ixRagdoll) or target:Health() <= 0) then
+	if (!target:Alive() or target:HasGodMode() or IsValid(target.grRagdoll) or target:Health() <= 0) then
 		return
 	end
 
-	if (target:Health() < ix.config.Get("unconsciousHealth", 20)) then
-		self:KnockOut(target, ix.config.Get("unconsciousTime", 100))
+	if (target:Health() < gr.config.Get("unconsciousHealth", 20)) then
+		self:KnockOut(target, gr.config.Get("unconsciousTime", 100))
 		return
 	end
 
-	if (dmg:IsFallDamage() and ix.config.Get("falloverAfterFallDamage", true)) then
-		target:SetRagdolled(true, ix.config.Get("fallDamageBaseTime", 5) + dmg:GetDamage() * ix.config.Get("fallDamageTimeMultiplier", 0.1))
+	if (dmg:IsFallDamage() and gr.config.Get("falloverAfterFallDamage", true)) then
+		target:SetRagdolled(true, gr.config.Get("fallDamageBaseTime", 5) + dmg:GetDamage() * gr.config.Get("fallDamageTimeMultiplier", 0.1))
 
 		-- the ragdoll lands where the player did; that impact is not a second fall
-		if (IsValid(target.ixRagdoll)) then
-			target.ixRagdoll.ixFallGrace = CurTime() + 1
+		if (IsValid(target.grRagdoll)) then
+			target.grRagdoll.grFallGrace = CurTime() + 1
 		end
 
 		return

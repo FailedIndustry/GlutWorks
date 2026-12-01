@@ -7,7 +7,7 @@ local Scoped, Replace, ResetBot, StandOnSpawn = Lib.Scoped, Lib.Replace, Lib.Res
 local NewCharacter, Switch = Lib.NewCharacter, Lib.Switch
 
 local function Plugin()
-	return ix.plugin.list.arriving
+	return gr.plugin.list.arriving
 end
 
 GWH.Check("arriving: a name is two or three words of letters, written as a name", function(fail)
@@ -84,7 +84,7 @@ GWH.Check("arriving: someone is seen as their body, height and age", function(fa
 	end
 
 	local bodies = P:GetBodies()
-	local faction = ix.faction.indices[FACTION_CITIZEN]
+	local faction = gr.faction.indices[FACTION_CITIZEN]
 
 	if (#bodies == 0 or #bodies != #faction.models) then fail("the mirror offers " .. #bodies .. " bodies") end
 end)
@@ -105,7 +105,7 @@ GWH.Check("arriving: clients can neither make nor choose a character", function(
 	end
 
 	if (hook.Run("CanPlayerUseCharacter", bot, character) != false) then
-		fail("a client's ixCharacterChoose would load a character")
+		fail("a client's grCharacterChoose would load a character")
 	end
 
 	-- the server's own load is let through by arriving (other plugins and Helix still decide: the shared bot
@@ -143,14 +143,14 @@ GWH.Check("arriving: a returning player comes back as their most recent characte
 
 			StandOnSpawn(bot)
 		end)
-		Replace(defer, bot, "ixCharList", bot.ixCharList)
+		Replace(defer, bot, "grCharList", bot.grCharList)
 
 		local older, newer = NewCharacter(bot), NewCharacter(bot)
 		local bRefuseNewer = false
 
 		older.vars.lastJoinTime = 100
 		newer.vars.lastJoinTime = 200
-		bot.ixCharList = {older:GetID(), newer:GetID()}
+		bot.grCharList = {older:GetID(), newer:GetID()}
 
 		-- the rules decide which may be used (the shared bot's faction may be whitelisted, which would
 		-- refuse both): here both may, until the newer is refused, as a ban or a lost whitelist would
@@ -484,7 +484,7 @@ GWH.Check("arriving: a newcomer's loadout leaves the papers to the desk", functi
 
 	local character = bot:GetCharacter()
 	local inventory = character:GetInventory()
-	local faction = ix.faction.indices[FACTION_CITIZEN]
+	local faction = gr.faction.indices[FACTION_CITIZEN]
 
 	Scoped(function(defer)
 		local before = {}

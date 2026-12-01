@@ -148,7 +148,7 @@ end
 function gr.smelting.AddFuel(entity, inventory, uniqueID)
 	local value = gr.smelting.fuels[uniqueID]
 	local state, config = entity.grSmelting, gr.smelting.GetConfig(entity)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 
 	if (!value or !itemTable) then
 		return false, "That cannot be used as fuel."
@@ -180,7 +180,7 @@ end
 function gr.smelting.AddInput(entity, inventory, uniqueID)
 	local input = gr.smelting.inputs[uniqueID]
 	local state, config = entity.grSmelting, gr.smelting.GetConfig(entity)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 
 	if (!input or !itemTable) then
 		return false, "That cannot be smelted."
@@ -295,7 +295,7 @@ function gr.smelting.Restore(entity, data)
 	for _, entry in ipairs(istable(data.queue) and data.queue or {}) do
 		local count = istable(entry) and math.floor(tonumber(entry[2]) or 0)
 
-		if (count and count > 0 and gr.smelting.inputs[entry[1]] and ix.item.list[entry[1]]) then
+		if (count and count > 0 and gr.smelting.inputs[entry[1]] and gr.item.list[entry[1]]) then
 			state.queue[#state.queue + 1] = {entry[1], count}
 		end
 	end
@@ -303,7 +303,7 @@ function gr.smelting.Restore(entity, data)
 	for uniqueID, tenths in pairs(istable(data.output) and data.output or {}) do
 		tenths = math.floor(tonumber(tenths) or 0)
 
-		if (isstring(uniqueID) and ix.item.list[uniqueID] and tenths > 0) then
+		if (isstring(uniqueID) and gr.item.list[uniqueID] and tenths > 0) then
 			state.output[uniqueID] = tenths
 		end
 	end

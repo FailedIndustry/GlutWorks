@@ -5,15 +5,15 @@ PLUGIN.name = "Bodygroup Manager"
 PLUGIN.author = "Gary Tate"
 PLUGIN.description = "Allows players and administration to have an easier time customising bodygroups."
 
-ix.lang.AddTable("english", {
+gr.lang.AddTable("english", {
 	cmdEditBodygroup = "Customise the bodygroups of a target."
 })
 
-ix.command.Add("CharEditBodygroup", {
+gr.command.Add("CharEditBodygroup", {
 	description = "@cmdEditBodygroup",
 	adminOnly = true,
 	arguments = {
-		bit.bor(ix.type.player, ix.type.optional)
+		bit.bor(gr.type.player, gr.type.optional)
 	},
 	OnRun = function(self, client, target)
 		net.Start("grBodygroupView")
@@ -22,13 +22,13 @@ ix.command.Add("CharEditBodygroup", {
 	end
 })
 
-properties.Add("ixEditBodygroups", {
+properties.Add("grEditBodygroups", {
 	MenuLabel = "#Edit Bodygroups",
 	Order = 10,
 	MenuIcon = "icon16/user_edit.png",
 
 	Filter = function(self, entity, client)
-		return (entity:IsPlayer() and #entity:GetBodyGroups() > 1 and ix.command.HasAccess(client, "CharEditBodygroup"))
+		return (entity:IsPlayer() and #entity:GetBodyGroups() > 1 and gr.command.HasAccess(client, "CharEditBodygroup"))
 	end,
 
 	Action = function(self, entity)
@@ -37,5 +37,5 @@ properties.Add("ixEditBodygroups", {
 	end
 })
 
-ix.util.Include("sv_hooks.lua")
-ix.util.Include("cl_hooks.lua")
+gr.util.Include("sv_hooks.lua")
+gr.util.Include("cl_hooks.lua")

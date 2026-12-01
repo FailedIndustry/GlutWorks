@@ -30,7 +30,7 @@ hook.Add("CharacterDeleted", "Datafile", function(player, id, isCurrentChar)
 		return
 	end
 
-	local query = mysql:Delete("ix_datafile")
+	local query = mysql:Delete("gr_datafile")
 		query:Where("CharacterID", id)
 		query:Where("SteamID", player:SteamID())
 		query:Where("Schema", Schema.folder)
@@ -42,7 +42,7 @@ hook.Add("CharacterDeleted", "Datafile", function(player, id, isCurrentChar)
 end)
 
 function Datafile:Setup()
-	local query = mysql:Create("ix_datafile")
+	local query = mysql:Create("gr_datafile")
 		query:Create("id", "INT(11) UNSIGNED NOT NULL AUTO_INCREMENT")
 		query:Create("CharacterID", "VARCHAR(50) NOT NULL")
 		query:Create("CharacterName", "VARCHAR(150) NOT NULL")
@@ -55,7 +55,7 @@ function Datafile:Setup()
 end
 
 function Datafile:Wipe()
-	mysql:Drop("ix_datafile"):Execute()
+	mysql:Drop("gr_datafile"):Execute()
 end
 
 -- Load the datafile of the player's current character into the cache. With bCreate, a
@@ -71,7 +71,7 @@ function Datafile:LoadDatafile(player, bCreate)
 	end
 
 	local characterID = character:GetID()
-	local queryObj = mysql:Select("ix_datafile")
+	local queryObj = mysql:Select("gr_datafile")
 		queryObj:Where("CharacterID", characterID)
 		queryObj:Where("SteamID", player:SteamID())
 		queryObj:Where("Schema", Schema.folder)
@@ -115,7 +115,7 @@ function Datafile:CreateDatafile(player)
 	local default = self:GetDefault()
 	local datafile = player:IsCombine() and default.CombineData or default.CivilianData
 
-	local insertObj = mysql:Insert("ix_datafile")
+	local insertObj = mysql:Insert("gr_datafile")
 		insertObj:Insert("CharacterID", character:GetID())
 		insertObj:Insert("CharacterName", character:GetName())
 		insertObj:Insert("SteamID", player:SteamID())

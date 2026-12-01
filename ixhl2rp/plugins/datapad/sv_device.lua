@@ -281,7 +281,7 @@ function PLUGIN:PlayerDeath(client)
 end
 
 function PLUGIN:PlayerDisconnected(client)
-	timer.Remove("ixAct" .. client:SteamID64())
+	timer.Remove("grAct" .. client:SteamID64())
 	pad.CancelTimedAccess(client, true)
 	stopHeavyBreath(client)
 	client.grPadBreathSound = nil
@@ -360,7 +360,7 @@ function PLUGIN:InventoryItemAdded(old, inv, item)
 	end
 	if (!inv.GetOwner or (old and old:GetID() != 0)) then return end
 	timer.Simple(0, function()
-		if (ix.item.instances[item.id] == item) then autoFile(inv, item) end
+		if (gr.item.instances[item.id] == item) then autoFile(inv, item) end
 	end)
 end
 
@@ -373,16 +373,16 @@ end
 
 function PLUGIN:CanPlayerInteractItem(client, _, item)
 	if (!pad.FriskCanSee) then return end
-	local inst = istable(item) and item or (isnumber(item) and ix.item.instances[item]) or nil
+	local inst = istable(item) and item or (isnumber(item) and gr.item.instances[item]) or nil
 	if (!inst) then return end
-	local inv = ix.item.inventories[inst.invID or 0]
+	local inv = gr.item.inventories[inst.invID or 0]
 	if (inv and !pad.FriskCanSee(client, inv, inst.id)) then
 		return false
 	end
 end
 
 local function awayGroups(client)
-	local storage = client.ixOpenStorage
+	local storage = client.grOpenStorage
 	local storageInfo = storage and gr.storage.CanAccess(client, storage) and storage.storageInfo or nil
 	if (!storageInfo) then return {}, nil, storage end
 	local groups = storageInfo.entity:IsPlayer()
@@ -406,7 +406,7 @@ end
 -- in whatever happens to be open now.
 function pad.Move(client, id, targetKey, expectedStorage)
 	if (!pad.Available(client)) then return end
-	if (expectedStorage != nil and client.ixOpenStorage != expectedStorage) then
+	if (expectedStorage != nil and client.grOpenStorage != expectedStorage) then
 		return false, "notAllowed"
 	end
 	local char = client:GetCharacter()
@@ -548,7 +548,7 @@ function pad.WrapInventoryAction()
 			return res
 		end
 
-		local targetInv = ix.item.inventories[invID or foundItem.invID or 0]
+		local targetInv = gr.item.inventories[invID or foundItem.invID or 0]
 		if (!targetInv or !targetInv:OnCheckAccess(client) or !gr.item.CanInteract(client, action, foundItem, data)) then
 			return original(client, action, item, invID, data)
 		end
@@ -566,7 +566,7 @@ function pad.WrapInventoryAction()
 		end
 
 		return pad.StartTimedAccess(client, place, "Reaching into " .. place.name .. "...", function(ply)
-			local inst = ix.item.instances[itemID]
+			local inst = gr.item.instances[itemID]
 			if (!inst) then return end
 			local curChar = ply:GetCharacter()
 			local curInv = curChar and curChar:GetInventory()
@@ -588,7 +588,7 @@ timer.Create("grDatapadLoad", 1, 0, function()
 		if (!pad.Available(client)) then
 			raise(client, nil)
 			if (client.grPadRummage) then pad.CancelTimedAccess(client) end
-		elseif (client.grPadRummage and (now > client.grPadRummage.finish + 0.5 or !timer.Exists("ixAct" .. client:SteamID64()))) then
+		elseif (client.grPadRummage and (now > client.grPadRummage.finish + 0.5 or !timer.Exists("grAct" .. client:SteamID64()))) then
 			pad.CancelTimedAccess(client, true)
 		end
 		if (client:GetLocalVar("datapadHit") and client:Health() >= client:GetMaxHealth()) then
@@ -622,7 +622,7 @@ end)
 util.AddNetworkString("grPadStorageClose")
 net.Receive("grPadStorageClose", function(_, client)
 	local id = net.ReadUInt(32)
-	local inv = client.ixOpenStorage
+	local inv = client.grOpenStorage
 	if (inv and inv:GetID() == id) then gr.storage.Close(inv, client) end
 end)
 

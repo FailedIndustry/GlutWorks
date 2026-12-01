@@ -169,7 +169,7 @@ function SWEP:PrimaryAttack()
 
 			local model = string.lower(self.Owner:GetModel())
 
-			if (ix.anim.GetModelClass(model) == "metrocop") then
+			if (gr.anim.GetModelClass(model) == "metrocop") then
 				self.Owner:ForceSequence(state and "activatebaton" or "deactivatebaton", nil, nil, true)
 			end
 		end
@@ -213,18 +213,18 @@ function SWEP:PrimaryAttack()
 		if (IsValid(entity)) then
 			if (entity:IsPlayer()) then
 				if (self:GetActivated()) then
-					entity.ixStuns = (entity.ixStuns or 0) + 1
+					entity.grStuns = (entity.grStuns or 0) + 1
 
 					timer.Simple(10, function()
-						entity.ixStuns = math.max(entity.ixStuns - 1, 0)
+						entity.grStuns = math.max(entity.grStuns - 1, 0)
 					end)
 				end
 
 				entity:ViewPunch(Angle(-20, math.random(-15, 15), math.random(-10, 10)))
 
-				if (self:GetActivated() and entity.ixStuns > 3) then
+				if (self:GetActivated() and entity.grStuns > 3) then
 					entity:SetRagdolled(true, 60)
-					entity.ixStuns = 0
+					entity.grStuns = 0
 
 					return
 				end
@@ -293,7 +293,7 @@ function SWEP:SecondaryAttack()
 
 			local model = string.lower(self.Owner:GetModel())
 
-			if (ix.anim.GetModelClass(model) == "metrocop") then
+			if (gr.anim.GetModelClass(model) == "metrocop") then
 				self.Owner:ForceSequence("pushplayer")
 			end
 		end

@@ -36,7 +36,7 @@ function PLUGIN:CanUseEntity(client, entity)
 		return false
 	end
 
-	if (!client:Alive() or !client:GetCharacter() or client:IsRestricted() or IsValid(client.ixRagdoll) or
+	if (!client:Alive() or !client:GetCharacter() or client:IsRestricted() or IsValid(client.grRagdoll) or
 		client:InVehicle() or client:IsFrozen()) then
 		return false
 	end
@@ -80,9 +80,9 @@ end
 --- The tap request: validated, rate limited, then used. Returns whether it was used.
 -- What a pickup changes: the entity, and its item data or amount.
 local function Snapshot(entity)
-	if (entity:GetClass() == "ix_money") then
+	if (entity:GetClass() == "gr_money") then
 		return tostring(entity.GetAmount and entity:GetAmount())
-	elseif (entity:GetClass() == "ix_item") then
+	elseif (entity:GetClass() == "gr_item") then
 		return util.TableToJSON(entity:GetNetVar("data", {}))
 	end
 end

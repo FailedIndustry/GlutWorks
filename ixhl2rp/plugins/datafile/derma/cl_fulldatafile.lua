@@ -22,7 +22,7 @@ function PANEL:Init()
     self.Status = "" 
 
     -- Creation of all elements, text is set in the population functions.
-    self.TopPanel = vgui.Create("ixDfPanel", self) 
+    self.TopPanel = vgui.Create("grDfPanel", self) 
     
     -- TODO: Add the CID here!
     self.NameLabel = vgui.Create("DLabel", self.TopPanel) 
@@ -32,47 +32,47 @@ function PANEL:Init()
     self.NameLabel:DockMargin(5, 5, 0, 0) 
     self.NameLabel:SizeToContents(true) 
 
-    self.InfoPanel = vgui.Create("ixDfInfoPanel", self.TopPanel) 
+    self.InfoPanel = vgui.Create("grDfInfoPanel", self.TopPanel) 
 
-    self.HeaderPanel = vgui.Create("ixDfHeaderPanel", self) 
-    self.Entries = vgui.Create("ixDfEntriesPanel", self) 
+    self.HeaderPanel = vgui.Create("grDfHeaderPanel", self) 
+    self.Entries = vgui.Create("grDfEntriesPanel", self) 
 
     -- Lower button panel.
-    self.dButtons = vgui.Create("ixDfPanel", self) 
+    self.dButtons = vgui.Create("grDfPanel", self) 
     self.dButtons:Dock(BOTTOM) 
     self.dButtons:SetTall(35) 
 
     -- Upper button panel.
-    self.uButtons = vgui.Create("ixDfPanel", self) 
+    self.uButtons = vgui.Create("grDfPanel", self) 
     self.uButtons:Dock(BOTTOM) 
     self.uButtons:SetTall(35) 
 
     -- Upper buttons. Population will be done below.
-    self.uLeftButton = vgui.Create("ixDfButton", self.uButtons) 
+    self.uLeftButton = vgui.Create("grDfButton", self.uButtons) 
     self.uLeftButton:SetText("ADD NOTE") 
     self.uLeftButton:SetMetroColor(colours.blue) 
     self.uLeftButton:Dock(LEFT) 
 
-    self.uMiddleButton = vgui.Create("ixDfButton", self.uButtons) 
+    self.uMiddleButton = vgui.Create("grDfButton", self.uButtons) 
     self.uMiddleButton:SetText("ADD CIVIL RECORD") 
     self.uMiddleButton:SetMetroColor(colours.red) 
     self.uMiddleButton:Dock(FILL) 
 
-    self.uRightButton = vgui.Create("ixDfButton", self.uButtons) 
+    self.uRightButton = vgui.Create("grDfButton", self.uButtons) 
     self.uRightButton:SetText("ADD MEDICAL RECORD") 
     self.uRightButton:SetMetroColor(colours.green) 
     self.uRightButton:Dock(RIGHT) 
 
     -- Bottom buttons.
-    self.dLeftButton = vgui.Create("ixDfButton", self.dButtons) 
+    self.dLeftButton = vgui.Create("grDfButton", self.dButtons) 
     self.dLeftButton:SetText("UPDATE LAST SEEN") 
     self.dLeftButton:Dock(LEFT) 
 
-    self.dMiddleButton = vgui.Create("ixDfButton", self.dButtons) 
+    self.dMiddleButton = vgui.Create("grDfButton", self.dButtons) 
     self.dMiddleButton:SetText("CHANGE CIVIL STATUS") 
     self.dMiddleButton:Dock(FILL) 
 
-    self.dRightButton = vgui.Create("ixDfButton", self.dButtons) 
+    self.dRightButton = vgui.Create("grDfButton", self.dButtons) 
     self.dRightButton:SetText("ADD BOL") 
     self.dRightButton:Dock(RIGHT) 
 
@@ -91,15 +91,15 @@ function PANEL:PopulateDatafile(target, datafile)
         local color = datafile[k].poster[3] 
 
         if (datafile[k].category == "union") then
-            local entry = vgui.Create("ixDfEntry", self.Entries.Left) 
+            local entry = vgui.Create("grDfEntry", self.Entries.Left) 
             entry:SetEntryText(text, date, "~ " .. poster, points, color) 
 
         elseif (datafile[k].category == "civil") then
-            local entry = vgui.Create("ixDfEntry", self.Entries.Middle) 
+            local entry = vgui.Create("grDfEntry", self.Entries.Middle) 
             entry:SetEntryText(text, date, "~ " .. poster, points, color) 
 
         elseif (datafile[k].category == "med") then
-            local entry = vgui.Create("ixDfEntry", self.Entries.Right) 
+            local entry = vgui.Create("grDfEntry", self.Entries.Right) 
             entry:SetEntryText(text, date, "~ " .. poster, points, color) 
         end 
     end 
@@ -268,7 +268,7 @@ function PANEL:Paint(w, h)
     surface.DrawRect(0, 0, w, h) 
 end 
 
-vgui.Register("ixDfPanel", PANEL, "DPanel") 
+vgui.Register("grDfPanel", PANEL, "DPanel") 
 
 
 -- Header panel. Shows what category each tab is in.
@@ -315,7 +315,7 @@ function PANEL:Paint(w, h)
     surface.DrawRect(0, 0, w, h) 
 end 
 
-vgui.Register("ixDfHeaderPanel", PANEL, "DPanel") 
+vgui.Register("grDfHeaderPanel", PANEL, "DPanel") 
 
 -- Panel that will contain the entries & the 3 scroll bars.
 local PANEL = {} 
@@ -323,13 +323,13 @@ local PANEL = {}
 function PANEL:Init()
     self:Dock(FILL) 
 
-    self.Left = vgui.Create("ixDfScrollPanel", self) 
+    self.Left = vgui.Create("grDfScrollPanel", self) 
     self.Left:Dock(LEFT) 
 
-    self.Middle = vgui.Create("ixDfScrollPanel", self) 
+    self.Middle = vgui.Create("grDfScrollPanel", self) 
     self.Middle:Dock(FILL) 
 
-    self.Right = vgui.Create("ixDfScrollPanel", self) 
+    self.Right = vgui.Create("grDfScrollPanel", self) 
     self.Right:Dock(RIGHT) 
 end 
 
@@ -344,7 +344,7 @@ function PANEL:Paint(w, h)
     surface.DrawRect(0, 0, w, h) 
 end 
 
-vgui.Register("ixDfEntriesPanel", PANEL, "DPanel") 
+vgui.Register("grDfEntriesPanel", PANEL, "DPanel") 
 
 -- Darker scroll panel.
 local PANEL = {} 
@@ -377,7 +377,7 @@ function PANEL:Init()
     end 
 end 
 
-vgui.Register("ixDfScrollPanel", PANEL, "DScrollPanel") 
+vgui.Register("grDfScrollPanel", PANEL, "DScrollPanel") 
 
 -- Darker buttons.
 local PANEL = {} 
@@ -412,7 +412,7 @@ function PANEL:OnCursorExited(w, h)
     self.ButtonColor = Color(47, 47, 47, 255) 
 end 
 
-vgui.Register("ixDfButton", PANEL, "DButton") 
+vgui.Register("grDfButton", PANEL, "DButton") 
 
 -- Entry for one of the scroll panels.
 local PANEL = {} 
@@ -487,7 +487,7 @@ function PANEL:SetEntryText(noteText, dateText, posterText, pointsText, posterCo
     self:SetTall(60 + (string.len(self.Text:GetText()) / 28) * 11) 
 end     
 
-vgui.Register("ixDfEntry", PANEL, "DPanel") 
+vgui.Register("grDfEntry", PANEL, "DPanel") 
 
 -- Info panel. Panel below the name of the player.
 local PANEL = {} 
@@ -562,4 +562,4 @@ function PANEL:Paint()
     return false 
 end 
 
-vgui.Register("ixDfInfoPanel", PANEL, "DPanel") 
+vgui.Register("grDfInfoPanel", PANEL, "DPanel") 

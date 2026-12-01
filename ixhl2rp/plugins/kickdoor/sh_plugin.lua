@@ -14,7 +14,7 @@ PLUGIN.breakChance = 0.5
 
 --- Checks whether `client` may kick `door` right now. Returns false and a message if not.
 function PLUGIN:CanKick(client, door)
-	if (!client:Alive() or IsValid(client.ixRagdoll) or client:IsRestricted()) then
+	if (!client:Alive() or IsValid(client.grRagdoll) or client:IsRestricted()) then
 		return false, "You cannot do that right now!"
 	end
 
@@ -82,10 +82,10 @@ function PLUGIN:Kick(client, door)
 	-- Show the kick from third person, then put the camera back the way it was. The option
 	-- is only readable here when the thirdperson option is networked; otherwise it reads as
 	-- first person and the toggle is undone afterwards all the same.
-	local bWasThirdPerson = ix.option.Get(client, "thirdpersonEnabled", false)
+	local bWasThirdPerson = gr.option.Get(client, "thirdpersonEnabled", false)
 
 	if (!bWasThirdPerson) then
-		client:ConCommand("ix_togglethirdperson")
+		client:ConCommand("gr_togglethirdperson")
 	end
 
 	local bBreak = math.random() < self.breakChance
@@ -96,12 +96,12 @@ function PLUGIN:Kick(client, door)
 
 	timer.Simple(self.cooldown, function()
 		if (IsValid(client) and !bWasThirdPerson) then
-			client:ConCommand("ix_togglethirdperson")
+			client:ConCommand("gr_togglethirdperson")
 		end
 	end)
 end
 
-ix.command.Add("KickDoor", {
+gr.command.Add("KickDoor", {
 	description = "Attempt to kick down the door.",
 	OnRun = function(self, client)
 		local door = client:GetEyeTrace().Entity

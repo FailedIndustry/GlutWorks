@@ -9,7 +9,7 @@ return {
 		local safe = scene:Spawn("gr_city_safe", 65)
 		scene:Aim(safe)
 		scene:Stock(safe, {token = 15})
-		local salary = "ixSalary" .. client:SteamID64()
+		local salary = "grSalary" .. client:SteamID64()
 		scene:When(function()
 			return IsValid(safe) and safe:GetInventory() and gr.stack.Count(safe:GetInventory(), "token") == 15
 		end, function()

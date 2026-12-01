@@ -24,7 +24,7 @@ PLUGIN.seenWindow = 10
 
 -- Reviewing applications uses the same permission as opening them with /ViewApplications.
 function PLUGIN:CanReviewApplications(client)
-	return IsValid(client) and ix.command.HasAccess(client, "ViewApplications")
+	return IsValid(client) and gr.command.HasAccess(client, "ViewApplications")
 end
 
 local function Sanitize(text, limit)
@@ -36,7 +36,7 @@ local function Sanitize(text, limit)
 end
 
 function PLUGIN:DatabaseConnected()
-	local query = mysql:Create("ix_applications")
+	local query = mysql:Create("gr_applications")
 		query:Create("app_id", "INT AUTO_INCREMENT")
 		query:Create("name", "VARCHAR(128) NOT NULL")
 		query:Create("cid", "VARCHAR(6) NOT NULL")
@@ -63,7 +63,7 @@ function PLUGIN:CharacterDeleted(client, id)
 		return
 	end
 
-	local query = mysql:Delete("ix_applications")
+	local query = mysql:Delete("gr_applications")
 		query:Where("char_id", tostring(id))
 		query:Where("steamid", client:SteamID64())
 	query:Execute()
@@ -82,7 +82,7 @@ function PLUGIN:SendApplicationList(client)
 		return
 	end
 
-	local query = mysql:Select("ix_applications")
+	local query = mysql:Select("gr_applications")
 		query:Select("app_id")
 		query:Select("name")
 		query:Select("cid")
@@ -125,7 +125,7 @@ function PLUGIN:SendApplication(client, appID)
 
 	client.grNextApplicationFetch = CurTime() + 0.5
 
-	local query = mysql:Select("ix_applications")
+	local query = mysql:Select("gr_applications")
 		query:Where("app_id", appID)
 		query:Callback(function(results)
 			local row = istable(results) and results[1]
@@ -147,7 +147,7 @@ function PLUGIN:CharacterLoaded(character)
 		return
 	end
 
-	local query = mysql:Select("ix_applications")
+	local query = mysql:Select("gr_applications")
 		query:Select("response")
 		query:Select("name")
 		query:Select("app_id")
@@ -206,7 +206,7 @@ function PLUGIN:SubmitApplication(client, data)
 	local bSubmitted = false
 
 	-- one unanswered application per player, whichever character sent it
-	local pending = mysql:Select("ix_applications")
+	local pending = mysql:Select("gr_applications")
 		pending:Select("app_id")
 		pending:Where("steamid", steamID)
 		pending:Where("response", "")
@@ -219,7 +219,7 @@ function PLUGIN:SubmitApplication(client, data)
 				return
 			end
 
-			local query = mysql:Insert("ix_applications")
+			local query = mysql:Insert("gr_applications")
 				query:Insert("name", character:GetName():sub(1, 128))
 				query:Insert("cid", cid)
 
@@ -240,7 +240,7 @@ function PLUGIN:SubmitApplication(client, data)
 			bSubmitted = true
 
 			if (IsValid(client)) then
-				ix.log.AddRaw(client:Name() .. " has submitted an application.")
+				gr.log.AddRaw(client:Name() .. " has submitted an application.")
 			end
 		end)
 	pending:Execute()
@@ -263,7 +263,7 @@ function PLUGIN:RespondToApplication(client, appID, reason)
 	end
 
 	local bResponded = false
-	local query = mysql:Select("ix_applications")
+	local query = mysql:Select("gr_applications")
 		query:Select("name")
 		query:Select("steamid")
 		query:Select("char_id")
@@ -277,12 +277,12 @@ function PLUGIN:RespondToApplication(client, appID, reason)
 				return
 			end
 
-			local update = mysql:Update("ix_applications")
+			local update = mysql:Update("gr_applications")
 				update:Update("response", reason)
 				update:Where("app_id", appID)
 			update:Execute()
 
-			local character = ix.char.loaded[tonumber(row.char_id)]
+			local character = gr.char.loaded[tonumber(row.char_id)]
 
 			if (character and character:GetSteamID() == row.steamid) then
 				character:SetData("applicationopen", false)
@@ -298,7 +298,7 @@ function PLUGIN:RespondToApplication(client, appID, reason)
 			bResponded = true
 
 			if (IsValid(client)) then
-				ix.log.AddRaw(client:Name() .. " has responded to application #" .. appID .. ".")
+				gr.log.AddRaw(client:Name() .. " has responded to application #" .. appID .. ".")
 			end
 		end)
 	query:Execute()
@@ -331,7 +331,7 @@ function PLUGIN:MarkApplicationSeen(client, appID)
 	self.pendingSeen[appID] = true
 
 	local bGranted = false
-	local query = mysql:Select("ix_applications")
+	local query = mysql:Select("gr_applications")
 		query:Select("name")
 		query:Select("response")
 		query:Where("app_id", appID)
@@ -346,7 +346,7 @@ function PLUGIN:MarkApplicationSeen(client, appID)
 				return
 			end
 
-			local update = mysql:Update("ix_applications")
+			local update = mysql:Update("gr_applications")
 				update:Update("seen", "true")
 				update:Where("app_id", appID)
 				update:Callback(function()
@@ -361,7 +361,7 @@ function PLUGIN:MarkApplicationSeen(client, appID)
 
 				-- the row is already marked seen, so a letter that does not fit goes on the ground
 				if (!character:GetInventory():Add("acceptance_paper", 1, letter)) then
-					ix.item.Spawn("acceptance_paper", client, nil, nil, letter)
+					gr.item.Spawn("acceptance_paper", client, nil, nil, letter)
 					client:Notify("Your inventory is full, so the letter has been placed at your feet.")
 				end
 
@@ -369,7 +369,7 @@ function PLUGIN:MarkApplicationSeen(client, appID)
 			end
 
 			if (IsValid(client)) then
-				ix.log.AddRaw(client:Name() .. " has seen their applications' response.")
+				gr.log.AddRaw(client:Name() .. " has seen their applications' response.")
 			end
 		end)
 	query:Execute()

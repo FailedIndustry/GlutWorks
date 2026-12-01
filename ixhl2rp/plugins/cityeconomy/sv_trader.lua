@@ -11,7 +11,7 @@ local function IsAmount(value)
 end
 
 local function ItemName(uniqueID)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 
 	return itemTable and itemTable.name or uniqueID
 end
@@ -49,7 +49,7 @@ function PLUGIN:SeedCache(cache)
 
 	cache.grNeedsSeed = false
 
-	local seed = math.max(math.floor(tonumber(ix.config.Get("traderFundsSeed", 2000)) or 0), 0)
+	local seed = math.max(math.floor(tonumber(gr.config.Get("traderFundsSeed", 2000)) or 0), 0)
 
 	if (seed > 0) then
 		gr.stack.Give(inventory, "token", seed)
@@ -64,7 +64,7 @@ function PLUGIN:CanUseCache(client, cache)
 		return false
 	end
 
-	if (!client:Alive() or !client:GetCharacter() or client:IsRestricted() or IsValid(client.ixRagdoll)) then
+	if (!client:Alive() or !client:GetCharacter() or client:IsRestricted() or IsValid(client.grRagdoll)) then
 		return false
 	end
 
@@ -106,7 +106,7 @@ function PLUGIN:OpenCacheStock(client, cache)
 	gr.storage.Open(client, inventory, {
 		name = "Trade Cache Stock",
 		entity = cache,
-		searchTime = ix.config.Get("containerOpenTime", 0.7)
+		searchTime = gr.config.Get("containerOpenTime", 0.7)
 	})
 
 	return true
@@ -124,7 +124,7 @@ function PLUGIN:SellToTrader(client, cache, uniqueID)
 	local character = client:GetCharacter()
 	local inventory = character and character:GetInventory()
 
-	if (!cacheInventory or !price or !inventory or !ix.item.list[uniqueID] or !IsAmount(price)) then
+	if (!cacheInventory or !price or !inventory or !gr.item.list[uniqueID] or !IsAmount(price)) then
 		return false, "The trader is not buying that."
 	end
 
@@ -169,7 +169,7 @@ function PLUGIN:BuyFromTrader(client, cache, uniqueID)
 	local character = client:GetCharacter()
 	local inventory = character and character:GetInventory()
 
-	if (!cacheInventory or !price or !inventory or !ix.item.list[uniqueID] or !IsAmount(price)) then
+	if (!cacheInventory or !price or !inventory or !gr.item.list[uniqueID] or !IsAmount(price)) then
 		return false, "The trader is not selling that."
 	end
 

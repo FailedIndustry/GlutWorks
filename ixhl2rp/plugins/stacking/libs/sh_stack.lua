@@ -6,7 +6,7 @@ gr.stack = gr.stack or {}
 
 local function Definition(item)
 	if (isstring(item)) then
-		return ix.item.list[item]
+		return gr.item.list[item]
 	end
 
 	return item
@@ -156,15 +156,15 @@ function gr.stack.Count(inventory, uniqueID)
 	return gr.stack.FromUnits(uniqueID, units)
 end
 
---- The item instance and its quantity for an ix_item entity, or nil if the entity is not one.
+--- The item instance and its quantity for a gr_item entity, or nil if the entity is not one.
 -- On the client, where world items have no instance, the definition is returned with the networked quantity.
 function gr.stack.FromEntity(entity)
-	if (!IsValid(entity) or entity:GetClass() != "ix_item") then
+	if (!IsValid(entity) or entity:GetClass() != "gr_item") then
 		return
 	end
 
 	if (SERVER) then
-		local item = ix.item.instances[entity.ixItemID]
+		local item = gr.item.instances[entity.grItemID]
 
 		if (!item) then
 			return
@@ -217,7 +217,7 @@ local INHERITED_FUNCTIONS = {"combine", "split"}
 --- Gives a stackable definition the members of base_stackable. The stock "take" is always replaced, because
 -- Helix gives every item a default one that would not merge into existing stacks.
 function gr.stack.ApplyBase(itemTable)
-	local base = ix.item.base["base_stackable"]
+	local base = gr.item.base["base_stackable"]
 
 	if (!base or !gr.stack.IsStackable(itemTable)) then
 		return
@@ -241,14 +241,14 @@ function gr.stack.ApplyBase(itemTable)
 end
 
 function gr.stack.ApplyBaseToAll()
-	for _, itemTable in pairs(ix.item.list) do
+	for _, itemTable in pairs(gr.item.list) do
 		gr.stack.ApplyBase(itemTable)
 	end
 end
 
 --- The quantity of a stackable that changes hands in one vendor trade (sv_stack.lua has the trades).
 function gr.stack.GetTradeAmount(uniqueID)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 	local units = math.max(gr.stack.ToUnits(itemTable, tonumber(itemTable.tradeAmount) or 1), 1)
 
 	return gr.stack.FromUnits(itemTable, units)

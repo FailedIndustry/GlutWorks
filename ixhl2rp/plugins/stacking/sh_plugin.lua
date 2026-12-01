@@ -23,7 +23,7 @@ n * (data.quantity or 1) merged into existing stacks, and only when all of it fi
 A vendor trade of a stackable moves one step (0.1 kg of a kg resource) for the vendor's price, both ways.
 ]]
 
-ix.util.Include("sv_hooks.lua", "server")
+gr.util.Include("sv_hooks.lua", "server")
 
 -- Runs after every plugin has registered its items, so definitions from plugins that load before this one
 -- (glutcraft, mining) get the stack members too.

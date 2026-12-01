@@ -1,13 +1,13 @@
 
 if (SERVER) then
-	util.AddNetworkString("ixBusinessBuy")
-	util.AddNetworkString("ixBusinessResponse")
-	util.AddNetworkString("ixShipmentUse")
-	util.AddNetworkString("ixShipmentOpen")
-	util.AddNetworkString("ixShipmentClose")
+	util.AddNetworkString("grBusinessBuy")
+	util.AddNetworkString("grBusinessResponse")
+	util.AddNetworkString("grShipmentUse")
+	util.AddNetworkString("grShipmentOpen")
+	util.AddNetworkString("grShipmentClose")
 
-	net.Receive("ixBusinessBuy", function(length, client)
-		if (client.ixNextBusiness and client.ixNextBusiness > CurTime()) then
+	net.Receive("grBusinessBuy", function(length, client)
+		if (client.grNextBusiness and client.grNextBusiness > CurTime()) then
 			client:NotifyLocalized("businessTooFast")
 			return
 		end
@@ -32,7 +32,7 @@ if (SERVER) then
 		local cost = 0
 
 		for k, v in pairs(items) do
-			local itemTable = ix.item.list[k]
+			local itemTable = gr.item.list[k]
 
 			if (itemTable and hook.Run("CanPlayerUseBusiness", client, k) != false) then
 				local amount = math.Clamp(tonumber(v) or 0, 0, 10)
@@ -55,7 +55,7 @@ if (SERVER) then
 		if (char:HasMoney(cost)) then
 			char:TakeMoney(cost)
 
-			local entity = ents.Create("ix_shipment")
+			local entity = ents.Create("gr_shipment")
 			entity:Spawn()
 			entity:SetPos(client:GetItemDropPos(entity))
 			entity:SetItems(items)
@@ -65,25 +65,25 @@ if (SERVER) then
 			table.insert(shipments, entity)
 			char:SetVar("charEnts", shipments, true)
 
-			net.Start("ixBusinessResponse")
+			net.Start("grBusinessResponse")
 			net.Send(client)
 
 			hook.Run("CreateShipment", client, entity)
 
-			client.ixNextBusiness = CurTime() + 0.5
+			client.grNextBusiness = CurTime() + 0.5
 		end
 	end)
 
-	net.Receive("ixShipmentUse", function(length, client)
+	net.Receive("grShipmentUse", function(length, client)
 		local uniqueID = net.ReadString()
 		local drop = net.ReadBool()
 
-		local entity = client.ixShipment
-		local itemTable = ix.item.list[uniqueID]
+		local entity = client.grShipment
+		local itemTable = gr.item.list[uniqueID]
 
 		if (itemTable and IsValid(entity)) then
 			if (entity:GetPos():Distance(client:GetPos()) > 128) then
-				client.ixShipment = nil
+				client.grShipment = nil
 
 				return
 			end
@@ -96,10 +96,10 @@ if (SERVER) then
 				end
 
 				if (drop) then
-					ix.item.Spawn(uniqueID, entity:GetPos() + Vector(0, 0, 16), function(item, itemEntity)
+					gr.item.Spawn(uniqueID, entity:GetPos() + Vector(0, 0, 16), function(item, itemEntity)
 						if (IsValid(client)) then
-							itemEntity.ixSteamID = client:SteamID()
-							itemEntity.ixCharID = client:GetCharacter():GetID()
+							itemEntity.grSteamID = client:SteamID()
+							itemEntity.grCharID = client:GetCharacter():GetID()
 						end
 					end)
 				else
@@ -122,20 +122,20 @@ if (SERVER) then
 		end
 	end)
 
-	net.Receive("ixShipmentClose", function(length, client)
-		local entity = client.ixShipment
+	net.Receive("grShipmentClose", function(length, client)
+		local entity = client.grShipment
 
 		if (IsValid(entity)) then
-			entity.ixInteractionDirty = false
-			client.ixShipment = nil
+			entity.grInteractionDirty = false
+			client.grShipment = nil
 		end
 	end)
 else
-	net.Receive("ixShipmentOpen", function()
+	net.Receive("grShipmentOpen", function()
 		local entity = net.ReadEntity()
 		local items = net.ReadTable()
 
-		ix.gui.shipment = vgui.Create("ixShipment")
-		ix.gui.shipment:SetItems(entity, items)
+		gr.gui.shipment = vgui.Create("grShipment")
+		gr.gui.shipment:SetItems(entity, items)
 	end)
 end

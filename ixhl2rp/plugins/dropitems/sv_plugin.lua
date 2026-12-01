@@ -21,19 +21,19 @@ function PLUGIN:GetDeathDrops(client, inventory)
 	end
 
 	-- the corpse plugin may already have detached the ragdoll from the player
-	local ragdoll = client.ixRagdoll
+	local ragdoll = client.grRagdoll
 
 	if (!IsValid(ragdoll)) then
 		ragdoll = Entity(client:GetLocalVar("ragdoll", 0) or 0)
 	end
 
-	if (IsValid(ragdoll) and ragdoll.ixWeapons) then
-		for _, v in ipairs(ragdoll.ixWeapons) do
+	if (IsValid(ragdoll) and ragdoll.grWeapons) then
+		for _, v in ipairs(ragdoll.grWeapons) do
 			Add(v.item)
 		end
 
 		-- they are on the ground now; waking up must not hand them back
-		ragdoll.ixWeapons = nil
+		ragdoll.grWeapons = nil
 	end
 
 	return result
@@ -43,7 +43,7 @@ function PLUGIN:DoPlayerDeath(client)
 	local character = client:GetCharacter()
 	local inventory = character and character:GetInventory()
 
-	if (!inventory or !ix.config.Get("dropWeaponOnDeath", true)) then
+	if (!inventory or !gr.config.Get("dropWeaponOnDeath", true)) then
 		return
 	end
 

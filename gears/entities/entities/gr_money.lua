@@ -16,7 +16,7 @@ if (SERVER) then
 	local invalidBoundsMax = Vector(8, 8, 8)
 
 	function ENT:Initialize()
-		self:SetModel(ix.currency.model)
+		self:SetModel(gr.currency.model)
 		self:SetSolid(SOLID_VPHYSICS)
 		self:PhysicsInit(SOLID_VPHYSICS)
 		self:SetUseType(SIMPLE_USE)
@@ -33,16 +33,16 @@ if (SERVER) then
 	end
 
 	function ENT:Use(activator)
-		if (self.ixSteamID and self.ixCharID) then
+		if (self.grSteamID and self.grCharID) then
 			local char = activator:GetCharacter()
 
-			if (char and self.ixCharID != char:GetID() and self.ixSteamID == activator:SteamID()) then
+			if (char and self.grCharID != char:GetID() and self.grSteamID == activator:SteamID()) then
 				activator:NotifyLocalized("itemOwned")
 				return false
 			end
 		end
 
-		activator:PerformInteraction(ix.config.Get("itemPickupTime", 0.5), self, function(client)
+		activator:PerformInteraction(gr.config.Get("itemPickupTime", 0.5), self, function(client)
 			if (hook.Run("OnPickupMoney", client, self) != false) then
 				self:Remove()
 			end
@@ -58,7 +58,7 @@ else
 	function ENT:OnPopulateEntityInfo(container)
 		local text = container:AddRow("name")
 		text:SetImportant()
-		text:SetText(ix.currency.Get(self:GetAmount()))
+		text:SetText(gr.currency.Get(self:GetAmount()))
 		text:SizeToContents()
 	end
 end

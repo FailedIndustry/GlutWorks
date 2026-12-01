@@ -10,18 +10,18 @@ local NewCharacter, Switch, Receive = Lib.NewCharacter, Lib.Switch, Lib.Receive
 
 -- Areas for the length of a check, nothing sent to clients: {name = {type, mins, maxs}}.
 local function WithAreas(defer, areas)
-	local stored = ix.area.stored
+	local stored = gr.area.stored
 
-	ix.area.stored = table.Copy(stored)
-	defer(function() ix.area.stored = stored end)
+	gr.area.stored = table.Copy(stored)
+	defer(function() gr.area.stored = stored end)
 
 	for name, area in pairs(areas) do
-		ix.area.stored[name] = {type = area[1], startPosition = area[2], endPosition = area[3], properties = {}}
+		gr.area.stored[name] = {type = area[1], startPosition = area[2], endPosition = area[3], properties = {}}
 	end
 end
 
 GWH.Check("logoff: a place is safe, ordinary or dangerous, and dangerous wins", function(fail)
-	if (!gr.logoff or !ix.area) then return {skipped = "logoff or areas not loaded"} end
+	if (!gr.logoff or !gr.area) then return {skipped = "logoff or areas not loaded"} end
 
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
@@ -50,7 +50,7 @@ GWH.Check("logoff: a place is safe, ordinary or dangerous, and dangerous wins", 
 		if (Safety(here + Vector(80, 80, 0)) != "dangerous") then fail("a plugin's safe answer beat a dangerous area") end
 	end)
 
-	local P = ix.plugin.list.arriving
+	local P = gr.plugin.list.arriving
 
 	if (P) then
 		local platform = P:GetPlatform()
@@ -60,7 +60,7 @@ GWH.Check("logoff: a place is safe, ordinary or dangerous, and dangerous wins", 
 end)
 
 GWH.Check("arriving: only someone with papers, somewhere safe, takes the train out", function(fail)
-	local P = ix.plugin.list.arriving
+	local P = gr.plugin.list.arriving
 	if (!P or !gr.logoff) then return {skipped = "arriving or logoff not loaded"} end
 	if (!P.train or !IsValid(P.departures)) then return {skipped = "no train or departures on this map"} end
 
@@ -137,7 +137,7 @@ GWH.Check("arriving: only someone with papers, somewhere safe, takes the train o
 end)
 
 GWH.Check("arriving: on the train out you choose who comes in, and the one who left stays away", function(fail)
-	local P = ix.plugin.list.arriving
+	local P = gr.plugin.list.arriving
 	if (!P) then return {skipped = "arriving not loaded"} end
 	if (!P.train) then return {skipped = "no train on this map"} end
 
@@ -160,7 +160,7 @@ GWH.Check("arriving: on the train out you choose who comes in, and the one who l
 			P:UpdateTransmit()
 			StandOnSpawn(bot)
 		end)
-		Replace(defer, bot, "ixCharList", bot.ixCharList)
+		Replace(defer, bot, "grCharList", bot.grCharList)
 
 		local other = NewCharacter(bot)
 
@@ -169,7 +169,7 @@ GWH.Check("arriving: on the train out you choose who comes in, and the one who l
 		end)
 		defer(function() hook.Remove("CanPlayerUseCharacter", "gwh_leaving") end)
 
-		bot.ixCharList = {current:GetID(), other:GetID()}
+		bot.grCharList = {current:GetID(), other:GetID()}
 		current:SetData("arrival", P.states.leaving)
 
 		if (P:ChooseWhoComesIn(bot, 999999999)) then fail("a character that isn't theirs was let in") end
@@ -192,7 +192,7 @@ GWH.Check("arriving: on the train out you choose who comes in, and the one who l
 end)
 
 GWH.Check("arriving: joining with every character away puts you on the train out", function(fail)
-	local P = ix.plugin.list.arriving
+	local P = gr.plugin.list.arriving
 	if (!P) then return {skipped = "arriving not loaded"} end
 	if (!P.train) then return {skipped = "no train on this map"} end
 
@@ -214,7 +214,7 @@ GWH.Check("arriving: joining with every character away puts you on the train out
 			P:UpdateTransmit()
 			StandOnSpawn(bot)
 		end)
-		Replace(defer, bot, "ixCharList", bot.ixCharList)
+		Replace(defer, bot, "grCharList", bot.grCharList)
 
 		local older, newer = NewCharacter(bot), NewCharacter(bot)
 
@@ -226,7 +226,7 @@ GWH.Check("arriving: joining with every character away puts you on the train out
 		older.vars.lastJoinTime, newer.vars.lastJoinTime = 100, 200
 		older:SetData("arrival", P.states.away)
 		newer:SetData("arrival", P.states.away)
-		bot.ixCharList = {older:GetID(), newer:GetID()}
+		bot.grCharList = {older:GetID(), newer:GetID()}
 
 		P:Arrive(bot)
 
@@ -253,7 +253,7 @@ end
 -- Leaves `character` (one of the bot's, not its current one) asleep where the bot stands, as if they'd just
 -- logged off from there, and puts the bot back as `current`. Returns the body.
 local function FallAsleep(defer, bot, current, character, sleep)
-	local L = ix.plugin.list.logoff
+	local L = gr.plugin.list.logoff
 	local stood = bot:GetPos()
 
 	-- (loading a character spawns them on a spawn point)
@@ -279,8 +279,8 @@ local function BackAs(bot, current)
 end
 
 GWH.Check("logoff: leaving somewhere safe is clean, ordinary sleeps a while, dangerous or held the whole time", function(fail)
-	local L = ix.plugin.list.logoff
-	if (!L or !ix.area) then return {skipped = "logoff or areas not loaded"} end
+	local L = gr.plugin.list.logoff
+	if (!L or !gr.area) then return {skipped = "logoff or areas not loaded"} end
 
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
@@ -306,7 +306,7 @@ GWH.Check("logoff: leaving somewhere safe is clean, ordinary sleeps a while, dan
 			return gr.logoff.GetSleep(bot)
 		end
 
-		local timed = ix.config.Get("logoffSleepTime", 300)
+		local timed = gr.config.Get("logoffSleepTime", 300)
 
 		if (SleepAt(here) != nil) then fail("leaving somewhere safe sleeps (" .. tostring(SleepAt(here)) .. ")") end
 		if (SleepAt(here + Vector(250, 0, 0)) != timed) then fail("leaving somewhere ordinary sleeps " .. tostring(SleepAt(here + Vector(250, 0, 0))) .. ", not " .. timed) end
@@ -319,7 +319,7 @@ GWH.Check("logoff: leaving somewhere safe is clean, ordinary sleeps a while, dan
 		if (SleepAt(here + Vector(250, 0, 0)) != true) then fail("leaving somewhere ordinary after a fight sleeps only a while") end
 
 		-- the fight is forgotten in time
-		bot.grLogoffFight = CurTime() - ix.config.Get("logoffFightMemory", 300) - 1
+		bot.grLogoffFight = CurTime() - gr.config.Get("logoffFightMemory", 300) - 1
 		if (SleepAt(here) != nil) then fail("a fight long past still holds the body") end
 
 		-- a wanted system holds them through the hook
@@ -344,7 +344,7 @@ GWH.Check("logoff: leaving somewhere safe is clean, ordinary sleeps a while, dan
 end)
 
 GWH.Check("logoff: a body left asleep lies where its player stood, is searched, hurt, and wakes where it lies", function(fail)
-	local L = ix.plugin.list.logoff
+	local L = gr.plugin.list.logoff
 	if (!L) then return {skipped = "logoff not loaded"} end
 
 	local bot = GWH.Bot()
@@ -426,7 +426,7 @@ GWH.Check("logoff: a body left asleep lies where its player stood, is searched, 
 end)
 
 GWH.Check("logoff: a body knocked out as its player leaves sleeps where it lay, apart from theirs", function(fail)
-	local L = ix.plugin.list.logoff
+	local L = gr.plugin.list.logoff
 	if (!L) then return {skipped = "logoff not loaded"} end
 
 	local bot = GWH.Bot()
@@ -441,7 +441,7 @@ GWH.Check("logoff: a body knocked out as its player leaves sleeps where it lay, 
 
 		bot:SetRagdolled(true, 30)
 
-		local knocked = bot.ixRagdoll
+		local knocked = bot.grRagdoll
 		if (!IsValid(knocked)) then return fail("the bot could not be knocked out") end
 
 		knocked:SetPos(knocked:GetPos() + Vector(50, 0, 0))
@@ -456,7 +456,7 @@ GWH.Check("logoff: a body knocked out as its player leaves sleeps where it lay, 
 end)
 
 GWH.Check("logoff: a sleeping body killed is a corpse, and its character dies as they come back, leaving no second", function(fail)
-	local L = ix.plugin.list.logoff
+	local L = gr.plugin.list.logoff
 	if (!L) then return {skipped = "logoff not loaded"} end
 
 	local bot = GWH.Bot()
@@ -493,9 +493,9 @@ GWH.Check("logoff: a sleeping body killed is a corpse, and its character dies as
 		if (gr.logoff.GetSleeper(sleeper)) then fail("the dead body still counts as asleep") end
 		if (!sleeper:GetData("diedAsleep")) then fail("the character killed asleep is not marked so") end
 
-		local corpses = ix.plugin.list.persistent_corpses
+		local corpses = gr.plugin.list.persistent_corpses
 
-		if (corpses and ix.config.Get("persistentCorpses", true) and !table.HasValue(corpses.corpses, body)) then
+		if (corpses and gr.config.Get("persistentCorpses", true) and !table.HasValue(corpses.corpses, body)) then
 			fail("the killed body does not lie and decay as a corpse")
 		end
 

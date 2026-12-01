@@ -19,7 +19,7 @@ function PLUGIN:IsShotgun(weapon)
 		return false
 	end
 
-	return (weapon.ixItem and weapon.ixItem.isShotgun) or self.shotgunClasses[weapon:GetClass()] or false
+	return (weapon.grItem and weapon.grItem.isShotgun) or self.shotgunClasses[weapon:GetClass()] or false
 end
 
 --- Blasts the door off its hinges.

@@ -23,7 +23,7 @@ function PLUGIN:SaveProps()
 end
 
 function PLUGIN:QueueSave()
-	if (!ix.shuttingDown) then
+	if (!gr.shuttingDown) then
 		timer.Create("grScavengingSave", 1, 1, function()
 			self:SaveProps()
 		end)

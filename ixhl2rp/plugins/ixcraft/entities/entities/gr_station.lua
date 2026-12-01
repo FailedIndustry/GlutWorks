@@ -1,5 +1,5 @@
 
--- Shared base for every ix_station_<id> entity. The station definition in stations/ gives the model
+-- Shared base for every gr_station_<id> entity. The station definition in stations/ gives the model
 -- and name; a definition with a `smelting` table also makes the station a smelter (gr.smelting, in
 -- the glutcraft plugin). Placing, picking up and saving stations is gr.station, also in glutcraft.
 local PLUGIN = PLUGIN
@@ -112,7 +112,7 @@ if (SERVER) then
 			return
 		end
 
-		if (!client:Alive() or !client:GetCharacter() or client:IsRestricted() or IsValid(client.ixRagdoll)) then
+		if (!client:Alive() or !client:GetCharacter() or client:IsRestricted() or IsValid(client.grRagdoll)) then
 			return
 		end
 
@@ -188,7 +188,7 @@ else
 			end
 		elseif (self:IsSmelter() and gr.smelting.HasOutput(self)) then
 			return "Collect output", function()
-				ix.menu.NetworkChoice(self, "Collect output", {action = "collect"})
+				gr.menu.NetworkChoice(self, "Collect output", {action = "collect"})
 			end
 		end
 	end

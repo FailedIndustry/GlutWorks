@@ -1,5 +1,5 @@
 
-local INVENTORY = ix.meta.inventory
+local INVENTORY = gr.meta.inventory
 
 -- The stock Add, kept across Lua refreshes so the wrapper below is never wrapped twice.
 gr.stack.StockAdd = gr.stack.StockAdd or INVENTORY.Add
@@ -12,7 +12,7 @@ local function RemoveItem(item)
 	local entity = (item.invID or 0) == 0 and item:GetEntity()
 
 	if (IsValid(entity)) then
-		entity.ixIsSafe = true
+		entity.grIsSafe = true
 	end
 
 	item:Remove()
@@ -133,7 +133,7 @@ end
 --- Whether the whole quantity of uniqueID would fit, counting free space in partial stacks and empty slots
 -- in the inventory and its bags.
 function gr.stack.CanGive(inventory, uniqueID, quantity)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 
 	if (!inventory or !itemTable or !gr.stack.IsFiniteNumber(quantity)) then
 		return false
@@ -145,7 +145,7 @@ function gr.stack.CanGive(inventory, uniqueID, quantity)
 		return true
 	end
 
-	if (hook.Run("CanTransferItem", itemTable, ix.item.inventories[0], inventory) == false) then
+	if (hook.Run("CanTransferItem", itemTable, gr.item.inventories[0], inventory) == false) then
 		return false
 	end
 
@@ -165,7 +165,7 @@ function gr.stack.CanGive(inventory, uniqueID, quantity)
 	local found = CountPlacements(inventory, itemTable.width, itemTable.height, stacksNeeded)
 
 	for _, bagID in ipairs(inventory:GetBags()) do
-		local bag = ix.item.inventories[bagID]
+		local bag = gr.item.inventories[bagID]
 
 		if (found >= stacksNeeded) then
 			break
@@ -184,7 +184,7 @@ end
 -- @treturn bool true when everything was placed
 -- @treturn number the quantity that did not fit (only when false); the caller decides what happens to it
 function gr.stack.Give(inventory, uniqueID, quantity)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 
 	if (!inventory or !itemTable or !gr.stack.IsFiniteNumber(quantity) or quantity < 0) then
 		return false, gr.stack.IsFiniteNumber(quantity) and math.max(quantity, 0) or 0
@@ -225,7 +225,7 @@ end
 
 --- Takes quantity of uniqueID from the inventory, smallest stacks first. All or nothing.
 function gr.stack.Take(inventory, uniqueID, quantity)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 
 	if (!inventory or !itemTable or !gr.stack.IsFiniteNumber(quantity) or quantity < 0) then
 		return false
@@ -276,7 +276,7 @@ end
 -- non-stackables). position may be a player, in which case the items are dropped in front of them.
 -- callback(item, entity) runs for each entity once its database insert completes.
 function gr.stack.Spawn(uniqueID, position, quantity, angles, callback)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 
 	if (!itemTable or !gr.stack.IsFiniteNumber(quantity)) then
 		return false
@@ -305,8 +305,8 @@ function gr.stack.Spawn(uniqueID, position, quantity, angles, callback)
 	if (characterID) then
 		spawned = function(item, entity)
 			if (IsValid(entity)) then
-				entity.ixSteamID = steamID
-				entity.ixCharID = characterID
+				entity.grSteamID = steamID
+				entity.grCharID = characterID
 				entity:SetNetVar("owner", characterID)
 			end
 
@@ -322,7 +322,7 @@ function gr.stack.Spawn(uniqueID, position, quantity, angles, callback)
 	while (remaining > 0) do
 		local chunk = math.min(limit, remaining)
 
-		ix.item.Spawn(uniqueID, position, spawned, angles,
+		gr.item.Spawn(uniqueID, position, spawned, angles,
 			stackable and {quantity = gr.stack.FromUnits(itemTable, chunk)} or nil)
 
 		remaining = remaining - chunk
@@ -351,11 +351,11 @@ end
 function gr.stack.CanAccess(client, item)
 	local character = IsValid(client) and client:GetCharacter()
 
-	if (!character or !istable(item) or ix.item.instances[item:GetID()] != item) then
+	if (!character or !istable(item) or gr.item.instances[item:GetID()] != item) then
 		return false
 	end
 
-	if (!client:Alive() or client:IsRestricted() or IsValid(client.ixRagdoll)) then
+	if (!client:Alive() or client:IsRestricted() or IsValid(client.grRagdoll)) then
 		return false
 	end
 
@@ -371,7 +371,7 @@ function gr.stack.CanAccess(client, item)
 	local invID = item.invID or 0
 
 	if (invID > 0) then
-		local inventory = ix.item.inventories[invID]
+		local inventory = gr.item.inventories[invID]
 
 		if (!inventory or !inventory:GetItemByID(item:GetID(), true)) then
 			return false
@@ -393,10 +393,10 @@ end
 -- @treturn string language phrase explaining a refusal
 function gr.stack.Combine(client, target, sourceID)
 	if (isnumber(target)) then
-		target = ix.item.instances[target]
+		target = gr.item.instances[target]
 	end
 
-	local source = isnumber(sourceID) and ix.item.instances[sourceID]
+	local source = isnumber(sourceID) and gr.item.instances[sourceID]
 	local bCanCombine, reason = gr.stack.CanCombine(target, source)
 
 	if (!bCanCombine) then
@@ -424,7 +424,7 @@ end
 -- @treturn string language phrase explaining a refusal
 -- @return extra argument for that phrase
 function gr.stack.Split(client, itemID, amount)
-	local item = isnumber(itemID) and ix.item.instances[itemID] or (istable(itemID) and itemID)
+	local item = isnumber(itemID) and gr.item.instances[itemID] or (istable(itemID) and itemID)
 
 	if (!item or !gr.stack.IsStackable(item)) then
 		return false, "stackInvalid"
@@ -458,7 +458,7 @@ function gr.stack.Split(client, itemID, amount)
 		return false, "stackSplitOverLimit", gr.stack.Format(item, item.stackLimit)
 	end
 
-	local inventory = ix.item.inventories[item.invID]
+	local inventory = gr.item.inventories[item.invID]
 
 	-- Make the new stack first: if it does not fit, nothing has changed.
 	if (!AddNewInstance(inventory, item.uniqueID, {quantity = gr.stack.FromUnits(item, units)})) then
@@ -484,7 +484,7 @@ function gr.stack.Pickup(client, item)
 		return false, "unknownError"
 	end
 
-	if (hook.Run("CanTransferItem", item, ix.item.inventories[0], inventory) == false) then
+	if (hook.Run("CanTransferItem", item, gr.item.inventories[0], inventory) == false) then
 		return false, "notAllowed"
 	end
 
@@ -530,7 +530,7 @@ local function SellTradeAmount(item)
 		pendingSale = nil
 	end
 
-	return gr.stack.Take(ix.item.inventories[item.invID], item.uniqueID, gr.stack.GetTradeAmount(item.uniqueID))
+	return gr.stack.Take(gr.item.inventories[item.invID], item.uniqueID, gr.stack.GetTradeAmount(item.uniqueID))
 end
 
 --- Clears what PrepareVendorTrade set up, if the vendor did not use it.
@@ -567,7 +567,7 @@ function gr.stack.PrepareVendorTrade(client, vendor, uniqueID, bSelling)
 
 		-- The instance the vendor removes: the first match in its own search order.
 		for item in inventory:Iter() do
-			if (item.uniqueID == uniqueID and item:GetID() != 0 and ix.item.instances[item:GetID()] and
+			if (item.uniqueID == uniqueID and item:GetID() != 0 and gr.item.instances[item:GetID()] and
 				item:GetData("equip", false) == false) then
 				local amount = gr.stack.GetTradeAmount(uniqueID)
 				local total = 0
@@ -616,7 +616,7 @@ end
 -- given. For a stackable uniqueID it adds quantity * (data.quantity or 1) merged into existing stacks, and
 -- only when all of it fits; otherwise nothing changes and it returns false, "noFit".
 function INVENTORY:Add(uniqueID, quantity, data, x, y, noReplication)
-	local itemTable = isstring(uniqueID) and ix.item.list[uniqueID]
+	local itemTable = isstring(uniqueID) and gr.item.list[uniqueID]
 
 	if (!itemTable or !gr.stack.IsStackable(itemTable) or x or y or noReplication) then
 		return gr.stack.StockAdd(self, uniqueID, quantity, data, x, y, noReplication)

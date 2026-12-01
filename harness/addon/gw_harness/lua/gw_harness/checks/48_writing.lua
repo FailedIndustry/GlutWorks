@@ -9,7 +9,7 @@ local S = Lib.NewS()
 GWH.Check("hygiene: paper can only be written by someone who can reach it", function(fail)
 	return Scoped(function(defer)
 		local writer, other = GWH.Bot(), OtherBot()
-		local edit = netstream.stored.ixWritingEdit
+		local edit = netstream.stored.grWritingEdit
 		local paper = GiveItem(writer:GetCharacter():GetInventory(), "paper")
 		defer(function() paper:Remove() end)
 
@@ -31,7 +31,7 @@ GWH.Check("hygiene: paper can only be written by someone who can reach it", func
 		if (Text() != "") then fail("a tied player wrote on paper") end
 
 		edit(writer, paper:GetID(), string.rep("a", 4000))
-		local maxLength = ix.plugin.list.writing.maxLength
+		local maxLength = gr.plugin.list.writing.maxLength
 		if (#Text() != maxLength) then fail("own paper: expected " .. maxLength .. " characters, got " .. #Text()) end
 		if (paper:GetData("owner") != writer:GetCharacter():GetID()) then fail("the writer was not recorded") end
 
@@ -40,7 +40,7 @@ GWH.Check("hygiene: paper can only be written by someone who can reach it", func
 
 		-- lying in the world: reachable from close by only
 		local world
-		ix.item.Spawn("paper", writer:GetShootPos() + Vector(0, 0, 2000), function(item) world = item end)
+		gr.item.Spawn("paper", writer:GetShootPos() + Vector(0, 0, 2000), function(item) world = item end)
 		defer(function()
 			local entity = world:GetEntity()
 			if (IsValid(entity)) then entity:Remove() end
@@ -59,7 +59,7 @@ GWH.Check("hygiene: paper can only be written by someone who can reach it", func
 end)
 
 GWH.Check("schema review: a written paper cannot be rewritten through the receiver", function(fail)
-	if (!ix.item.list.paper) then return {skipped = "writing not loaded"} end
+	if (!gr.item.list.paper) then return {skipped = "writing not loaded"} end
 
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
@@ -73,11 +73,11 @@ GWH.Check("schema review: a written paper cannot be rewritten through the receiv
 	local paper = inventory:HasItem("paper")
 	if (!paper) then return fail("could not give the bot a paper") end
 
-	S.Stream("ixWritingEdit", bot, paper:GetID(), "first")
+	S.Stream("grWritingEdit", bot, paper:GetID(), "first")
 
 	if (paper:GetData("text") != "first") then fail("a blank paper could not be written on") end
 
-	S.Stream("ixWritingEdit", bot, paper:GetID(), "rewritten")
+	S.Stream("grWritingEdit", bot, paper:GetID(), "rewritten")
 
 	if (paper:GetData("text") != "first") then fail("the author rewrote a paper the menu no longer lets them edit") end
 

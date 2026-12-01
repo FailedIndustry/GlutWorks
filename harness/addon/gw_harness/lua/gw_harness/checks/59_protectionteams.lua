@@ -5,7 +5,7 @@ local Lib = GWH.Lib
 local S = Lib.NewS()
 
 GWH.Check("protectionteams: reassigning a missing team", function(fail)
-	local plugin = ix.plugin.list.protectionteams
+	local plugin = gr.plugin.list.protectionteams
 	if (!plugin) then return {skipped = "protectionteams not loaded"} end
 
 	local result
@@ -18,7 +18,7 @@ GWH.Check("protectionteams: reassigning a missing team", function(fail)
 end)
 
 GWH.Check("schema review: protection team indices and reassignment", function(fail)
-	local plugin = ix.plugin.list.protectionteams
+	local plugin = gr.plugin.list.protectionteams
 	if (!plugin) then return {skipped = "protectionteams not loaded"} end
 
 	local bot, target = GWH.Bot(), S.ReviewTarget()

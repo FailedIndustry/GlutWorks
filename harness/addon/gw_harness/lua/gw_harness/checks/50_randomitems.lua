@@ -41,13 +41,13 @@ local function Dispensers()
 end
 
 local function SavedDispensers()
-	ix.data.stored.randomitems = nil
-	return ix.plugin.list.randomitems:GetData()
+	gr.data.stored.randomitems = nil
+	return gr.plugin.list.randomitems:GetData()
 end
 
 GWH.Check("hygiene: child dispensers save and load", function(fail)
 	return Scoped(function(defer)
-		local plugin = ix.plugin.list.randomitems
+		local plugin = gr.plugin.list.randomitems
 
 		defer(function()
 			plugin.bCleaningUp = true
@@ -97,7 +97,7 @@ GWH.Check("hygiene: one ration ID gets one child per interval", function(fail)
 	return Scoped(function(defer)
 		local client = GWH.Bot()
 		local inventory = client:GetCharacter():GetInventory()
-		local plugin = ix.plugin.list.randomitems
+		local plugin = gr.plugin.list.randomitems
 		local team = client:Team()
 		client:SetTeam(FACTION_CITIZEN)
 

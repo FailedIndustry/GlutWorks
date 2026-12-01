@@ -30,18 +30,18 @@ GWH.Check("hygiene: admin context receivers check permission and target", functi
 			Receive(function(length, client) property:Receive(length, client) end, sender, {entity, value})
 		end
 
-		local names = {"ixviewplayerproperty", "ixsethealthproperty", "ixsetarmorproperty", "ixsetdescriptionproperty"}
+		local names = {"grviewplayerproperty", "grsethealthproperty", "grsetarmorproperty", "grsetdescriptionproperty"}
 
 		target:Spawn()
 		target:SetHealth(80)
 		target:SetArmor(5)
-		sender.ixStrReqs = {}
+		sender.grStrReqs = {}
 
 		for _, name in ipairs(names) do Run(name, target, 25) end
 
 		if (target:Health() != 80) then fail("a non-admin changed health") end
 		if (target:Armor() != 5) then fail("a non-admin changed armor") end
-		if (!table.IsEmpty(sender.ixStrReqs)) then fail("a non-admin was asked for a new description") end
+		if (!table.IsEmpty(sender.grStrReqs)) then fail("a non-admin was asked for a new description") end
 
 		MakeAdmin(defer, sender)
 
@@ -52,16 +52,16 @@ GWH.Check("hygiene: admin context receivers check permission and target", functi
 		end
 
 		if (prop:Health() != 7) then fail("a prop's health was changed") end
-		if (!table.IsEmpty(sender.ixStrReqs)) then fail("a description was requested for a non-player") end
+		if (!table.IsEmpty(sender.grStrReqs)) then fail("a description was requested for a non-player") end
 
-		Run("ixviewplayerproperty", target)
-		Run("ixsethealthproperty", target, 25)
-		Run("ixsetarmorproperty", target, 255)
+		Run("grviewplayerproperty", target)
+		Run("grsethealthproperty", target, 25)
+		Run("grsetarmorproperty", target, 255)
 		if (target:Health() != 25) then fail("an admin could not set health") end
 		if (target:Armor() != 100) then fail("armor was not capped at 100, got " .. target:Armor()) end
 
-		Run("ixsetdescriptionproperty", target)
-		local _, callback = next(sender.ixStrReqs)
+		Run("grsetdescriptionproperty", target)
+		local _, callback = next(sender.grStrReqs)
 		if (!callback) then return fail("an admin was not asked for a description") end
 
 		callback("short")

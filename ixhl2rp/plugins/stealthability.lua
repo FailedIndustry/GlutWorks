@@ -5,7 +5,7 @@ PLUGIN.name = "Stealth Ability"
 PLUGIN.author = "Shooter#5269"
 PLUGIN.description = "Hold walk (ALT) while using a door to open it slowly and silently."
 
-ix.config.Add("StealthySpeed", 10, "How fast the door opens when a player attempts to stealthy open it.", nil, {
+gr.config.Add("StealthySpeed", 10, "How fast the door opens when a player attempts to stealthy open it.", nil, {
 	data = {min = 1, max = 100},
 	category = PLUGIN.name
 })
@@ -18,7 +18,7 @@ PLUGIN.doors = {
 if (!SERVER) then return end
 
 function PLUGIN:IsStealthy(door)
-	return door:GetKeyValues()["speed"] == ix.config.Get("StealthySpeed")
+	return door:GetKeyValues()["speed"] == gr.config.Get("StealthySpeed")
 end
 
 --- Opens `door` slowly when `client` holds walk, and restores its normal speed otherwise.
@@ -56,7 +56,7 @@ function PLUGIN:PlayerUse(client, entity)
 		local defaultSpeed = v:GetNWInt("DefaultSpeed", 100)
 
 		if (bStealthy and v:GetKeyValues()["speed"] == defaultSpeed) then
-			v:Fire("setspeed", ix.config.Get("StealthySpeed"))
+			v:Fire("setspeed", gr.config.Get("StealthySpeed"))
 			v:Fire("openawayfrom", name)
 		elseif (!bStealthy and self:IsStealthy(v)) then
 			v:Fire("setspeed", defaultSpeed)

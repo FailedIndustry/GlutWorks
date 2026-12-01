@@ -15,7 +15,7 @@ gr.weather.INDOOR_WIND = 0.15
 -- Seconds the server keeps a player's GetExposure result.
 gr.weather.EXPOSURE_CACHE = 1
 
-ix.util.Include("sh_types.lua")
+gr.util.Include("sh_types.lua")
 
 -- Thunder sounds, by index; the server picks one per strike so every client plays the same.
 gr.weather.thunderSounds = {
@@ -27,43 +27,43 @@ gr.weather.thunderSounds = {
 	"ambient/weather/thunder6.wav"
 }
 
-ix.config.Add("weatherEnabled", true, "Whether the weather changes. When off the sky stays clear; the temperature still follows the season and the hour.", function(oldValue, newValue)
+gr.config.Add("weatherEnabled", true, "Whether the weather changes. When off the sky stays clear; the temperature still follows the season and the hour.", function(oldValue, newValue)
 	if (SERVER) then
 		PLUGIN:OnEnabledChanged(newValue)
 	end
 end, {category = "Weather"})
 
-ix.config.Add("weatherMinDuration", 10, "Shortest time a weather type lasts, in minutes.", nil, {
+gr.config.Add("weatherMinDuration", 10, "Shortest time a weather type lasts, in minutes.", nil, {
 	data = {min = 1, max = 240},
 	category = "Weather"
 })
 
-ix.config.Add("weatherMaxDuration", 30, "Longest time a weather type lasts, in minutes.", nil, {
+gr.config.Add("weatherMaxDuration", 30, "Longest time a weather type lasts, in minutes.", nil, {
 	data = {min = 1, max = 240},
 	category = "Weather"
 })
 
-ix.config.Add("weatherTransitionTime", 90, "Seconds the sky takes to change from one weather type to the next.", nil, {
+gr.config.Add("weatherTransitionTime", 90, "Seconds the sky takes to change from one weather type to the next.", nil, {
 	data = {min = 0, max = 600},
 	category = "Weather"
 })
 
-ix.config.Add("weatherMeanTemperature", 12, "Annual mean outdoor temperature, in °C.", nil, {
+gr.config.Add("weatherMeanTemperature", 12, "Annual mean outdoor temperature, in °C.", nil, {
 	data = {min = -30, max = 40},
 	category = "Weather"
 })
 
-ix.config.Add("weatherSeasonSwing", 6, "How far the season moves the temperature above or below the mean (warmest in July), in °C. 0 disables seasons.", nil, {
+gr.config.Add("weatherSeasonSwing", 6, "How far the season moves the temperature above or below the mean (warmest in July), in °C. 0 disables seasons.", nil, {
 	data = {min = 0, max = 30},
 	category = "Weather"
 })
 
-ix.config.Add("weatherDaySwing", 5, "How far the hour moves the temperature above or below the day's mean (coldest at 05:00, warmest at 15:00), in °C.", nil, {
+gr.config.Add("weatherDaySwing", 5, "How far the hour moves the temperature above or below the day's mean (coldest at 05:00, warmest at 15:00), in °C.", nil, {
 	data = {min = 0, max = 20},
 	category = "Weather"
 })
 
-ix.config.Add("weatherIndoorTemperature", 15, "Temperature that being under cover pulls toward, in °C.", nil, {
+gr.config.Add("weatherIndoorTemperature", 15, "Temperature that being under cover pulls toward, in °C.", nil, {
 	data = {min = -10, max = 30},
 	category = "Weather"
 })
@@ -136,16 +136,16 @@ end
 --- The outdoor temperature (°C) for a fractional hour (0..24), a fractional month (1..13, mid-July warmest)
 -- and a weather offset. Pure: the same arguments give the same answer on either realm.
 function gr.weather.ComputeTemperature(hour, month, weatherOffset)
-	local mean = ix.config.Get("weatherMeanTemperature", 12)
-	local season = ix.config.Get("weatherSeasonSwing", 6) * math.cos(2 * math.pi * (month - 7.5) / 12)
-	local day = ix.config.Get("weatherDaySwing", 5) * DayCurve(hour)
+	local mean = gr.config.Get("weatherMeanTemperature", 12)
+	local season = gr.config.Get("weatherSeasonSwing", 6) * math.cos(2 * math.pi * (month - 7.5) / 12)
+	local day = gr.config.Get("weatherDaySwing", 5) * DayCurve(hour)
 
 	return mean + season + day + (weatherOffset or 0)
 end
 
 --- The fractional hour and month of the in-game date.
 function gr.weather.GetDateParts()
-	local date = ix.date.Get()
+	local date = gr.date.Get()
 	local hour = date:gethours() + date:getminutes() / 60
 	local month = date:getmonth() + (date:getday() - 1) / 31
 
@@ -208,7 +208,7 @@ function gr.weather.GetTemperatureAt(pos, bOutdoors)
 		return outdoor
 	end
 
-	local indoor = ix.config.Get("weatherIndoorTemperature", 15)
+	local indoor = gr.config.Get("weatherIndoorTemperature", 15)
 
 	return Lerp(gr.weather.INDOOR_DAMPING, outdoor, indoor)
 end
@@ -241,15 +241,15 @@ function gr.weather.GetExposure(client)
 	return result
 end
 
-ix.util.Include("sv_plugin.lua")
-ix.util.Include("cl_plugin.lua")
+gr.util.Include("sv_plugin.lua")
+gr.util.Include("cl_plugin.lua")
 
-ix.command.Add("WeatherSet", {
+gr.command.Add("WeatherSet", {
 	description = "@cmdWeatherSet",
 	adminOnly = true,
 	arguments = {
-		ix.type.string,
-		bit.bor(ix.type.number, ix.type.optional)
+		gr.type.string,
+		bit.bor(gr.type.number, gr.type.optional)
 	},
 	OnRun = function(self, client, id, minutes)
 		id = string.lower(id)
@@ -261,7 +261,7 @@ ix.command.Add("WeatherSet", {
 			return "@weatherUnknown", table.concat(valid, ", ")
 		end
 
-		if (!ix.config.Get("weatherEnabled", true)) then
+		if (!gr.config.Get("weatherEnabled", true)) then
 			return "@weatherDisabled"
 		end
 

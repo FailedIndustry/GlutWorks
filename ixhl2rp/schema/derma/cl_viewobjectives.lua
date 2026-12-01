@@ -1,6 +1,6 @@
 
-hook.Add("LoadFonts", "ixCombineViewObjectives", function()
-	surface.CreateFont("ixCombineViewObjectives", {
+hook.Add("LoadFonts", "grCombineViewObjectives", function()
+	surface.CreateFont("grCombineViewObjectives", {
 		font = "Courier New",
 		size = 16,
 		antialias = true,
@@ -34,7 +34,7 @@ function PANEL:Init()
 	self.textEntry = vgui.Create("DTextEntry", self)
 	self.textEntry:SetMultiline(true)
 	self.textEntry:Dock(FILL)
-	self.textEntry:SetFont("ixCombineViewObjectives")
+	self.textEntry:SetFont("grCombineViewObjectives")
 end
 
 function PANEL:Populate(data, bDontShow)
@@ -43,7 +43,7 @@ function PANEL:Populate(data, bDontShow)
 	self.oldText = data.text or ""
 	self.alpha = 255
 
-	local date = data.lastEditDate and ix.date.Construct(data.lastEditDate):format("%Y/%m/%d - %H:%M:%S") or L("unknown")
+	local date = data.lastEditDate and gr.date.Construct(data.lastEditDate):format("%Y/%m/%d - %H:%M:%S") or L("unknown")
 
 	self:SetTitle(L("objectivesTitle"))
 	self.nameLabel:SetText(string.format("%s: %s", L("lastEdit"), data.lastEditPlayer or L("unknown")):upper())
@@ -109,4 +109,4 @@ function PANEL:Close()
 	})
 end
 
-vgui.Register("ixViewObjectives", PANEL, "DFrame")
+vgui.Register("grViewObjectives", PANEL, "DFrame")

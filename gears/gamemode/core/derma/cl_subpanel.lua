@@ -23,9 +23,9 @@ function PANEL:SetTitle(text, bNoTranslation, bNoUpper)
 		return
 	elseif (!IsValid(self.title)) then
 		self.title = self:Add("DLabel")
-		self.title:SetFont("ixTitleFont")
+		self.title:SetFont("grTitleFont")
 		self.title:SizeToContents()
-		self.title:SetTextColor(ix.config.Get("color") or color_white)
+		self.title:SetTextColor(gr.config.Get("color") or color_white)
 		self.title:Dock(TOP)
 	end
 
@@ -55,7 +55,7 @@ end
 function PANEL:OnSetActive()
 end
 
-vgui.Register("ixSubpanel", PANEL, "EditablePanel")
+vgui.Register("grSubpanel", PANEL, "EditablePanel")
 
 -- subpanel parent
 DEFINE_BASECLASS("EditablePanel")
@@ -102,7 +102,7 @@ end
 
 function PANEL:AddSubpanel(name)
 	local id = #self.subpanels + 1
-	local panel = BaseClass.Add(self, "ixSubpanel")
+	local panel = BaseClass.Add(self, "grSubpanel")
 	panel.subpanelName = name
 	panel.subpanelID = id
 	panel:SetTitle(name)
@@ -307,4 +307,4 @@ end
 -- ????
 PANEL.Remove = BaseClass.Remove
 
-vgui.Register("ixSubpanelParent", PANEL, "EditablePanel")
+vgui.Register("grSubpanelParent", PANEL, "EditablePanel")

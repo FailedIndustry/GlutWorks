@@ -1,5 +1,5 @@
 
-netstream.Hook("ixViewPaper", function(itemID, text, bEditable)
+netstream.Hook("grViewPaper", function(itemID, text, bEditable)
 	bEditable = tobool(bEditable)
 
 	local panel = vgui.Create("grPaper")

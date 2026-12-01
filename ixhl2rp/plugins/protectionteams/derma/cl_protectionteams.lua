@@ -6,11 +6,11 @@ local backgroundColor = Color(0, 0, 0, 66)
 local PANEL = {}
 
 function PANEL:Init()
-	if (IsValid(ix.gui.teams)) then
-		ix.gui.teams:Remove()
+	if (IsValid(gr.gui.teams)) then
+		gr.gui.teams:Remove()
 	end
 
-	ix.gui.teams = self
+	gr.gui.teams = self
 
 	self:Dock(FILL)
 
@@ -18,7 +18,7 @@ function PANEL:Init()
 	self.teamButtons = {}
 	self.teamSubpanels = {}
 
-	self.teamsPanel = self:Add("ixHelpMenuCategories")
+	self.teamsPanel = self:Add("grHelpMenuCategories")
 	self.teamsPanel.Paint = function(this, width, height)
 		surface.SetDrawColor(backgroundColor)
 		surface.DrawRect(0, 0, width, height)
@@ -38,13 +38,13 @@ function PANEL:Init()
 		self.teams[k] = v
 	end
 
-	local createButton = self.teamsPanel:Add("ixMenuButton")
+	local createButton = self.teamsPanel:Add("grMenuButton")
 	createButton:SetText("tabCreateTeam")
 	createButton:SizeToContents()
 	createButton:SetZPos(-99)
 	createButton:Dock(BOTTOM)
 	createButton.DoClick = function()
-		ix.command.Send("PTCreate")
+		gr.command.Send("PTCreate")
 	end
 
 	self.teamsPanel:SizeToContents()
@@ -54,25 +54,25 @@ function PANEL:Init()
 			createButton:Remove()
 		end
 
-		local leaveButton = self.teamsPanel:Add("ixMenuButton")
+		local leaveButton = self.teamsPanel:Add("grMenuButton")
 		leaveButton:SetText("tabLeaveTeam")
 		leaveButton:SizeToContents()
 		leaveButton:Dock(BOTTOM)
 		leaveButton.DoClick = function()
-			ix.command.Send("PTLeave")
+			gr.command.Send("PTLeave")
 		end
 	end
 
-	if (self.teams[ix.gui.lastTeamMenuTab] or LocalPlayer().curTeam) then
-		local lastTab = self.teams[ix.gui.lastTeamMenuTab] and ix.gui.lastTeamMenuTab or LocalPlayer().curTeam
+	if (self.teams[gr.gui.lastTeamMenuTab] or LocalPlayer().curTeam) then
+		local lastTab = self.teams[gr.gui.lastTeamMenuTab] and gr.gui.lastTeamMenuTab or LocalPlayer().curTeam
 		self:OnCategorySelected(lastTab)
 	end
 end
 
 function PANEL:AddTeam(name)
-	local button = self.teamButtonPanel:Add("ixMenuButton")
+	local button = self.teamButtonPanel:Add("grMenuButton")
 	button:SetText(L("TeamName", name))
-	button:SetBackgroundColor(ix.config.Get("color"))
+	button:SetBackgroundColor(gr.config.Get("color"))
 	button.backgroundAlpha = 255
 	button:SizeToContents()
 	button:Dock(TOP)
@@ -85,7 +85,7 @@ function PANEL:AddTeam(name)
 		local reassignMenu = DermaMenu(this)
 
 		reassignMenu:AddOption(L("TeamReassign"), function()
-			Derma_StringRequest(L("cmdPTReassign"), L("cmdReassignPTDesc"), name, function(text) ix.command.Send("PTReassign", text, name) end)
+			Derma_StringRequest(L("cmdPTReassign"), L("cmdReassignPTDesc"), name, function(text) gr.command.Send("PTReassign", text, name) end)
 		end)
 
 		reassignMenu:Open()
@@ -105,7 +105,7 @@ function PANEL:AddTeam(name)
 
 	button.Paint = function(this, width, height)
 		local alpha = panel:IsVisible() and this.backgroundAlpha or this.currentBackgroundAlpha
-		surface.SetDrawColor(ColorAlpha(ix.config.Get("color"), alpha))
+		surface.SetDrawColor(ColorAlpha(gr.config.Get("color"), alpha))
 		surface.DrawRect(0, 0, width, height)
 	end
 
@@ -133,7 +133,7 @@ function PANEL:OnCategorySelected(name)
 	panel:SetVisible(true)
 
 	self.activeTeam = panel
-	ix.gui.lastTeamMenuTab = name
+	gr.gui.lastTeamMenuTab = name
 
 	self:OnTeamSelected(name)
 end
@@ -144,27 +144,27 @@ function PANEL:OnTeamSelected(index)
 			self.joinButton:Remove()
 		end
 
-		self.joinButton = self.teamsPanel:Add("ixMenuButton")
+		self.joinButton = self.teamsPanel:Add("grMenuButton")
 		self.joinButton:SetText("tabJoinTeam")
 		self.joinButton:SizeToContents()
 		self.joinButton:Dock(BOTTOM)
 		self.joinButton.DoClick = function(this)
-			ix.command.Send("PTJoin", index)
+			gr.command.Send("PTJoin", index)
 		end
 	end
 end
 
-vgui.Register("ixTeamMenu", PANEL, "EditablePanel")
+vgui.Register("grTeamMenu", PANEL, "EditablePanel")
 
-hook.Add("CreateMenuButtons", "ixTeamMenu", function(tabs)
+hook.Add("CreateMenuButtons", "grTeamMenu", function(tabs)
 	if (!LocalPlayer():IsCombine()) then return end
 
 	tabs["tabProtectionTeam"] = function(container)
-		container:Add("ixTeamMenu")
+		container:Add("grTeamMenu")
 	end
 end)
 
-hook.Add("PopulateTeamMenu", "ixTeamMenu", function(tabs)
+hook.Add("PopulateTeamMenu", "grTeamMenu", function(tabs)
 	if (!PLUGIN.teams or table.IsEmpty(PLUGIN.teams)) then return end
 
 	for k, v in pairs(PLUGIN.teams) do
@@ -191,8 +191,8 @@ hook.Add("PopulateTeamMenu", "ixTeamMenu", function(tabs)
 			end
 
 			for k2, v2 in SortedPairsByMemberValue(memberList, "owner", false) do
-				local member = panel:Add("ixMenuButton")
-				member:SetFont("ixMenuButtonFont")
+				local member = panel:Add("grMenuButton")
+				member:SetFont("grMenuButtonFont")
 				member:SetText(v2.client:Name() or "Unknown")
 				member:SizeToContents()
 				member:Dock(TOP)
@@ -216,11 +216,11 @@ hook.Add("PopulateTeamMenu", "ixTeamMenu", function(tabs)
 					end
 
 					interactMenu:AddOption(L("TeamTransferOwner"), function()
-						ix.command.Send("PTLead", v2.client:Name())
+						gr.command.Send("PTLead", v2.client:Name())
 					end):SetIcon( "icon16/award_star_gold_1.png" )
 
 					interactMenu:AddOption(L("TeamKickMember"), function()
-						ix.command.Send("PTKick", v2.client:Name())
+						gr.command.Send("PTKick", v2.client:Name())
 					end):SetIcon( "icon16/cross.png" )
 
 					interactMenu:Open()

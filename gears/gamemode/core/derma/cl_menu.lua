@@ -2,17 +2,17 @@
 local animationTime = 1
 local matrixZScale = Vector(1, 1, 0.0001)
 
-DEFINE_BASECLASS("ixSubpanelParent")
+DEFINE_BASECLASS("grSubpanelParent")
 local PANEL = {}
 
 AccessorFunc(PANEL, "bCharacterOverview", "CharacterOverview", FORCE_BOOL)
 
 function PANEL:Init()
-	if (IsValid(ix.gui.menu)) then
-		ix.gui.menu:Remove()
+	if (IsValid(gr.gui.menu)) then
+		gr.gui.menu:Remove()
 	end
 
-	ix.gui.menu = self
+	gr.gui.menu = self
 
 	-- properties
 	self.manualChildren = {}
@@ -41,7 +41,7 @@ function PANEL:Init()
 	self.buttons:Dock(LEFT)
 	self.buttons:SetPaintedManually(true)
 
-	local close = self.buttons:Add("ixMenuButton")
+	local close = self.buttons:Add("grMenuButton")
 	close:SetText("return")
 	close:SizeToContents()
 	close:Dock(BOTTOM)
@@ -49,7 +49,7 @@ function PANEL:Init()
 		self:Remove()
 	end
 
-	local characters = self.buttons:Add("ixMenuButton")
+	local characters = self.buttons:Add("grMenuButton")
 	characters:SetText("characters")
 	characters:SizeToContents()
 	characters:Dock(BOTTOM)
@@ -148,7 +148,7 @@ function PANEL:TransitionSubpanel(id)
 		subpanel.info:OnSelected(subpanel)
 	end
 
-	ix.gui.lastMenuTab = id
+	gr.gui.lastMenuTab = id
 end
 
 function PANEL:SetCharacterOverview(bValue, length)
@@ -160,7 +160,7 @@ function PANEL:SetCharacterOverview(bValue, length)
 			self.projectedTexture = ProjectedTexture()
 		end
 
-		local faction = ix.faction.indices[LocalPlayer():Team()]
+		local faction = gr.faction.indices[LocalPlayer():Team()]
 		local color = faction and faction.color or color_white
 
 		self.projectedTexture:SetEnableShadows(false)
@@ -244,7 +244,7 @@ end
 
 function PANEL:SetupTab(name, info, sectionParent)
 	local bTable = istable(info)
-	local buttonColor = (bTable and info.buttonColor) or (ix.config.Get("color") or Color(140, 140, 140, 255))
+	local buttonColor = (bTable and info.buttonColor) or (gr.config.Get("color") or Color(140, 140, 140, 255))
 	local bDefault = (bTable and info.bDefault) or false
 	local qualifiedName = sectionParent and (sectionParent.name .. "/" .. name) or name
 
@@ -275,7 +275,7 @@ function PANEL:SetupTab(name, info, sectionParent)
 		button = sectionParent:AddSection(L(name))
 		name = qualifiedName
 	else
-		button = self.tabs:Add("ixMenuSelectionButton")
+		button = self.tabs:Add("grMenuSelectionButton")
 		button:SetText(L(name))
 		button:SizeToContents()
 		button:Dock(TOP)
@@ -320,11 +320,11 @@ function PANEL:PopulateTabs()
 		end
 	end
 
-	if (ix.gui.lastMenuTab) then
+	if (gr.gui.lastMenuTab) then
 		for i = 1, #self.tabs.buttons do
 			local button = self.tabs.buttons[i]
 
-			if (button.id == ix.gui.lastMenuTab) then
+			if (button.id == gr.gui.lastMenuTab) then
 				default = button
 				break
 			end
@@ -387,7 +387,7 @@ function PANEL:Think()
 	if ((!self.anchorMode and !bTabDown) or gui.IsGameUIVisible()) then
 		self:Remove()
 
-		if (ix.option.Get("escCloseMenu", false)) then
+		if (gr.option.Get("escCloseMenu", false)) then
 			gui.HideGameUI()
 		end
 	end
@@ -420,9 +420,9 @@ function PANEL:Paint(width, height)
 		self.manualChildren[i]:PaintManual()
 	end
 
-	if (IsValid(ix.gui.inv1) and ix.gui.inv1.childPanels) then
-		for i = 1, #ix.gui.inv1.childPanels do
-			local panel = ix.gui.inv1.childPanels[i]
+	if (IsValid(gr.gui.inv1) and gr.gui.inv1.childPanels) then
+		for i = 1, #gr.gui.inv1.childPanels do
+			local panel = gr.gui.inv1.childPanels[i]
 
 			if (IsValid(panel)) then
 				panel:PaintManual()
@@ -446,9 +446,9 @@ function PANEL:Remove()
 	self:SetCharacterOverview(false, animationTime * 0.5)
 
 	-- remove input from opened child panels since they grab focus
-	if (IsValid(ix.gui.inv1) and ix.gui.inv1.childPanels) then
-		for i = 1, #ix.gui.inv1.childPanels do
-			local panel = ix.gui.inv1.childPanels[i]
+	if (IsValid(gr.gui.inv1) and gr.gui.inv1.childPanels) then
+		for i = 1, #gr.gui.inv1.childPanels do
+			local panel = gr.gui.inv1.childPanels[i]
 
 			if (IsValid(panel)) then
 				panel:SetMouseInputEnabled(false)
@@ -486,10 +486,10 @@ function PANEL:Remove()
 	})
 end
 
-vgui.Register("ixMenu", PANEL, "ixSubpanelParent")
+vgui.Register("grMenu", PANEL, "grSubpanelParent")
 
-if (IsValid(ix.gui.menu)) then
-	ix.gui.menu:Remove()
+if (IsValid(gr.gui.menu)) then
+	gr.gui.menu:Remove()
 end
 
-ix.gui.lastMenuTab = nil
+gr.gui.lastMenuTab = nil

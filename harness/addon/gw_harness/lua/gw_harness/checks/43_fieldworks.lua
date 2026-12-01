@@ -2,7 +2,7 @@
 local Lib = GWH.Lib
 GWH.Check("fieldworks: cut angled stock, attach, restore, reclaim and place a bench", function()
 	Lib.Scoped(function(defer)
-		local plugin = ix.plugin.list.fieldworks
+		local plugin = gr.plugin.list.fieldworks
 		assert(plugin, "fieldworks is unavailable")
 		local bot = GWH.Bot()
 		Lib.ResetBotFully(bot)
@@ -25,12 +25,12 @@ GWH.Check("fieldworks: cut angled stock, attach, restore, reclaim and place a be
 			end)
 			assert(gr.stack.Give(inv, id, 12))
 		end
-		local craft = ix.plugin.list.ixcraft.craft
+		local craft = gr.plugin.list.ixcraft.craft
 		local scrap = inv:GetItemsByUniqueID("metal_scrap")[1]
 		gr.item.PerformInventoryAction(bot, "handTools", scrap.id, scrap.invID)
 		local tools = inv:GetItemsByUniqueID("carpentry_tools")[1]
 		assert(tools, "metal scrap did not craft tools")
-		defer(function() if (ix.item.instances[tools.id]) then tools:Remove() end end)
+		defer(function() if (gr.item.instances[tools.id]) then tools:Remove() end end)
 		assert(craft.CraftRecipe(bot, "pack_workbench"), "hand tools could not make first bench")
 		local kit = inv:GetItemsByUniqueID("workbench")[1]
 		assert(kit, "kit did not arrive")

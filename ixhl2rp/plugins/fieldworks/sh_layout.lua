@@ -15,7 +15,7 @@ PLUGIN.parts = {
 }
 
 function PLUGIN:CanWork(client)
-	return client:Alive() and client:GetCharacter() and !client:IsRestricted() and !IsValid(client.ixRagdoll)
+	return client:Alive() and client:GetCharacter() and !client:IsRestricted() and !IsValid(client.grRagdoll)
 		and !client:InVehicle() and !client:IsFrozen() and (SERVER or client:GetLocalVar("ragdoll", 0) == 0)
 end
 
@@ -65,7 +65,7 @@ function PLUGIN:BenchLayout(trace, step)
 	local foot, turn = trace.HitPos, step % 4
 	if (!IsFloor(trace)) then return nil, "The workbench needs level ground." end
 	-- Keep the existing station placement fallback for unmounted Workshop assets.
-	local model = ix.item.list.workbench.model
+	local model = gr.item.list.workbench.model
 	local mins, maxs = Vector(-24, -24, 0), Vector(24, 24, 48)
 	if (!benchBounds) then benchBounds = util.GetModelInfo(model) or {} end
 	if (benchBounds.HullMin) then mins, maxs = benchBounds.HullMin, benchBounds.HullMax end

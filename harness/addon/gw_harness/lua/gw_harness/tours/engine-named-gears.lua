@@ -1,10 +1,10 @@
 return {
 	setup = function(client)
-		client:SendLua("vgui.Create('ixMenu')")
+		client:SendLua("vgui.Create('grMenu')")
 
 		return function()
 			if IsValid(client) then
-				client:SendLua("if IsValid(ix.gui.menu) then ix.gui.menu:Remove() end")
+				client:SendLua("if IsValid(gr.gui.menu) then gr.gui.menu:Remove() end")
 			end
 		end
 	end,

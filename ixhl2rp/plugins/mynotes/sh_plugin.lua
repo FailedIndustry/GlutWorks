@@ -22,11 +22,11 @@ If you find the standard `1024` character limit for personal notes too short, yo
 
 PLUGIN.maxLength = 1024
 
-ix.util.Include("sv_plugin.lua")
-ix.util.Include("cl_hooks.lua")
-ix.util.Include("sv_hooks.lua")
+gr.util.Include("sv_plugin.lua")
+gr.util.Include("cl_hooks.lua")
+gr.util.Include("sv_hooks.lua")
 
-ix.command.Add("MyNotes", {
+gr.command.Add("MyNotes", {
 	description = "@cmdMyNotes",
 	OnRun = function(self, client)
 		local status = PLUGIN:SendNotes(client)

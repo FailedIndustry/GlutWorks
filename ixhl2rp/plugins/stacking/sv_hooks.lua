@@ -34,7 +34,7 @@ net.Receive("grStackSplit", function(length, client)
 
 	local itemID = net.ReadUInt(32)
 	local text = net.ReadString()
-	local item = ix.item.instances[itemID]
+	local item = gr.item.instances[itemID]
 
 	if (!item or !gr.stack.IsStackable(item)) then
 		return client:NotifyLocalized("stackInvalid")

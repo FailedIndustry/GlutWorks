@@ -6,7 +6,7 @@ Items are objects that are contained inside of an `Inventory`, or as standalone 
 usually have functionality that provides more gameplay aspects to the schema. For example, the zipties in the HL2 RP schema
 allow a player to tie up and search a player.
 
-For an item to have an actual presence, they need to be instanced (usually with `ix.item.Instance`). Items describe the
+For an item to have an actual presence, they need to be instanced (usually with `gr.item.Instance`). Items describe the
 properties, while instances are a clone of these properties that can have their own unique data (e.g an ID card will have the
 same name but different numerical IDs). You can think of items as the class, while instances are objects of the `Item` class.
 
@@ -113,7 +113,7 @@ use to customize the functionality and appearance of the item function. An examp
 
 --[[--
 Changing the way an item's icon is rendered is done by modifying the location and angle of the model, as well as the FOV of the
-camera. You can tweak the values in code, or use the `ix_dev_icon` console command to visually position the model and camera. An
+camera. You can tweak the values in code, or use the `gr_dev_icon` console command to visually position the model and camera. An
 example entry for an item's icon is below:
 
 	ITEM.iconCam = {
@@ -165,7 +165,7 @@ item bases.
 -- @field[type=table,opt] functions List of all item functions that this item has. See `ItemFunctionStructure` on how to define
 -- new item functions
 
-local ITEM = ix.meta.item or {}
+local ITEM = gr.meta.item or {}
 ITEM.__index = ITEM
 ITEM.name = "Undefined"
 ITEM.description = ITEM.description or "An item that is undefined."
@@ -175,7 +175,7 @@ ITEM.uniqueID = "undefined"
 --- Returns a string representation of this item.
 -- @realm shared
 -- @treturn string String representation
--- @usage print(ix.item.instances[1])
+-- @usage print(gr.item.instances[1])
 -- > "item[1]"
 function ITEM:__tostring()
 	return "item["..self.uniqueID.."]["..self.id.."]"
@@ -185,7 +185,7 @@ end
 -- @realm shared
 -- @item other Item to compare to
 -- @treturn bool Whether or not this item is equal to the given item
--- @usage print(ix.item.instances[1] == ix.item.instances[2])
+-- @usage print(gr.item.instances[1] == gr.item.instances[2])
 -- > false
 function ITEM:__eq(other)
 	return self:GetID() == other:GetID()
@@ -297,7 +297,7 @@ end
 -- @realm shared
 -- @treturn player Player owning this item
 function ITEM:GetOwner()
-	local inventory = ix.item.inventories[self.invID]
+	local inventory = gr.item.inventories[self.invID]
 
 	if (inventory) then
 		return inventory.GetOwner and inventory:GetOwner()
@@ -338,12 +338,12 @@ function ITEM:SetData(key, value, receivers, noSave, noCheckEntity)
 		end
 	end
 
-	local inventory = ix.item.inventories[self.invID]
+	local inventory = gr.item.inventories[self.invID]
 
 	if (receivers != false) then
 		local targets = receivers or (inventory and inventory.GetReceivers and inventory:GetReceivers()) or self:GetOwner()
 		if (targets) then
-			net.Start("ixInventoryData")
+			net.Start("grInventoryData")
 				net.WriteUInt(self:GetID(), 32)
 				net.WriteString(key)
 				net.WriteType(value)
@@ -351,8 +351,8 @@ function ITEM:SetData(key, value, receivers, noSave, noCheckEntity)
 		end
 	end
 
-	if (!noSave and ix.db) then
-		local query = mysql:Update("ix_items")
+	if (!noSave and gr.db) then
+		local query = mysql:Update("gr_items")
 			query:Update("data", util.TableToJSON(self.data))
 			query:Where("item_id", self:GetID())
 		query:Execute()
@@ -421,7 +421,7 @@ end
 -- @bool bNoDelete Whether or not the item should not be fully deleted
 -- @treturn bool Whether the item was successfully deleted or not
 function ITEM:Remove(bNoReplication, bNoDelete)
-	local inv = ix.item.inventories[self.invID]
+	local inv = gr.item.inventories[self.invID]
 	local bFailed = false
 
 	if (self.invID > 0 and inv) then
@@ -443,7 +443,7 @@ function ITEM:Remove(bNoReplication, bNoDelete)
 
 		if (bFailed) then
 			local items = {}
-			for _, v in pairs(ix.item.instances) do
+			for _, v in pairs(gr.item.instances) do
 				if (v.invID == self.invID and v.id != self.id) then
 					items[#items + 1] = v
 				end
@@ -461,10 +461,10 @@ function ITEM:Remove(bNoReplication, bNoDelete)
 		end
 	else
 		-- @todo definition probably isn't needed
-		inv = ix.item.inventories[self.invID]
+		inv = gr.item.inventories[self.invID]
 
 		if (inv) then
-			ix.item.inventories[self.invID][self.id] = nil
+			gr.item.inventories[self.invID][self.id] = nil
 		end
 	end
 
@@ -481,7 +481,7 @@ function ITEM:Remove(bNoReplication, bNoDelete)
 			if (bFailed) then
 				inv:Sync(receivers)
 			else
-				net.Start("ixInventoryRemove")
+				net.Start("grInventoryRemove")
 					net.WriteUInt(self.id, 32)
 					net.WriteUInt(self.invID, 32)
 				net.Send(receivers)
@@ -489,7 +489,7 @@ function ITEM:Remove(bNoReplication, bNoDelete)
 		end
 
 		if (!bNoDelete) then
-			local item = ix.item.instances[self.id]
+			local item = gr.item.instances[self.id]
 
 			if (inv and inv.owner) then
 				hook.Run("InventoryItemRemoved", inv, item)
@@ -499,11 +499,11 @@ function ITEM:Remove(bNoReplication, bNoDelete)
 				item:OnRemoved()
 			end
 
-			local query = mysql:Delete("ix_items")
+			local query = mysql:Delete("gr_items")
 				query:Where("item_id", self.id)
 			query:Execute()
 
-			ix.item.instances[self.id] = nil
+			gr.item.instances[self.id] = nil
 		end
 	end
 
@@ -517,8 +517,8 @@ if (SERVER) then
 	function ITEM:GetEntity()
 		local id = self:GetID()
 
-		for _, v in ipairs(ents.FindByClass("ix_item")) do
-			if (v.ixItemID == id) then
+		for _, v in ipairs(ents.FindByClass("gr_item")) do
+			if (v.grItemID == id) then
 				return v
 			end
 		end
@@ -531,11 +531,11 @@ if (SERVER) then
 	-- @treturn entity The spawned entity
 	function ITEM:Spawn(position, angles)
 		-- Check if the item has been created before.
-		if (ix.item.instances[self.id]) then
+		if (gr.item.instances[self.id]) then
 			local client
 
 			-- Spawn the actual item entity.
-			local entity = ents.Create("ix_item")
+			local entity = ents.Create("gr_item")
 			entity:Spawn()
 			entity:SetAngles(angles or Angle(0, 0, 0))
 			entity:SetItem(self.id)
@@ -550,9 +550,9 @@ if (SERVER) then
 			entity:SetPos(position)
 
 			if (IsValid(client)) then
-				entity.ixSteamID = client:SteamID()
-				entity.ixCharID = client:GetCharacter():GetID()
-				entity:SetNetVar("owner", entity.ixCharID)
+				entity.grSteamID = client:SteamID()
+				entity.grCharID = client:GetCharacter():GetID()
+				entity:SetNetVar("owner", entity.grCharID)
 			end
 
 			hook.Run("OnItemSpawned", entity)
@@ -577,8 +577,8 @@ if (SERVER) then
 			return false, "same inv"
 		end
 
-		local inventory = ix.item.inventories[invID]
-		local curInv = ix.item.inventories[self.invID or 0]
+		local inventory = gr.item.inventories[invID]
+		local curInv = gr.item.inventories[self.invID or 0]
 
 		if (curInv and !IsValid(client)) then
 			client = curInv.GetOwner and curInv:GetOwner() or nil
@@ -600,7 +600,7 @@ if (SERVER) then
 				self.characterID = characterID
 				self.playerID = playerID
 
-				local query = mysql:Update("ix_items")
+				local query = mysql:Update("gr_items")
 					query:Update("character_id", characterID)
 					query:Update("player_id", playerID)
 					query:Where("item_id", self:GetID())
@@ -655,7 +655,7 @@ if (SERVER) then
 						return true
 					elseif (self.invID > 0 and prevID == 0) then
 						-- we are transferring this item from the world to an inventory
-						ix.item.inventories[0][self.id] = nil
+						gr.item.inventories[0][self.id] = nil
 
 						if (self.OnTransferred) then
 							self:OnTransferred(curInv, inventory)
@@ -672,12 +672,12 @@ if (SERVER) then
 				self.invID = 0
 				curInv:Remove(self.id, false, true)
 
-				local query = mysql:Update("ix_items")
+				local query = mysql:Update("gr_items")
 					query:Update("inventory_id", 0)
 					query:Where("item_id", self.id)
 				query:Execute()
 
-				inventory = ix.item.inventories[0]
+				inventory = gr.item.inventories[0]
 				inventory[self:GetID()] = self
 
 				if (self.OnTransferred) then
@@ -700,4 +700,4 @@ if (SERVER) then
 	end
 end
 
-ix.meta.item = ITEM
+gr.meta.item = ITEM

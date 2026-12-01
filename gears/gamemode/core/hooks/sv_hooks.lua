@@ -1,13 +1,13 @@
 
-util.AddNetworkString("ixPlayerDeath")
+util.AddNetworkString("grPlayerDeath")
 
 function GM:PlayerInitialSpawn(client)
-	client.ixJoinTime = RealTime()
+	client.grJoinTime = RealTime()
 
 	if (client:IsBot()) then
 		local botID = os.time() + client:EntIndex()
-		local index = math.random(1, table.Count(ix.faction.indices))
-		local faction = ix.faction.indices[index]
+		local index = math.random(1, table.Count(gr.faction.indices))
+		local faction = gr.faction.indices[index]
 
         local models = faction:GetModels( client )
 
@@ -16,57 +16,57 @@ function GM:PlayerInitialSpawn(client)
 
         if ( !isstring( model ) ) then model = "models/gman.mdl" end
 
-		local character = ix.char.New({
+		local character = gr.char.New({
 			name = client:Name(),
 			faction = faction and faction.uniqueID or "unknown",
 			model = model,
 		}, botID, client, client:SteamID64())
 		character.isBot = true
 
-		local inventory = ix.inventory.Create(ix.config.Get("inventoryWidth"), ix.config.Get("inventoryHeight"), botID)
+		local inventory = gr.inventory.Create(gr.config.Get("inventoryWidth"), gr.config.Get("inventoryHeight"), botID)
 		inventory:SetOwner(botID)
 		inventory.noSave = true
 
 		character.vars.inv = {inventory}
 
-		ix.char.loaded[botID] = character
+		gr.char.loaded[botID] = character
 
 		character:Setup()
 		client:Spawn()
 
-		ix.chat.Send(nil, "connect", client:SteamName())
+		gr.chat.Send(nil, "connect", client:SteamName())
 
 		return
 	end
 
-	ix.config.Send(client)
-	ix.date.Send(client)
+	gr.config.Send(client)
+	gr.date.Send(client)
 
 	client:LoadData(function(data)
 		if (!IsValid(client)) then return end
 
 		-- Don't use the character cache if they've connected to another server using the same database
-		local address = ix.util.GetAddress()
+		local address = gr.util.GetAddress()
 		local bNoCache = client:GetData("lastIP", address) != address
 		client:SetData("lastIP", address)
 
-		net.Start("ixDataSync")
+		net.Start("grDataSync")
 			net.WriteTable(data or {})
-			net.WriteUInt(client.ixPlayTime or 0, 32)
+			net.WriteUInt(client.grPlayTime or 0, 32)
 		net.Send(client)
 
-		ix.char.Restore(client, function(charList)
+		gr.char.Restore(client, function(charList)
 			if (!IsValid(client)) then return end
 
 			MsgN("Loaded (" .. table.concat(charList, ", ") .. ") for " .. client:Name())
 
 			for _, v in ipairs(charList) do
-				ix.char.loaded[v]:Sync(client)
+				gr.char.loaded[v]:Sync(client)
 			end
 
-			client.ixCharList = charList
+			client.grCharList = charList
 
-			net.Start("ixCharacterMenu")
+			net.Start("grCharacterMenu")
 			net.WriteUInt(#charList, 6)
 
 			for _, v in ipairs(charList) do
@@ -75,7 +75,7 @@ function GM:PlayerInitialSpawn(client)
 
 			net.Send(client)
 
-			client.ixLoaded = true
+			client.grLoaded = true
 			client:SetData("intro", true)
 
 			for _, v in player.Iterator() do
@@ -85,7 +85,7 @@ function GM:PlayerInitialSpawn(client)
 			end
 		end, bNoCache)
 
-		ix.chat.Send(nil, "connect", client:SteamName())
+		gr.chat.Send(nil, "connect", client:SteamName())
 	end)
 
 	client:SetNoDraw(true)
@@ -104,7 +104,7 @@ function GM:PlayerInitialSpawn(client)
 end
 
 function GM:PlayerUse(client, entity)
-	if (client:IsRestricted() or (isfunction(entity.GetEntityMenu) and entity:GetClass() != "ix_item")) then
+	if (client:IsRestricted() or (isfunction(entity.GetEntityMenu) and entity:GetClass() != "gr_item")) then
 		return false
 	end
 
@@ -113,7 +113,7 @@ end
 
 function GM:KeyPress(client, key)
 	if (key == IN_RELOAD) then
-		timer.Create("ixToggleRaise"..client:SteamID(), ix.config.Get("weaponRaiseTime"), 1, function()
+		timer.Create("grToggleRaise"..client:SteamID(), gr.config.Get("weaponRaiseTime"), 1, function()
 			if (IsValid(client)) then
 				client:ToggleWepRaised()
 			end
@@ -139,9 +139,9 @@ end
 
 function GM:KeyRelease(client, key)
 	if (key == IN_RELOAD) then
-		timer.Remove("ixToggleRaise" .. client:SteamID())
+		timer.Remove("grToggleRaise" .. client:SteamID())
 	elseif (key == IN_USE) then
-		timer.Remove("ixCharacterInteraction" .. client:SteamID())
+		timer.Remove("grCharacterInteraction" .. client:SteamID())
 	end
 end
 
@@ -168,30 +168,30 @@ end
 function GM:EntityTakeDamage(entity, dmgInfo)
 	local inflictor = dmgInfo:GetInflictor()
 
-	if (IsValid(inflictor) and inflictor:GetClass() == "ix_item") then
+	if (IsValid(inflictor) and inflictor:GetClass() == "gr_item") then
 		dmgInfo:SetDamage(0)
 		return
 	end
 
-	if (IsValid(entity.ixPlayer)) then
-		if (IsValid(entity.ixHeldOwner)) then
+	if (IsValid(entity.grPlayer)) then
+		if (IsValid(entity.grHeldOwner)) then
 			dmgInfo:SetDamage(0)
 			return
 		end
 
 		if (dmgInfo:IsDamageType(DMG_CRUSH)) then
-			if ((entity.ixFallGrace or 0) < CurTime()) then
+			if ((entity.grFallGrace or 0) < CurTime()) then
 				if (dmgInfo:GetDamage() <= 10) then
 					dmgInfo:SetDamage(0)
 				end
 
-				entity.ixFallGrace = CurTime() + 0.5
+				entity.grFallGrace = CurTime() + 0.5
 			else
 				return
 			end
 		end
 
-		entity.ixPlayer:TakeDamageInfo(dmgInfo)
+		entity.grPlayer:TakeDamageInfo(dmgInfo)
 	end
 end
 
@@ -204,7 +204,7 @@ function GM:PrePlayerLoadedCharacter(client, character, lastChar)
 end
 
 function GM:PlayerLoadedCharacter(client, character, lastChar)
-	local query = mysql:Update("ix_characters")
+	local query = mysql:Update("gr_characters")
 		query:Where("id", character:GetID())
 		query:Update("last_join_time", math.floor(os.time()))
 	query:Execute()
@@ -222,7 +222,7 @@ function GM:PlayerLoadedCharacter(client, character, lastChar)
 	end
 
 	if (character) then
-		for _, v in pairs(ix.class.list) do
+		for _, v in pairs(gr.class.list) do
 			if (v.faction == client:Team() and v.isDefault) then
 				character:SetClass(v.index)
 
@@ -231,14 +231,14 @@ function GM:PlayerLoadedCharacter(client, character, lastChar)
 		end
 	end
 
-	if (IsValid(client.ixRagdoll)) then
-		client.ixRagdoll.ixNoReset = true
-		client.ixRagdoll.ixIgnoreDelete = true
-		client.ixRagdoll:Remove()
+	if (IsValid(client.grRagdoll)) then
+		client.grRagdoll.grNoReset = true
+		client.grRagdoll.grIgnoreDelete = true
+		client.grRagdoll:Remove()
 	end
 
-	local faction = ix.faction.indices[character:GetFaction()]
-	local uniqueID = "ixSalary" .. client:SteamID64()
+	local faction = gr.faction.indices[character:GetFaction()]
+	local uniqueID = "grSalary" .. client:SteamID64()
 
 	if (faction and faction.pay and faction.pay > 0) then
 		timer.Create(uniqueID, faction.payTime or 300, 0, function()
@@ -247,7 +247,7 @@ function GM:PlayerLoadedCharacter(client, character, lastChar)
 					local pay = hook.Run("GetSalaryAmount", client, faction) or faction.pay
 
 					character:GiveMoney(pay)
-					client:NotifyLocalized("salary", ix.currency.Get(pay))
+					client:NotifyLocalized("salary", gr.currency.Get(pay))
 				end
 			else
 				timer.Remove(uniqueID)
@@ -264,9 +264,9 @@ function GM:CharacterLoaded(character)
 	local client = character:GetPlayer()
 
 	if (IsValid(client)) then
-		local uniqueID = "ixSaveChar"..client:SteamID()
+		local uniqueID = "grSaveChar"..client:SteamID()
 
-		timer.Create(uniqueID, ix.config.Get("saveInterval"), 0, function()
+		timer.Create(uniqueID, gr.config.Get("saveInterval"), 0, function()
 			if (IsValid(client) and client:GetCharacter()) then
 				client:GetCharacter():Save()
 			else
@@ -277,18 +277,18 @@ function GM:CharacterLoaded(character)
 end
 
 function GM:PlayerSay(client, text)
-	local chatType, message, anonymous = ix.chat.Parse(client, text, true)
+	local chatType, message, anonymous = gr.chat.Parse(client, text, true)
 
 	if (chatType == "ic") then
-		if (ix.command.Parse(client, message)) then
+		if (gr.command.Parse(client, message)) then
 			return ""
 		end
 	end
 
-	text = ix.chat.Send(client, chatType, message, anonymous)
+	text = gr.chat.Send(client, chatType, message, anonymous)
 
 	if (isstring(text) and chatType != "ic") then
-		ix.log.Add(client, "chat", chatType and chatType:utf8upper() or "??", text)
+		gr.log.Add(client, "chat", chatType and chatType:utf8upper() or "??", text)
 	end
 
 	hook.Run("PostPlayerSay", client, chatType, message, anonymous)
@@ -385,10 +385,10 @@ function GM:PlayerSpawnedVehicle(client, entity)
 	entity:SetNetVar("owner", client:GetCharacter():GetID())
 end
 
-ix.allowedHoldableClasses = {
-	["ix_item"] = true,
-	["ix_money"] = true,
-	["ix_shipment"] = true,
+gr.allowedHoldableClasses = {
+	["gr_item"] = true,
+	["gr_money"] = true,
+	["gr_shipment"] = true,
 	["prop_physics"] = true,
 	["prop_physics_override"] = true,
 	["prop_physics_multiplayer"] = true,
@@ -396,7 +396,7 @@ ix.allowedHoldableClasses = {
 }
 
 function GM:CanPlayerHoldObject(client, entity)
-	if (ix.allowedHoldableClasses[entity:GetClass()]) then
+	if (gr.allowedHoldableClasses[entity:GetClass()]) then
 		return true
 	end
 end
@@ -407,25 +407,25 @@ local function CalcPlayerCanHearPlayersVoice(listener)
 		return
 	end
 
-	listener.ixVoiceHear = listener.ixVoiceHear or {}
+	listener.grVoiceHear = listener.grVoiceHear or {}
 
 	local eyePos = listener:EyePos()
 	for _, speaker in player.Iterator() do
 		local speakerEyePos = speaker:EyePos()
-		listener.ixVoiceHear[speaker] = eyePos:DistToSqr(speakerEyePos) < voiceDistance
+		listener.grVoiceHear[speaker] = eyePos:DistToSqr(speakerEyePos) < voiceDistance
 	end
 end
 
 function GM:InitializedConfig()
-	ix.date.Initialize()
+	gr.date.Initialize()
 
-	voiceDistance = ix.config.Get("voiceDistance")
+	voiceDistance = gr.config.Get("voiceDistance")
 	voiceDistance = voiceDistance * voiceDistance
 end
 
 function GM:VoiceToggled(bAllowVoice)
 	for _, v in player.Iterator() do
-		local uniqueID = v:SteamID64() .. "ixCanHearPlayersVoice"
+		local uniqueID = v:SteamID64() .. "grCanHearPlayersVoice"
 
 		if (bAllowVoice) then
 			timer.Create(uniqueID, 0.5, 0, function()
@@ -434,7 +434,7 @@ function GM:VoiceToggled(bAllowVoice)
 		else
 			timer.Remove(uniqueID)
 
-			v.ixVoiceHear = nil
+			v.grVoiceHear = nil
 		end
 	end
 end
@@ -445,8 +445,8 @@ end
 
 -- Called when weapons should be given to a player.
 function GM:PlayerLoadout(client)
-	if (client.ixSkipLoadout) then
-		client.ixSkipLoadout = nil
+	if (client.grSkipLoadout) then
+		client.grSkipLoadout = nil
 
 		return
 	end
@@ -463,12 +463,12 @@ function GM:PlayerLoadout(client)
 		client:SetupHands()
 		-- Set their player model to the character's model.
 		client:SetModel(character:GetModel())
-		client:Give("ix_hands")
-		client:SetWalkSpeed(ix.config.Get("walkSpeed"))
-		client:SetRunSpeed(ix.config.Get("runSpeed"))
+		client:Give("gr_hands")
+		client:SetWalkSpeed(gr.config.Get("walkSpeed"))
+		client:SetRunSpeed(gr.config.Get("runSpeed"))
 		client:SetHealth(character:GetData("health", client:GetMaxHealth()))
 
-		local faction = ix.faction.indices[client:Team()]
+		local faction = gr.faction.indices[client:Team()]
 
 		if (faction) then
 			-- If their faction wants to do something when the player spawns, let it.
@@ -490,7 +490,7 @@ function GM:PlayerLoadout(client)
 		end
 
 		-- Ditto, but for classes.
-		local class = ix.class.list[client:GetCharacter():GetClass()]
+		local class = gr.class.list[client:GetCharacter():GetClass()]
 
 		if (class) then
 			if (class.OnSpawn) then
@@ -505,12 +505,12 @@ function GM:PlayerLoadout(client)
 		end
 
 		-- Apply any flags as needed.
-		ix.flag.OnSpawn(client)
-		ix.attributes.Setup(client)
+		gr.flag.OnSpawn(client)
+		gr.attributes.Setup(client)
 
 		hook.Run("PostPlayerLoadout", client)
 
-		client:SelectWeapon("ix_hands")
+		client:SelectWeapon("gr_hands")
 	else
 		client:SetNoDraw(true)
 		client:Lock()
@@ -534,8 +534,8 @@ function GM:PostPlayerLoadout(client)
 		end
 	end
 
-	if (ix.config.Get("allowVoice")) then
-		timer.Create(client:SteamID64() .. "ixCanHearPlayersVoice", 0.5, 0, function()
+	if (gr.config.Get("allowVoice")) then
+		timer.Create(client:SteamID64() .. "grCanHearPlayersVoice", 0.5, 0, function()
 			CalcPlayerCanHearPlayersVoice(client)
 		end)
 	end
@@ -562,10 +562,10 @@ function GM:DoPlayerDeath(client, attacker, damageinfo)
 		end
 	end
 
-	net.Start("ixPlayerDeath")
+	net.Start("grPlayerDeath")
 	net.Send(client)
 
-	client:SetAction("@respawning", ix.config.Get("spawnTime", 5))
+	client:SetAction("@respawning", gr.config.Get("spawnTime", 5))
 	client:SetDSP(31)
 end
 
@@ -573,17 +573,17 @@ function GM:PlayerDeath(client, inflictor, attacker)
 	local character = client:GetCharacter()
 
 	if (character) then
-		if (IsValid(client.ixRagdoll)) then
-			client.ixRagdoll.ixIgnoreDelete = true
+		if (IsValid(client.grRagdoll)) then
+			client.grRagdoll.grIgnoreDelete = true
 			client:SetLocalVar("blur", nil)
 
 			if (hook.Run("ShouldRemoveRagdollOnDeath", client) != false) then
-				client.ixRagdoll:Remove()
+				client.grRagdoll:Remove()
 			end
 		end
 
 		client:SetNetVar("deathStartTime", CurTime())
-		client:SetNetVar("deathTime", CurTime() + ix.config.Get("spawnTime", 5))
+		client:SetNetVar("deathTime", CurTime() + gr.config.Get("spawnTime", 5))
 
 		character:SetData("health", nil)
 
@@ -601,7 +601,7 @@ function GM:PlayerDeath(client, inflictor, attacker)
 
 		local weapon = attacker:IsPlayer() and attacker:GetActiveWeapon()
 
-		ix.log.Add(client, "playerDeath",
+		gr.log.Add(client, "playerDeath",
 			attacker:GetName() ~= "" and attacker:GetName() or attacker:GetClass(), IsValid(weapon) and weapon:GetClass())
 	end
 end
@@ -628,7 +628,7 @@ function GM:GetPlayerPainSound(client)
 end
 
 function GM:PlayerHurt(client, attacker, health, damage)
-	if ((client.ixNextPain or 0) < CurTime() and health > 0) then
+	if ((client.grNextPain or 0) < CurTime() and health > 0) then
 		local painSound = hook.Run("GetPlayerPainSound", client) or painSounds[math.random(1, #painSounds)]
 
 		if (client:IsFemale() and !painSound:find("female")) then
@@ -636,10 +636,10 @@ function GM:PlayerHurt(client, attacker, health, damage)
 		end
 
 		client:EmitSound(painSound)
-		client.ixNextPain = CurTime() + 0.33
+		client.grNextPain = CurTime() + 0.33
 	end
 
-	ix.log.Add(client, "playerHurt", damage, attacker:GetName() ~= "" and attacker:GetName() or attacker:GetClass())
+	gr.log.Add(client, "playerHurt", damage, attacker:GetName() ~= "" and attacker:GetName() or attacker:GetClass())
 end
 
 function GM:PlayerDeathThink(client)
@@ -670,28 +670,28 @@ function GM:PlayerDisconnected(client)
 
 		hook.Run("OnCharacterDisconnect", client, character)
 			character:Save()
-		ix.chat.Send(nil, "disconnect", client:SteamName())
+		gr.chat.Send(nil, "disconnect", client:SteamName())
 	end
 
-	if (IsValid(client.ixRagdoll)) then
-		client.ixRagdoll:Remove()
+	if (IsValid(client.grRagdoll)) then
+		client.grRagdoll:Remove()
 	end
 
 	client:ClearNetVars()
 
-	if (!client.ixVoiceHear) then
+	if (!client.grVoiceHear) then
 		return
 	end
 
 	for _, v in player.Iterator() do
-		if (!v.ixVoiceHear) then
+		if (!v.grVoiceHear) then
 			continue
 		end
 
-		v.ixVoiceHear[client] = nil
+		v.grVoiceHear[client] = nil
 	end
 
-	timer.Remove(client:SteamID64() .. "ixCanHearPlayersVoice")
+	timer.Remove(client:SteamID64() .. "grCanHearPlayersVoice")
 end
 
 function GM:InitPostEntity()
@@ -701,13 +701,13 @@ function GM:InitPostEntity()
 		local parent = v:GetOwner()
 
 		if (IsValid(parent)) then
-			v.ixPartner = parent
-			parent.ixPartner = v
+			v.grPartner = parent
+			parent.grPartner = v
 		else
 			for _, v2 in ipairs(doors) do
 				if (v2:GetOwner() == v) then
-					v2.ixPartner = v
-					v.ixPartner = v2
+					v2.grPartner = v
+					v.grPartner = v2
 
 					break
 				end
@@ -716,17 +716,17 @@ function GM:InitPostEntity()
 	end
 
 	timer.Simple(2, function()
-		ix.entityDataLoaded = true
+		gr.entityDataLoaded = true
 	end)
 end
 
 function GM:SaveData()
-	ix.date.Save()
+	gr.date.Save()
 end
 
 function GM:ShutDown()
-	ix.shuttingDown = true
-	ix.config.Save()
+	gr.shuttingDown = true
+	gr.config.Save()
 
 	hook.Run("SaveData")
 
@@ -763,7 +763,7 @@ function GM:PlayerCanHearPlayersVoice(listener, speaker)
 		return false
 	end
 
-	local bCanHear = listener.ixVoiceHear and listener.ixVoiceHear[speaker]
+	local bCanHear = listener.grVoiceHear and listener.grVoiceHear[speaker]
 	return bCanHear, true
 end
 
@@ -778,7 +778,7 @@ function GM:PlayerCanPickupWeapon(client, weapon)
 		return true
 	end
 
-	return client.ixWeaponGive
+	return client.grWeaponGive
 end
 
 function GM:OnPhysgunFreeze(weapon, physObj, entity, client)
@@ -823,7 +823,7 @@ function GM:PreCleanupMap()
 end
 
 function GM:PostCleanupMap()
-	ix.plugin.RunLoadData()
+	gr.plugin.RunLoadData()
 end
 
 function GM:CharacterPreSave(character)
@@ -838,7 +838,7 @@ function GM:CharacterPreSave(character)
 	character:SetData("health", client:Alive() and client:Health() or nil)
 end
 
-timer.Create("ixLifeGuard", 1, 0, function()
+timer.Create("grLifeGuard", 1, 0, function()
 	for _, v in player.Iterator() do
 		if (v:GetCharacter() and v:Alive() and hook.Run("ShouldPlayerDrowned", v) != false) then
 			if (v:WaterLevel() >= 3) then
@@ -873,18 +873,18 @@ timer.Create("ixLifeGuard", 1, 0, function()
 	end
 end)
 
-net.Receive("ixStringRequest", function(length, client)
+net.Receive("grStringRequest", function(length, client)
 	local time = net.ReadUInt(32)
 	local text = net.ReadString()
 
-	if (client.ixStrReqs and client.ixStrReqs[time]) then
-		client.ixStrReqs[time](text)
-		client.ixStrReqs[time] = nil
+	if (client.grStrReqs and client.grStrReqs[time]) then
+		client.grStrReqs[time](text)
+		client.grStrReqs[time] = nil
 	end
 end)
 
 function GM:GetPreferredCarryAngles(entity)
-	if (entity:GetClass() == "ix_item") then
+	if (entity:GetClass() == "gr_item") then
 		local itemTable = entity:GetItemTable()
 
 		if (itemTable) then
@@ -898,17 +898,17 @@ function GM:GetPreferredCarryAngles(entity)
 end
 
 function GM:PluginShouldLoad(uniqueID)
-	return !ix.plugin.unloaded[uniqueID]
+	return !gr.plugin.unloaded[uniqueID]
 end
 
 function GM:DatabaseConnected()
 	-- Create the SQL tables if they do not exist.
-	ix.db.LoadTables()
-	ix.log.LoadTables()
+	gr.db.LoadTables()
+	gr.log.LoadTables()
 
-	MsgC(Color(0, 255, 0), "Database Type: " .. ix.db.config.adapter .. ".\n")
+	MsgC(Color(0, 255, 0), "Database Type: " .. gr.db.config.adapter .. ".\n")
 
-	timer.Create("ixDatabaseThink", 0.5, 0, function()
+	timer.Create("grDatabaseThink", 0.5, 0, function()
 		mysql:Think()
 	end)
 
@@ -921,5 +921,5 @@ function GM:DatabaseConnected()
 			changed, rewritten, (SysTime() - start) * 1000))
 	end
 
-	ix.plugin.RunLoadData()
+	gr.plugin.RunLoadData()
 end

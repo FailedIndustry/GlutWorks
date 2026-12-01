@@ -1,5 +1,5 @@
 
-local CHAR = ix.meta.character
+local CHAR = gr.meta.character
 
 function CHAR:IsCombine()
 	local faction = self:GetFaction()

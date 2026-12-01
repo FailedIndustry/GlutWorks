@@ -49,7 +49,7 @@ function RECIPE:PostHook(name, func)
 end
 
 local function ItemName(uniqueID)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 
 	return itemTable and itemTable.name or uniqueID
 end
@@ -166,7 +166,7 @@ function RECIPE:OnCanCraft(client)
 	end
 
 	-- Shared, so the station panel shows the recipe as unavailable instead of offering a choice that is refused.
-	if (!client:Alive() or client:IsRestricted() or IsValid(client.ixRagdoll) or
+	if (!client:Alive() or client:IsRestricted() or IsValid(client.grRagdoll) or
 		(CLIENT and client:GetLocalVar("ragdoll", 0) != 0)) then
 		return false, "@notNow"
 	end
@@ -253,7 +253,7 @@ if (SERVER) then
 		for uniqueID, amount in SortedPairs(self.results or {}) do
 			amount = RollAmount(amount)
 
-			if (!ix.item.list[uniqueID] or !gr.stack.IsFiniteNumber(amount) or gr.stack.ToUnits(uniqueID, amount) <= 0) then
+			if (!gr.item.list[uniqueID] or !gr.stack.IsFiniteNumber(amount) or gr.stack.ToUnits(uniqueID, amount) <= 0) then
 				return false, "@CraftInvalidResult", ItemName(uniqueID)
 			end
 

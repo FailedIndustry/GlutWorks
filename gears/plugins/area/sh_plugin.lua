@@ -5,15 +5,15 @@ PLUGIN.name = "Areas"
 PLUGIN.author = "`impulse"
 PLUGIN.description = "Provides customizable area definitions."
 
-ix.area = ix.area or {}
-ix.area.types = ix.area.types or {}
-ix.area.properties = ix.area.properties or {}
-ix.area.stored = ix.area.stored or {}
+gr.area = gr.area or {}
+gr.area.types = gr.area.types or {}
+gr.area.properties = gr.area.properties or {}
+gr.area.stored = gr.area.stored or {}
 
-ix.config.Add("areaTickTime", 1, "How many seconds between each time a character's current area is calculated.",
+gr.config.Add("areaTickTime", 1, "How many seconds between each time a character's current area is calculated.",
 	function(oldValue, newValue)
 		if (SERVER) then
-			timer.Adjust("ixAreaThink", newValue)
+			timer.Adjust("grAreaThink", newValue)
 		end
 	end,
 	{
@@ -22,32 +22,32 @@ ix.config.Add("areaTickTime", 1, "How many seconds between each time a character
 	}
 )
 
-function ix.area.AddProperty(name, type, default, data)
-	ix.area.properties[name] = {
+function gr.area.AddProperty(name, type, default, data)
+	gr.area.properties[name] = {
 		type = type,
 		default = default,
 		data = data or {}
 	}
 end
 
-function ix.area.AddType(type, name)
+function gr.area.AddType(type, name)
 	name = name or type
 
 	-- only store localized strings on the client
-	ix.area.types[type] = CLIENT and name or true
+	gr.area.types[type] = CLIENT and name or true
 end
 
 function PLUGIN:SetupAreaProperties()
-	ix.area.AddType("area")
+	gr.area.AddType("area")
 
-	ix.area.AddProperty("color", ix.type.color, ix.config.Get("color"))
-	ix.area.AddProperty("display", ix.type.bool, true)
+	gr.area.AddProperty("color", gr.type.color, gr.config.Get("color"))
+	gr.area.AddProperty("display", gr.type.bool, true)
 end
 
-ix.util.Include("sv_plugin.lua")
-ix.util.Include("cl_plugin.lua")
-ix.util.Include("sv_hooks.lua")
-ix.util.Include("cl_hooks.lua")
+gr.util.Include("sv_plugin.lua")
+gr.util.Include("cl_plugin.lua")
+gr.util.Include("sv_hooks.lua")
+gr.util.Include("cl_hooks.lua")
 
 -- return world center, local min, and local max from world start/end positions
 function PLUGIN:GetLocalAreaPosition(startPosition, endPosition)
@@ -66,11 +66,11 @@ do
 	function COMMAND:OnRun(client)
 		client:SetWepRaised(false)
 
-		net.Start("ixAreaEditStart")
+		net.Start("grAreaEditStart")
 		net.Send(client)
 	end
 
-	ix.command.Add("AreaEdit", COMMAND)
+	gr.command.Add("AreaEdit", COMMAND)
 end
 
 do
@@ -78,11 +78,11 @@ do
 
 	-- returns the current area the player is in, or the last valid one if the player is not in an area
 	function PLAYER:GetArea()
-		return self.ixArea
+		return self.grArea
 	end
 
 	-- returns true if the player is in any area, this does not use the last valid area like GetArea does
 	function PLAYER:IsInArea()
-		return self.ixInArea
+		return self.grInArea
 	end
 end

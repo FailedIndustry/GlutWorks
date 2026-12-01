@@ -1,7 +1,7 @@
 
 local PLUGIN = PLUGIN
 
-ix.command.Add("DoorSell", {
+gr.command.Add("DoorSell", {
 	description = "@cmdDoorSell",
 	OnRun = function(self, client, arguments)
 		-- Get the entity 96 units infront of the player.
@@ -16,10 +16,10 @@ ix.command.Add("DoorSell", {
 		if (IsValid(entity) and entity:IsDoor() and !entity:GetNetVar("disabled")) then
 			-- Check if the player owners the door.
 			if (client == entity:GetDTEntity(0)) then
-				entity = IsValid(entity.ixParent) and entity.ixParent or entity
+				entity = IsValid(entity.grParent) and entity.grParent or entity
 
 				-- Get the price that the door is sold for.
-				local price = math.Round(entity:GetNetVar("price", ix.config.Get("doorCost")) * ix.config.Get("doorSellRatio"))
+				local price = math.Round(entity:GetNetVar("price", gr.config.Get("doorCost")) * gr.config.Get("doorSellRatio"))
 				local character = client:GetCharacter()
 
 				-- Remove old door information.
@@ -39,8 +39,8 @@ ix.command.Add("DoorSell", {
 				character:GiveMoney(price)
 				hook.Run("OnPlayerPurchaseDoor", client, entity, false, PLUGIN.CallOnDoorChildren)
 
-				ix.log.Add(client, "selldoor")
-				return "@dSold", ix.currency.Get(price)
+				gr.log.Add(client, "selldoor")
+				return "@dSold", gr.currency.Get(price)
 			else
 				-- Otherwise tell them they can not.
 				return "@notOwner"
@@ -52,7 +52,7 @@ ix.command.Add("DoorSell", {
 	end
 })
 
-ix.command.Add("DoorBuy", {
+gr.command.Add("DoorBuy", {
 	description = "@cmdDoorBuy",
 	OnRun = function(self, client, arguments)
 		-- Get the entity 96 units infront of the player.
@@ -73,17 +73,17 @@ ix.command.Add("DoorBuy", {
 				return "@dOwnedBy", entity:GetDTEntity(0):Name()
 			end
 
-			entity = IsValid(entity.ixParent) and entity.ixParent or entity
+			entity = IsValid(entity.grParent) and entity.grParent or entity
 
 			-- Get the price that the door is bought for.
-			local price = entity:GetNetVar("price", ix.config.Get("doorCost"))
+			local price = entity:GetNetVar("price", gr.config.Get("doorCost"))
 			local character = client:GetCharacter()
 
 			-- Check if the player can actually afford it.
 			if (character:HasMoney(price)) then
 				-- Set the door to be owned by this player.
 				entity:SetDTEntity(0, client)
-				entity.ixAccess = {
+				entity.grAccess = {
 					[client] = DOOR_OWNER
 				}
 
@@ -99,8 +99,8 @@ ix.command.Add("DoorBuy", {
 				character:TakeMoney(price)
 				hook.Run("OnPlayerPurchaseDoor", client, entity, true, PLUGIN.CallOnDoorChildren)
 
-				ix.log.Add(client, "buydoor")
-				return "@dPurchased", ix.currency.Get(price)
+				gr.log.Add(client, "buydoor")
+				return "@dPurchased", gr.currency.Get(price)
 			else
 				-- Otherwise tell them they can not.
 				return "@canNotAfford"
@@ -112,11 +112,11 @@ ix.command.Add("DoorBuy", {
 	end
 })
 
-ix.command.Add("DoorSetUnownable", {
+gr.command.Add("DoorSetUnownable", {
 	description = "@cmdDoorSetUnownable",
 	privilege = "Manage Doors",
 	adminOnly = true,
-	arguments = ix.type.text,
+	arguments = gr.type.text,
 	OnRun = function(self, client, name)
 		-- Get the door the player is looking at.
 		local entity = client:GetEyeTrace().Entity
@@ -149,11 +149,11 @@ ix.command.Add("DoorSetUnownable", {
 	end
 })
 
-ix.command.Add("DoorSetOwnable", {
+gr.command.Add("DoorSetOwnable", {
 	description = "@cmdDoorSetOwnable",
 	privilege = "Manage Doors",
 	adminOnly = true,
-	arguments = ix.type.text,
+	arguments = gr.type.text,
 	OnRun = function(self, client, name)
 		-- Get the door the player is looking at.
 		local entity = client:GetEyeTrace().Entity
@@ -188,11 +188,11 @@ ix.command.Add("DoorSetOwnable", {
 	end
 })
 
-ix.command.Add("DoorSetFaction", {
+gr.command.Add("DoorSetFaction", {
 	description = "@cmdDoorSetFaction",
 	privilege = "Manage Doors",
 	adminOnly = true,
-	arguments = bit.bor(ix.type.text, ix.type.optional),
+	arguments = bit.bor(gr.type.text, gr.type.optional),
 	OnRun = function(self, client, name)
 		-- Get the door the player is looking at.
 		local entity = client:GetEyeTrace().Entity
@@ -200,11 +200,11 @@ ix.command.Add("DoorSetFaction", {
 		-- Validate it is a door.
 		if (IsValid(entity) and entity:IsDoor() and !entity:GetNetVar("disabled")) then
 			if (!name or name == "") then
-				entity.ixFactionID = nil
+				entity.grFactionID = nil
 				entity:SetNetVar("faction", nil)
 
 				PLUGIN:CallOnDoorChildren(entity, function()
-					entity.ixFactionID = nil
+					entity.grFactionID = nil
 					entity:SetNetVar("faction", nil)
 				end)
 
@@ -215,8 +215,8 @@ ix.command.Add("DoorSetFaction", {
 			local faction
 
 			-- Loop through each faction, checking the uniqueID and name.
-			for k, v in pairs(ix.faction.teams) do
-				if (ix.util.StringMatches(k, name) or ix.util.StringMatches(L(v.name, client), name)) then
+			for k, v in pairs(gr.faction.teams) do
+				if (gr.util.StringMatches(k, name) or gr.util.StringMatches(L(v.name, client), name)) then
 					-- This faction matches the provided string.
 					faction = v
 
@@ -227,11 +227,11 @@ ix.command.Add("DoorSetFaction", {
 
 			-- Check if a faction was found.
 			if (faction) then
-				entity.ixFactionID = faction.uniqueID
+				entity.grFactionID = faction.uniqueID
 				entity:SetNetVar("faction", faction.index)
 
 				PLUGIN:CallOnDoorChildren(entity, function()
-					entity.ixFactionID = faction.uniqueID
+					entity.grFactionID = faction.uniqueID
 					entity:SetNetVar("faction", faction.index)
 				end)
 
@@ -245,11 +245,11 @@ ix.command.Add("DoorSetFaction", {
 	end
 })
 
-ix.command.Add("DoorSetDisabled", {
+gr.command.Add("DoorSetDisabled", {
 	description = "@cmdDoorSetDisabled",
 	privilege = "Manage Doors",
 	adminOnly = true,
-	arguments = ix.type.bool,
+	arguments = gr.type.bool,
 	OnRun = function(self, client, bDisabled)
 		-- Get the door the player is looking at.
 		local entity = client:GetEyeTrace().Entity
@@ -274,9 +274,9 @@ ix.command.Add("DoorSetDisabled", {
 	end
 })
 
-ix.command.Add("DoorSetTitle", {
+gr.command.Add("DoorSetTitle", {
 	description = "@cmdDoorSetTitle",
-	arguments = ix.type.text,
+	arguments = gr.type.text,
 	OnRun = function(self, client, name)
 		-- Get the door infront of the player.
 		local data = {}
@@ -323,7 +323,7 @@ ix.command.Add("DoorSetTitle", {
 	end
 })
 
-ix.command.Add("DoorSetParent", {
+gr.command.Add("DoorSetParent", {
 	description = "@cmdDoorSetParent",
 	privilege = "Manage Doors",
 	adminOnly = true,
@@ -333,7 +333,7 @@ ix.command.Add("DoorSetParent", {
 
 		-- Validate it is a door.
 		if (IsValid(entity) and entity:IsDoor() and !entity:GetNetVar("disabled")) then
-			client.ixDoorParent = entity
+			client.grDoorParent = entity
 			return "@dSetParentDoor"
 		else
 			-- Tell the player the door isn't valid.
@@ -342,7 +342,7 @@ ix.command.Add("DoorSetParent", {
 	end
 })
 
-ix.command.Add("DoorSetChild", {
+gr.command.Add("DoorSetChild", {
 	description = "@cmdDoorSetChild",
 	privilege = "Manage Doors",
 	adminOnly = true,
@@ -352,18 +352,18 @@ ix.command.Add("DoorSetChild", {
 
 		-- Validate it is a door.
 		if (IsValid(entity) and entity:IsDoor() and !entity:GetNetVar("disabled")) then
-			if (client.ixDoorParent == entity) then
+			if (client.grDoorParent == entity) then
 				return "@dCanNotSetAsChild"
 			end
 
 			-- Check if the player has set a door as a parent.
-			if (IsValid(client.ixDoorParent)) then
+			if (IsValid(client.grDoorParent)) then
 				-- Add the door to the parent's list of children.
-				client.ixDoorParent.ixChildren = client.ixDoorParent.ixChildren or {}
-				client.ixDoorParent.ixChildren[entity:MapCreationID()] = true
+				client.grDoorParent.grChildren = client.grDoorParent.grChildren or {}
+				client.grDoorParent.grChildren[entity:MapCreationID()] = true
 
 				-- Set the door's parent to the parent.
-				entity.ixParent = client.ixDoorParent
+				entity.grParent = client.grDoorParent
 
 				-- Save the door information.
 				PLUGIN:SaveDoorData()
@@ -381,7 +381,7 @@ ix.command.Add("DoorSetChild", {
 	end
 })
 
-ix.command.Add("DoorRemoveChild", {
+gr.command.Add("DoorRemoveChild", {
 	description = "@cmdDoorRemoveChild",
 	privilege = "Manage Doors",
 	adminOnly = true,
@@ -391,21 +391,21 @@ ix.command.Add("DoorRemoveChild", {
 
 		-- Validate it is a door.
 		if (IsValid(entity) and entity:IsDoor() and !entity:GetNetVar("disabled")) then
-			if (client.ixDoorParent == entity) then
+			if (client.grDoorParent == entity) then
 				PLUGIN:CallOnDoorChildren(entity, function(child)
-					child.ixParent = nil
+					child.grParent = nil
 				end)
 
-				entity.ixChildren = nil
+				entity.grChildren = nil
 				return "@dRemoveChildren"
 			end
 
 			-- Check if the player has set a door as a parent.
-			if (IsValid(entity.ixParent) and entity.ixParent.ixChildren) then
+			if (IsValid(entity.grParent) and entity.grParent.grChildren) then
 				-- Remove the door from the list of children.
-				entity.ixParent.ixChildren[entity:MapCreationID()] = nil
+				entity.grParent.grChildren[entity:MapCreationID()] = nil
 				-- Remove the variable for the parent.
-				entity.ixParent = nil
+				entity.grParent = nil
 
 				PLUGIN:SaveDoorData()
 				return "@dRemoveChildDoor"
@@ -417,11 +417,11 @@ ix.command.Add("DoorRemoveChild", {
 	end
 })
 
-ix.command.Add("DoorSetHidden", {
+gr.command.Add("DoorSetHidden", {
 	description = "@cmdDoorSetHidden",
 	privilege = "Manage Doors",
 	adminOnly = true,
-	arguments = ix.type.bool,
+	arguments = gr.type.bool,
 	OnRun = function(self, client, bHidden)
 		-- Get the door the player is looking at.
 		local entity = client:GetEyeTrace().Entity
@@ -445,11 +445,11 @@ ix.command.Add("DoorSetHidden", {
 	end
 })
 
-ix.command.Add("DoorSetClass", {
+gr.command.Add("DoorSetClass", {
 	description = "@cmdDoorSetClass",
 	privilege = "Manage Doors",
 	adminOnly = true,
-	arguments = bit.bor(ix.type.text, ix.type.optional),
+	arguments = bit.bor(gr.type.text, gr.type.optional),
 	OnRun = function(self, client, name)
 		-- Get the door the player is looking at.
 		local entity = client:GetEyeTrace().Entity
@@ -469,8 +469,8 @@ ix.command.Add("DoorSetClass", {
 
 			local class, classData
 
-			for k, v in pairs(ix.class.list) do
-				if (ix.util.StringMatches(v.name, name) or ix.util.StringMatches(L(v.name, client), name)) then
+			for k, v in pairs(gr.class.list) do
+				if (gr.util.StringMatches(v.name, name) or gr.util.StringMatches(L(v.name, client), name)) then
 					class, classData = k, v
 
 					break
@@ -479,11 +479,11 @@ ix.command.Add("DoorSetClass", {
 
 			-- Check if a faction was found.
 			if (class) then
-				entity.ixClassID = class
+				entity.grClassID = class
 				entity:SetNetVar("class", class)
 
 				PLUGIN:CallOnDoorChildren(entity, function()
-					entity.ixClassID = class
+					entity.grClassID = class
 					entity:SetNetVar("class", class)
 				end)
 

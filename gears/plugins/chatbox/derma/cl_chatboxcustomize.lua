@@ -4,13 +4,13 @@ local PLUGIN = PLUGIN
 local PANEL = {}
 
 function PANEL:Init()
-	ix.gui.chatTabCustomize = self
+	gr.gui.chatTabCustomize = self
 
 	self:SetTitle(L("chatNewTab"))
 	self:SetSizable(true)
 	self:SetSize(ScrW() * 0.5, ScrH() * 0.5)
 
-	self.settings = self:Add("ixSettings")
+	self.settings = self:Add("grSettings")
 	self.settings:Dock(FILL)
 	self.settings:SetSearchEnabled(true)
 	self.settings:AddCategory(L("chatAllowedClasses"))
@@ -26,7 +26,7 @@ function PANEL:Init()
 	self.create:SizeToContents()
 	self.create:Dock(FILL)
 	self.create:DockMargin(0, 0, 4, 0)
-	self.create.DoClick = ix.util.Bind(self, self.CreateClicked)
+	self.create.DoClick = gr.util.Bind(self, self.CreateClicked)
 
 	local uncheckAll = controlsPanel:Add("DButton")
 	uncheckAll:SetText(L("uncheckAll"))
@@ -46,13 +46,13 @@ function PANEL:Init()
 	end
 
 	-- chat class settings
-	self.name = self.settings:AddRow(ix.type.string)
+	self.name = self.settings:AddRow(gr.type.string)
 	self.name:SetText(L("chatTabName"))
 	self.name:SetValue(L("chatNewTabTitle"))
 	self.name:SetZPos(-1)
 
-	for k, _ in SortedPairs(ix.chat.classes) do
-		local panel = self.settings:AddRow(ix.type.bool, L("chatAllowedClasses"))
+	for k, _ in SortedPairs(gr.chat.classes) do
+		local panel = self.settings:AddRow(gr.type.bool, L("chatAllowedClasses"))
 		panel:SetText(k)
 		panel:SetValue(true, true)
 	end
@@ -118,4 +118,4 @@ end
 function PANEL:OnTabUpdated(id, filter, newID)
 end
 
-vgui.Register("ixChatboxTabCustomize", PANEL, "DFrame")
+vgui.Register("grChatboxTabCustomize", PANEL, "DFrame")

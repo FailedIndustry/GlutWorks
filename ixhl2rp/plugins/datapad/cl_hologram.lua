@@ -753,7 +753,7 @@ local function renderView(view)
 	local entry, camera = view.entry, view.cam
 	local pixels = math.min(SIZE, view.pixels * 2)
 	view.drawnPixels = pixels
-	local phase = ix.option.Get("reduceMotionEffects", false) and 0 or RealTime()
+	local phase = gr.option.Get("reduceMotionEffects", false) and 0 or RealTime()
 	-- The stripes are drawn every frame: a render target's contents can be lost to a mode change.
 	render.PushRenderTarget(lines)
 		cam.Start2D()
@@ -921,7 +921,7 @@ hook.Add("PreRender", "grDatapadHologram", function()
 	local now = RealTime()
 	local dt = math.min(now - (view.last or now), 0.1)
 	view.last = now
-	if (!ix.option.Get("reduceMotionEffects", false) and now - (s.holoHeld or 0) > HOLD) then
+	if (!gr.option.Get("reduceMotionEffects", false) and now - (s.holoHeld or 0) > HOLD) then
 		view.spin = (view.spin + dt * SPIN) % 360
 	end
 	view.cam = holo.Camera(view.entry, view.spin + (s.holoYaw or 0))

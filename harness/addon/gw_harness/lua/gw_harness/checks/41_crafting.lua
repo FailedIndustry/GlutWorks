@@ -92,7 +92,7 @@ local function Snapshot(inventory, ids)
 end
 
 GWH.Check("recipes reference existing items", function(fail)
-	local craft = ix.plugin.list.ixcraft and ix.plugin.list.ixcraft.craft
+	local craft = gr.plugin.list.ixcraft and gr.plugin.list.ixcraft.craft
 	if (!craft) then return {skipped = "ixcraft not loaded"} end
 
 	local count = 0
@@ -102,7 +102,7 @@ GWH.Check("recipes reference existing items", function(fail)
 
 		for _, field in ipairs({"requirements", "interchangeable_req", "results"}) do
 			for uniqueID in pairs(recipe[field] or {}) do
-				if (!ix.item.list[uniqueID]) then
+				if (!gr.item.list[uniqueID]) then
 					fail(recipeID .. ": " .. field .. " names unknown item '" .. tostring(uniqueID) .. "'")
 				end
 			end
@@ -110,7 +110,7 @@ GWH.Check("recipes reference existing items", function(fail)
 
 		-- The recipe code iterates tool values, so tools must be a list of item ids.
 		for key, uniqueID in pairs(recipe.tools or {}) do
-			if (!isnumber(key) or !ix.item.list[uniqueID]) then
+			if (!isnumber(key) or !gr.item.list[uniqueID]) then
 				fail(recipeID .. ": tools entry [" .. tostring(key) .. "] = " .. tostring(uniqueID) .. " is not a list of item ids")
 			end
 		end
@@ -122,7 +122,7 @@ GWH.Check("recipes reference existing items", function(fail)
 end)
 
 GWH.Check("stations have a working entity", function(fail)
-	local craft = ix.plugin.list.ixcraft and ix.plugin.list.ixcraft.craft
+	local craft = gr.plugin.list.ixcraft and gr.plugin.list.ixcraft.craft
 	if (!craft) then return {skipped = "ixcraft not loaded"} end
 
 	local count = 0
@@ -157,7 +157,7 @@ GWH.Check("stations have a working entity", function(fail)
 end)
 
 GWH.Check("stacking: every recipe crafts with exactly its requirements", function(fail)
-	local plugin = ix.plugin.list.ixcraft
+	local plugin = gr.plugin.list.ixcraft
 	if (!plugin or !plugin.craft) then return {skipped = "ixcraft not loaded"} end
 
 	local bot = GWH.Bot()
@@ -309,7 +309,7 @@ GWH.Check("stacking: every recipe crafts with exactly its requirements", functio
 end)
 
 GWH.Check("stacking: crafting results that do not fit are dropped with their quantity", function(fail)
-	local plugin = ix.plugin.list.ixcraft
+	local plugin = gr.plugin.list.ixcraft
 	if (!plugin or !plugin.craft or !plugin.craft.recipes.plastic_bd) then return {skipped = "plastic_bd missing"} end
 
 	local bot = GWH.Bot()
@@ -352,7 +352,7 @@ GWH.Check("stacking: crafting results that do not fit are dropped with their qua
 end)
 
 GWH.Check("stacking review: no crafting or splitting while dead, tied or ragdolled", function(fail)
-	local plugin = ix.plugin.list.ixcraft
+	local plugin = gr.plugin.list.ixcraft
 	if (!plugin or !plugin.craft) then return {skipped = "ixcraft not loaded"} end
 
 	local bot = GWH.Bot()
@@ -376,9 +376,9 @@ GWH.Check("stacking review: no crafting or splitting while dead, tied or ragdoll
 				ragdoll:SetModel("models/props_junk/wood_crate001a.mdl")
 				ragdoll:SetPos(bot:GetPos() + Vector(0, 0, 4000))
 				ragdoll:Spawn()
-				bot.ixRagdoll = ragdoll
+				bot.grRagdoll = ragdoll
 			end, function()
-				bot.ixRagdoll = nil
+				bot.grRagdoll = nil
 				ragdoll:Remove()
 			end}
 		}
@@ -418,7 +418,7 @@ GWH.Check("stacking review: no crafting or splitting while dead, tied or ragdoll
 end)
 
 GWH.Check("stacking review: a recipe result that gives nothing leaves the ingredients alone", function(fail)
-	local plugin = ix.plugin.list.ixcraft
+	local plugin = gr.plugin.list.ixcraft
 	if (!plugin or !plugin.craft) then return {skipped = "ixcraft not loaded"} end
 
 	local bot = GWH.Bot()
@@ -487,7 +487,7 @@ GWH.Check("crafting: there is no Crafting tab and nothing refers to it", functio
 	end
 
 	for path, text in SortedPairs(LuaFiles("gamemodes/ixhl2rp")) do
-		for _, word in ipairs({"\"ixCrafting\"", "ixCraftingRecipe", "BuildCraftingMenu", "ix.gui.crafting", "tabs[\"crafting\"]"}) do
+		for _, word in ipairs({"\"grCrafting\"", "grCraftingRecipe", "BuildCraftingMenu", "gr.gui.crafting", "tabs[\"crafting\"]"}) do
 			if (text:find(word, 1, true)) then
 				fail(path .. " mentions " .. word)
 			end
@@ -496,7 +496,7 @@ GWH.Check("crafting: there is no Crafting tab and nothing refers to it", functio
 end)
 
 GWH.Check("crafting: a station lists its own recipes, then the ones needing no station", function(fail)
-	local plugin = ix.plugin.list.ixcraft
+	local plugin = gr.plugin.list.ixcraft
 	if (!plugin or !plugin.craft.GetStationList) then return fail("no PLUGIN.craft.GetStationList") end
 
 	local bot = GWH.Bot()
@@ -578,7 +578,7 @@ GWH.Check("crafting: a station lists its own recipes, then the ones needing no s
 end)
 
 GWH.Check("crafting: the station panel's request is refused away from the station and answered privately", function(fail)
-	local plugin = ix.plugin.list.ixcraft
+	local plugin = gr.plugin.list.ixcraft
 	if (!plugin) then return fail("ixcraft not loaded") end
 
 	local bot = GWH.Bot()
@@ -646,7 +646,7 @@ GWH.Check("crafting: the station panel's request is refused away from the statio
 end)
 
 GWH.Check("crafting: a loose world item breaks down through grCraftFromItem", function(fail)
-	local plugin = ix.plugin.list.ixcraft
+	local plugin = gr.plugin.list.ixcraft
 	if (!plugin or !plugin.craft.recipes.metal_bd) then return {skipped = "no metal_bd recipe"} end
 
 	local bot = GWH.Bot()
@@ -721,7 +721,7 @@ GWH.Check("crafting: a loose world item breaks down through grCraftFromItem", fu
 end)
 
 GWH.Check("crafting: whoever can keep a station's panel open can craft there, and no farther", function(fail)
-	local plugin = ix.plugin.list.ixcraft
+	local plugin = gr.plugin.list.ixcraft
 	if (!plugin or !plugin.craft.recipes.makarov) then return {skipped = "no makarov recipe"} end
 
 	local bot = GWH.Bot()
@@ -729,7 +729,7 @@ GWH.Check("crafting: whoever can keep a station's panel open can craft there, an
 
 	local recipe = plugin.craft.recipes.makarov
 	local range = recipe.stationRange
-	local interaction = ix.plugin.list.interaction
+	local interaction = gr.plugin.list.interaction
 
 	-- the panel opens within the tap's reach and closes before the station's reach ends
 	if (plugin.craft.panelReach > range) then
@@ -814,7 +814,7 @@ GWH.Check("crafting: whoever can keep a station's panel open can craft there, an
 end)
 
 GWH.Check("crafting: breaking down a world stack that merges or does not fit", function(fail)
-	local plugin = ix.plugin.list.ixcraft
+	local plugin = gr.plugin.list.ixcraft
 	if (!plugin) then return fail("ixcraft not loaded") end
 
 	local bot = GWH.Bot()
@@ -907,7 +907,7 @@ GWH.Check("crafting: materials are priced, still not business-buyable, and depot
 	local junkBases = {base_misc_junk = true, base_smeltable_junk = true}
 	local counts = {}
 
-	for uniqueID, itemTable in SortedPairs(ix.item.list) do
+	for uniqueID, itemTable in SortedPairs(gr.item.list) do
 		if (itemTable.isBase) then continue end
 
 		if (pricedBases[itemTable.base]) then
@@ -941,17 +941,17 @@ GWH.Check("crafting: materials are priced, still not business-buyable, and depot
 	-- GetImportPrice's ceil(price x quantity x depotImportMarkup), nil when the item has no
 	-- positive price. Every importable good must be priced, and exporting it back through the
 	-- depot must never profit, per unit or for a whole imported order.
-	local city = ix.plugin.list.cityeconomy
+	local city = gr.plugin.list.cityeconomy
 
 	if (city and city.importGoods and city.GetImportPrice) then
-		local levy = math.Clamp(tonumber(ix.config.Get("depotLevy", 0.3)) or 0.3, 0, 1)
-		local markup = math.max(tonumber(ix.config.Get("depotImportMarkup", 1.5)) or 1.5, 0)
+		local levy = math.Clamp(tonumber(gr.config.Get("depotLevy", 0.3)) or 0.3, 0, 1)
+		local markup = math.max(tonumber(gr.config.Get("depotImportMarkup", 1.5)) or 1.5, 0)
 		local imports = 0
 
 		for uniqueID, quantity in SortedPairs(city.importGoods) do
 			imports = imports + 1
 
-			local itemTable = ix.item.list[uniqueID]
+			local itemTable = gr.item.list[uniqueID]
 			local price = itemTable and tonumber(itemTable.price)
 
 			if (!price or !(price > 0)) then
@@ -987,7 +987,7 @@ GWH.Check("crafting: materials are priced, still not business-buyable, and depot
 end)
 
 GWH.Check("crafting: component recipes and the rebuilt guns need components, tools and their stations", function(fail)
-	local plugin = ix.plugin.list.ixcraft
+	local plugin = gr.plugin.list.ixcraft
 	if (!plugin or !plugin.craft) then return {skipped = "ixcraft not loaded"} end
 
 	local craft = plugin.craft
@@ -1044,14 +1044,14 @@ GWH.Check("crafting: component recipes and the rebuilt guns need components, too
 end)
 
 GWH.Check("crafting: stamina drains, refuses when tired without going negative, and regains with time", function(fail)
-	local plugin = ix.plugin.list.ixcraft
+	local plugin = gr.plugin.list.ixcraft
 	if (!plugin or !plugin.craft or !plugin.craft.GetStamina) then return fail("no PLUGIN.craft.GetStamina") end
 
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
 
 	local craft = plugin.craft
-	local maximum = ix.config.Get("craftStaminaMax", 100)
+	local maximum = gr.config.Get("craftStaminaMax", 100)
 
 	Scoped(function(defer)
 		local recipeID = "gwh_stamina"
@@ -1110,7 +1110,7 @@ GWH.Check("crafting: stamina drains, refuses when tired without going negative, 
 		character:SetData("craftStaminaAt", os.time() - 120)
 
 		local regained = craft.GetStamina(bot)
-		local expected = 2 * ix.config.Get("craftStaminaRegen", 5)
+		local expected = 2 * gr.config.Get("craftStaminaRegen", 5)
 
 		if (math.abs(regained - expected) > 1) then fail("regen after 2 minutes is " .. regained .. ", expected " .. expected) end
 		Expect(fail, "regen: still tired for 20", (recipe:OnCanCraft(bot)), false)
@@ -1122,7 +1122,7 @@ GWH.Check("crafting: stamina drains, refuses when tired without going negative, 
 end)
 
 GWH.Check("crafting: resources make components, and components make a nailgun", function(fail)
-	local plugin = ix.plugin.list.ixcraft
+	local plugin = gr.plugin.list.ixcraft
 	if (!plugin or !plugin.craft) then return {skipped = "ixcraft not loaded"} end
 
 	local bot = GWH.Bot()
@@ -1156,7 +1156,7 @@ GWH.Check("crafting: resources make components, and components make a nailgun", 
 		-- 5 + 5 + 20 spent from a full pool
 		local stamina = craft.GetStamina(bot)
 
-		if (math.abs(stamina - (ix.config.Get("craftStaminaMax", 100) - 30)) > 1) then
+		if (math.abs(stamina - (gr.config.Get("craftStaminaMax", 100) - 30)) > 1) then
 			fail("stamina after the chain is " .. stamina .. ", expected 30 spent")
 		end
 	end)

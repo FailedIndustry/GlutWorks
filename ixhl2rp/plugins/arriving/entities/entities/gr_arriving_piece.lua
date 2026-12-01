@@ -130,7 +130,7 @@ if (SERVER) then
 			return
 		end
 
-		local PLUGIN = ix.plugin.list.arriving
+		local PLUGIN = gr.plugin.list.arriving
 		local character = activator:GetCharacter()
 
 		if (PLUGIN and PLUGIN:GetState(character) == PLUGIN.states.cabin) then
@@ -353,7 +353,7 @@ else
 			return
 		end
 
-		local PLUGIN = ix.plugin.list.arriving
+		local PLUGIN = gr.plugin.list.arriving
 
 		render.SetMaterial(Material(kind or self:GetKind()))
 		cam.PushModelMatrix(self:GetWorldTransformMatrix())
@@ -383,7 +383,7 @@ else
 	end
 
 	function ENT:DrawLit(kind)
-		local PLUGIN = ix.plugin.list.arriving
+		local PLUGIN = gr.plugin.list.arriving
 
 		if (PLUGIN) then PLUGIN:BeginSetLighting(self:WorldBox()) end
 

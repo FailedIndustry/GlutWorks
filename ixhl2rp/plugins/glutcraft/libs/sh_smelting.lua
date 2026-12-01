@@ -43,7 +43,7 @@ end
 
 --- Formats a quantity of an item: "1.5 kg" for weighed items, "x3" otherwise.
 function gr.smelting.FormatQuantity(uniqueID, tenths)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 
 	if (itemTable and itemTable.stackLimit) then
 		return string.format("%.1f %s", tenths / 10, itemTable.stackUnit or "kg")
@@ -54,7 +54,7 @@ end
 
 --- Describes a quantity of an item in a sentence: "1.5 kg of Iron Ore", "2 Empty Can".
 function gr.smelting.Describe(uniqueID, tenths)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 	local name = itemTable and itemTable.name or uniqueID
 
 	if (itemTable and itemTable.stackLimit) then
@@ -65,7 +65,7 @@ function gr.smelting.Describe(uniqueID, tenths)
 end
 
 function gr.smelting.GetItemName(uniqueID)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 
 	return itemTable and itemTable.name or uniqueID
 end

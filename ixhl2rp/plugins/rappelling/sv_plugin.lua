@@ -4,7 +4,7 @@ local PLUGIN = PLUGIN
 function PLUGIN:CreateRope(client)
 	local attachmentIndex
 
-	if (client.ixAnimModelClass == "metrocop") then
+	if (client.grAnimModelClass == "metrocop") then
 		attachmentIndex = client:LookupAttachment("anim_attachment_LH")
 	else
 		attachmentIndex = client:LookupAttachment("hips")

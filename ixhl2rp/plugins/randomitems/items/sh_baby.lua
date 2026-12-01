@@ -12,7 +12,7 @@ ITEM.functions.Open = {
 
 		for k, v in ipairs(itemTable.items) do
 			if (!character:GetInventory():Add(v)) then
-				ix.item.Spawn(v, client)
+				gr.item.Spawn(v, client)
 			end
 		end
 
