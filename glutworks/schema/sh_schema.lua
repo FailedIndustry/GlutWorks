@@ -1,5 +1,7 @@
 
-Schema.name = "GlutWorks"
+-- The gamemode's name, as the server browser lists it (GM:GetGameDescription) and the schema's own phrase `schemaName`
+-- says it: what HL2RP players look for (the user, 2026-11-30). The server's own name is its hostname and its folder.
+Schema.name = "Half-Life 2 Roleplay"
 Schema.author = "nebulous.cloud"
 Schema.description = "A schema based on Half-Life 2."
 

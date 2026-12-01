@@ -1,7 +1,7 @@
 "glutworks"
 {
 	"base"		"gears"
-	"title"		"GlutWorks"
+	"title"		"Half-Life 2 Roleplay"
 	"author"	"nebulous.cloud"
 	"category"	"rp"
 	"menusystem" "1"
