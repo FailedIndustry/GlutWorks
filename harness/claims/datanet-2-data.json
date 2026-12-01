@@ -1,0 +1,57 @@
+{
+  "summary": "Datanet 2/5, data: datasets live in replicas held by hubs (answering for their whole segment, lamps blue), data modules fitted to a device (answering for it alone, with no network) and data sticks; writes reach every replica online on the segment, a cut cable splits the data and a mended one merges it, a device's source setting decides where it reads, and NOTICES, DATA and DATA STICK show it on the screen.",
+  "claims": [
+    {
+      "tour": "datanet-hub-notices",
+      "title": "A hub answers for its segment",
+      "statement": "A hub cabled to two terminals turns all three lamps a steady blue. At one terminal, 1 NOTICES reads HUB and the hub's node ID; P, a typed notice and Enter say POSTED. and list it with the time, the poster's name and its text; the other terminal's NOTICES lists the same notice.",
+      "paths": [
+        "ixhl2rp/plugins/datanet/sv_data.lua",
+        "ixhl2rp/plugins/datanet/sv_datapages.lua",
+        "ixhl2rp/plugins/datanet/libs/sh_replica.lua",
+        "ixhl2rp/plugins/datanet/entities/entities/ix_dnet_hub.lua",
+        "ixhl2rp/plugins/datanet/items/dnet_device/sh_dnet_hub.lua",
+        "ixhl2rp/plugins/datanet/sv_links.lua",
+        "ixhl2rp/plugins/datanet/sh_kinds.lua"
+      ]
+    },
+    {
+      "tour": "datanet-cut-and-merge",
+      "title": "A cut cable splits the data; a mended one merges it",
+      "statement": "A terminal with a data module keeps reading when its cable to the hub is pulled: THIS NODE says NO HUB ANSWERS and shows its MODULE with its rows and HUB SYNC, and NOTICES reads LOCAL, SYNCED with the hub's notices. A notice posted there says POSTED HERE. IT GOES OUT WHEN THIS NODE NEXT MEETS A HUB. and does not appear at a second terminal still on the hub until the cable is run again, when it does.",
+      "paths": [
+        "ixhl2rp/plugins/datanet/sv_data.lua",
+        "ixhl2rp/plugins/datanet/sv_slots.lua",
+        "ixhl2rp/plugins/datanet/sv_datapages.lua",
+        "ixhl2rp/plugins/datanet/libs/sh_replica.lua",
+        "ixhl2rp/plugins/datanet/items/sh_dnet_module.lua",
+        "ixhl2rp/plugins/datanet/cl_data.lua",
+        "ixhl2rp/plugins/datanet/cl_devices.lua",
+        "ixhl2rp/plugins/datanet/sv_pages.lua"
+      ]
+    },
+    {
+      "tour": "datanet-stick-sneakernet",
+      "title": "A data stick carries data where no cable goes",
+      "statement": "Insert data stick at a terminal a hub serves adds 3 DATA STICK to its menu; [C] there says 2 ROWS COPIED TO THE STICK. Taken out and inserted at a terminal standing alone with a data module, whose board read LOCAL, SYNCED NEVER and NOTHING POSTED, [S] says 2 ROWS SENT FROM THE STICK and that terminal's NOTICES then lists the hub's two notices, read LOCAL.",
+      "paths": [
+        "ixhl2rp/plugins/datanet/sv_datapages.lua",
+        "ixhl2rp/plugins/datanet/sv_slots.lua",
+        "ixhl2rp/plugins/datanet/items/sh_dnet_stick.lua",
+        "ixhl2rp/plugins/datanet/items/sh_dnet_module.lua",
+        "ixhl2rp/plugins/datanet/cl_data.lua",
+        "ixhl2rp/plugins/datanet/libs/sh_replica.lua"
+      ]
+    },
+    {
+      "tour": "datanet-source-setting",
+      "title": "Where a device reads is a setting",
+      "statement": "[S] on a terminal's THIS NODE turns READS FROM HUB, ELSE LOCAL to HUB to LOCAL and round again, saying NOW READS FROM each. Set to LOCAL, NOTICES reads LOCAL even with the hub cabled; with the cable pulled, HUB shows NO SOURCE and NOTHING ANSWERS FOR THE BOARD HERE, while LOCAL and HUB, ELSE LOCAL list the module's notices.",
+      "paths": [
+        "ixhl2rp/plugins/datanet/sv_datapages.lua",
+        "ixhl2rp/plugins/datanet/sv_pages.lua",
+        "ixhl2rp/plugins/datanet/sv_data.lua"
+      ]
+    }
+  ]
+}

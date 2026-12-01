@@ -27,8 +27,8 @@ return {
 	end,
 	steps = {
 		"Ahead of you: a terminal on the left, a junction box cabled to it, and a small radio relay cabled to the junction box. A second relay stands on the floor several meters further off, with no cable: it is linked to the first by radio. Every lamp holds a steady amber.",
-		"Walk up to the terminal and tap E to step up to its screen. The main menu lists 1 NETWORK and 2 THIS NODE. Press 1: NETWORK says 4 NODES and lists each by its node ID (T-, J-, W- and four letters), its kind and how it is reached: the terminal as THIS NODE, the junction box as CABLE, the near relay as 2 HOPS and the far relay as 3 HOPS.",
+		"Walk up to the terminal and tap E to step up to its screen. The main menu lists 3 NETWORK and 4 THIS NODE, after NOTICES and DATA. Press 3: NETWORK says 4 NODES and lists each by its node ID (T-, J-, W- and four letters), its kind and how it is reached: the terminal as THIS NODE, the junction box as CABLE, the near relay as 2 HOPS and the far relay as 3 HOPS.",
 		"Press the Down arrow twice to choose the near relay and press Enter: its page lists its links, a CABLE to the junction box and a RADIO link to the far relay, each with its length in meters, and gives its radio range. Press Backspace twice to go back to the main menu.",
-		"Press 2 for THIS NODE: it lists the terminal's one CABLE, to the junction box, with its length in meters, and says PORTS 1 OF 2 IN USE. Press Escape to step away, then /Tour next to finish."
+		"Press 4 for THIS NODE: below what it reads from, it lists the terminal's one CABLE, to the junction box, with its length in meters, and says PORTS 1 OF 2 IN USE. Press Escape to step away, then /Tour next to finish."
 	}
 }

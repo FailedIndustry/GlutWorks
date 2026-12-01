@@ -1,25 +1,62 @@
 -- The scenes the datanet tours share. Server only: a tour includes this inside its setup.
--- Each tour starts the player afresh, whatever an earlier tour left: carrying no cable and no packed device,
--- running no cable, turned to face open floor. The cleanup takes away every device the tour put down (wherever
--- it stands by then: an unbolted one may have been placed again elsewhere), the items that came of them, and
--- the spools.
+-- Each tour starts the player afresh, whatever an earlier tour left: carrying no cable, no packed device, no data
+-- module or stick, running no cable, turned to face open floor. The cleanup takes away every device the tour put
+-- down (wherever it stands by then: an unbolted one may have been placed again elsewhere), the items that came of
+-- them, the spools, and every replica of data they held, in memory and in the database.
 local datanet = ix.datanet
 local scene = {}
 
 local SPOOL = "cable_spool"
 
 local function IsTourItem(item)
-	return item and (item.uniqueID == SPOOL or item.base == "base_dnet_device")
+	return item and (item.uniqueID == SPOOL or item.uniqueID == "dnet_module" or item.uniqueID == "dnet_stick"
+		or item.base == "base_dnet_device")
 end
 
--- Takes every spool and packed device off the player, and ends any run of cable or unbolting they were in.
-local function Clear(client)
+-- Notes in `ids` the replicas a device's state or an item's data holds: a hub's store, what is fitted to a device,
+-- a module's or a stick's own, a packed device's.
+local function Holds(data, ids)
+	if (!istable(data)) then
+		return
+	end
+
+	if (isstring(data.replica)) then
+		ids[data.replica] = true
+	end
+
+	for _, fitted in pairs(istable(data.slots) and data.slots or {}) do
+		Holds(fitted.data, ids)
+	end
+
+	Holds(data.dnet, ids)
+end
+
+-- Drops replicas from memory, from the save queue and from the database.
+local function Forget(ids)
+	if (!datanet.replicas) then
+		return
+	end
+
+	for id in pairs(ids) do
+		datanet.replicas[id] = nil
+		datanet.dirtyReplicas[id] = nil
+
+		local query = mysql:Delete("ix_dnet_replicas")
+			query:Where("id", id)
+		query:Execute()
+	end
+end
+
+-- Takes every spool, packed device, module and stick off the player (noting in `ids` the replicas they held), and
+-- ends any run of cable or unbolting they were in.
+local function Clear(client, ids)
 	local character = client:GetCharacter()
 	local inventory = character and character:GetInventory()
 
 	if (inventory) then
 		for _, item in pairs(inventory:GetItems()) do
 			if (IsTourItem(item)) then
+				Holds(item.data, ids)
 				item:Remove()
 			end
 		end
@@ -57,8 +94,10 @@ end
 function scene.Start(client, build, room)
 	local character = client:GetCharacter()
 	local ctx = {client = client, placed = {}, ids = {}}
+	local leftover = {}
 
-	Clear(client)
+	Clear(client, leftover)
+	Forget(leftover)
 	scene.FaceOpen(client, room or 220)
 
 	ctx.yaw = client:EyeAngles().y
@@ -67,24 +106,55 @@ function scene.Start(client, build, room)
 	build(ctx)
 
 	return function()
-		for _, entity in ipairs(ctx.placed) do
+		local replicas = {}
+
+		-- what is fitted goes with the device rather than dropping at its feet, and the device leaves the network
+		-- now (as at the end of the tick, through the datanet's own handler), so nothing asks it for a store again
+		-- before it's gone
+		local removed = hook.GetTable().EntityRemoved and hook.GetTable().EntityRemoved.ixDatanetDevices
+
+		local function Take(entity)
+			if (!IsValid(entity)) then
+				return
+			end
+
+			if (entity.dnet) then
+				Holds(entity.dnet, replicas)
+				entity.dnet.slots = {}
+			end
+
+			datanet.sessions[entity] = nil
+
+			if (removed) then
+				removed(entity)
+			end
+
 			SafeRemoveEntity(entity)
 		end
 
-		for id in pairs(ctx.ids) do
-			SafeRemoveEntity(datanet.GetDevice(id))
+		for _, entity in ipairs(ctx.placed) do
+			Take(entity)
 		end
 
-		-- spools pulled back or dropped at the feet, and devices packed and put down as items
+		for id in pairs(ctx.ids) do
+			Take(datanet.GetDevice(id))
+		end
+
+		-- spools pulled back or dropped at the feet, devices packed and put down as items, modules and sticks
 		for _, entity in ipairs(ents.FindByClass("ix_item")) do
-			if (IsTourItem(ix.item.instances[entity.ixItemID]) and entity:GetPos():DistToSqr(ctx.origin) < 800 * 800) then
+			local item = ix.item.instances[entity.ixItemID]
+
+			if (IsTourItem(item) and entity:GetPos():DistToSqr(ctx.origin) < 800 * 800) then
+				Holds(item.data, replicas)
 				entity:Remove()
 			end
 		end
 
 		if (IsValid(client) and client:GetCharacter() == character) then
-			Clear(client)
+			Clear(client, replicas)
 		end
+
+		Forget(replicas)
 	end
 end
 
@@ -150,6 +220,33 @@ function scene.Cable(ctx, a, b)
 	datanet.Connect(a, b, meters)
 
 	return meters
+end
+
+--- Puts an item in the player's pockets (at their feet when they have no room), with `data`.
+function scene.Give(ctx, uniqueID, data)
+	local inventory = ctx.client:GetCharacter():GetInventory()
+
+	if (!inventory:Add(uniqueID, 1, data)) then
+		ix.item.Spawn(uniqueID, ctx.client:GetPos() + Vector(0, 0, 16), nil, angle_zero, data)
+	end
+end
+
+--- Fits a new data module (or stick) into a device's slot, as though someone had screwed it in. Returns whether it
+-- went in.
+function scene.Fit(ctx, entity, slot)
+	local info = datanet.slotItems[slot or "module"]
+
+	return datanet.Fit(entity, slot or "module", {uniqueID = info.uniqueID, data = {}, Remove = function() end})
+end
+
+--- Puts a notice on a hub's board as though `author` had posted it `minutes` ago.
+function scene.Notice(ctx, hub, author, text, minutes)
+	local replica = datanet.HubReplica(hub)
+	local stamp = datanet.NextStamp()
+
+	datanet.ReplicaPut(replica, "notices", tostring(stamp), {
+		author = author, text = text, node = datanet.NodeID(hub), time = os.time() - (minutes or 0) * 60,
+	}, stamp, replica.id)
 end
 
 --- Whether two relays see each other: nothing of the world between their tops, as their radio needs.
