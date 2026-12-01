@@ -69,8 +69,12 @@ PLUGIN.farCount = 32
 
 --[[ What else is painted into a suit after the number, in the order added (marks). A layer is a table:
 `layer:Key(entity)` says what it would paint on that entity, as a string (nil for nothing), and gives the
-data to paint it from; `layer:Paint(slot, data)` paints it into `slot.texture`, `slot.size`² texels.
-Suits whose keys match share a painted slot. ]]
+data to paint it from; `layer:Paint(slot, data, resume)` paints it into `slot.texture`, `slot.size`²
+texels. A layer may spread its work over frames: returning true, it is called again the next frame with
+`resume` true, and nothing else is painted meanwhile, so its scratch work keeps; the suit is shown once
+every layer is done, wearing its old paint till then. A paint whose suit stops being wanted is given up,
+so a layer called without `resume` drops whatever a paint it began left behind. Suits whose keys match
+share a painted slot. ]]
 PLUGIN.layers = PLUGIN.layers or {}
 
 function PLUGIN:AddLayer(name, layer)
@@ -888,29 +892,86 @@ local function PaintBack(slot, n)
 	end
 end
 
--- Paints `slot`: the suit; with a number, each back's patch drawn anew and the number on each shirt's
--- chest and back; then each layer it has data for.
-local function Paint(slot)
+--[[ A sheet's blank suit: its base with each back's patch drawn anew. It is the same under every number and
+whatever the layers paint over it, so it is drawn once and each numbered suit copies it, rather than drawing
+the patches again every time a suit is painted (each half of each back two scratch passes four times finer,
+most of a suit's paint). Only at the base's size: far suits carry no number. ]]
+local blanks = {}
+
+local function Blank(slot)
+	local blank = blanks[slot.sheet]
+
+	if (!blank) then
+		local name = "ixNumberPatchBlank" .. table.Count(blanks)
+
+		-- copied, never drawn: drawn through a material it came out brighter (up to 55 levels in 60% of
+		-- the texels), read as stored but written gamma encoded as if read decoded like the base
+		blank = {texture = GetRenderTargetEx(name, slot.size, slot.size, RT_SIZE_LITERAL, MATERIAL_RT_DEPTH_NONE,
+			0, 0, IMAGE_FORMAT_RGBA8888)}
+		blanks[slot.sheet] = blank
+	end
+
+	return blank
+end
+
+local function PaintBlank(slot, blank)
+	render.PushRenderTarget(blank.texture)
+	cam.Start2D()
+		surface.SetMaterial(CopyMaterial(slot.sheet, slot.base))
+		surface.SetDrawColor(255, 255, 255, 255)
+		surface.DrawTexturedRect(0, 0, slot.size, slot.size)
+
+		for n in ipairs(PLUGIN.sheets[slot.sheet]) do
+			PaintBack(slot, n)
+		end
+	cam.End2D()
+	render.PopRenderTarget()
+
+	blank.painted = true
+end
+
+-- The suit and its number into `slot`, true once done. What every suit shares (the digits' atlas, the
+-- sheet's normal map and its blank) is drawn the first time it's wanted, each in a frame of its own, the
+-- suit in the frame after.
+local function PaintSuit(slot)
 	local sheet, size = PLUGIN.sheets[slot.sheet], slot.size
 	local number = slot.number != "" and slot.number
+	local blank = number and Blank(slot)
 
-	if (number and !atlasPainted) then PaintAtlas() end
+	if (number) then
+		local normal = normals[slot.sheet]
+
+		if (!atlasPainted) then
+			PaintAtlas()
+
+			return false
+		end
+
+		-- (a sheet without a normal map has none to paint)
+		if (!(normal and normal.painted) and NormalMap(slot.sheet)) then return false end
+
+		if (!blank.painted) then
+			PaintBlank(slot, blank)
+
+			return false
+		end
+	end
 
 	local bumpmap = number and NormalMap(slot.sheet) or slot.bumpmaps[slot.sheet]
 
 	if (bumpmap) then slot.material:SetTexture("$bumpmap", bumpmap) end
 
+	if (blank) then render.CopyTexture(blank.texture, slot.texture) end
+
 	render.PushRenderTarget(slot.texture)
 	cam.Start2D()
-		surface.SetMaterial(CopyMaterial(slot.sheet, slot.base))
-		surface.SetDrawColor(255, 255, 255, 255)
-		surface.DrawTexturedRect(0, 0, size, size)
+		if (!blank) then
+			surface.SetMaterial(CopyMaterial(slot.sheet, slot.base))
+			surface.SetDrawColor(255, 255, 255, 255)
+			surface.DrawTexturedRect(0, 0, size, size)
+		end
 
 		if (number) then
-			for n in ipairs(sheet) do
-				PaintBack(slot, n)
-			end
-
 			local inked = Inked(slot, number)
 
 			surface.SetMaterial(atlasMaterial)
@@ -925,13 +986,36 @@ local function Paint(slot)
 	cam.End2D()
 	render.PopRenderTarget()
 
-	for i, entry in ipairs(PLUGIN.layers) do
-		local data = slot.layerData[i]
+	return true
+end
 
-		if (data != nil) then entry.layer:Paint(slot, data) end
+-- Paints `slot`: the suit; with a number, its sheet's blank and the number on each shirt's chest and back;
+-- then each layer it has data for, in as many frames as they take (`slot.layer` is the one in progress,
+-- nil before the suit is painted).
+local function Paint(slot)
+	if (!slot.layer) then
+		if (!PaintSuit(slot)) then return end
+
+		slot.layer, slot.resume = 1, false
+
+		-- the layers start next frame, so their first step has a frame to itself
+		for i in ipairs(PLUGIN.layers) do
+			if (slot.layerData[i] != nil) then return end
+		end
 	end
 
-	slot.painted = true
+	while (slot.layer <= #PLUGIN.layers) do
+		local data = slot.layerData[slot.layer]
+
+		if (data != nil and PLUGIN.layers[slot.layer].layer:Paint(slot, data, slot.resume)) then
+			slot.resume = true
+			return
+		end
+
+		slot.layer, slot.resume = slot.layer + 1, false
+	end
+
+	slot.layer, slot.painted = nil, true
 end
 
 -- A copy of the suit's material (its .vmt, so shading, normal map and flags match) drawing `texture`.
@@ -972,7 +1056,7 @@ local function SlotFor(sheet, number, layers, far, entity, distance)
 	for _, slot in ipairs(PLUGIN.slots) do
 		if (slot.far == far) then
 			if (slot.key == key) then
-				slot.used, slot.distance = now, distance
+				slot.used, slot.distance, slot.wanted = now, distance, FrameNumber()
 				return slot
 			end
 
@@ -998,7 +1082,8 @@ local function SlotFor(sheet, number, layers, far, entity, distance)
 	end
 
 	spare.key, spare.sheet, spare.number, spare.base = key, sheet, number, base
-	spare.used, spare.distance, spare.painted = now, distance, false
+	spare.used, spare.distance, spare.painted, spare.layer = now, distance, false, nil
+	spare.wanted = FrameNumber()
 
 	if (!spare.materials[sheet]) then
 		spare.materials[sheet] = SheetMaterial(spare.name .. "_" .. table.Count(spare.materials), sheet, spare.texture)
@@ -1119,13 +1204,25 @@ function PLUGIN:InitPostEntity()
 	end
 end
 
--- One suit a frame, the nearest first, so several at once spread over frames rather than all landing on one.
+-- One suit a frame, the nearest first, so several at once spread over frames rather than all landing on one;
+-- a paint a layer has left in progress goes on first, since its scratch work is half done. Only suits still
+-- wanted (by a player drawn last frame, a body this one) are painted: marks that change faster than a paint
+-- leave slots no suit wears any more, and painting each in turn held back the one wanted (8 changes in half
+-- a second painted all 8). A paint in progress whose suit stopped wanting it is given up; its layer starts
+-- afresh, leaving nothing behind, should that suit be wanted again.
 function PLUGIN:PreRender()
-	local nearest
+	local nearest, recent = nil, FrameNumber() - 1
 
 	for _, slot in ipairs(self.slots) do
-		if (!slot.painted and slot.key and (!nearest or slot.distance < nearest.distance)) then
-			nearest = slot
+		if (!slot.painted and slot.key) then
+			if ((slot.wanted or 0) < recent) then
+				slot.layer = nil
+			elseif (slot.layer) then
+				nearest = slot
+				break
+			elseif (!nearest or slot.distance < nearest.distance) then
+				nearest = slot
+			end
 		end
 	end
 
@@ -1137,7 +1234,8 @@ function PLUGIN:OnScreenSizeChanged()
 	atlasPainted = false
 
 	for _, entry in pairs(normals) do entry.painted = false end
-	for _, slot in ipairs(self.slots) do slot.painted, slot.inked = false, nil end
+	for _, blank in pairs(blanks) do blank.painted = false end
+	for _, slot in ipairs(self.slots) do slot.painted, slot.inked, slot.layer = false, nil, nil end
 end
 
 function PLUGIN:PrePlayerDraw(client)
