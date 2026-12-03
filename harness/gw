@@ -1105,6 +1105,10 @@ def cmd_session_run(args):
 
 def end_session(proc, relay, group, folder):
     """Stops the sandbox and everything in it, then the Steam relay, and keeps the game's console log."""
+    if proc and not group:
+        # Stopped before the start loop found the group: without it only bwrap would be stopped,
+        # and the game it had started would run on until session.sh's watchdog noticed (up to 1 s).
+        group = session_group(proc.pid)
     if proc and proc.poll() is None:
         try:
             os.killpg(group, signal.SIGTERM) if group else proc.terminate()
