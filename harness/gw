@@ -1667,7 +1667,8 @@ IP_CANDIDATES = [re.compile(r"(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?!\w|\.\d)"),
 
 def redact(text):
     """`text` with every IP address in it replaced by [IP]. The report goes into a public
-    pull request, and what the game logs can name addresses on the machine that ran it."""
+    pull request and the packet to a public ref, and what the game logs, or a playtester
+    quotes from it, can name addresses on the machine that ran it."""
     def swap(match):
         try:
             ipaddress.ip_address(match.group())
@@ -1678,6 +1679,18 @@ def redact(text):
     for pattern in IP_CANDIDATES:
         text = pattern.sub(swap, text)
     return text
+
+
+def redact_strings(value):
+    """JSON data with redact() applied to each string in it, keys aside. String by string
+    rather than on the encoded text, where an escape (\\n192.0.2.1) would hide an address."""
+    if isinstance(value, str):
+        return redact(value)
+    if isinstance(value, list):
+        return [redact_strings(item) for item in value]
+    if isinstance(value, dict):
+        return {key: redact_strings(item) for key, item in value.items()}
+    return value
 
 
 def media_ref(path):
@@ -1869,7 +1882,8 @@ def build_packet(args):
     headless verdict and the playtest, and each claim's result and evidence from the
     playtest's HIGHLIGHT and BLOCKER lines. A highlight that names no claim becomes a note
     with its evidence. A media file already in the packet is never rewritten, and files no
-    longer referenced are removed. Returns the packet.
+    longer referenced are removed. Every string in it goes through redact(), since the
+    packet is pushed to a public ref and handed to T3. Returns the packet.
     """
     claims = load_claims(args)
     base = base_ref(args)
@@ -2006,6 +2020,7 @@ def build_packet(args):
     if claims["summary"]:
         packet["summary"] = claims["summary"]
     packet.update(status=status, claims=out, blockers=blockers, notes=notes, media=list(media.values()))
+    packet = redact_strings(packet)
     for stale in (PACKET / "media").iterdir():
         if "sha256:" + stale.name.split(".")[0] not in media or stale.name.endswith(".tmp"):
             stale.unlink()

@@ -41,7 +41,8 @@ between two markers, replacing the previous run, and it is short on purpose:
   claims it did not show,
 - blockers, if any, and the playtester's notes, collapsed.
 
-IP addresses anywhere in it are replaced with `[IP]` before it is written. The full check list, the playtest agent's whole report, every screenshot and the whole
+IP addresses anywhere in it, and in every string of the review packet, are replaced with
+`[IP]` before either is written. The full check list, the playtest agent's whole report, every screenshot and the whole
 session recording stay in `.gw/` (the session folder) on the machine that ran it. The part of the PR body above
 the markers is the author's: a few lines saying what the change does, nothing else.
 

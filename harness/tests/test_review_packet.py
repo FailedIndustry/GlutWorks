@@ -52,6 +52,32 @@ class ReviewPacketTests(unittest.TestCase):
         claim["tour"] = False
         check()
 
+    def test_packet_strings_name_no_ip_address(self):
+        """The packet goes to a public ref and to T3: an address in what the playtester or the
+        claims wrote becomes [IP], wherever it sits in a string; hashes and versions stay."""
+        out = self.root / "out"
+        session = out / "sessions/s1"  # the played session's folder, as T3 Code names it
+        self.gw.update(OUT=out, LIVE=str(session))
+        session.mkdir(parents=True)
+        head = self.git("rev-parse", "HEAD")
+        (session / "playtest.json").write_text(json.dumps({
+            "head": head, "verdict": "blocked", "highlights": [],
+            "blockers": ["inspect | the client joined 192.168.1.20:27015 and stalled"],
+            "notes": ["status printed\n10.0.0.5 and 2001:db8::7, build 1.2.3"]}))
+        self.args.claims.write_text(json.dumps({"summary": "Seen from 172.16.4.2.", "claims": [
+            {"title": "Inspect", "statement": "Examine the item.", "paths": ["ixhl2rp/game.lua"], "tour": False}]}))
+        args = argparse.Namespace(claims=self.args.claims, base="HEAD^", pr_repo="Owner/Repo", pr_branch="feature")
+
+        packet = self.gw["build_packet"](args)
+        written = (self.packet / "packet.json").read_text()
+        self.assertEqual(json.loads(written), packet)
+        for address in ("192.168.1.20", "10.0.0.5", "2001:db8::7", "172.16.4.2"):
+            self.assertNotIn(address, written)
+        self.assertEqual(packet["claims"][0]["observed"], "the client joined [IP]:27015 and stalled")
+        self.assertEqual(packet["notes"][0]["text"], "status printed\n[IP] and [IP], build 1.2.3")
+        self.assertEqual(packet["summary"], "Seen from [IP].")
+        self.assertEqual(packet["revision"]["head"], head)
+
     def test_failed_submit_keeps_manifest_and_retry_checks_revision(self):
         head = self.git("rev-parse", "HEAD")
         repo = "owner/repo"
