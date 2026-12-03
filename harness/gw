@@ -10,6 +10,7 @@ import codecs
 import difflib
 import fcntl
 import hashlib
+import ipaddress
 import json
 import os
 import re
@@ -143,6 +144,12 @@ def harness_addon(src):
     return own if own.is_dir() else HARNESS / "addon/gw_harness"
 
 
+def fresh_log(path):
+    """`path` emptied, for binding over an install's garrysmod/console.log (see sandbox)."""
+    path.write_bytes(b"")
+    return str(path)
+
+
 def sandbox(src, layer, data, play=None, net=False):
     """bwrap argv giving the process a private root with the server install at /gw/ds.
 
@@ -152,6 +159,13 @@ def sandbox(src, layer, data, play=None, net=False):
     graphical session needs: the GPU, the desktop's X11 socket (DISPLAY is its path), the session
     folder at /gw/out and, when the game client is installed, a second overlay for it at
     /gw/client.
+
+    Each install's garrysmod/console.log, where -condebug appends, is an empty file in
+    `layer` bound over the install's own: layer/console.log for the server and
+    layer/client-console.log for the client. The run sees, and the harness reads back, only
+    what this run wrote. The client's install is the player's own game, whose log holds
+    their past sessions; through the overlay alone it would be copied up whole and read
+    as this run's.
     """
     upper, work = layer / "upper", layer / "work"
     for path in (upper, work, data):
@@ -176,7 +190,8 @@ def sandbox(src, layer, data, play=None, net=False):
 
     addon = str(harness_addon(src))
     argv += ["--ro-bind", addon, "/gw/ds/garrysmod/addons/gw_harness"]
-    argv += ["--bind", str(data), "/gw/ds/garrysmod/data/gw_harness"]
+    argv += ["--bind", str(data), "/gw/ds/garrysmod/data/gw_harness",
+             "--bind", fresh_log(layer / "console.log"), "/gw/ds/garrysmod/console.log"]
     mounted = [(workshop_id, path) for workshop_id, path in addons() if path.is_dir()]
     for workshop_id, path in mounted:
         argv += ["--ro-bind", str(path), f"/gw/ds/garrysmod/addons/ws_{workshop_id}"]
@@ -200,7 +215,8 @@ def sandbox(src, layer, data, play=None, net=False):
             cupper, cwork = layer / "client-upper", layer / "client-work"
             for path in (cupper, cwork):
                 path.mkdir(parents=True, exist_ok=True)
-            argv += ["--overlay-src", str(client), "--overlay", str(cupper), str(cwork), "/gw/client"]
+            argv += ["--overlay-src", str(client), "--overlay", str(cupper), str(cwork), "/gw/client",
+                     "--bind", fresh_log(layer / "client-console.log"), "/gw/client/garrysmod/console.log"]
             for name in folders:
                 argv += ["--ro-bind", str(src / name), f"/gw/client/garrysmod/gamemodes/{name}"]
             argv += ["--ro-bind", addon, "/gw/client/garrysmod/addons/gw_harness",
@@ -300,8 +316,7 @@ def run_headless(src, name, map_name, timeout, only=None, mode="smoke"):
             except subprocess.TimeoutExpired:
                 os.killpg(proc.pid, signal.SIGKILL)
 
-    console = layer / "upper/garrysmod/console.log"
-    text = console.read_text(errors="replace") if console.exists() else stdout.read_text(errors="replace")
+    text = read_text(layer / "console.log") or read_text(stdout)
     try:
         result = json.loads(result_file.read_text())
     except (OSError, ValueError):
@@ -856,7 +871,7 @@ def build_registry(args, with_addons):
         for block in result.get("console_errors", [])[:10]:
             say(block, sys.stderr)
         die(f"the server did not write a registry ({'timed out' if result.get('timed_out') else 'see the errors above'}); "
-            f"console log in {RUN / 'dump/upper/garrysmod/console.log'}", 1)
+            f"console log in {RUN / 'dump/console.log'}", 1)
     for error in registry.get("meta", {}).get("errors", []):
         say(f"section failed in the game: {error}", sys.stderr)
     for error in result.get("errors", [])[:5]:
@@ -1119,8 +1134,9 @@ def end_session(proc, relay, group, folder):
     if relay:
         relay.terminate()
         relay.wait()
-    for console in (PLAY / "client-upper/garrysmod/console.log", PLAY / "upper/garrysmod/console.log"):
-        if console.exists():
+    # The game client hosts the session when it is installed; the server's log is used otherwise.
+    for console in (PLAY / "client-console.log", PLAY / "console.log"):
+        if console.exists() and console.stat().st_size:
             shutil.copy(console, folder / "console.log")
             (folder / "server-errors.json").write_text(json.dumps(scan_console(read_text(console)), indent=2))
             break
@@ -1643,6 +1659,27 @@ CLIP_SECONDS = 10        # the longest one highlight runs in the reel; longer sp
 CLIP_MARGIN = 1.5        # seconds kept before the first and after the last screenshot of a clip
 
 
+# What could be an IP address; redact() keeps only what ipaddress accepts. IPv4 runs first,
+# so the IPv4 tail of a mapped address (::ffff:192.0.2.1) goes too.
+IP_CANDIDATES = [re.compile(r"(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?!\w|\.\d)"),
+                 re.compile(r"(?<![\w:.])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?![\w:])")]
+
+
+def redact(text):
+    """`text` with every IP address in it replaced by [IP]. The report goes into a public
+    pull request, and what the game logs can name addresses on the machine that ran it."""
+    def swap(match):
+        try:
+            ipaddress.ip_address(match.group())
+        except ValueError:
+            return match.group()
+        return "[IP]"
+
+    for pattern in IP_CANDIDATES:
+        text = pattern.sub(swap, text)
+    return text
+
+
 def media_ref(path):
     """How the report and `gh --attach` both name a media file: its path relative to .gw."""
     return "./" + str(path.relative_to(OUT))
@@ -2030,8 +2067,8 @@ def build_report(embed=True):
     one short video and one screenshot per claim the playtest saw. The verdict is a commit
     status, not part of the report. The full check list and the playtest agent's whole
     report stay in .gw. Media is referenced by its path relative to .gw, which
-    `gh --attach` rewrites to the uploaded asset; with embed off it is left out.
-    Returns the report and the media files it references.
+    `gh --attach` rewrites to the uploaded asset; with embed off it is left out. IP
+    addresses in it are redacted. Returns the report and the media files it references.
     """
     media = []
 
@@ -2104,7 +2141,7 @@ def build_report(embed=True):
             lines += [f"<details><summary>{len(errors)} error(s) in the game console during play</summary>", "", "```"]
             lines += errors[:20] + ["```", "", "</details>", ""]
     lines.append(END)
-    (OUT / "report.md").write_text("\n".join(lines) + "\n")
+    (OUT / "report.md").write_text(redact("\n".join(lines) + "\n"))
     return OUT / "report.md", media
 
 
