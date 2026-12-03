@@ -166,6 +166,10 @@ def sandbox(src, layer, data, play=None, net=False):
         "--proc", "/proc", "--dev", "/dev",
         "--tmpfs", "/tmp", "--tmpfs", "/run", "--tmpfs", "/var", "--tmpfs", "/home",
         "--overlay-src", str(DS), "--overlay", str(upper), str(work), "/gw/ds",
+        # No sound device: ALSA reads only alsa.conf, which defines none, so the game's opens fail
+        # at once instead of reaching for the host's PipeWire, which can hang its start (the file
+        # says why). It's this harness's own file, not the played checkout's, which may predate it.
+        "--ro-bind", str(HARNESS / "alsa.conf"), "/gw/alsa.conf", "--setenv", "ALSA_CONFIG_PATH", "/gw/alsa.conf",
     ]
     if not net:
         argv.append("--unshare-net")
