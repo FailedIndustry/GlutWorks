@@ -1,0 +1,51 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "play-console-session-only",
+  "base": "main",
+  "pullRequest": 19
+ },
+ "revision": {
+  "base": "ffc7b33e5efba982916c8b0cade082e613444ac5",
+  "head": "f18d17848208ef656e2018a9628a8fc005ceb477",
+  "recordedAt": "2026-12-03T03:18:12Z"
+ },
+ "summary": "A play session's console.log held the player's whole Garry's Mod install log (70 MB, every past session, with IP addresses), copied up through the client's overlay, and its errors were reported as the session's. Each install's console.log is now an empty file of the run's, so a session keeps only what it logged. And IP addresses are replaced with [IP] in everything published: the report in the pull request and every string of the review packet.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 260,
+   "newFailures": 0,
+   "knownFailures": 1
+  }
+ },
+ "claims": [
+  {
+   "id": "a-session-keeps-only-its-own-console",
+   "title": "A session keeps only its own console",
+   "statement": "After `session run`, the session folder's console.log and server-errors.json hold only what that session's game logged: 18,451 bytes and 0 errors in a 15-second session, where main kept the install's whole 70 MB log ahead of the same bytes and reported 25,410 errors from past sessions. The install's own console.log is never read, copied up or changed. Headless runs read their own empty log the same way.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/gw",
+    "harness/README.md"
+   ]
+  },
+  {
+   "id": "nothing-published-names-an-ip-address",
+   "title": "Nothing published names an IP address",
+   "statement": "IP addresses in the report (written into the public pull request) and in every string of the review packet (pushed to refs/packets/<head> and handed to T3) are replaced with [IP]: a playtester's blocker or note, a person's marks, the claims and the console errors the report lists. Hashes, versions and media ids are left as they are.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/gw",
+    "harness/README.md",
+    "harness/tests/test_review_packet.py"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [],
+ "media": []
+}
