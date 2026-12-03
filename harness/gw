@@ -85,10 +85,10 @@ def say(msg, stream=None):
 
 def die(msg, code=2, **detail):
     """Exits with `code`. A JSON verb also prints {"ok": false, "error": msg, ...detail};
-    `session run` prints {"error": msg}."""
+    `session run` prints {"error": msg, ...detail}."""
     print(f"[gw] error: {msg}", file=sys.stderr)
     if JSON_MODE:
-        emit({"error": msg} if LINES else {"ok": False, "error": msg, **detail})
+        emit({"error": msg, **detail} if LINES else {"ok": False, "error": msg, **detail})
     sys.exit(code)
 
 
@@ -984,6 +984,115 @@ def frame_cap(args, by, record):
     return cap
 
 
+# Room on this machine for another game client. A machine that runs Garry's Mod clients for
+# several programs at once can install `gmod-room`, one admission check every launcher asks
+# before it starts one; where it is on PATH, `session run` asks it, and where it isn't, a
+# session starts as it always has. See "Room for the game" in harness/README.md.
+ROOM_WAIT = 1800  # s an agent's session waits for room by default; a person's asks once
+ROOM_POLL = 10    # s between asks while there's none
+ROOM_TOLD = 300   # s between reminders while the reasons stay the same
+ROOM_PHASE = "Waiting for room on this machine"
+
+
+def span(seconds):
+    return f"{seconds:.0f} s" if seconds < 120 else f"{seconds / 60:.0f} min"
+
+
+def room_wait(args, by):
+    """How long a session waits for room: `--room-wait`, else none for a person, whose runner
+    shows them at once why and can ask again, and ROOM_WAIT for an agent, whose runs are
+    unattended."""
+    wait = getattr(args, "room_wait", None)
+    if wait is None:
+        wait = 0 if by == "person" else ROOM_WAIT
+    if wait < 0:
+        die("--room-wait is a number of seconds, 0 to ask once", 2)
+    return wait
+
+
+def ask_room(tool, what, uncapped):
+    """One `gmod-room check`: (the hold, gmod-room's answer); the hold is None while there's no
+    room. A check that couldn't have the lock counts as no room yet."""
+    argv = [tool, "check", "--by", "glutworks-harness", "--gpu", "igpu", "--what", what, "--json"]
+    done = subprocess.run(argv + (["--uncapped"] if uncapped else []), capture_output=True, text=True, timeout=120)
+    if done.returncode == 3:
+        return None, {"ok": False, "why": [done.stderr.strip() or "gmod-room: another check held the lock"]}
+    try:
+        answer = json.loads(done.stdout)
+    except ValueError:
+        answer = None
+    if done.returncode not in (0, 1) or not isinstance(answer, dict):
+        die(f"gmod-room check failed (exit {done.returncode}): {(done.stderr or done.stdout).strip()}", 1)
+    return (answer.get("hold") if done.returncode == 0 else None), answer
+
+
+def take_room(by, uncapped, wait, folder):
+    """A hold on room for the session's game client (the sandbox draws on the iGPU: it has no
+    NVIDIA devices), waiting up to `wait` seconds while gmod-room says there's none: each new
+    set of reasons is a {"phase", "room"} line, and past the wait the {"error"} line carries
+    gmod-room's answer as `room`. None where gmod-room isn't installed. Until it is bound,
+    gmod-room keeps the hold only while this command runs, so a session that dies before the
+    game is started gives its room back without a release."""
+    tool = shutil.which("gmod-room")
+    if not tool:
+        return None
+    home = str(Path.home())
+    what = f"{'a person' if by == 'person' else 'an agent'}'s session, " + (
+        "~" + str(folder)[len(home):] if str(folder).startswith(home + "/") else str(folder))
+    began = time.monotonic()
+    shown, told = None, began
+    while True:
+        hold, answer = ask_room(tool, what, uncapped)
+        waited = time.monotonic() - began
+        if hold:
+            if shown is not None:
+                say(f"room for the game now, after {span(waited)}")
+                emit({"phase": "Preparing the sandbox"})
+            return hold
+        why = answer.get("why") or ["gmod-room gave no reason"]
+        heads = tuple(line.split(":")[0] for line in why if not line.startswith(" "))
+        if waited >= wait:
+            after = f" in {span(waited)}" if wait else " (`--room-wait SECONDS` waits for it)"
+            die(f"no room on this machine for the game client{after}. gmod-room says:\n" + "\n".join(why), 1, room=answer)
+        if heads != shown:
+            say(f"no room on this machine for the game client yet; waiting up to {span(wait)} "
+                f"(--room-wait) and asking every {ROOM_POLL} s. gmod-room says:\n" + "\n".join(why))
+            emit({"phase": ROOM_PHASE, "room": answer})
+            shown, told = heads, time.monotonic()
+        elif time.monotonic() - told >= ROOM_TOLD:
+            say(f"still no room after {span(waited)}: {'; '.join(heads)}")
+            told = time.monotonic()
+        time.sleep(max(0.0, min(ROOM_POLL, wait - waited)))
+
+
+def bind_room(hold, pid):
+    """Keeps `hold` for as long as process `pid` runs."""
+    tool = shutil.which("gmod-room")
+    if not (hold and pid and tool):
+        return
+    done = subprocess.run([tool, "bind", hold, str(pid)], capture_output=True, text=True, timeout=120)
+    if done.returncode:
+        say(f"warning: gmod-room could not keep this session's room ({(done.stderr or done.stdout).strip()}); "
+            "it counts the game all the same, as a client held by no one")
+
+
+def release_room(hold):
+    """Gives back the room once the session has ended (gmod-room would also drop the hold once
+    its process is gone, at its next write)."""
+    tool = shutil.which("gmod-room")
+    if hold and tool:
+        subprocess.run([tool, "release", hold], capture_output=True, timeout=120)
+
+
+def session_game(group):
+    """The game client (the process named `gmod`) in the session's process group, or None."""
+    for pid in os.listdir("/proc") if group else ():
+        stat = read_text(f"/proc/{pid}/stat") if pid.isdigit() else ""
+        if stat and stat.split(" (", 1)[1].rsplit(")", 1)[0] == "gmod" and int(stat.rsplit(")", 1)[1].split()[2]) == group:
+            return int(pid)
+    return None
+
+
 class Stopped(Exception):
     pass
 
@@ -1006,7 +1115,7 @@ def cmd_session_run(args):
     signal.signal(signal.SIGTERM, stopped)
     signal.signal(signal.SIGINT, stopped)
     folder = live_session()
-    proc = relay = group = None
+    proc = relay = group = hold = None
     try:
         emit({"phase": "Preparing the sandbox"})
         if args.claim:
@@ -1029,6 +1138,8 @@ def cmd_session_run(args):
                 # On the machine's own network the listen server takes this checkout's ports, on
                 # loopback, so sessions of other checkouts do not collide, and announces nothing.
                 client_cmd += f" -ip 127.0.0.1 -port {PORT} +clientport {PORT + 800} -nomaster -nohltv"
+            # Asked before anything is cleared, so a session refused for room leaves the sandbox as it was.
+            hold = take_room(args.by, not fps_max, room_wait(args, args.by), folder)
         rmtree(PLAY)
         ipc, channel = PLAY / "ipc", folder / "rpc"
         rmtree(channel)
@@ -1050,13 +1161,16 @@ def cmd_session_run(args):
             # A session of its own, so T3 Code's SIGTERM reaches only this process, which stops the rest in order.
             proc = subprocess.Popen(argv + ["/gw/session.sh"], env=env, stdin=subprocess.DEVNULL, stdout=log,
                                     stderr=subprocess.STDOUT, start_new_session=True)
+        # The sandbox holds the room from now on, past the 180 s gmod-room gives an unbound hold;
+        # once the game runs, the game does (below).
+        bind_room(hold, proc.pid)
         if client and not direct:
             # Relay the Steam client's local IPC port into the sandbox; see portproxy.py.
             relay = subprocess.Popen([sys.executable, str(HARNESS / "portproxy.py"), "--session", str(proc.pid), "host",
                                       str(ipc / "steam.sock"), str(STEAM_IPC_PORT)], stdin=subprocess.DEVNULL,
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         say(f"session {folder.name}: {'game client' if client else 'stand-in client'}, network {args.net}, "
-            f"port {PORT}; logs in {folder}")
+            f"port {PORT}{f', gmod-room hold {hold}' if hold else ''}; logs in {folder}")
         deadline, shown = time.time() + args.timeout, None
         while True:
             group = group or session_group(proc.pid)
@@ -1090,6 +1204,9 @@ def cmd_session_run(args):
                     die(f"the game exited while loading; see {folder / 'client.log'}", 1)
                 if time.time() > deadline:
                     die(f"the game did not finish loading within {args.timeout}s; see {folder / 'client.log'}", 1)
+            # The hold is the game's own for exactly as long as it runs, even past a session script
+            # that dies first; gmod-room counts it as the client it is (uncapped or not).
+            bind_room(hold, session_game(group or session_group(proc.pid)))
         emit({"ready": True})
         proc.wait()
         say("the game exited")
@@ -1101,6 +1218,7 @@ def cmd_session_run(args):
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         signal.signal(signal.SIGINT, signal.SIG_IGN)
         end_session(proc, relay, group, folder)
+        release_room(hold)
 
 
 def end_session(proc, relay, group, folder):
@@ -2864,6 +2982,9 @@ def main():
                    help=f"the game's frame cap, 0 for none (default: none for a person's session, else "
                         f"GMOD_FPS_MAX or {FPS_MAX}; never below the recording's 30)")
     p.add_argument("--timeout", type=int, default=240, help="seconds the game has to start and load the map")
+    p.add_argument("--room-wait", type=int, metavar="SECONDS",
+                   help=f"where gmod-room is installed, how long to wait for room for the game client (default: 0 "
+                        f"for a person's session, asking once; {ROOM_WAIT} for an agent's)")
     p.add_argument("--client-cmd", default=os.environ.get("GW_CLIENT_CMD") or None,
                    help="run this instead of the game client, with a dedicated server (default: GW_CLIENT_CMD)")
     p.set_defaults(fn=cmd_session_run, json_out=True, lines=True)
