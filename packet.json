@@ -1,0 +1,63 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "harness-room",
+  "base": "harness-no-sound",
+  "pullRequest": 96
+ },
+ "revision": {
+  "base": "d6bec37e7f13f3dc32461a3d59ab15fb8eb5c4e8",
+  "head": "6a88ed3345ecadac15a537c96c4cde593b10488c",
+  "recordedAt": "2026-12-03T03:16:58Z"
+ },
+ "summary": "Where gmod-room is installed (one admission check every Garry's Mod launcher on a machine asks), `session run` asks it for room for its game client, waits while there is none, and keeps the room for exactly as long as the game runs. Without gmod-room nothing changes.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 260,
+   "newFailures": 0,
+   "knownFailures": 1
+  }
+ },
+ "claims": [
+  {
+   "id": "a-session-asks-gmod-room-for-its-game-client-s-room",
+   "title": "A session asks gmod-room for its game client's room",
+   "statement": "Where gmod-room is on PATH, session run takes a hold for its game client (glutworks-harness, igpu, --uncapped without a frame cap) before it touches the sandbox, binds it to the sandbox at once and to the game once the map has loaded, and gives it back when the session ends (the game exits, SIGTERM, or a failed start); gmod-room show lists it while the session runs and not after.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/gw",
+    "harness/tests/test_room.py",
+    "harness/README.md"
+   ]
+  },
+  {
+   "id": "no-room-the-reasons-then-the-wait",
+   "title": "No room: the reasons, then the wait",
+   "statement": "With no room, session run prints {\"phase\": \"Waiting for room on this machine\", \"room\": gmod-room's answer} for each new set of reasons and waits, asking every 10 s, up to --room-wait (30 min for an agent, none for a person); past it, it exits 1 with {\"error\", \"room\"} and leaves the sandbox as it was.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/gw",
+    "harness/tests/test_room.py",
+    "harness/README.md"
+   ]
+  },
+  {
+   "id": "without-gmod-room-nothing-changes",
+   "title": "Without gmod-room, nothing changes",
+   "statement": "Where gmod-room isn't on PATH, or the client is a stand-in (--client-cmd), session run starts exactly as before: nothing is asked and nothing is said.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/gw",
+    "harness/tests/test_room.py"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [],
+ "media": []
+}
