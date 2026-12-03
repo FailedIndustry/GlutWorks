@@ -247,7 +247,10 @@ A run is a bubblewrap sandbox with:
 - in a session, only the desktop's X11 socket, bound in at `/tmp/.X11-unix/X0` with
   `DISPLAY` set to that path (never `:0`: with `--net direct` Xlib would find another
   desktop's abstract socket first), and no access to the home directory beyond Steam's own
-  folders, read-only, for the real client.
+  folders, read-only, for the real client;
+- no sound: no sound cards, and ALSA reads only `alsa.conf`, which defines no device, so the
+  game's opens fail at once and it runs silent. Left to the host's configuration, they reached
+  for the host's PipeWire, failed, and now and then hung the game's start (`alsa.conf` says why).
 
 Output goes to `.gw/` in the checkout (git-ignored), or `T3CODE_OUTPUT_PATH`.
 
