@@ -1,0 +1,52 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "harness-no-sound",
+  "base": "main",
+  "pullRequest": 95
+ },
+ "revision": {
+  "base": "ffc7b33e5efba982916c8b0cade082e613444ac5",
+  "head": "d6bec37e7f13f3dc32461a3d59ab15fb8eb5c4e8",
+  "recordedAt": "2026-12-03T03:15:33Z"
+ },
+ "summary": "The harness's sandboxed game clients could hang forever at start: the sandbox read the host's ALSA configuration, whose \"default\" is PipeWire's plugin, which can't reach PipeWire from the sandbox and now and then deadlocks as it fails. The sandbox now has no sound device. And a session stopped before `session run` found its process group now ends the game at once, where the game had run on for up to a second after `session run` exited.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 260,
+   "newFailures": 0,
+   "knownFailures": 1
+  }
+ },
+ "claims": [
+  {
+   "id": "the-sandbox-has-no-sound-device",
+   "title": "The sandbox has no sound device",
+   "statement": "Inside the harness's sandbox ALSA reads only harness/alsa.conf, which defines no device, so snd_pcm_open(\"default\") fails at once with \"Unknown PCM default\": 0 of 1,800 opens hung (0.04 ms each) in session run's game sandbox, against 14 of 1,800 on main, where each open reached for PipeWire's plugin and failed with \"Host is down\". A real game client still loads through session run and runs silent, as before, at the same CPU.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/alsa.conf",
+    "harness/gw",
+    "harness/README.md",
+    "harness/tests/test_sandbox.py"
+   ]
+  },
+  {
+   "id": "a-session-stopped-before-its-group-is-known-leaves-no-game-behind",
+   "title": "A session stopped before its group is known leaves no game behind",
+   "statement": "When session run is stopped before its start loop found the sandbox's process group, end_session finds the group itself and empties it, so a game client that ignores SIGTERM is gone when session run exits. On main only bwrap was stopped and the client ran on for up to a second, until session.sh's watchdog killed it.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/gw",
+    "harness/tests/test_sandbox.py"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [],
+ "media": []
+}
