@@ -274,8 +274,8 @@ the desktop T3 Code gives, prints `{"phase": ...}` lines while it starts and
 SIGTERM it stops the game, the server and the Steam relay and exits 0; a failure prints
 `{"error": ...}`, naming the log to read, and exits 1. `--client-cmd CMD` (or
 `GW_CLIENT_CMD`) runs a stand-in instead of the game client, with a dedicated server, which
-is how the harness is tested without the game. `--map`, `--fps-max` and `--timeout` are as
-in `--help`.
+is how the harness is tested without the game. `--map`, `--fps-max`, `--timeout` and
+`--room-wait` (below) are as in `--help`.
 
 The game client draws at most 30 frames a second (`fps_max`), so several can run beside
 someone playing on the same machine. `--fps-max N` sets the cap for a session, 0 for none,
@@ -283,6 +283,19 @@ and `GMOD_FPS_MAX=N` in the environment changes the default for agents' sessions
 session (`--by person`) has no cap unless `--fps-max` gives one, and a recorded session is
 never capped below the recording's 30. The cap is on the launch line: Garry's Mod blocks
 `fps_max` from Lua, so a session keeps it until it restarts.
+
+**Room for the game.** A machine that runs Garry's Mod clients for several programs at once
+can install `gmod-room`, one check every launcher there asks before it starts a client (how
+many run, how many draw on the integrated GPU, how much memory stays free). Where it is on
+`PATH`, `session run` asks it for room for the game client (on the integrated GPU, the only one
+the sandbox reaches; uncapped when the session has no frame cap) before it touches the sandbox,
+and keeps that room for exactly as long as the game runs. With no room it waits, asking every
+10 s, up to `--room-wait SECONDS`: 30 minutes by default for an agent's session, and none for a
+person's, whose runner shows them at once why. Each new set of reasons is a line `{"phase":
+"Waiting for room on this machine", "room": ...}`, and a session that gives up exits 1 with
+`{"error": ..., "room": ...}`; `room` is gmod-room's whole answer (`why` holds its reasons, one
+a line). Where `gmod-room` isn't installed nothing changes: nothing is asked and nothing is
+said. A stand-in client (`--client-cmd`) asks for no room.
 
 Network profiles (`--net`):
 
