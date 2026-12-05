@@ -56,8 +56,9 @@ if (SERVER) then
 		end)
 	end
 else
+	-- the model lit by its big tube as well as the world (the tube lights nothing else)
 	function ENT:Draw()
-		self:DrawModel()
+		ix.monitorBay.DrawModel(self)
 	end
 
 	-- the tubes are drawn with the translucent pass, over the model's own glass

@@ -11,7 +11,8 @@ at length gets crisp hardware (a lit panel); tubes, glow and scanlines go on mac
 This plugin draws them all.
 
 - **A grid** (`libs/sh_grid.lua`, `ix.display.Grid`): characters in rows, each with a style (normal,
-  bright, dim, inverse, alert, alert inverse). The server composes one and sends it encoded; a device
+  bright, dim, inverse, alert, alert inverse) and a scale (`GRID:Big`: a word up to eight cells tall,
+  for a count read from across a room). The server composes one and sends it encoded; a device
   that knows its content on the client takes its runs directly.
 - **A display** (`libs/cl_display.lua`, `ix.display.New`): a kind (how it makes light: `crt` a tube,
   `panel` a backlit colour liquid-crystal panel, `vfd` a fluorescent readout, `matrix` a board of lamps,
@@ -22,6 +23,7 @@ This plugin draws them all.
   character ROM (`libs/cl_dotfont.lua`) through a mask of their dots.
 - **A screen** (`DISPLAY:Surface`): one display's texture for one machine, painted when what it shows
   changes (`Changed`, `Stale`, `Paint`) and drawn onto the model's glass (`ix.display.Corners`, `Draw`),
-  with the glass's light on whoever stands at it (`Light`). A device can show a picture it renders itself
+  with the glass's light on whoever stands at it (`Light`), or, where a machine's screens would light too
+  much of the world, on the machine's own model only (`DrawLit`). A device can show a picture it renders itself
   (`ix.display.Picture`: a camera's feed) under the same glass.
 ]]

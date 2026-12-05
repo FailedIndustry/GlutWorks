@@ -364,6 +364,8 @@ end
 
 -- The tube's way: the backs of inverted runs, then the glow, then the letters, the cursor, whatever the
 -- device draws itself, the scanlines, and the glass darker at its top and bottom.
+local letterMatrix, letterScale = Matrix(), Vector(1, 1, 1)
+
 local function PaintTube(self, surfaceData, rows, cursorX, cursorY, extra)
 	local palette, backs = self.palette, self.backs
 	local background = palette.background
@@ -374,24 +376,24 @@ local function PaintTube(self, surfaceData, rows, cursorX, cursorY, extra)
 	cam.Start2D()
 		render.Clear(background.r, background.g, background.b, 255, true, true)
 
-		-- the backs of inverted runs, then the glow, then the letters
+		-- the backs of inverted runs, then the glow, then the letters (a scaled run `scale` cells a letter, its
+		-- row its bottom one)
 		for y, spans in ipairs(rows) do
 			for _, span in ipairs(spans) do
 				local back = backs[span.style]
 
 				if (back) then
+					local scale = span.scale or 1
+
 					surface.SetDrawColor(back)
-					surface.DrawRect(marginX + (span.column - 1) * cellW, marginY + (y - 1) * cellH + self.inset,
-						#span.text * cellW, cellH - self.inset * 2)
+					surface.DrawRect(marginX + (span.column - 1) * cellW, marginY + (y - scale) * cellH + self.inset,
+						#span.text * cellW * scale, cellH * scale - self.inset * 2)
 				end
 			end
 		end
 
 		-- the letters drawn stretched across, so each advance is one cell
-		local matrix = Matrix()
-
-		matrix:Scale(Vector(self.stretch, 1, 1))
-		cam.PushModelMatrix(matrix)
+		local matrix, scaled = letterMatrix, letterScale
 
 		for _, font in ipairs(self.glow > 0 and {self.glowName, self.fontName} or {self.fontName}) do
 			surface.SetFont(font)
@@ -399,16 +401,20 @@ local function PaintTube(self, surfaceData, rows, cursorX, cursorY, extra)
 			for y, spans in ipairs(rows) do
 				for _, span in ipairs(spans) do
 					if ((font == self.fontName or !backs[span.style]) and span.text:find("[^ ]")) then
+						local scale = span.scale or 1
+
+						scaled.x, scaled.y = self.stretch * scale, scale
+						matrix:SetScale(scaled)
+						cam.PushModelMatrix(matrix)
 						surface.SetTextColor(span.color or palette[span.style] or palette[display.NORMAL])
-						surface.SetTextPos((marginX + (span.column - 1) * cellW) / self.stretch,
-							marginY + (y - 1) * cellH + self.offsetY)
+						surface.SetTextPos((marginX + (span.column - 1) * cellW) / scaled.x,
+							(marginY + (y - scale) * cellH + self.offsetY * scale) / scale)
 						surface.DrawText(span.text)
+						cam.PopModelMatrix()
 					end
 				end
 			end
 		end
-
-		cam.PopModelMatrix()
 
 		if (display.CursorShown(cursorX)) then
 			surface.SetDrawColor(palette[display.BRIGHT])
@@ -961,6 +967,58 @@ function DISPLAY:Show(key, entity, corners, compose, every, extra, bRepaint)
 	self:Draw(glass, tl, tr, br, bl, entity:EntIndex())
 
 	return tl, br, out
+end
+
+-- The six faces of the light round a model, in the engine's order (+x, -x, +y, -y, +z, -z).
+local CUBE = {Vector(1, 0, 0), Vector(-1, 0, 0), Vector(0, 1, 0), Vector(0, -1, 0), Vector(0, 0, 1), Vector(0, 0, -1)}
+local glowLights = {{type = MATERIAL_LIGHT_POINT, color = Vector(), pos = Vector()}}
+
+--- Draws a machine's model (from its entity's Draw, in place of DrawModel) lit by the world and by its own
+--- glass, and lights nothing else with it: the world's light round the model is taken once a second (it
+--- stands still), and the glass's added as a point light at `pos` (a hand in front of its middle), for this
+--- model only. A light in the world (Light, below) costs the world's surfaces in its reach being lit again
+--- each frame; this costs a model drawn with its lighting set by hand.
+function DISPLAY:DrawLit(entity, pos)
+	if (!self.light or self.light <= 0) then
+		entity:DrawModel()
+		return
+	end
+
+	local lit, now = entity.ixDisplayLit, RealTime()
+
+	if (!lit or lit.at < now) then
+		local center = entity:WorldSpaceCenter()
+
+		lit = lit or {}
+		lit.at = now + 1
+
+		for i, face in ipairs(CUBE) do
+			lit[i] = render.ComputeLighting(center, face)
+		end
+
+		entity.ixDisplayLit = lit
+	end
+
+	local glow, color = glowLights[1], self.tintColors.light
+	local strength = self.light * 4 / 255
+
+	glow.color.x, glow.color.y, glow.color.z = color.r * strength, color.g * strength, color.b * strength
+	glow.pos = pos
+	glow.fiftyPercentDistance = self.lightSize * 0.5
+	glow.zeroPercentDistance = self.lightSize
+
+	render.SuppressEngineLighting(true)
+
+	for i = 1, 6 do
+		local face = lit[i]
+
+		render.SetModelLighting(i - 1, face.x, face.y, face.z)
+	end
+
+	render.SetLocalModelLights(glowLights)
+	entity:DrawModel()
+	render.SetLocalModelLights()
+	render.SuppressEngineLighting(false)
 end
 
 --- The glass's light on whoever stands at it, for a moment (call it each frame it should shine).

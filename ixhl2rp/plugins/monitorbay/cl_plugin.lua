@@ -5,30 +5,48 @@ local display = ix.display
 
 -- ------------------------------------------------------------------ the displays
 
--- Overwatch's white-phosphor tubes: one big, and small ones on the bay's arms, tall and square. They're made
--- the first time a bay is drawn, once every plugin (displays among them) has loaded.
-local big, tall, square
+-- Overwatch's white-phosphor tubes: one big, and small ones on the bay's arms (tall, long and square), and
+-- a strip of white fluorescent dots under its roof that crawls the post's log. They're made the first time a
+-- bay is drawn, once every plugin (displays among them) has loaded.
+--
+-- A small tube is seen from in front and from the side, past the bay's arms, which cover its edges from
+-- most places a player stands (an eighth of it from in front, more from the side) and at a few paces leave
+-- it a hand's width on the screen. So each shows one thing, large, in its middle: what it counts in letters
+-- two cells high, and the count in letters up to five.
+local big, strip
+local small = {}
 local feeds = {}
 local FEED_W, FEED_H = 320, 240
+local STRIP_COLS = 17
 
 local function Make()
 	if (big) then
 		return
 	end
 
+	-- the whole of the big tube's glass, under the bay's frame as well (else the model's own picture shows
+	-- round it); its margins keep the grid where the frame leaves it seen
 	big = display.New({name = "MonitorBay", kind = "crt", tint = "white", cols = 48, rows = 22,
-		width = 1024, height = 784, marginX = 36, marginY = 30})
-	tall = display.New({name = "MonitorBayTall", kind = "crt", tint = "white", cols = 9, rows = 14,
-		width = 320, height = 768, marginX = 18, marginY = 24, glow = 4, light = 0})
-	square = display.New({name = "MonitorBaySquare", kind = "crt", tint = "white", cols = 10, rows = 8,
-		width = 384, height = 384, marginX = 18, marginY = 22, glow = 4, light = 0})
+		width = 1024, height = 908, marginX = 80, marginY = 100})
+	strip = display.New({name = "MonitorBayStrip", kind = "vfd", tint = "white", cols = STRIP_COLS, rows = 1})
+
+	-- labelRow and valueRow are the bottom rows of what a tube counts and of its count
+	small.tall = display.New({name = "MonitorBayTall", kind = "crt", tint = "white", cols = 12, rows = 17,
+		width = 320, height = 656, marginX = 48, marginY = 40, glow = 4, light = 0,
+		labelRow = 6, valueRow = 13, valueScale = 5})
+	small.long = display.New({name = "MonitorBayLong", kind = "crt", tint = "white", cols = 12, rows = 23,
+		width = 320, height = 864, marginX = 48, marginY = 40, glow = 4, light = 0,
+		labelRow = 9, valueRow = 17, valueScale = 5})
+	small.square = display.New({name = "MonitorBaySquare", kind = "crt", tint = "white", cols = 12, rows = 7,
+		width = 384, height = 384, marginX = 58, marginY = 40, glow = 4, light = 0,
+		labelRow = 3, valueRow = 6, valueScale = 3})
 
 	-- each feed a picture the big tube shows greyed, in its own white
 	for i = 1, 4 do
 		feeds[i] = {picture = display.Picture(GetRenderTarget("ixMonitorBayFeed" .. i, FEED_W, FEED_H))}
 	end
 
-	bay.Made(tall, square)
+	bay.Made(small)
 end
 
 local function Clock(format)
@@ -52,7 +70,7 @@ local function Place(entity)
 	end
 end
 
--- A machine's name on a tube nine letters wide: where it stands (cut to six) and its number among its kind.
+-- A machine's name in the log: where it stands (cut to six) and its number among its kind.
 local function Label(entity, prefix, index)
 	return string.format("%s %02d", (Place(entity) or prefix):sub(1, 6), index)
 end
@@ -69,7 +87,7 @@ local CAMERA_MODELS = {
 
 -- What the city's machines are doing, looked at once a second, and a log of each change.
 local city = {locks = {}, fields = {}, rations = {}, cameras = 0, units = 0, citizens = 0, unitNames = {},
-	events = {}, writes = 0}
+	events = {}, writes = 0, issued = 0, crawl = "NO CHANGES LOGGED   ", crawlAt = 0, crawled = -1}
 local known = {}
 local FIELD_MODES = {"OFF", "CARDS", "UNITS"}
 
@@ -77,6 +95,38 @@ local function Event(text)
 	table.insert(city.events, 1, Clock("%H:%M") .. " " .. text)
 	city.events[25] = nil
 	city.writes = city.writes + 1
+end
+
+-- What the strip under the roof crawls: the newest changes first, then each machine as it stands and who's
+-- on duty. A new change starts it again from the front.
+local function Crawl()
+	local parts = {}
+
+	for i = 1, math.min(#city.events, 6) do
+		parts[#parts + 1] = city.events[i]
+	end
+
+	if (#parts == 0) then
+		parts[1] = "NO CHANGES LOGGED"
+	end
+
+	for _, list in ipairs({city.locks, city.fields, city.rations}) do
+		for _, machine in ipairs(list) do
+			parts[#parts + 1] = machine.label .. " " .. machine.state
+		end
+	end
+
+	if (#city.unitNames > 0) then
+		parts[#parts + 1] = "ON DUTY " .. string.upper(table.concat(city.unitNames, ", "))
+	end
+
+	local text = table.concat(parts, "   ") .. "   +++   "
+
+	if (city.writes != city.crawled) then
+		city.crawled, city.crawlAt = city.writes, RealTime()
+	end
+
+	city.crawl = text
 end
 
 local function Look()
@@ -116,6 +166,7 @@ local function Look()
 		seen[dispenser] = state
 
 		if (known[dispenser] and known[dispenser] != state and state == "DISPENSING") then
+			city.issued = city.issued + 1
 			Event(label .. " RATION")
 		end
 	end
@@ -140,6 +191,7 @@ local function Look()
 	end
 
 	known = seen
+	Crawl()
 end
 
 -- The watch post keeps its log whether anyone is at the bay or not.
@@ -149,7 +201,11 @@ timer.Create("ixMonitorBayLook", 1, 0, Look)
 
 local cameras, camerasAt = {}, 0
 local seenAt, watched, bFeedsChanged = 0, nil, false
-local feedTurn = 0
+
+-- Each feed is a fresh picture ten times a second, as a watch post's would be: the four take turns, one every
+-- fortieth of a second, whatever the frame rate.
+local FEED_RATE = 10
+local feedSlot = 0
 
 local function CameraName(camera)
 	return Place(camera) or "SECTOR"
@@ -173,8 +229,32 @@ local function Eye(camera)
 	return camera:GetPos() + camera:GetForward() * 8, camera:GetAngles()
 end
 
--- One camera's picture a frame, in turn, while a bay's glass is being looked at: each of four feeds is a
--- quarter of the frame rate, as a watch post's feeds would be.
+local view = {x = 0, y = 0, w = FEED_W, h = FEED_H, fov = 80, aspectratio = FEED_W / FEED_H, drawviewmodel = false,
+	drawhud = false, drawviewer = true, dopostprocess = false, drawmonitors = false}
+
+local function Film(i)
+	local camera, feed = cameras[i], feeds[i]
+
+	if (!IsValid(camera)) then
+		camerasAt = 0
+		return
+	end
+
+	view.origin, view.angles = Eye(camera)
+
+	display.capturing = true
+	render.PushRenderTarget(feed.picture.texture)
+		render.RenderView(view)
+	render.PopRenderTarget()
+	display.capturing = false
+
+	big:Ready(feed.picture)
+
+	feed.camera = camera
+	bFeedsChanged = true
+end
+
+-- The feeds run only while a bay's glass is being looked at.
 hook.Add("PreRender", "ixMonitorBayFeeds", function()
 	if (!IsValid(watched) or RealTime() - seenAt > 0.3) then
 		return
@@ -197,35 +277,26 @@ hook.Add("PreRender", "ixMonitorBayFeeds", function()
 		end)
 	end
 
-	if (#cameras == 0) then
+	local count = math.min(#cameras, 4)
+
+	if (count == 0) then
 		return
 	end
 
-	feedTurn = feedTurn % math.min(#cameras, 4) + 1
+	-- the turns due since the last frame: at most one round, so a look back after a while brings each up to date
+	local slot = math.floor(now * FEED_RATE * 4)
 
-	local camera, feed = cameras[feedTurn], feeds[feedTurn]
+	feedSlot = math.max(feedSlot, slot - 4)
 
-	if (!IsValid(camera)) then
-		camerasAt = 0
-		return
+	for turn = feedSlot + 1, slot do
+		local i = turn % 4 + 1
+
+		if (i <= count) then
+			Film(i)
+		end
 	end
 
-	local origin, angles = Eye(camera)
-
-	display.capturing = true
-	render.PushRenderTarget(feed.picture.texture)
-		render.RenderView({
-			origin = origin, angles = angles, x = 0, y = 0, w = FEED_W, h = FEED_H, fov = 80,
-			aspectratio = FEED_W / FEED_H, drawviewmodel = false, drawhud = false, drawviewer = true,
-			dopostprocess = false, drawmonitors = false,
-		})
-	render.PopRenderTarget()
-	display.capturing = false
-
-	big:Ready(feed.picture)
-
-	feed.camera = camera
-	bFeedsChanged = true
+	feedSlot = slot
 end)
 
 -- ------------------------------------------------------------------ the big tube
@@ -277,113 +348,100 @@ local function DrawFeeds(made)
 	end
 end
 
--- ------------------------------------------------------------------ the small tubes
+-- ------------------------------------------------------------------ the strip under the roof
 
--- A small tube's screen: a heading and lines under it.
-local function Small(made, heading, lines, style)
-	local grid = display.Grid(made.cols, made.rows)
+local CRAWL_STEP = 0.18
 
-	grid:Text(1, 1, heading)
-	grid:Bar(1, display.INVERSE)
+local function ComposeStrip()
+	local grid = display.Grid(STRIP_COLS, 1)
+	local text = city.crawl
+	local offset = math.floor((RealTime() - city.crawlAt) / CRAWL_STEP) % #text
 
-	for i, line in ipairs(lines) do
-		grid:Text(1, i + 1, line, style)
-	end
+	grid:Text(1, 1, (text .. text .. text):sub(offset + 1, offset + STRIP_COLS), display.BRIGHT)
 
 	return grid
 end
 
-local function List(entries, height)
-	local lines = {}
+-- ------------------------------------------------------------------ the small tubes
 
-	for i = 1, math.min(#entries, height) do
-		lines[#lines + 1] = entries[i]
-	end
+-- A small tube's screen: what it counts, then the count, each centred and as large as it fits.
+local function Value(made, label, value, style)
+	local grid = display.Grid(made.cols, made.rows)
 
-	return lines
+	grid:Big(made.labelRow, label, display.NORMAL, 2)
+	grid:Big(made.valueRow, value, style or display.BRIGHT, made.valueScale)
+
+	return grid
 end
 
--- each machine on two lines: its label, then its state indented
-local function Machines(machines, width)
-	local lines = {}
-
-	for _, machine in ipairs(machines) do
-		lines[#lines + 1] = machine.label
-		lines[#lines + 1] = " " .. machine.state:sub(1, width - 1)
+-- how many of these machines are in a state, of how many, or a dash with none
+local function Of(machines, state)
+	if (#machines == 0) then
+		return "--"
 	end
 
-	return lines
+	local count = 0
+
+	for _, machine in ipairs(machines) do
+		count = count + ((machine.state == state or (state == "UP" and machine.state != "OFF")) and 1 or 0)
+	end
+
+	return count .. "/" .. #machines
 end
 
 local SMALL = {
 	clock = function(made)
-		return Small(made, "TIME", {"", Clock("%H:%M:%S"), Clock("%d.%m.%Y")}, display.BRIGHT)
+		local grid = display.Grid(made.cols, made.rows)
+
+		grid:Big(4, "TIME", display.NORMAL, 2)
+		grid:Big(9, Clock("%H"), display.BRIGHT, 4)
+		grid:Big(14, Clock("%M"), display.BRIGHT, 4)
+
+		return grid
 	end,
 	units = function(made)
-		local lines = {string.format("%d ON DUTY", city.units), ""}
-
-		for _, name in ipairs(city.unitNames) do
-			lines[#lines + 1] = name:upper():sub(1, made.cols)
-		end
-
-		return Small(made, "UNITS", List(lines, made.rows - 1))
+		return Value(made, "UNITS", city.units)
 	end,
 	citizens = function(made)
-		return Small(made, "CITIZENS", {string.format("%d IN CITY", city.citizens), "",
-			city.citizens > 0 and "MONITORED" or "NONE SEEN"})
+		return Value(made, "CIVS", city.citizens)
 	end,
 	events = function(made)
-		local lines = {}
-
-		for _, event in ipairs(city.events) do
-			lines[#lines + 1] = event:sub(1, 5)
-			lines[#lines + 1] = " " .. event:sub(7, 6 + made.cols - 1)
-		end
-
-		return Small(made, "EVENTS", List(#lines > 0 and lines or {"NONE YET"}, made.rows - 1))
+		return Value(made, "LOG", city.writes)
 	end,
 	fields = function(made)
-		local lines = Machines(city.fields, made.cols)
-
-		return Small(made, "FIELDS", List(#lines > 0 and lines or {"NONE"}, made.rows - 1))
+		return Value(made, "FIELDS", Of(city.fields, "UP"))
 	end,
 	locks = function(made)
-		local shut = 0
+		local refused = false
 
 		for _, lock in ipairs(city.locks) do
-			shut = shut + (lock.state == "SHUT" and 1 or 0)
+			refused = refused or lock.state == "REFUSED"
 		end
 
-		local lines = {string.format("%d/%d SHUT", shut, #city.locks), ""}
-
-		table.Add(lines, Machines(city.locks, made.cols))
-
-		return Small(made, "LOCKS", List(lines, made.rows - 1))
+		return Value(made, "LOCKS", Of(city.locks, "SHUT"), refused and display.ALERT or nil)
 	end,
 	rations = function(made)
-		local lines = Machines(city.rations, made.cols)
-
-		return Small(made, "RATIONS", List(#lines > 0 and lines or {"NONE"}, made.rows - 1))
+		return Value(made, "RATION", city.issued)
 	end,
 	signal = function(made)
-		local lines = {}
+		local live = 0
 
 		for i = 1, 4 do
-			lines[#lines + 1] = string.format("CAM %02d %s", i, IsValid(cameras[i]) and "\127\127\127\127" or "----")
+			live = live + (IsValid(cameras[i]) and 1 or 0)
 		end
 
-		return Small(made, "SIGNAL", lines)
+		return Value(made, "FEEDS", live .. "/4")
 	end,
 	cameras = function(made)
-		return Small(made, "CAMERAS", {string.format("%d IN CITY", city.cameras)})
+		return Value(made, "CAMS", city.cameras)
 	end,
 	sector = function(made, entity)
-		return Small(made, "SECTOR", {CameraName(entity), "", string.format("%d PRESENT", city.units + city.citizens)})
+		return Value(made, "AREA", Place(entity) or "--")
 	end,
 	standby = function(made)
 		local grid = display.Grid(made.cols, made.rows)
 
-		grid:Center(math.floor(made.rows / 2), "STANDBY", display.DIM)
+		grid:Center(math.floor(made.rows / 2) + 1, "STANDBY", display.DIM)
 
 		return grid
 	end,
@@ -399,15 +457,15 @@ local SMALL_SCREENS = {
 		Vector(-4.50, -40.81, -45.72), Vector(-0.42, -56.04, -45.72)}},
 	{made = "square", show = "signal", corners = {Vector(11.68, -78.41, 36.52), Vector(1.53, -60.83, 36.52),
 		Vector(1.53, -60.83, 16.16), Vector(11.68, -78.41, 16.16)}},
-	{made = "tall", show = "events", corners = {Vector(10.28, -76.86, 11.76), Vector(2.40, -63.20, 11.76),
+	{made = "long", show = "events", corners = {Vector(10.28, -76.86, 11.76), Vector(2.40, -63.20, 11.76),
 		Vector(2.40, -63.20, -29.93), Vector(10.28, -76.86, -29.93)}},
 	{made = "tall", show = "fields", corners = {Vector(26.23, -95.38, 16.71), Vector(15.08, -84.23, 16.71),
 		Vector(15.08, -84.23, -15.72), Vector(26.23, -95.38, -15.72)}},
 	{made = "square", show = "sector", corners = {Vector(-5.18, 45.06, 44.12), Vector(0.08, 64.67, 44.12),
 		Vector(0.08, 64.67, 23.76), Vector(-5.18, 45.06, 23.76)}},
-	{made = "tall", show = "locks", corners = {Vector(-5.45, 44.06, 17.71), Vector(0.52, 66.34, 17.71),
+	{made = "long", show = "locks", corners = {Vector(-5.45, 44.06, 17.71), Vector(0.52, 66.34, 17.71),
 		Vector(0.52, 66.34, -48.77), Vector(-5.45, 44.06, -48.77)}},
-	{made = "tall", show = "rations", corners = {Vector(4.14, 72.61, 33.28), Vector(12.03, 86.27, 33.28),
+	{made = "long", show = "rations", corners = {Vector(4.14, 72.61, 33.28), Vector(12.03, 86.27, 33.28),
 		Vector(12.03, 86.27, -8.40), Vector(4.14, 72.61, -8.40)}},
 	{made = "square", show = "cameras", corners = {Vector(3.27, 70.24, -12.81), Vector(13.42, 87.82, -12.81),
 		Vector(13.42, 87.82, -33.17), Vector(3.27, 70.24, -33.17)}},
@@ -420,33 +478,41 @@ local SMALL_SCREENS = {
 }
 
 -- each small tube's display and what composes its screen, once the displays are made
-function bay.Made(tallMade, squareMade)
+function bay.Made(made)
 	for i, screen in ipairs(SMALL_SCREENS) do
-		local made = screen.made == "square" and squareMade or tallMade
+		local shape = made[screen.made]
 
 		screen.suffix = "_" .. i
-		screen.display = made
+		screen.display = shape
 		screen.compose = function(shown)
-			return SMALL[screen.show](made, shown)
+			return SMALL[screen.show](shape, shown)
 		end
 	end
 end
 
--- the big tube's glass as far as the bay's frame lets it be seen (its mesh runs on behind the frame)
-local BIG_GLASS = {Vector(-4.13, -28.8, 29.2), Vector(-4.13, 35.9, 29.2), Vector(-4.13, 35.9, -20.3),
-	Vector(-4.13, -28.8, -20.3)}
+-- the big tube's glass, all of it (model space, from its mesh), the strip's under the roof, and where the big
+-- tube's light comes from: a hand in front of its middle
+local BIG_GLASS = {Vector(-4.13, -30.64, 34.71), Vector(-4.13, 37.70, 34.71), Vector(-4.13, 37.70, -25.84),
+	Vector(-4.13, -30.64, -25.84)}
+local STRIP_GLASS = {Vector(21.07, -18.90, 39.33), Vector(21.07, 26.81, 39.33), Vector(18.44, 26.81, 35.42),
+	Vector(18.44, -18.90, 35.42)}
+local GLOW = Vector(5.87, 3.53, 4.44)
 
 -- ------------------------------------------------------------------ drawing a bay
+
+--- Draws a bay's model (from its Draw): lit by the world, and by its big tube, which lights nothing else.
+function bay.DrawModel(entity)
+	Make()
+	big:DrawLit(entity, entity:LocalToWorld(GLOW))
+end
 
 --- Draws a bay's tubes over its glass (from its DrawTranslucent).
 function bay.Draw(entity)
 	Make()
 
-	local index = entity:EntIndex()
+	entity.ixScreenKey = entity.ixScreenKey or ("ixMonitorBay" .. entity:EntIndex())
 
-	entity.ixScreenKey = entity.ixScreenKey or ("ixMonitorBay" .. index)
-
-	local tl, br, out = big:Show(entity.ixScreenKey, entity, BIG_GLASS, ComposeBig, 0.5, DrawFeeds, bFeedsChanged)
+	local tl, _, out = big:Show(entity.ixScreenKey, entity, BIG_GLASS, ComposeBig, 0.5, DrawFeeds, bFeedsChanged)
 
 	bFeedsChanged = false
 
@@ -456,11 +522,9 @@ function bay.Draw(entity)
 		seenAt, watched = RealTime(), entity
 	end
 
+	strip:Show(entity.ixScreenKey .. "_strip", entity, STRIP_GLASS, ComposeStrip, CRAWL_STEP / 3)
+
 	for _, screen in ipairs(SMALL_SCREENS) do
 		screen.display:Show(entity.ixScreenKey .. screen.suffix, entity, screen.corners, screen.compose, 1)
-	end
-
-	if (tl) then
-		big:Light(index + 4096, tl, br, out)
 	end
 end
