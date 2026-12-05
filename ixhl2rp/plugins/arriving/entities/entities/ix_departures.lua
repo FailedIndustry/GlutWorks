@@ -11,6 +11,7 @@ ENT.Spawnable = false
 ENT.bNoPersist = true
 ENT.bInteractive = true
 ENT.PhysgunDisabled = true
+ENT.RenderGroup = RENDERGROUP_BOTH
 
 ENT.model = "models/props_combine/combine_booth_short01a.mdl"
 
@@ -25,6 +26,19 @@ function ENT:Initialize()
 end
 
 if (CLIENT) then
+	function ENT:Draw()
+		self:DrawModel()
+	end
+
+	-- the board is drawn with the translucent pass, over the booth's own screen (cl_board.lua)
+	function ENT:DrawTranslucent()
+		local PLUGIN = ix.plugin.list.arriving
+
+		if (PLUGIN) then
+			PLUGIN:DrawDeparturesBoard(self)
+		end
+	end
+
 	function ENT:OnPopulateEntityInfo(container)
 		local name = container:AddRow("name")
 		name:SetImportant()
