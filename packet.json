@@ -1,0 +1,200 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "displays",
+  "base": "main",
+  "pullRequest": 98
+ },
+ "revision": {
+  "base": "ffc7b33e5efba982916c8b0cade082e613444ac5",
+  "head": "aa164ed97681790ed3791e9250e14e1ea57c7c1c",
+  "recordedAt": "2026-12-07T02:39:52Z"
+ },
+ "summary": "The regime's screens drawn one way (ix.display), Overwatch's monitor bay with live camera feeds at ten frames a second and large counts on its side tubes, and the departures booth's board of amber lamps.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 261,
+   "newFailures": 0,
+   "knownFailures": 1
+  },
+  "playtest": {
+   "by": "agent",
+   "model": "claude-opus-5-5"
+  }
+ },
+ "claims": [
+  {
+   "id": "monitor-bay",
+   "title": "Monitor bay",
+   "statement": "Overwatch's monitor bay shows four Combine cameras live on its big tube, each picture refreshed ten times a second; each small tube shows one large count under its label, readable from in front and 45 degrees to each side; a white fluorescent strip under the roof crawls the post's log; using the ration dispenser adds one to RATION and LOG. The big tube lights the bay's own model, not the ground or the player.",
+   "result": "seen",
+   "playable": true,
+   "observed": "I took a ration from the dispenser beside the bay, and its RATION and LOG tubes went from 0 to 1 while the strip under the roof crawled the new entry.",
+   "evidence": [
+    {
+     "id": "monitor-bay-clip",
+     "kind": "clip",
+     "media": "sha256:b9cb95091a7cfd5b631c90a3c72c37c14a3b8d64cef7a331e2c1608488b27375",
+     "recording": "sha256:bea1c4994c30b859a548f96f30d52b3639125e1f5e940356ad4b9f1386bddba5",
+     "startMs": 144644,
+     "endMs": 171548
+    },
+    {
+     "id": "monitor-bay-shot",
+     "kind": "image",
+     "media": "sha256:a8ef4bf5e6ce22d52cb2e2fec4091a0bfaab4005434255f5a9f67a0f383c4159"
+    },
+    {
+     "id": "monitor-bay-shot-2",
+     "kind": "image",
+     "media": "sha256:28956fde9d6628a163fc6991e3088047f5b654e1cdeabeba6d081bb25e6af666"
+    },
+    {
+     "id": "monitor-bay-shot-3",
+     "kind": "image",
+     "media": "sha256:f5b968e5846698eb6506dc43949cc08c0a0390464486f0fafc15f08b7805bb0d"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/monitorbay/",
+    "ixhl2rp/plugins/displays/libs/cl_display.lua",
+    "ixhl2rp/plugins/displays/libs/sh_grid.lua",
+    "ixhl2rp/plugins/displays/sh_plugin.lua",
+    "harness/addon/gw_harness/lua/gw_harness/tours/monitor-bay.lua"
+   ]
+  },
+  {
+   "id": "departures-board",
+   "title": "Departures board",
+   "statement": "The departures booth carries a board of amber lamps on its glass: DEPARTURES and the time, the outbound and inbound trains, and a dim crawling line saying what to do.",
+   "result": "seen",
+   "playable": true,
+   "observed": "The booth's glass carries an amber dot board reading DEPARTURES with the time, the OUTBOUND and INBOUND lines, and a dim crawling instruction row.",
+   "evidence": [
+    {
+     "id": "departures-board-shot",
+     "kind": "image",
+     "media": "sha256:b098c8db9beedb5341f9371f22cdec74cc7f6c996cc2f08c33a3b63c8d29b63b"
+    },
+    {
+     "id": "departures-board-shot-2",
+     "kind": "image",
+     "media": "sha256:db3ee4f7f19cee82d8f3b46470ee34159a456a6cff0b698ee96bd2c573f4615c"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/arriving/",
+    "ixhl2rp/plugins/displays/libs/cl_dotfont.lua",
+    "harness/addon/gw_harness/lua/gw_harness/tours/departures-board.lua"
+   ]
+  },
+  {
+   "id": "large-text-on-a-grid-round-trips",
+   "title": "Large text on a grid round-trips",
+   "statement": "A grid with scaled text (GRID:Big, up to eight cells) encodes and decodes to the same runs its client paints; a scale past eight is held at eight.",
+   "result": "seen",
+   "observed": "A grid with big text encoded and decoded to identical runs on the server, and a scale of 30 came out as 8 on the client.",
+   "evidence": [
+    {
+     "id": "large-text-on-a-grid-round-trips-shot",
+     "kind": "image",
+     "media": "sha256:f59f6003d1b1c65f925d60d793a630fe4b11916ca578cfce43591a913fc1ef12"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/displays/libs/sh_grid.lua",
+    "harness/addon/gw_harness/lua/gw_harness/checks/62_displays.lua"
+   ]
+  },
+  {
+   "id": "plugin-docs",
+   "title": "Plugin docs",
+   "statement": "docs/plugins.md describes displays and monitorbay as built: the bay's feed rate, its counts and strip, its model-only light and its cost.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "docs/plugins.md"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [
+  {
+   "text": "The RATION and LOG counts are kept separately by each player's game, which checks the dispenser once a second, so a player who joins later starts at 0 and a dispense shorter than a second could be missed.",
+   "evidence": []
+  },
+  {
+   "text": "The ration count only goes up about 12 s after Use, when the dispenser shows DISPENSING; the tour's \"then come back\" step says nothing about the wait.",
+   "evidence": []
+  },
+  {
+   "text": "`GRID:Big` also caps the scale at the row number, because big text grows upward from its row, so `Big(3, …, 12)` gives scale 3; the docs only say \"up to eight cells tall\".",
+   "evidence": []
+  },
+  {
+   "text": "My first `/Tour monitor-bay`, sent straight after `/ArrivingSkip`, did nothing; it worked when I sent it again a few seconds later.",
+   "evidence": []
+  }
+ ],
+ "media": [
+  {
+   "id": "sha256:b9cb95091a7cfd5b631c90a3c72c37c14a3b8d64cef7a331e2c1608488b27375",
+   "file": "media/b9cb95091a7cfd5b631c90a3c72c37c14a3b8d64cef7a331e2c1608488b27375.mp4",
+   "type": "video/mp4",
+   "bytes": 1758637,
+   "durationMs": 26933,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:a8ef4bf5e6ce22d52cb2e2fec4091a0bfaab4005434255f5a9f67a0f383c4159",
+   "file": "media/a8ef4bf5e6ce22d52cb2e2fec4091a0bfaab4005434255f5a9f67a0f383c4159.png",
+   "type": "image/png",
+   "bytes": 1347222,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:28956fde9d6628a163fc6991e3088047f5b654e1cdeabeba6d081bb25e6af666",
+   "file": "media/28956fde9d6628a163fc6991e3088047f5b654e1cdeabeba6d081bb25e6af666.png",
+   "type": "image/png",
+   "bytes": 1357839,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:f5b968e5846698eb6506dc43949cc08c0a0390464486f0fafc15f08b7805bb0d",
+   "file": "media/f5b968e5846698eb6506dc43949cc08c0a0390464486f0fafc15f08b7805bb0d.png",
+   "type": "image/png",
+   "bytes": 1290152,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:b098c8db9beedb5341f9371f22cdec74cc7f6c996cc2f08c33a3b63c8d29b63b",
+   "file": "media/b098c8db9beedb5341f9371f22cdec74cc7f6c996cc2f08c33a3b63c8d29b63b.png",
+   "type": "image/png",
+   "bytes": 905962,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:db3ee4f7f19cee82d8f3b46470ee34159a456a6cff0b698ee96bd2c573f4615c",
+   "file": "media/db3ee4f7f19cee82d8f3b46470ee34159a456a6cff0b698ee96bd2c573f4615c.png",
+   "type": "image/png",
+   "bytes": 1011563,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:f59f6003d1b1c65f925d60d793a630fe4b11916ca578cfce43591a913fc1ef12",
+   "file": "media/f59f6003d1b1c65f925d60d793a630fe4b11916ca578cfce43591a913fc1ef12.png",
+   "type": "image/png",
+   "bytes": 1241089,
+   "width": 1280,
+   "height": 720
+  }
+ ]
+}
