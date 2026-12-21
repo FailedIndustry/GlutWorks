@@ -44,6 +44,8 @@ Making a character is a scene, not a screen.
   asks who comes into the city: your characters, and someone new. The one who left stays away till chosen
   again; whoever is chosen rides in on the same train. One of your characters is in the city at a time,
   so nobody swaps characters for an advantage. Joining with all of yours away puts you on that train.
+  The booth's board is transit's amber lamps (`cl_board.lua`, drawn through `displays`): the time, the
+  trains, and what to do, crawling along its bottom row.
 
 Not yet: an officer player at the desk, the number worn on a patch, other places to switch from (your
 flat), and a train that really pulls into a station on the map.
@@ -149,6 +151,7 @@ ix.util.Include("sh_layout.lua")
 ix.util.Include("sv_names.lua")
 ix.util.Include("sv_plugin.lua")
 ix.util.Include("cl_plugin.lua")
+ix.util.Include("cl_board.lua")
 
 -- The intake clerk's words, heard by those near the desk (the server picks them).
 ix.chat.Register("intake", {
