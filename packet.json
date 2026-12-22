@@ -1,0 +1,124 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "gr-namespace",
+  "base": "main",
+  "pullRequest": 91
+ },
+ "revision": {
+  "base": "bc460cd53693602c6a1de66a15b201f3fe98526e",
+  "head": "6bcb7ed300a7f588443629634dbf64b7b770a447",
+  "recordedAt": "2026-12-22T21:11:40Z"
+ },
+ "summary": "Every prefixed name moves from ix to gr, Helix's untouched ones included: the global table, libraries, functions and fields, commands, convars, net messages, timers and hook ids, entity classes and database tables. Nothing a player sees changes. Saves that name a class or table by its old name are carried at every start. harness/gw lint errors on any name spelled ix. UPSTREAM.md now says, system by system, how much of gears/ is still Helix's and so what's left to replace; lint fails when it's out of date.",
+ "status": {
+  "verdict": "fail",
+  "checks": {
+   "passed": 268,
+   "newFailures": 1,
+   "knownFailures": 0
+  }
+ },
+ "claims": [
+  {
+   "id": "arriving-plays-as-before-under-gr-names",
+   "title": "Arriving by train plays as before",
+   "statement": "A new player wakes in a train cabin, changes their body at the mirror, rides in, steps onto the platform and is let into the city at the intake desk under the name they give, as before the rename.",
+   "result": "untested",
+   "playable": true,
+   "evidence": [],
+   "paths": [
+    "ixhl2rp/plugins/arriving/",
+    "ixhl2rp/plugins/arriving/entities/entities/gr_arriving_mirror.lua",
+    "ixhl2rp/plugins/arriving/entities/entities/gr_intake_clerk.lua"
+   ]
+  },
+  {
+   "id": "datapad-items-doors-and-locks-play-as-before-under-gr-names",
+   "title": "The datapad, an item, a door, a Combine lock and a crate play as before",
+   "statement": "The datapad opens on Carry, an item's action (Drink) uses it and leaves its empty can, Body shows a wound, a plain door opens with E, a Combine officer unlocks and locks a Combine lock, whose door opens only while it is unlocked, and E on a crate shows its contents in the datapad, where T takes a Bandage out of it into the player's pockets.",
+   "result": "untested",
+   "playable": true,
+   "evidence": [],
+   "paths": [
+    "ixhl2rp/plugins/datapad/",
+    "ixhl2rp/entities/entities/gr_combinelock.lua",
+    "ixhl2rp/plugins/survivaladditions/",
+    "gears/plugins/containers/",
+    "gears/gamemode/core/libs/sh_storage.lua"
+   ]
+  },
+  {
+   "id": "monitor-bay",
+   "title": "The monitor bay plays as before",
+   "statement": "Overwatch's monitor bay (gr_monitor_bay) draws as it did before the rename: four Combine cameras live on its big tube, one large count under its label on each small tube, and a white fluorescent strip under the roof crawling the post's log; using the ration dispenser adds one to RATION and LOG.",
+   "result": "untested",
+   "playable": true,
+   "evidence": [],
+   "paths": [
+    "ixhl2rp/plugins/monitorbay/",
+    "ixhl2rp/plugins/displays/"
+   ]
+  },
+  {
+   "id": "departures-board",
+   "title": "The departures board plays as before",
+   "statement": "The departures booth (gr_departures) carries its board of amber lamps as it did before the rename: DEPARTURES and the time, the outbound and inbound trains, and a dim crawling line saying what to do.",
+   "result": "untested",
+   "playable": true,
+   "evidence": [],
+   "paths": [
+    "ixhl2rp/plugins/arriving/",
+    "ixhl2rp/plugins/displays/libs/cl_dotfont.lua"
+   ]
+  },
+  {
+   "id": "saves-naming-a-class-or-table-by-its-old-name-are-carried-at-every-start",
+   "title": "Saves naming a class or table by its old name are carried at every start",
+   "statement": "A JSON string in data/gears that is exactly an ix_ class now registered as gr_ loads as the gr_ class; mysql:Create of a gr_ table renames the ix_ table holding its rows, Helix's core tables included; the gr_schema row moves to gr_characters; and every map's persisted entities, not only the first map's, move to the gr_ page. Look-alike strings, logs and a class still registered under its old name are left alone, and a second start changes nothing.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "gears/gamemode/core/sh_data.lua",
+    "gears/gamemode/core/libs/thirdparty/sv_mysql.lua",
+    "gears/gamemode/core/hooks/sv_hooks.lua",
+    "harness/addon/gw_harness/lua/gw_harness/checks/17_saving.lua",
+    "gears/gamemode/core/libs/sv_database.lua",
+    "gears/gamemode/init.lua"
+   ]
+  },
+  {
+   "id": "lint-errors-on-any-name-spelled-ix",
+   "title": "Lint errors on any name spelled ix",
+   "statement": "harness/gw lint errors on any prefixed name spelled ix (a function, a panel, a constant, a net message, an entity class, the console command); python3 harness/names.py rename moves them and a second run changes nothing; python3 harness/names.py changed lists the upstream names whose code we've changed.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/names.py",
+    "harness/names-upstream.json",
+    "harness/gw",
+    "AGENTS.md",
+    "UPSTREAM.md"
+   ]
+  },
+  {
+   "id": "what-s-left-of-helix-is-listed-by-system-and-can-t-go-stale",
+   "title": "What's left of Helix is listed by system, and can't go stale",
+   "statement": "UPSTREAM.md lists 23 systems of gears/ with how many names and lines of code in each are still Helix's, changed or ours; python3 harness/names.py checklist fills the figures in, and python3 harness/names.py check, so harness/gw lint, errors when a name changes kind, a line is edited or a file of gears/ is in no system. AGENTS.md and gears/README.md point to it.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "UPSTREAM.md",
+    "harness/names.py",
+    "harness/names-upstream.json",
+    "harness/tests/test_checklist.py",
+    "AGENTS.md",
+    "gears/README.md"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [],
+ "media": []
+}
