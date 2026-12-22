@@ -7,9 +7,11 @@ project's plugins (`ixhl2rp/`).
 
 - `gears/` is Gears, our fork of Helix: its upstream pin and our changes are in `UPSTREAM.md`,
   which says how a change to it is made. Fix a framework problem there; game behaviour goes
-  in a plugin. Its hooks are documented in `gears/docs/hooks/plugin.lua`.
+  in a plugin. Its hooks are documented in `gears/docs/hooks/plugin.lua`. We mean to replace what
+  is still Helix's in it: before adding to a system there, read its row in `UPSTREAM.md`'s
+  "What's left of Helix", and run `python3 harness/names.py checklist` after.
 - `ixhl2rp/schema` is the project's own schema: factions, classes, items, Combine logic.
-- `ixhl2rp/plugins` holds 59 plugins; 29 began as third-party code and most of those have
+- `ixhl2rp/plugins` holds the plugins; many began as third-party code and most of those have
   been changed here. `docs/plugins.md` has one row per plugin (what it owns, where it came
   from, what it depends on) and the rules that cut across plugins. Read it before deciding
   where a change goes.
@@ -41,7 +43,7 @@ The rules that are easiest to break:
   included, so a name never moves when we change its code. `harness/gw lint` errors on one spelled
   `ix`, and `python3 harness/names.py rename` moves it. What we've changed from Helix, the HL2RP
   schema or a third-party plugin is the tool's to say, not the prefix's:
-  `python3 harness/names.py changed`.
+  `python3 harness/names.py changed`; what's still Helix's is `UPSTREAM.md`'s checklist.
 - Only plugins go directly in `ixhl2rp/plugins/`. Helix loads every file there as one, a
   README included.
 

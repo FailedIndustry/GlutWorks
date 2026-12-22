@@ -659,8 +659,9 @@ def doc_findings():
 
 
 def name_findings():
-    """Names not at their prefix (AGENTS.md: ours are gr, upstream's untouched ones ix): what
-    harness/names.py's rename would change. Skipped where the checkout has no names.py."""
+    """Names still spelled ix (AGENTS.md: every name is gr), and figures in UPSTREAM.md's checklist of
+    what's left of Helix that the code no longer bears out: harness/names.py's to say. Skipped where
+    the checkout has no names.py."""
     script = REPO / "harness/names.py"
     if not script.is_file():
         return []

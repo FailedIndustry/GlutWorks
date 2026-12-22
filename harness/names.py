@@ -12,6 +12,8 @@ whitespace, comments and the rename itself), and untouched otherwise.
 
     harness/names.py changed [--ours] [--json]   the upstream names we've changed, and where
     harness/names.py inventory [--json]          every name: ours, changed or untouched
+    harness/names.py checklist [SYSTEM]          bring UPSTREAM.md's checklist of what's left of Helix
+                                                 up to date; with a system, list what's left there
     harness/names.py explain NAME... [--diff]    why a name is ours, changed or untouched
     harness/names.py rename [--dry-run]          move every `ix` name to `gr` (idempotent)
     harness/names.py check [--json]              what rename would change, as lint findings
@@ -21,13 +23,17 @@ whitespace, comments and the rename itself), and untouched otherwise.
                                                  --in-place moves only local branches no checkout
                                                  has out that match the branches they push to
 
-`harness/gw lint` runs `check`: any `ix` name in the code is an error, and in the docs a warning.
+`harness/gw lint` runs `check`: any `ix` name in the code is an error, in the docs a warning, and a
+figure in the checklist that the code no longer bears out is an error.
 The prefix alone isn't a name (the word `ix`, or `ix_` with nothing after it): the carry that moves
 saves to the new names uses it to find what was saved under the old ones.
 """
 
 import argparse
+import base64
 import difflib
+import fnmatch
+import functools
 import hashlib
 import json
 import os
@@ -35,7 +41,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -146,6 +152,7 @@ def neutral_string(body):
     return neutral_lowered(neutral(body))
 
 
+@functools.lru_cache(maxsize=None)
 def neutral(text):
     """Text with the renames undone, for comparing with upstream: gr back to ix, Gears to Helix."""
     text = re.sub(r"\bgr(?=[._A-Z0-9])", "ix", text)
@@ -176,6 +183,7 @@ _OPS2 = ("..", "==", "~=", "!=", "<=", ">=", "&&", "||", "::", "<<", ">>")
 _LONG_OPEN = re.compile(r"\[(=*)\[")
 
 
+@functools.lru_cache(maxsize=None)
 def lex(src):
     """Tokens of src, whitespace dropped, comments kept (kind "comment"). Never raises: an
     unterminated string or comment runs to the end of the file."""
@@ -440,6 +448,35 @@ class Code:
             else:
                 out.append(t.text)
         return " ".join(out)
+
+
+def display_lines(raw):
+    """A piece of Lua as lines of tokens: no comments or spacing, renames undone."""
+    lines, line, pos = defaultdict(list), 0, 0
+    for t in lex(raw):
+        if t.kind == "comment":
+            continue
+        line += raw.count("\n", pos, t.s)
+        pos = t.s
+        if t.kind == "str":
+            off, body = string_body(t)
+            lines[line].append(t.text[:off] + neutral_string(body) + t.text[off + len(body):])
+        elif t.kind in ("op", "kw") and t.text in OP_SYNONYMS:
+            lines[line].append(OP_SYNONYMS[t.text])
+        else:
+            lines[line].append(neutral_lowered(neutral_name(t.text)))
+    return [" ".join(v) for _, v in sorted(lines.items())]
+
+
+# A line of code that says nothing by itself: `end`, `} else {`, `return`.
+FILLER = re.compile(r"(?:\b(?:break|do|else|end|return|then)\b|\W)*")
+
+
+def line_digests(src):
+    """A digest of each line of code, 4 characters long, renames undone; comments, blank lines and
+    lines of only brackets and `end`s left out."""
+    return [base64.b64encode(hashlib.sha1(line.encode()).digest()[:3]).decode()
+            for line in display_lines(src) if not FILLER.fullmatch(line)]
 
 
 # --------------------------------------------------------------------------------------------
@@ -866,7 +903,8 @@ def digest(text):
 
 
 def build_baseline(helix_repo, hl2rp_repo):
-    """The manifest: for each upstream source, the names it has and its definitions' digests."""
+    """The manifest: each upstream name's definitions' digests, by the source that has it, and the digests
+    of each of Helix's files' lines of code (line_digests), under the name the file has here."""
     helix_pin, hl2rp_pin = upstream_pins()
     sources = {}
     helix_files = {k: v for k, v in git_tree_files(helix_repo, helix_pin).items() if not k.startswith("docs/")}
@@ -882,17 +920,15 @@ def build_baseline(helix_repo, hl2rp_repo):
         if path.endswith(".lua"):
             files = {k: v for k, v in files.items() if k == path}
         sources[f"plugin:{plugin}"] = (f"{path} at {commit[:10]}", facts_for(files, f"{plugin}:"))
-    manifest = {"sources": {}, "names": {}, "tables": set()}
-    names = defaultdict(lambda: {"in": [], "defs": []})
+    manifest = {"sources": {}, "names": defaultdict(dict), "tables": set(), "helix_lines": {}}
     for key, (label, facts) in sources.items():
         manifest["sources"][key] = label
         for name in facts.present | set(facts.defs):
-            entry = names[name]
-            entry["in"].append(key)
-            entry["defs"].extend(digest(d) for d in facts.defs.get(name, []))
+            manifest["names"][name][key] = sorted(digest(d) for d in facts.defs.get(name, []))
         manifest["tables"] |= facts.tables
-    manifest["names"] = {k: {"in": v["in"], "defs": sorted(v["defs"])} for k, v in sorted(names.items())}
     manifest["tables"] = sorted(manifest["tables"])
+    moves = entity_moves(helix_files)
+    manifest["helix_lines"] = {moved_path(rel, moves): "".join(line_digests(src)) for rel, src in helix_files.items()}
     return manifest, sources
 
 
@@ -928,9 +964,15 @@ class Provenance:
             if self._is_name(name):
                 self.kind[name] = self._decide(name)
 
+    def upstream_defs(self, name):
+        """The digests of upstream's definitions of a name, or None when no upstream has it."""
+        entry = self.base["names"].get(name)
+        if entry is None:
+            return [] if name in self.base["tables"] else None     # a table made inside another's {..}
+        return sorted(d for defs in entry.values() for d in defs)
+
     def defined(self, chain):
-        entry = self.base["names"].get(chain)
-        return bool(self.ours.defs.get(chain)) or bool(entry and entry["defs"]) or chain in self.tables
+        return bool(self.ours.defs.get(chain) or self.upstream_defs(chain)) or chain in self.tables
 
     def _is_name(self, chain):
         """A dotted chain is a name when it is defined (a function, or assigned outside a
@@ -945,21 +987,17 @@ class Provenance:
         return True
 
     def _decide(self, name):
-        entry = self.base["names"].get(name)
-        if entry is None and name in self.base["tables"]:
-            entry = {"defs": []}                 # a table upstream makes inside another's {..}
-        if entry is None:
+        theirs = self.upstream_defs(name)
+        if theirs is None:
             return OURS
         ours = sorted(digest(d) for d in self.ours.defs.get(name, []))
-        if not ours and entry["defs"]:
+        if theirs and not ours:
             self.removed.add(name)               # upstream defines it; we no longer do
-            return CHANGED
-        return CHANGED if ours != entry["defs"] else UNTOUCHED
+        return CHANGED if ours != theirs else UNTOUCHED
 
     def sources(self, name):
         """The upstream sources (manifest keys) that have the name."""
-        entry = self.base["names"].get(name)
-        return entry["in"] if entry else []
+        return list(self.base["names"].get(name, ()))
 
 
 def our_facts(root):
@@ -1130,6 +1168,96 @@ def rename_tree(root, dry=False):
 
 
 # --------------------------------------------------------------------------------------------
+# The checklist: how much of gears/ is still Helix's, by system (UPSTREAM.md)
+
+CHECKLIST_FILE = "UPSTREAM.md"
+CHECKLIST_ROW = re.compile(r"^\| [☐☑] \| (?P<title>[^|]+) \|.*\| (?P<where>[^|]+) \|$", re.M)
+
+
+CHECKLIST_FIGURES = ("Helix's names", "changed names", "our names", "Helix's lines", "our lines")
+
+
+def in_where(rel, pattern):
+    """Is a file of gears/ one a row's Where names: a folder (`plugins/doors/`), or a file by the end
+    of its path (`libs/sh_plugin.lua`, `cl_char*.lua`)?"""
+    return fnmatch.fnmatchcase("/" + rel, "*/" + pattern + ("*" if pattern.endswith("/") else ""))
+
+
+class Checklist:
+    """UPSTREAM.md's checklist against the code in gears/. Its rows' systems and files are written by
+    hand; the figures come from here. Only gears/ is read, against Helix alone, so nothing a plugin
+    does moves a figure: a panel a plugin of ours puts its own in place of is Helix's until it's gone
+    from gears/."""
+
+    def __init__(self, text, code, manifest):
+        self.text = text
+        self.here = {rel[len("gears/"):]: src for rel, src in code.items() if rel.startswith("gears/")}
+        self.helix = {rel: re.findall("....", lines) for rel, lines in manifest["helix_lines"].items()}
+        whole, self.home = Facts(), {}                       # name -> the file that makes it
+        for rel, src in sorted(self.here.items()):
+            facts = facts_for({rel: src})
+            whole.merge(facts)
+            for name in [*facts.defs, *facts.tables]:
+                self.home.setdefault(name, rel)
+        helix_names = {n: {"helix": by["helix"]} for n, by in manifest["names"].items() if "helix" in by}
+        self.kind = Provenance(whole, {**manifest, "names": helix_names}).kind
+        self.files = {}                                      # system -> its files, Helix's gone from here included
+        for m in CHECKLIST_ROW.finditer(text):
+            where = re.findall(r"`([^`]+)`", m["where"])
+            self.files[m["title"]] = sorted(rel for rel in set(self.here) | set(self.helix)
+                                            if any(in_where(rel, p) for p in where))
+
+    def names(self, title):
+        """{kind: [names]} of the names made in the system's files."""
+        out = {UNTOUCHED: [], CHANGED: [], OURS: []}
+        for name, kind in sorted(self.kind.items()):
+            if self.home.get(name) in self.files[title]:
+                out[kind].append(to_gr(name))
+        return out
+
+    def lines(self, files):
+        """(Helix's lines still here, how many it had, lines of ours) over some files."""
+        theirs = Counter(d for rel in files for d in self.helix.get(rel, ()))
+        here = Counter(d for rel in files if rel in self.here for d in line_digests(self.here[rel]))
+        left = (theirs & here).total()
+        return left, theirs.total(), here.total() - left
+
+    def filled(self):
+        """The text with every figure as the code has it."""
+        def row(m):
+            title = m["title"]
+            names = self.names(title)
+            left, had, lines = self.lines(self.files[title])
+            untouched, changed, ours = (len(names[kind]) for kind in (UNTOUCHED, CHANGED, OURS))
+            box = "☐" if left or names[UNTOUCHED] or names[CHANGED] else "☑"
+            return f"| {box} | {title} | {untouched} | {changed} | {ours} | {left:,} of {had:,} | {lines:,} | {m['where']} |"
+
+        return CHECKLIST_ROW.sub(row, self.text)
+
+    def findings(self):
+        """What's wrong with it, as lint findings: a figure the code doesn't bear out, a file of gears/
+        in no system or in two."""
+        def finding(path, line, message):
+            return {"path": path, "line": line, "severity": "error", "message": message}
+
+        if not self.files:
+            return [finding(CHECKLIST_FILE, 1, "the checklist of what's left of Helix is gone (names.py reads its rows)")]
+        out = []
+        for k, (old, new) in enumerate(zip(self.text.split("\n"), self.filled().split("\n"))):
+            if old != new:
+                was, now = ([c.strip("* ") for c in row.split("|")] for row in (old, new))
+                moved = "; ".join(f"{said} {a}, now {b}" for said, a, b in zip(CHECKLIST_FIGURES, was[3:], now[3:]) if a != b)
+                out.append(finding(CHECKLIST_FILE, k + 1, f"what's left of Helix is out of date on {now[2]}: "
+                                                          f"{moved or 'its tick'} (harness/names.py checklist)"))
+        for rel in sorted(self.here):
+            systems = [title for title, files in self.files.items() if rel in files]
+            if len(systems) != 1:
+                out.append(finding("gears/" + rel, 1, (f"in {len(systems)} systems of" if systems else "in no system of")
+                                   + f" {CHECKLIST_FILE}'s checklist: name it in one row's Where"))
+        return out
+
+
+# --------------------------------------------------------------------------------------------
 # Checking a tree: what rename would change, as lint findings
 
 CHANGED_WORD = re.compile(r"(?:ix|IX|gr|GR)\w*(?:\.\w+)*")
@@ -1160,7 +1288,7 @@ def _line_findings(path, number, old, new, severity):
 def check_tree(root):
     """What `rename` would change in a checkout, as lint findings ({path, line, severity,
     message}): an error for each ix name in the code (an entity file named for one included), a
-    warning for each in the docs."""
+    warning for each in the docs. Then what's wrong with the checklist."""
     _, code, texts = read_tree(root)
     out, moves = rename_files(code, texts)
     findings = []
@@ -1174,7 +1302,7 @@ def check_tree(root):
         cls = ENTITY_DIR.search(old).group(2)
         findings.append({"path": old, "line": 1, "severity": "error",
                          "message": f"{cls} is spelled ix: every name is gr, so its file is {new} (harness/names.py rename)"})
-    return findings
+    return findings + Checklist(texts.get(CHECKLIST_FILE, ""), code, load_manifest()).findings()
 
 
 # --------------------------------------------------------------------------------------------
@@ -1231,7 +1359,14 @@ class GitTrees:
         wanted = {rel: e[2] for rel, e in entries.items() if e[1] == "blob" and (is_code(rel) or is_text(rel))}
         data = self.blobs(sorted(set(wanted.values())))
         raw = {rel: data[sha] for rel, sha in wanted.items()}
-        out, moves = rename_files(*split_tree(raw))
+        code, texts = split_tree(raw)
+        out, moves = rename_files(code, texts)
+        doc = out.get(CHECKLIST_FILE, texts.get(CHECKLIST_FILE, ""))
+        if CHECKLIST_ROW.search(doc):            # a rewritten commit's checklist says what its code does
+            moved = {moved_path(rel, moves): out.get(rel, src) for rel, src in code.items()}
+            filled = Checklist(doc, moved, load_manifest()).filled()
+            if filled != doc:
+                out[CHECKLIST_FILE] = filled
         if not out and not moves:
             self.renamed[tree] = tree
             return tree
@@ -1393,6 +1528,35 @@ def cmd_inventory(args):
     return 0
 
 
+def cmd_checklist(args):
+    """Fills UPSTREAM.md's checklist in from the code; with a system, lists what's left there."""
+    _, code, texts = read_tree(args.root)
+    checklist = Checklist(texts[CHECKLIST_FILE], code, load_manifest())
+    if not args.system:
+        filled = checklist.filled()
+        changed = sum(a != b for a, b in zip(checklist.text.split("\n"), filled.split("\n")))
+        (Path(args.root) / CHECKLIST_FILE).write_text(filled)
+        # the total is only printed: a row of it in the file would conflict between any two branches that touch gears/
+        left, had, _ = (sum(n) for n in zip(*(checklist.lines(files) for files in checklist.files.values())))
+        print(f"names: {changed} row(s) of {CHECKLIST_FILE}'s checklist brought up to date; in all of gears/, "
+              f"{left:,} of Helix's {had:,} lines of code are left")
+        return 0
+    titles = [title for title in checklist.files if args.system.lower() in title.lower()]
+    if not titles:
+        print(f"no system called {args.system}; they are: " + "; ".join(checklist.files))
+        return 1
+    for title in titles:
+        files = checklist.files[title]
+        print("{}: {:,} of Helix's {:,} lines of code are still here, beside {:,} of ours"
+              .format(title, *checklist.lines(files)))
+        for rel in files:
+            print("  {:58} {:5,} of {:5,}   {:4,} ours".format("gears/" + rel, *checklist.lines([rel])))
+        for kind, names in checklist.names(title).items():
+            said = "still Helix's" if kind == UNTOUCHED else kind
+            print(f"  names {said} ({len(names)}): " + (", ".join(names) or "none"))
+    return 0
+
+
 def cmd_rename(args):
     changed, moves = rename_tree(args.root, dry=args.dry_run)
     for old, new in moves:
@@ -1400,21 +1564,6 @@ def cmd_rename(args):
     print(f"names: {len(changed)} file(s) {'would change' if args.dry_run else 'changed'}, "
           f"{len(moves)} entity file(s) {'would move' if args.dry_run else 'moved'}")
     return 0
-
-
-def display_lines(raw):
-    """A definition as lines of tokens: no comments or spacing, renames undone."""
-    code = Code("", raw)
-    lines = defaultdict(list)
-    for t in code.toks:
-        line = raw.count("\n", 0, t.s)
-        if t.kind == "str":
-            lines[line].append(neutral(t.text))
-        elif t.kind in ("op", "kw") and t.text in OP_SYNONYMS:
-            lines[line].append(OP_SYNONYMS[t.text])
-        else:
-            lines[line].append(neutral_name(t.text))
-    return [" ".join(v) for _, v in sorted(lines.items())]
 
 
 def upstream_clones(cache):
@@ -1553,6 +1702,10 @@ def main(argv=None):
     s.add_argument("--root", default=str(REPO))
     s.add_argument("--json", action="store_true")
     s.set_defaults(func=cmd_inventory)
+    s = sub.add_parser("checklist", help="bring UPSTREAM.md's checklist up to date, or list what's left in a system")
+    s.add_argument("system", nargs="?", help="a system's title there, or part of it")
+    s.add_argument("--root", default=str(REPO))
+    s.set_defaults(func=cmd_checklist)
     s = sub.add_parser("explain", help="why a name is ours, changed or untouched")
     s.add_argument("names", nargs="+", help="names, spelled gr or ix")
     s.add_argument("--root", default=str(REPO))
