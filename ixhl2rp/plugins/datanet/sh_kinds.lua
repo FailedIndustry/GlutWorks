@@ -126,3 +126,37 @@ datanet.RegisterKind("ix_dnet_relay", {
 	mount = "floor",
 	unbolt = 6,
 })
+
+-- Readers another part of the gamemode spawns and saves (the schema's Combine locks and forcefields): the datanet
+-- matches its state to them. Their access is in sv_readers.lua.
+datanet.RegisterKind("ix_combinelock", {
+	kind = "lock",
+	prefix = "L",
+	name = "Combine lock",
+	ports = 1,
+	slots = {"module", "stick"},
+	spawnedElsewhere = true,
+	legacyRealm = "regime",
+	reader = true,
+	-- a lock moves with its door: it is known by its door's place in the map
+	match = function(entity)
+		local door = entity.door
+
+		return IsValid(door) and door.MapCreationID and door:MapCreationID() > 0 and ("door:" .. door:MapCreationID()) or nil
+	end,
+})
+
+datanet.RegisterKind("ix_forcefield", {
+	kind = "field",
+	prefix = "F",
+	name = "Forcefield",
+	ports = 1,
+	alwaysRegime = true,
+	-- the entity's box spans the whole shield; these are on its emitter post (its origin)
+	port = Vector(0, 0, -20),
+	lamp = Vector(4, 0, 60),
+	slots = {"module", "stick"},
+	spawnedElsewhere = true,
+	legacyRealm = "regime",
+	reader = true,
+})

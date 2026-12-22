@@ -58,6 +58,16 @@ function table.Copy(t, seen)
 	return setmetatable(copy, getmetatable(t))
 end
 
+function table.HasValue(t, value)
+	for _, v in pairs(t) do
+		if (v == value) then
+			return true
+		end
+	end
+
+	return false
+end
+
 function table.GetKeys(t)
 	local keys = {}
 

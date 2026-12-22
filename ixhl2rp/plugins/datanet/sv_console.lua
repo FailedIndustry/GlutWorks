@@ -19,8 +19,17 @@ datanet.keyReset = 300
 
 local COLS, ROWS = datanet.COLS, datanet.ROWS
 
---- The page a session starts on, and goes back to when it's reset.
+--- The page a session starts on, and goes back to when it's reset: the main menu, or (on a device that belongs to a
+--- realm, layer 3) the page asking for a card.
 datanet.rootPage = datanet.rootPage or "main"
+
+function datanet.RootPage(session)
+	if (datanet.LoginRoot) then
+		return datanet.LoginRoot(session)
+	end
+
+	return datanet.rootPage
+end
 
 --- Registers a page: {Draw = function(session, state, screen), Key = function(session, state, key, char)}.
 function datanet.RegisterPage(id, page)
@@ -62,7 +71,8 @@ function datanet.GetSession(device)
 	local session = datanet.sessions[device]
 
 	if (!session) then
-		session = {device = device, stack = {{page = datanet.rootPage, state = {}}}}
+		session = {device = device}
+		session.stack = {{page = datanet.RootPage(session), state = {}}}
 		datanet.sessions[device] = session
 	end
 
@@ -85,7 +95,7 @@ end
 
 --- Back to the session's first page, forgetting the rest.
 function datanet.Reset(session)
-	session.stack = {{page = datanet.rootPage, state = {}}}
+	session.stack = {{page = datanet.RootPage(session), state = {}}}
 
 	hook.Run("DatanetSessionReset", session)
 end
@@ -396,7 +406,7 @@ timer.Create("ixDatanetSessions", 1, 0, function()
 			local bIdle = !session.operator and session.leftAt and now - session.leftAt > datanet.idleReset
 			local bAsleep = session.operator and now - (session.lastKey or now) > datanet.keyReset
 
-			if ((bIdle or bAsleep) and (#session.stack > 1 or session.stack[1].page != datanet.rootPage
+			if ((bIdle or bAsleep) and (#session.stack > 1 or session.stack[1].page != datanet.RootPage(session)
 				or hook.Run("DatanetSessionIdle", session) == true)) then
 				if (bAsleep) then
 					datanet.StepAway(session)

@@ -903,3 +903,46 @@ end
 -- The return value is ignored; return nothing. Implemented by `datanet` (what's fitted).
 function DatanetDeviceInfo(entity, tooltip)
 end
+
+-- datanet: datanet/sv_authority.lua
+
+--- A certificate was signed onto a card: issued at a terminal, signed onto papers at the intake desk, or handed
+-- out with a posting or by staff.
+-- Fired by `ix.datanet.IssueCard` in `datanet/sv_authority.lua`, after the card's data and the record of issue.
+-- @realm server
+-- @item[opt] item The card written over (`cid` or `dnet_card`); nil for a card newly printed, whose data holds it
+-- @tab cert Its certificate: `serial`, `sub` (`char`, `name`, `number`), `scopes`, `tier`, `tierName`, `iss`, `realm`
+-- @string by Who issued it, as it is recorded
+-- @entity[opt] device The device it was issued through; nil for the registry itself
+-- @usage function PLUGIN:DatanetCardIssued(item, cert, by, device)
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function DatanetCardIssued(item, cert, by, device)
+end
+
+--- Something was logged at a device of a realm: a login, a door, a card issued or refused, a casing opened.
+-- Fired by `ix.datanet.Audit` in `datanet/sv_authority.lua`.
+-- @realm server
+-- @entity entity The device
+-- @tab row The log line: `time`, `node`, `place`, `who`, `card`, `action`, `detail`, `flagged`
+-- @string[opt] where `"hub"` or `"local"` where it was written; nil when it went into the device's outbox
+-- @usage function PLUGIN:DatanetAudited(entity, row, where)
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function DatanetAudited(entity, row, where)
+end
+
+--- An alarm was raised from a device that reaches a hub (or, raised late, once it did): Combine visors have heard
+-- it on the regime's network, and cards with `alerts` on another realm's.
+-- Fired by `ix.datanet.Alarm` in `datanet/sv_authority.lua`.
+-- @realm server
+-- @entity entity The device
+-- @string text What it said
+-- @usage function PLUGIN:DatanetAlarm(entity, text)
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function DatanetAlarm(entity, text)
+end

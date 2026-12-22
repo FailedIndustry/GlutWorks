@@ -48,9 +48,7 @@ for _, id in ipairs({"dnet_terminal", "dnet_junction", "dnet_relay", "dnet_hub",
 	world.DefineItem(id, {})
 end
 
-if (PLUGIN.DatabaseConnected) then
-	PLUGIN:DatabaseConnected()
-end
+hook.Run("DatabaseConnected")
 
 PLUGIN:LoadData()
 world.Tick()
@@ -105,6 +103,23 @@ function helpers.Screen(device)
 	ix.datanet.Render(ix.datanet.GetSession(device))
 
 	return table.concat(ix.datanet.ScreenRows(device), "\n")
+end
+
+--- Moves a list's choice down until the chosen row (the one marked "> ") holds the text. Returns whether it found it.
+function helpers.SelectRow(client, device, text)
+	for _ = 1, 30 do
+		ix.datanet.Render(ix.datanet.GetSession(device))
+
+		for _, row in ipairs(ix.datanet.ScreenRows(device)) do
+			if (row:find("> ", 1, true) and row:find(text, 1, true)) then
+				return true
+			end
+		end
+
+		helpers.Press(client, device, ix.datanet.KEY_DOWN)
+	end
+
+	return false
 end
 
 --- Chooses an option on a device, as the hold-Use menu sends it.
