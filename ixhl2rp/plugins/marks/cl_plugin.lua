@@ -7,7 +7,9 @@ dust from the soles over the shoes and up the legs, grime from the cuffs up the 
 Where each starts and how far it can reach are PLUGIN.sources. Once per suit sheet the model's meshes are
 welded into one surface and each zone's distance from its start is measured along it, so a mark climbs the
 sleeve and never jumps across to the leg beside it; that is drawn into a small map in the texture's UV space
-as 1 - distance / reach. A texel is covered once its distance, as a share of the reach, is under
+as 1 - distance / reach. (Lying down is measured by how far round the body each point is instead: a fixed
+distance along the cloth that stops short on a broad flank goes right round a thin sleeve.)
+A texel is covered once its distance, as a share of the reach, is under
 amount * (front + edge * (noise - 1/2)): nothing at none, the front at four-fifths of the reach at full on
 average and never past it, ragged by the noise in proportion to how far it has crept. Behind the front a
 mark thickens as fast as its kind's `sharp`: grime most at the cuffs and thinning up the arm. A kind's
@@ -45,7 +47,10 @@ clipped) and `point.facing` (-1 straight back, 1 straight forward), `point.W(bon
 bone, sides merged), `point.side` (-1 or 1, which side of the body); and the sheet's `edges`: the
 trousers' lowest z (`soles`, the shoes being part of them), the calves' highest (`knees`), the jacket's
 highest (`collar`), each sleeve's lowest (`cuffs[side]`), the arms hanging, and how far the sleeves run
-from there to the jacket along the cloth (`sleeve`, the median: 23 on the men's suit, 16 on the women's). ]]
+from there to the jacket along the cloth (`sleeve`, the median: 23 on the men's suit, 16 on the women's).
+A source with `away` in place of `from` gives each point's distance itself, in `reach`'s terms, from
+`point.round`: how far round it is from what faces squarely back (0) to what faces squarely forward (1), half
+way at the side of a sleeve and of the trunk alike. `front` and `edge` stand in for PLUGIN.look's. ]]
 
 -- Whether `point` is on a cuff: the bottom of a sleeve.
 local function Cuff(point, edges)
@@ -61,10 +66,9 @@ PLUGIN.sources = {
 	end},
 	-- sitting on the ground: from the seat
 	seat = {reach = 10, from = function(point) return point.legs and point.W("Pelvis") > 0.3 and point.back > 0.6 end},
-	-- lying on the back or the front: from what faces the ground squarely, a little way round (a limb is
-	-- thin: much further and it wraps round to the other side)
-	back = {reach = 6, from = function(point) return point.facing < -0.7 end},
-	front = {reach = 6, from = function(point) return point.facing > 0.7 end},
+	-- lying on the back or the front: all that's turned to the ground at once, then raggedly on past the sides
+	back = {reach = 0.3, front = 0.65, edge = 0.6, away = function(point) return point.round - 0.45 end},
+	front = {reach = 0.3, front = 0.65, edge = 0.6, away = function(point) return 0.55 - point.round end},
 	-- wearing the suit at all: the collar and the cuffs
 	collar = {reach = 6, from = function(point, edges)
 		return !point.legs and point.pos.z > edges.collar - 1.5 or Cuff(point, edges)
@@ -373,6 +377,19 @@ local function Distances(points, from, reach, edges)
 	return distance
 end
 
+-- Each point's distance as `away` gives it, from 0 up to `reach` (nil beyond).
+local function Away(points, away, reach)
+	local distance = {}
+
+	for id, point in ipairs(points) do
+		local d = math.max(away(point), 0)
+
+		if (d < reach) then distance[id] = d end
+	end
+
+	return distance
+end
+
 -- Grey triangles in a `size`² map's UV space: `count` corners, `Corner(i)` giving the ith's u, v and
 -- linear value, in meshes each under the vertex limit of one. Filled in place, with no table, Vector or
 -- Color made per corner: built from tables, a character's surface (a suit's 8,000 corners) took 6.5 ms
@@ -518,11 +535,23 @@ local function ReadSheet(sheet)
 	table.sort(seam)
 	edges.sleeve = seam[math.floor(#seam / 2) + 1] or 20
 
+	-- how far round each point is: its share of the way along the cloth from what faces squarely back to what
+	-- faces squarely forward (its own facing where the cloth joins neither)
+	local fromBack = Distances(points, function(point) return point.facing < -0.9 end, math.huge)
+	local fromFront = Distances(points, function(point) return point.facing > 0.9 end, math.huge)
+
+	for id, point in ipairs(points) do
+		local back, front = fromBack[id], fromFront[id]
+
+		point.round = back and front and back / (back + front) or (1 + point.facing) / 2
+	end
+
 	local meshes, starts = {}, {}
 
 	for zone, source in pairs(PLUGIN.sources) do
 		local reach = isfunction(source.reach) and source.reach(edges) or source.reach
-		local distance, reached = Distances(points, source.from, reach, edges), {}
+		local distance = source.away and Away(points, source.away, reach) or Distances(points, source.from, reach, edges)
+		local reached = {}
 
 		starts[zone] = 0
 
@@ -741,13 +770,14 @@ local function Base(sheet, zones, surface, window)
 
 		if (map and isnumber(step)) then
 			Into(zone, function()
-				local look, amount = PLUGIN.look, step / PLUGIN.STEPS
-				local floor = srgb(amount * (look.front - look.edge / 2) / K)
+				local source, amount = PLUGIN.sources[name], step / PLUGIN.STEPS
+				local front, edge = source.front or PLUGIN.look.front, source.edge or PLUGIN.look.edge
+				local floor = srgb(amount * (front - edge / 2) / K)
 
 				render.Clear(floor, floor, floor, 255)
 				Blend("add")
 				Quad(Mat(map), COVER, enc(1 / K))
-				Noise(surface, window, amount * look.edge / K)
+				Noise(surface, window, amount * edge / K)
 			end)
 
 			Into(base, function()
