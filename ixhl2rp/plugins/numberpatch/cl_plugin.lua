@@ -59,8 +59,8 @@ PLUGIN.legible = 2.44
 -- Painted suits kept at most, 5.3 MB each: a render target can't be freed, so they're made as needed and reused.
 PLUGIN.slotCount = 16
 
--- Suits with layers to show are painted further off too, without the number and at a quarter of the size, as far as
--- four times as far. As many of those are kept at most, 448 KB each.
+-- Suits with layers to show and none of those are painted without the number and at a quarter of the size, however far
+-- off: a stain is a colour, seen as far as the suit is. As many of these are kept at most, 448 KB each.
 PLUGIN.farCount = 32
 
 --[[ What else is painted into a suit after the number, in the order added (marks). A layer is a table:
@@ -388,7 +388,7 @@ local function SuitOf(entity)
 	return unpack(suits[model] or {})
 end
 
--- Puts a painted suit from `pool` on `entity`, or takes it off when it has nothing to show or is too far for either.
+-- Puts a painted suit from `pool` on `entity`, or takes it off when it has nothing to show.
 -- It keeps the one it wears until the new one is painted. Returns the slot it is to wear.
 local function Dress(entity, pool)
 	local index, sheet = SuitOf(entity)
@@ -443,9 +443,10 @@ function PLUGIN:RenderScene(origin, angles, fov)
 	near.count, near.free = self.slotCount, self.slotCount
 	far.count, far.free = self.farCount, self.farCount
 
-	-- the nearest first: they have the slots when there are too few, and are painted first
+	-- the nearest first: they have the slots when there are too few, and are painted first; what the client is no longer
+	-- told of has none
 	for entity, distance in SortedPairsByValue(self.wearers) do
-		local pool = distance < range * range and near or distance < (4 * range) ^ 2 and far
+		local pool = distance < range * range and near.free > 0 and near or distance < math.huge and far
 		local slot = Dress(entity, pool)
 
 		if (slot and !slot.painted and !first) then first, wearer = slot, entity end
