@@ -456,7 +456,7 @@ GWH.Check("saving: a schema row saved under a table's old name moves to its gr_ 
 end)
 
 -- The engine's persisted entities are saved per page (sbox_persist), and the page was named with the old prefix:
--- gr.data.CarryPersist copies the map's file to the gr_ page when that has none, and carries the classes in it. Tried on
+-- gr.data.CarryPersist copies each map's file to the gr_ page when that has none, and carries the classes in it. Tried on
 -- a page of its own, its files removed before and after.
 GWH.Check("saving: the engine's persisted entities move to the gr_ page", function(fail)
 	local page = "gr_gwh_persist"
@@ -489,13 +489,41 @@ GWH.Check("saving: the engine's persisted entities move to the gr_ page", functi
 		file.CreateDir("persist")
 		Save(from, Before(moved))
 
-		Expect(fail, "copied", gr.data.CarryPersist(page), true)
+		Expect(fail, "copied", gr.data.CarryPersist(page), 1)
 		Expect(fail, "the class in the new page's file", Class(to), moved)
 		Expect(fail, "the old page's file", file.Exists(from, "DATA"), true)
 
 		Save(to, "gr_item")
-		Expect(fail, "copied over the new page's own file", gr.data.CarryPersist(page), false)
+		Expect(fail, "copied over the new page's own file", gr.data.CarryPersist(page), 0)
 		Expect(fail, "the new page's own file", Class(to), "gr_item")
+	end)
+end)
+
+-- A map the server comes to by a map change loads its page with no change of sbox_persist, and leaving it saves the page,
+-- empty or not: so a start carries the page of every map, not only its own. Tried on a map of no such name.
+GWH.Check("saving: a start carries the persisted entities of every map, not only its own", function(fail)
+	local page = "gr_" .. Schema.folder
+	local from, to = "persist/gwh_nomap_" .. Before(page) .. ".txt", "persist/gwh_nomap_" .. page .. ".txt"
+
+	local function Clear()
+		file.Delete(from)
+		file.Delete(to)
+	end
+
+	Scoped(function(defer)
+		Clear()
+		defer(Clear)
+
+		file.CreateDir("persist")
+		file.Write(from, util.TableToJSON({Entities = {{Class = Before("gr_barrel")}}, Constraints = {}}))
+
+		-- as a start does once the plugins are in, without setting each of them up again
+		GAMEMODE:InitializedPlugins()
+
+		local saved = util.JSONToTable(file.Read(to, "DATA") or "") or {}
+		local _, entity = next(saved.Entities or {})
+
+		Expect(fail, "the class on the other map's new page", entity and entity.Class, "gr_barrel")
 	end)
 end)
 
