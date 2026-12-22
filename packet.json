@@ -1,0 +1,156 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "number-patch",
+  "base": "main",
+  "pullRequest": 60
+ },
+ "revision": {
+  "base": "bc460cd53693602c6a1de66a15b201f3fe98526e",
+  "head": "7c27bceefcd06d2181e04a48b92c09f0ce7eab9a",
+  "recordedAt": "2026-12-22T21:42:18Z"
+ },
+ "summary": "Every citizen's five-digit number is on the white patches the blue suit already has, on the chest and across the back, for everyone to read up close, and stays on their body when they're knocked out or dead. The client places the digits with three measured points a patch, instead of working the suit's mesh out as it loads. No saved data changes.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 263,
+   "newFailures": 0,
+   "knownFailures": 1
+  },
+  "playtest": {
+   "by": "agent",
+   "model": "claude-opus-5-6"
+  }
+ },
+ "claims": [
+  {
+   "id": "numbered-suits",
+   "title": "Citizens wear their number on the chest and back",
+   "statement": "`/Tour numbered-suits` stands three bots in the blue suit in front of you, two turned away, with a fourth knocked out on the ground. Each has its own five digits on the white patch on its chest and on its back, in dark ink, legible from close up and evenly spaced, with no step in the digits where the back's two halves meet at the spine; the body on the ground has its number too. After a full update (console: `record gwtour`, then `stop`) every number is still there.",
+   "result": "seen",
+   "playable": true,
+   "observed": "I stood behind the bots and read each one's five digits on its back patch, dark and evenly spaced, with no step at the spine even zoomed in.",
+   "evidence": [
+    {
+     "id": "numbered-suits-shot",
+     "kind": "image",
+     "media": "sha256:04a10ec47cada9c1eeac4bd681d5bfbe805f6d3a0f1770dd94d6681326aa8373"
+    },
+    {
+     "id": "numbered-suits-shot-2",
+     "kind": "image",
+     "media": "sha256:231877b4c2e3541036b4de53101d212214d761930fa627b0a0bdea032339776b"
+    },
+    {
+     "id": "numbered-suits-shot-3",
+     "kind": "image",
+     "media": "sha256:658eb7fc36fa22471a446763817c186870dc2fb780caee10c77d6cea5a91f219"
+    },
+    {
+     "id": "numbered-suits-clip",
+     "kind": "clip",
+     "media": "sha256:02a12e57d359e82bbb65e6b5aada273f1cbcf5b8576e9a0632a650e9f801c2d6",
+     "recording": "sha256:3d2e30f56094810a10fe1319b5535a5c33989ae98a7d60ff117174de7c3e2238",
+     "startMs": 134844,
+     "endMs": 143365
+    },
+    {
+     "id": "numbered-suits-shot-4",
+     "kind": "image",
+     "media": "sha256:4a0313ecf3f9d9388bda6fe51c6c58e0c05841ccc0afe14565f98eba5a3861d8"
+    },
+    {
+     "id": "numbered-suits-shot-5",
+     "kind": "image",
+     "media": "sha256:51c100f19e3d4e3d18cc74985c410034df70e95ad4dd559614c733fd5a2824da"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/numberpatch/",
+    "ixhl2rp/plugins/ragdollstate.lua"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [
+  {
+   "text": "Your own issued number: The clerk issued my character 28569, and in third person that number was on my own back.",
+   "evidence": [
+    {
+     "id": "your-own-issued-number-shot",
+     "kind": "image",
+     "media": "sha256:68eea421a56b5ba931d24adc8a0a815b8ed6826bdfb62269957914b57ffc2b26"
+    }
+   ]
+  },
+  {
+   "text": "The chest digits are much harder to read than the back's at 1280x720: in shade at arm's length, the 9 in 52908 looked like a 1 until I zoomed in (`08_chest-52908-near`, `18_chest-52908-zoom2`).",
+   "evidence": []
+  },
+  {
+   "text": "The tour's knocked-out bot landed face down, so its chest number can't be seen without turning the body over.",
+   "evidence": []
+  }
+ ],
+ "media": [
+  {
+   "id": "sha256:04a10ec47cada9c1eeac4bd681d5bfbe805f6d3a0f1770dd94d6681326aa8373",
+   "file": "media/04a10ec47cada9c1eeac4bd681d5bfbe805f6d3a0f1770dd94d6681326aa8373.png",
+   "type": "image/png",
+   "bytes": 830451,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:231877b4c2e3541036b4de53101d212214d761930fa627b0a0bdea032339776b",
+   "file": "media/231877b4c2e3541036b4de53101d212214d761930fa627b0a0bdea032339776b.png",
+   "type": "image/png",
+   "bytes": 1654491,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:658eb7fc36fa22471a446763817c186870dc2fb780caee10c77d6cea5a91f219",
+   "file": "media/658eb7fc36fa22471a446763817c186870dc2fb780caee10c77d6cea5a91f219.png",
+   "type": "image/png",
+   "bytes": 1432224,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:02a12e57d359e82bbb65e6b5aada273f1cbcf5b8576e9a0632a650e9f801c2d6",
+   "file": "media/02a12e57d359e82bbb65e6b5aada273f1cbcf5b8576e9a0632a650e9f801c2d6.mp4",
+   "type": "video/mp4",
+   "bytes": 764664,
+   "durationMs": 8533,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:4a0313ecf3f9d9388bda6fe51c6c58e0c05841ccc0afe14565f98eba5a3861d8",
+   "file": "media/4a0313ecf3f9d9388bda6fe51c6c58e0c05841ccc0afe14565f98eba5a3861d8.png",
+   "type": "image/png",
+   "bytes": 1643659,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:51c100f19e3d4e3d18cc74985c410034df70e95ad4dd559614c733fd5a2824da",
+   "file": "media/51c100f19e3d4e3d18cc74985c410034df70e95ad4dd559614c733fd5a2824da.png",
+   "type": "image/png",
+   "bytes": 1058625,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:68eea421a56b5ba931d24adc8a0a815b8ed6826bdfb62269957914b57ffc2b26",
+   "file": "media/68eea421a56b5ba931d24adc8a0a815b8ed6826bdfb62269957914b57ffc2b26.png",
+   "type": "image/png",
+   "bytes": 1325710,
+   "width": 1280,
+   "height": 720
+  }
+ ]
+}
