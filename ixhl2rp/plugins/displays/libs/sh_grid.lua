@@ -1,6 +1,6 @@
-ix.display = ix.display or {}
+gr.display = gr.display or {}
 
-local display = ix.display
+local display = gr.display
 
 -- What a screen shows: a grid of characters, each with a style. The server composes a grid and sends it
 -- encoded (rows joined by newlines, a style byte 1 + style wherever the style changes, a scale byte 16 +

@@ -32,7 +32,7 @@ if (CLIENT) then
 
 	-- the board is drawn with the translucent pass, over the booth's own screen (cl_board.lua)
 	function ENT:DrawTranslucent()
-		local PLUGIN = ix.plugin.list.arriving
+		local PLUGIN = gr.plugin.list.arriving
 
 		if (PLUGIN) then
 			PLUGIN:DrawDeparturesBoard(self)

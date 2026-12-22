@@ -1,6 +1,6 @@
-ix.display = ix.display or {}
+gr.display = gr.display or {}
 
-local display = ix.display
+local display = gr.display
 
 -- The regime's screens, all drawn by one mechanism. Each machine shows what a machine of its era would
 -- really have: a cathode-ray tube, a vacuum-fluorescent readout, a board of lamps, a cheap liquid-crystal
@@ -191,7 +191,7 @@ end
 -- fill a cell's width, so a run of text lands on the grid. How wide a font draws for its size differs by
 -- platform, so both are measured, not assumed.
 function DISPLAY:MakeFonts()
-	local prefix = "ixDisplay" .. self.name
+	local prefix = "grDisplay" .. self.name
 	local best
 
 	self.cellW = (self.width - self.marginX * 2) / self.cols
@@ -260,8 +260,8 @@ end
 
 local function BuildAtlas()
 	if (!atlas) then
-		atlas = GetRenderTarget("ixDisplayGlyphs", ATLAS_W, ATLAS_H)
-		atlasMaterial = TextureMaterial("ixDisplayGlyphsMat", atlas)
+		atlas = GetRenderTarget("grDisplayGlyphs", ATLAS_W, ATLAS_H)
+		atlasMaterial = TextureMaterial("grDisplayGlyphsMat", atlas)
 	end
 
 	atlasCells = {}
@@ -296,7 +296,7 @@ end
 
 -- A render target's contents can be lost to a change of video mode: the ROM, the masks and every screen
 -- are drawn again then.
-hook.Add("OnScreenSizeChanged", "ixDisplayLost", function()
+hook.Add("OnScreenSizeChanged", "grDisplayLost", function()
 	atlasBuilt = nil
 
 	for _, made in pairs(display.made) do
@@ -315,8 +315,8 @@ local scratch, scratchMaterial
 
 local function Scratch()
 	if (!scratch) then
-		scratch = GetRenderTarget("ixDisplayScratch", 2048, 1024)
-		scratchMaterial = TextureMaterial("ixDisplayScratchMat", scratch)
+		scratch = GetRenderTarget("grDisplayScratch", 2048, 1024)
+		scratchMaterial = TextureMaterial("grDisplayScratchMat", scratch)
 	end
 
 	return scratch, scratchMaterial
@@ -984,7 +984,7 @@ function DISPLAY:DrawLit(entity, pos)
 		return
 	end
 
-	local lit, now = entity.ixDisplayLit, RealTime()
+	local lit, now = entity.grDisplayLit, RealTime()
 
 	if (!lit or lit.at < now) then
 		local center = entity:WorldSpaceCenter()
@@ -996,7 +996,7 @@ function DISPLAY:DrawLit(entity, pos)
 			lit[i] = render.ComputeLighting(center, face)
 		end
 
-		entity.ixDisplayLit = lit
+		entity.grDisplayLit = lit
 	end
 
 	local glow, color = glowLights[1], self.tintColors.light

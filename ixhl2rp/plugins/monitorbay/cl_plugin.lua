@@ -1,7 +1,7 @@
-ix.monitorBay = ix.monitorBay or {}
+gr.monitorBay = gr.monitorBay or {}
 
-local bay = ix.monitorBay
-local display = ix.display
+local bay = gr.monitorBay
+local display = gr.display
 
 -- ------------------------------------------------------------------ the displays
 
@@ -43,21 +43,21 @@ local function Make()
 
 	-- each feed a picture the big tube shows greyed, in its own white
 	for i = 1, 4 do
-		feeds[i] = {picture = display.Picture(GetRenderTarget("ixMonitorBayFeed" .. i, FEED_W, FEED_H))}
+		feeds[i] = {picture = display.Picture(GetRenderTarget("grMonitorBayFeed" .. i, FEED_W, FEED_H))}
 	end
 
 	bay.Made(small)
 end
 
 local function Clock(format)
-	return ix.date and ix.date.GetFormatted and ix.date.GetFormatted(format) or os.date(format)
+	return gr.date and gr.date.GetFormatted and gr.date.GetFormatted(format) or os.date(format)
 end
 
 --- The Helix area a thing stands in, by its id in capitals, or nil.
 local function Place(entity)
 	local position = entity:GetPos()
 
-	for id, area in pairs(ix.area and ix.area.stored or {}) do
+	for id, area in pairs(gr.area and gr.area.stored or {}) do
 		if (area.startPosition and area.endPosition) then
 			local mins, maxs = Vector(area.startPosition), Vector(area.endPosition)
 
@@ -134,7 +134,7 @@ local function Look()
 
 	city.locks, city.fields, city.rations = {}, {}, {}
 
-	for i, lock in ipairs(ents.FindByClass("ix_combinelock")) do
+	for i, lock in ipairs(ents.FindByClass("gr_combinelock")) do
 		local label = Label(lock, "LOCK", i)
 		local state = lock:GetDisplayError() and "REFUSED" or (lock:GetLocked() and "SHUT" or "OPEN")
 
@@ -146,7 +146,7 @@ local function Look()
 		end
 	end
 
-	for i, field in ipairs(ents.FindByClass("ix_forcefield")) do
+	for i, field in ipairs(ents.FindByClass("gr_forcefield")) do
 		local label, state = Label(field, "FIELD", i), FIELD_MODES[field:GetMode()] or "?"
 
 		city.fields[#city.fields + 1] = {label = label, state = state}
@@ -157,7 +157,7 @@ local function Look()
 		end
 	end
 
-	for i, dispenser in ipairs(ents.FindByClass("ix_rationdispenser")) do
+	for i, dispenser in ipairs(ents.FindByClass("gr_rationdispenser")) do
 		local displays = dispenser.Displays or {}
 		local shown = dispenser:GetEnabled() and displays[dispenser:GetDisplay()] or displays[6]
 		local label, state = Label(dispenser, "RATION", i), shown and shown[1] or "?"
@@ -195,7 +195,7 @@ local function Look()
 end
 
 -- The watch post keeps its log whether anyone is at the bay or not.
-timer.Create("ixMonitorBayLook", 1, 0, Look)
+timer.Create("grMonitorBayLook", 1, 0, Look)
 
 -- ------------------------------------------------------------------ the camera feeds
 
@@ -255,7 +255,7 @@ local function Film(i)
 end
 
 -- The feeds run only while a bay's glass is being looked at.
-hook.Add("PreRender", "ixMonitorBayFeeds", function()
+hook.Add("PreRender", "grMonitorBayFeeds", function()
 	if (!IsValid(watched) or RealTime() - seenAt > 0.3) then
 		return
 	end
@@ -510,9 +510,9 @@ end
 function bay.Draw(entity)
 	Make()
 
-	entity.ixScreenKey = entity.ixScreenKey or ("ixMonitorBay" .. entity:EntIndex())
+	entity.grScreenKey = entity.grScreenKey or ("grMonitorBay" .. entity:EntIndex())
 
-	local tl, _, out = big:Show(entity.ixScreenKey, entity, BIG_GLASS, ComposeBig, 0.5, DrawFeeds, bFeedsChanged)
+	local tl, _, out = big:Show(entity.grScreenKey, entity, BIG_GLASS, ComposeBig, 0.5, DrawFeeds, bFeedsChanged)
 
 	bFeedsChanged = false
 
@@ -522,9 +522,9 @@ function bay.Draw(entity)
 		seenAt, watched = RealTime(), entity
 	end
 
-	strip:Show(entity.ixScreenKey .. "_strip", entity, STRIP_GLASS, ComposeStrip, CRAWL_STEP / 3)
+	strip:Show(entity.grScreenKey .. "_strip", entity, STRIP_GLASS, ComposeStrip, CRAWL_STEP / 3)
 
 	for _, screen in ipairs(SMALL_SCREENS) do
-		screen.display:Show(entity.ixScreenKey .. screen.suffix, entity, screen.corners, screen.compose, 1)
+		screen.display:Show(entity.grScreenKey .. screen.suffix, entity, screen.corners, screen.compose, 1)
 	end
 end

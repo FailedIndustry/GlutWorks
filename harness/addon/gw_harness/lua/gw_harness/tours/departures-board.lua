@@ -3,10 +3,10 @@
 return {
 	setup = function(client)
 		local position, angles = client:GetPos(), client:EyeAngles()
-		local booth, made = ents.FindByClass("ix_departures")[1], false
+		local booth, made = ents.FindByClass("gr_departures")[1], false
 
 		if (!IsValid(booth)) then
-			booth, made = ents.Create("ix_departures"), true
+			booth, made = ents.Create("gr_departures"), true
 			booth:SetPos(position + Angle(0, angles.y, 0):Forward() * 250)
 			booth:SetAngles(Angle(0, angles.y + 180, 0))
 			booth:Spawn()

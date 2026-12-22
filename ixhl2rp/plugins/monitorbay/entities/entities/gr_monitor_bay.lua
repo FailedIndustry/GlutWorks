@@ -20,7 +20,7 @@ if (SERVER) then
 		entity:Spawn()
 		entity:SetPos(trace.HitPos + Vector(0, 0, -entity:OBBMins().z))
 
-		local plugin = ix.plugin.list.monitorbay
+		local plugin = gr.plugin.list.monitorbay
 
 		if (plugin) then
 			plugin:SaveBays()
@@ -42,13 +42,13 @@ if (SERVER) then
 	end
 
 	function ENT:OnRemove()
-		if (ix.shuttingDown or Schema.bCleaningUp) then
+		if (gr.shuttingDown or Schema.bCleaningUp) then
 			return
 		end
 
 		-- saved once it's gone from the list
 		timer.Simple(0, function()
-			local plugin = ix.plugin.list.monitorbay
+			local plugin = gr.plugin.list.monitorbay
 
 			if (plugin) then
 				plugin:SaveBays()
@@ -58,11 +58,11 @@ if (SERVER) then
 else
 	-- the model lit by its big tube as well as the world (the tube lights nothing else)
 	function ENT:Draw()
-		ix.monitorBay.DrawModel(self)
+		gr.monitorBay.DrawModel(self)
 	end
 
 	-- the tubes are drawn with the translucent pass, over the model's own glass
 	function ENT:DrawTranslucent()
-		ix.monitorBay.Draw(self)
+		gr.monitorBay.Draw(self)
 	end
 end

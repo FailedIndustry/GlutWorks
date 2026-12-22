@@ -1,4 +1,4 @@
--- Combine lock (the schema's ix_combinelock): Source hands a press of Use to the usable thing nearest the
+-- Combine lock (the schema's gr_combinelock): Source hands a press of Use to the usable thing nearest the
 -- crosshair, which by a door's handle is the lock on it, so a press the lock gets is its own only when aimed at
 -- it and its door's otherwise. Who the lock lets through, and its look, are seen in play.
 
@@ -32,7 +32,7 @@ GWH.Check("combine lock: a press aimed at a door reaches the door, and only one 
 		door:Activate()
 		defer(function() SafeRemoveEntity(door) end)
 
-		local lock = ents.Create("ix_combinelock")
+		local lock = ents.Create("gr_combinelock")
 		lock:SetPos(door:GetPos())
 		lock:Spawn()
 		lock:Activate()

@@ -32,7 +32,7 @@ return {
 		end)
 
 		-- fitted where a unit aiming at the door's face fits one, and locked
-		local lock = ents.Create("ix_combinelock")
+		local lock = ents.Create("gr_combinelock")
 		lock:SetPos(door:GetPos())
 		lock:Spawn()
 		lock:Activate()

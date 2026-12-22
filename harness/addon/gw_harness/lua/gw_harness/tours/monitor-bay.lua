@@ -38,7 +38,7 @@ return {
 			end
 		end
 
-		local bay = scene:Spawn("ix_monitor_bay", 330, 0, 0)
+		local bay = scene:Spawn("gr_monitor_bay", 330, 0, 0)
 
 		Floor(bay)
 
@@ -88,9 +88,9 @@ return {
 		end)
 		scene:Watch("ration", "token", "water", "supplements")
 
-		local dispenser = scene:Spawn("ix_rationdispenser", 120, -110, 47)
+		local dispenser = scene:Spawn("gr_rationdispenser", 120, -110, 47)
 
-		ix.plugin.list.cityeconomy:SetRationConfig(dispenser, {
+		gr.plugin.list.cityeconomy:SetRationConfig(dispenser, {
 			contents = {{uniqueID = "water", amount = 1}, {uniqueID = "supplements", amount = 1}},
 			tokensPerRation = 10,
 			interval = 30
