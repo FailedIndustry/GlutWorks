@@ -1,0 +1,40 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "suit-marks-dust",
+  "base": "number-patch",
+  "pullRequest": 65
+ },
+ "revision": {
+  "base": "7c27bceefcd06d2181e04a48b92c09f0ce7eab9a",
+  "head": "cba22e3250401388ceae4ea1ec5f6ee0d773f972",
+  "recordedAt": "2026-12-22T22:44:16Z"
+ },
+ "summary": "Suits get dirty from what they touch: dust climbs from the shoes, knees, seat and back, and grime climbs the sleeves from the hands. Each mark creeps over the cloth from where it starts, with a ragged edge that is each character's own, and a body wears its player's marks. The number patch's painter now takes layers from other plugins, near and far. New character data (`marks`); nothing was stored there before.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 267,
+   "newFailures": 0,
+   "knownFailures": 1
+  }
+ },
+ "claims": [
+  {
+   "id": "marked-suits",
+   "title": "Dust and grime start where the suit meets the world, and show at a distance",
+   "statement": "`/Tour marked-suits` stands three bots in the blue suit in front of you, with a fourth knocked out on the ground. From the left: olive dust over the shoes and shins, thinning out about the knees; dust on the seat and across the back of the one turned away; dark grime at the cuffs that thins up the sleeves (and round the back of the collar, seen from behind). The marks fade or end unevenly, never in a line along a seam. The body on the ground wears its marks too, on its trouser legs and cuffs. The numbers on the patches still read. Walk away from them over dry open ground past 20 metres (800 units), on past 50 metres (2,000 units), and back, looking at them at each: the dust and grime are there all the way, and no suit turns clean for a moment. (In play these build slowly: ten minutes of walking on dirt for the shoes.)",
+   "result": "untested",
+   "playable": true,
+   "evidence": [],
+   "paths": [
+    "ixhl2rp/plugins/marks/",
+    "ixhl2rp/plugins/numberpatch/"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [],
+ "media": []
+}
