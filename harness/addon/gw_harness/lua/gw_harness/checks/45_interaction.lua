@@ -129,7 +129,7 @@ GWH.Check("interaction: the tooltip plugins are gone and nothing refers to them"
 		end
 	end
 
-	Walk("gamemodes/ixhl2rp")
+	Walk("gamemodes/glutworks")
 
 	for _, v in ipairs(found) do
 		-- this plugin removes a tooltip left open by a Lua refresh, and says so

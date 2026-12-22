@@ -60,6 +60,63 @@ function gr.data.CarryOver(from, to, skip)
 	return copied, failed
 end
 
+--- Moves the files saved under one folder of `data/` to another, at every start: a file the destination lacks, or
+-- has an older copy of, is moved there, and one it has the same or a newer copy of is removed. So each save is in one
+-- place: a file deleted after it moved stays deleted (a copy would bring it back at the next start), and a file older
+-- code saved under the old folder since (a rollback) moves at the next start. Folders it empties are removed.
+-- @realm shared
+-- @internal
+-- @string from Folder in `data/` to move from
+-- @string to Folder in `data/` to move to
+-- @treturn number How many files were moved
+-- @treturn table The files that could not be moved, relative to `from`
+function gr.data.CarryFolder(from, to)
+	local moved, failed = 0, {}
+
+	if (!file.IsDir(from, "DATA")) then
+		return moved, failed
+	end
+
+	local function Move(path)
+		local files, folders = file.Find(from .. "/" .. path .. "*", "DATA")
+
+		for _, name in ipairs(folders or {}) do
+			Move(path .. name .. "/")
+		end
+
+		if (files and #files > 0) then
+			file.CreateDir(to .. "/" .. path)
+		end
+
+		for _, name in ipairs(files or {}) do
+			local source, target = from .. "/" .. path .. name, to .. "/" .. path .. name
+
+			if (file.Exists(target, "DATA") and file.Time(target, "DATA") >= file.Time(source, "DATA")) then
+				file.Delete(source)
+			else
+				if (file.Exists(target, "DATA")) then
+					file.Delete(target)
+				end
+
+				file.Rename(source, target)
+
+				if (file.Exists(target, "DATA") and !file.Exists(source, "DATA")) then
+					moved = moved + 1
+				else
+					failed[#failed + 1] = path .. name
+				end
+			end
+		end
+
+		-- the folder, if that emptied it
+		file.Delete(path == "" and from or (from .. "/" .. path:sub(1, -2)))
+	end
+
+	Move("")
+
+	return moved, failed
+end
+
 -- The engine was called Helix until 2026-11 and saved under data/helix. What it reads back (config, plugin data, a
 -- player's options) is carried over to data/gears; its logs, which it never reads, and its icon cache, drawn again
 -- when missing, stay where they are.
@@ -320,30 +377,48 @@ if (SERVER) then
 		return rewritten, changed, read
 	end
 
-	--- Carries the engine's persisted entities (`data/persist/<map>_<page>.txt`) over to a page named `gr_`: each map's
-	-- file under the page's old name is copied to the new one when the new one isn't there (the old is kept), and the
-	-- classes in every persisted file are carried as `gr.data.CarryClasses` does. Nothing here marks an entity
-	-- persistent the engine's way, so the files are all but always empty; an admin could have. Every map's are carried,
-	-- at every start, before the engine loads any: it loads the page by itself after a map change, and at shutdown
-	-- saves the map's page even when it's empty, which would hide an old one not carried yet for good.
+	--- Carries the engine's persisted entities (`data/persist/<map>_<page>.txt`) over to the page they're saved under now:
+	-- named `gr_`, and with the schema's folder as it is now. For each map the new page has no file for, the newest of
+	-- its old pages' files is copied to it (the old are kept), and the classes in every persisted file are carried as
+	-- `gr.data.CarryClasses` does. Nothing here marks an entity persistent the engine's way, so the files are all but
+	-- always empty; an admin could have. Every map's are carried, at every start, before the engine loads any: it loads
+	-- the page by itself after a map change, and at shutdown saves the map's page even when it's empty, which would hide
+	-- an old one not carried yet for good.
 	-- @realm server
 	-- @internal
 	-- @string page The page this server persists to
-	-- @treturn number How many maps' files were copied from the old page
-	function gr.data.CarryPersist(page)
-		local old = page:gsub("^gr_", "ix_")
-		local copied = 0
+	-- @string[opt] former The folder the page was named for before (`Schema.formerFolder`)
+	-- @treturn number How many maps' files were copied from an old page
+	function gr.data.CarryPersist(page, former)
+		-- each page it was: its name before every name was gr, and the schema's under its former folder, in both
+		local olds = {(page:gsub("^gr_", "ix_"))}
 
-		if (old != page) then
+		if (former) then
+			olds[#olds + 1] = "gr_" .. former
+			olds[#olds + 1] = (olds[#olds]:gsub("^gr_", "ix_"))
+		end
+
+		local newest, copied = {}, 0
+
+		for _, old in ipairs(olds) do
 			local ending = "_" .. old .. ".txt"
 
-			for _, name in ipairs(file.Find("persist/*" .. ending, "DATA")) do
-				local to = "persist/" .. name:sub(1, -#ending - 1) .. "_" .. page .. ".txt"
+			for _, name in ipairs(old != page and file.Find("persist/*" .. ending, "DATA") or {}) do
+				local map, path = name:sub(1, -#ending - 1), "persist/" .. name
+				local time = file.Time(path, "DATA")
 
-				if (!file.Exists(to, "DATA")) then
-					file.Write(to, file.Read("persist/" .. name, "DATA") or "")
-					copied = copied + (file.Exists(to, "DATA") and 1 or 0)
+				if (!newest[map] or time > newest[map].time) then
+					newest[map] = {path = path, time = time}
 				end
+			end
+		end
+
+		for map, from in pairs(newest) do
+			local to = "persist/" .. map .. "_" .. page .. ".txt"
+
+			if (!file.Exists(to, "DATA")) then
+				file.Write(to, file.Read(from.path, "DATA") or "")
+				copied = copied + (file.Exists(to, "DATA") and 1 or 0)
 			end
 		end
 

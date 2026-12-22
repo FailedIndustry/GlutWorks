@@ -1,7 +1,7 @@
 -- luacheck: ignore 111
 
 --[[--
-Hooks fired by GlutWorks code (`ixhl2rp/schema`, `ixhl2rp/entities`, `ixhl2rp/plugins`) that Helix
+Hooks fired by GlutWorks code (`glutworks/schema`, `glutworks/entities`, `glutworks/plugins`) that Helix
 neither fires nor documents.
 
 This file is documentation only. It sits outside the gamemode and is never loaded by the game. Helix's own
@@ -208,10 +208,10 @@ end
 function PlayerDeath(client, inflictor, attacker)
 end
 
--- Schema entities: ixhl2rp/entities
+-- Schema entities: glutworks/entities
 
 --- Whether a stunstick's secondary attack knocks on a door.
--- Fired by `SWEP:SecondaryAttack` in `ixhl2rp/entities/weapons/gr_stunstick.lua` when the hull trace in
+-- Fired by `SWEP:SecondaryAttack` in `glutworks/entities/weapons/gr_stunstick.lua` when the hull trace in
 -- front of the player hits a door.
 -- @realm server
 -- @player client Player holding the stunstick
@@ -328,7 +328,7 @@ end
 -- 	end
 -- end
 --
--- Implemented by `ixcraft` (`ixcraft/cl_panel.lua`): "Break down" and similar for a world item that a
+-- Implemented by `crafting` (`crafting/cl_panel.lua`): "Break down" and similar for a world item that a
 -- recipe needing no station uses.
 function PopulateInteractionOptions(entity, client, options)
 end

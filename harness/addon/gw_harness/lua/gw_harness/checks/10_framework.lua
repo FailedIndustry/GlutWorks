@@ -4,7 +4,7 @@ GWH.Check("framework loaded", function(fail)
 	if (!gr) then return fail("global `gr` is missing: the engine did not load") end
 	if (!Schema) then return fail("global `Schema` is missing: the schema did not load") end
 
-	if (engine.ActiveGamemode() != (GWH.cfg.gamemode or "ixhl2rp")) then
+	if (engine.ActiveGamemode() != (GWH.cfg.gamemode or "glutworks")) then
 		fail("active gamemode is " .. engine.ActiveGamemode())
 	end
 
@@ -63,9 +63,20 @@ GWH.Check("all gamemode lua compiles", function(fail)
 		for _, v in ipairs(folders or {}) do Walk(dir .. "/" .. v) end
 	end
 
-	for _, root in ipairs(GWH.cfg.roots or {"gears", "ixhl2rp"}) do
+	for _, root in ipairs(GWH.cfg.roots or {"gears", "glutworks"}) do
 		Walk("gamemodes/" .. root)
 	end
 
 	return {files = count}
+end)
+
+-- The server browser lists the gamemode as Half-Life 2 Roleplay, what HL2RP players look for (the user, 2026-11-30),
+-- with nothing of the engine's in front, and as the schema's own phrase names it to players, so the two can't drift.
+GWH.Check("framework: the server browser lists the gamemode as Half-Life 2 Roleplay", function(fail)
+	local description = GAMEMODE:GetGameDescription()
+	local phrase = gr.lang.stored.english and gr.lang.stored.english.schemaName
+
+	if (description != "Half-Life 2 Roleplay") then fail("the game description is " .. tostring(description)) end
+	if (description != phrase) then fail("the schema's phrase schemaName is " .. tostring(phrase)) end
+	if (Schema.folder != "glutworks") then fail("the gamemode's folder is " .. tostring(Schema.folder)) end
 end)

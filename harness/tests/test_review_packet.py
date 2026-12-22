@@ -28,8 +28,8 @@ class ReviewPacketTests(unittest.TestCase):
 
         self.git("init", "-q")
         self.git("commit", "-qm", "base", "--allow-empty")
-        (self.repo / "ixhl2rp").mkdir()
-        (self.repo / "ixhl2rp/game.lua").touch()
+        (self.repo / "glutworks").mkdir()
+        (self.repo / "glutworks/game.lua").touch()
         self.git("add", ".")
         self.git("commit", "-qm", "game")
         self.args = argparse.Namespace(pr=63, dry_run=False, retry_delivery=True, claims=self.root / "claims.json")
@@ -39,7 +39,7 @@ class ReviewPacketTests(unittest.TestCase):
                                         "-C", str(self.repo), *args], text=True).strip()
 
     def test_game_claim_identifies_missing_tour_before_boot(self):
-        claim = {"title": "Inspect", "statement": "Examine the item.", "paths": ["ixhl2rp/game.lua"]}
+        claim = {"title": "Inspect", "statement": "Examine the item.", "paths": ["glutworks/game.lua"]}
         def check():
             self.args.claims.write_text(json.dumps({"claims": [claim]}))
             claims = self.gw["load_claims"](self.args)["claims"]
@@ -148,7 +148,7 @@ class SharedPacketTests(unittest.TestCase):
                   "revision": {"base": self.head, "head": head or self.head, "recordedAt": recorded},
                   "status": {"verdict": "pass"},
                   "claims": [{"id": "trade", "title": "Trade", "statement": "Trade in the world.", "result": "seen",
-                              "playable": True, "paths": ["ixhl2rp/"],
+                              "playable": True, "paths": ["glutworks/"],
                               "evidence": [{"id": "trade-shot", "kind": "image", "media": media[0]["id"]}]}],
                   "blockers": [], "notes": [{"text": "A note", "evidence": [{"id": "n", "kind": "clip", "media": media[1]["id"]}]}],
                   "media": media}

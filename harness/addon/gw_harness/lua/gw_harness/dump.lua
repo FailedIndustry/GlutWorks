@@ -170,7 +170,7 @@ end
 local RECIPE_TABLES = {requirements = true, interchangeable_req = true, results = true, tools = true}
 
 local function Crafting()
-	local craft = gr.plugin.list.ixcraft and gr.plugin.list.ixcraft.craft
+	local craft = gr.plugin.list.crafting and gr.plugin.list.crafting.craft
 
 	if (!craft) then return {}, {} end
 

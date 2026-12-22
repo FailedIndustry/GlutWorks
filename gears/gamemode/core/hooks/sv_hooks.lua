@@ -739,8 +739,10 @@ function GM:ShutDown()
 	end
 end
 
+-- The server browser's name for the gamemode: the schema's name, with nothing of the engine's in front. The browser
+-- groups servers by gamemode folder and titles the group with this.
 function GM:GetGameDescription()
-	return "IX: "..(Schema and Schema.name or "Unknown")
+	return Schema and Schema.name or "Unknown"
 end
 
 function GM:OnPlayerUseBusiness(client, item)
@@ -760,7 +762,7 @@ end
 
 -- Every class is registered by now, and the engine loads its page only once the map's entities are in.
 function GM:InitializedPlugins()
-	gr.data.CarryPersist("gr_" .. Schema.folder)
+	gr.data.CarryPersist("gr_" .. Schema.folder, Schema.formerFolder)
 end
 
 function GM:PlayerCanHearPlayersVoice(listener, speaker)

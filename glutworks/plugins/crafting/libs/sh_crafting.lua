@@ -39,7 +39,7 @@ function PLUGIN.craft.LoadFromDir(directory, pathType)
 
 					scripted_ents.Register(stationEntity, class)
 				else
-					ErrorNoHalt("[ixcraft] Station '"..niceName.."' has no entity class "..class.."\n")
+					ErrorNoHalt("[crafting] Station '"..niceName.."' has no entity class "..class.."\n")
 				end
 
 				PLUGIN.craft.stations[niceName] = STATION
