@@ -1,0 +1,121 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "glutworks-folder",
+  "base": "gr-namespace",
+  "pullRequest": 92
+ },
+ "revision": {
+  "base": "6bcb7ed300a7f588443629634dbf64b7b770a447",
+  "head": "c23203eca5654ec1aa577c376533d30175493728",
+  "recordedAt": "2026-12-22T21:13:34Z"
+ },
+ "summary": "The schema takes the server's name: ixhl2rp/ becomes glutworks/ (the gamemode glutworks), the crafting plugin's ID becomes crafting, the datapad's materials move to materials/glutworks/datapad, and the server browser lists the gamemode as Half-Life 2 Roleplay. What was saved under the old folder and plugin ID (characters, datafiles, whitelists, the files under data/gears, the persist page, unloaded plugins) is carried at every start.",
+ "status": {
+  "verdict": "fail",
+  "checks": {
+   "passed": 276,
+   "newFailures": 1,
+   "knownFailures": 0
+  }
+ },
+ "claims": [
+  {
+   "id": "the-schema-plays-from-glutworks",
+   "title": "The schema plays from glutworks/ as before",
+   "statement": "The datapad's Body draws a cut on the arms with its wound texture, loaded from materials/glutworks/datapad, and a workbench crafts a Box of Gears from metal scrap under the crafting plugin's new ID.",
+   "result": "untested",
+   "playable": true,
+   "evidence": [],
+   "paths": [
+    "glutworks/plugins/datapad/",
+    "glutworks/content/materials/glutworks/datapad/",
+    "glutworks/plugins/crafting/",
+    "harness/addon/gw_harness/lua/gw_harness/tours/the-schema-plays-from-glutworks.lua"
+   ]
+  },
+  {
+   "id": "monitor-bay",
+   "title": "The monitor bay plays as before",
+   "statement": "Overwatch's monitor bay (gr_monitor_bay) draws as it did before the rename: four Combine cameras live on its big tube, one large count under its label on each small tube, and a white fluorescent strip under the roof crawling the post's log; using the ration dispenser adds one to RATION and LOG.",
+   "result": "untested",
+   "playable": true,
+   "evidence": [],
+   "paths": [
+    "glutworks/plugins/monitorbay/",
+    "glutworks/plugins/displays/"
+   ]
+  },
+  {
+   "id": "departures-board",
+   "title": "The departures board plays as before",
+   "statement": "The departures booth (gr_departures) carries its board of amber lamps as it did before the rename: DEPARTURES and the time, the outbound and inbound trains, and a dim crawling line saying what to do.",
+   "result": "untested",
+   "playable": true,
+   "evidence": [],
+   "paths": [
+    "glutworks/plugins/arriving/",
+    "glutworks/plugins/displays/libs/cl_dotfont.lua"
+   ]
+  },
+  {
+   "id": "the-server-browser-lists-the-gamemode-as-half-life-2-roleplay",
+   "title": "The server browser lists the gamemode as Half-Life 2 Roleplay",
+   "statement": "The server's description, which the server browser shows as the gamemode and titles its group with, is Half-Life 2 Roleplay, as the schema's own phrase schemaName names it, with no IX: in front; the gamemode's title is the same and its folder is glutworks.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "gears/gamemode/core/hooks/sv_hooks.lua",
+    "glutworks/schema/sh_schema.lua",
+    "glutworks/glutworks.txt",
+    "harness/addon/gw_harness/lua/gw_harness/checks/10_framework.lua"
+   ]
+  },
+  {
+   "id": "saves-under-the-former-folder-are-carried-at-every-start",
+   "title": "Saves under the former folder are carried at every start",
+   "statement": "Characters and datafiles saved under ixhl2rp load as the schema's, the datafiles' table carried by the engine so its rows outlast the plugin; whitelists under ixhl2rp move to glutworks, keeping a faction glutworks has; the files under data/gears/ixhl2rp move to data/gears/glutworks, a newer copy already there winning; for every map, the persist page gr_glutworks takes the newest of the old pages' files; a plugin unloaded as ixcraft stays unloaded as crafting. A second start changes nothing.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "gears/gamemode/core/sh_data.lua",
+    "gears/gamemode/core/libs/sh_plugin.lua",
+    "gears/gamemode/core/libs/sv_database.lua",
+    "gears/gamemode/core/hooks/sv_hooks.lua",
+    "gears/gamemode/core/libs/thirdparty/sv_mysql.lua",
+    "harness/addon/gw_harness/lua/gw_harness/checks/17_saving.lua"
+   ]
+  },
+  {
+   "id": "tools-and-docs-follow-the-move-and-lint-flags-the-old-names",
+   "title": "Tools and docs follow the move, and lint flags the old names",
+   "statement": "harness/gw, the infrastructure scripts and the docs name glutworks/ and crafting; python3 harness/names.py check errors on ixhl2rp, ixcraft and ix/datapad outside the schema's two lines declaring its former names, and python3 harness/names.py rename moves them, a second run changing nothing.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "harness/names.py",
+    "harness/names-upstream.json",
+    "harness/gw",
+    "infrastructure/",
+    "AGENTS.md",
+    "UPSTREAM.md",
+    "docs/"
+   ]
+  },
+  {
+   "id": "a-monitor-bay-saved-before-the-move-stands-where-staff-left-it",
+   "title": "A monitor bay saved before the move stands where staff left it",
+   "statement": "The monitor bays' places, saved in data/gears/ixhl2rp/<map>/monitorbay.txt, are carried to data/gears/glutworks/<map>/ with the plugin's other files.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "gears/gamemode/core/sh_data.lua",
+    "glutworks/plugins/monitorbay/sv_plugin.lua"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [],
+ "media": []
+}
