@@ -7,8 +7,8 @@ local Plugin, WithConfig, ResetBot, RemoveAll = Lib.Plugin, Lib.WithConfig, Lib.
 local ScopedLenient, ResetBotFully = Lib.ScopedLenient, Lib.ResetBotFully
 
 local function Count(inventory, uniqueID)
-	if (ix.stack) then
-		return ix.stack.Count(inventory, uniqueID)
+	if (gr.stack) then
+		return gr.stack.Count(inventory, uniqueID)
 	end
 
 	return inventory:GetItemCount(uniqueID)
@@ -81,7 +81,7 @@ GWH.Check("survival: needs drain at the configured rate and only damage when set
 		ResetBot(bot)
 
 		-- noclip and a disabled config both pause the drain
-		ix.config.Set("hungerthirstEnabled", false)
+		gr.config.Set("hungerthirstEnabled", false)
 		character:SetHunger(80)
 		plugin:NeedsTick(bot, character, 60)
 
@@ -116,8 +116,8 @@ GWH.Check("survival: needs timer follows the character's load and unload", funct
 		if (timer.Exists(name)) then fail("the needs timer survived switching away from the character") end
 
 		-- old per-player timers must be gone
-		if (timer.Exists("ixHunger" .. bot:SteamID64()) or timer.Exists("ixThirst" .. bot:SteamID64())) then
-			fail("old per-player ixHunger/ixThirst timers still exist")
+		if (timer.Exists("grHunger" .. bot:SteamID64()) or timer.Exists("grThirst" .. bot:SteamID64())) then
+			fail("old per-player grHunger/grThirst timers still exist")
 		end
 	end)
 end)
@@ -157,7 +157,7 @@ GWH.Check("survival: every food and drink restores its needs and returns its con
 	local team = bot:Team()
 	local tested = {}
 
-	for uniqueID, itemTable in SortedPairs(ix.item.list) do
+	for uniqueID, itemTable in SortedPairs(gr.item.list) do
 		local action = (itemTable.base == "base_eatable" and "Eat") or (itemTable.base == "base_drinkable" and "Drink")
 
 		if (!action) then
@@ -184,7 +184,7 @@ GWH.Check("survival: every food and drink restores its needs and returns its con
 		character:SetHunger(30)
 		character:SetThirst(30)
 
-		local bRan = ix.item.PerformInventoryAction(bot, action, item:GetID(), inventory:GetID())
+		local bRan = gr.item.PerformInventoryAction(bot, action, item:GetID(), inventory:GetID())
 		local hunger = math.Clamp(30 + itemTable.restoredHunger, 0, 100)
 		local thirst = math.Clamp(30 + itemTable.restoredThirst, 0, 100)
 
@@ -219,7 +219,7 @@ GWH.Check("survival: every food and drink restores its needs and returns its con
 	end
 
 	-- the poison gland keeps hurting; stop it
-	timer.Remove("ixPoison" .. bot:SteamID64())
+	timer.Remove("grPoison" .. bot:SteamID64())
 	bot:SetTeam(team)
 	character:SetHunger(100)
 	character:SetThirst(100)
@@ -232,7 +232,7 @@ GWH.Check("survival: every food and drink restores its needs and returns its con
 	end
 
 	-- clean water beats what comes out of a puddle
-	local clean, unclean = ix.item.list.water, ix.item.list.unclean_water
+	local clean, unclean = gr.item.list.water, gr.item.list.unclean_water
 
 	if (clean and unclean and clean.restoredThirst <= unclean.restoredThirst) then
 		fail("Breen's Water restores no more thirst than unclean water")
@@ -245,9 +245,9 @@ GWH.Check("survival: empty cans only fill with unclean water, and only in water"
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
 
-	for uniqueID, itemTable in SortedPairs(ix.item.list) do
+	for uniqueID, itemTable in SortedPairs(gr.item.list) do
 		if (itemTable.fillsInto) then
-			local filled = ix.item.list[itemTable.fillsInto]
+			local filled = gr.item.list[itemTable.fillsInto]
 
 			if (!filled) then
 				fail(uniqueID .. " fills into unknown item " .. itemTable.fillsInto)
@@ -272,7 +272,7 @@ GWH.Check("survival: hunger and thirst admin commands run", function(fail)
 	local errors = #GWH.errors
 
 	for name, getter in pairs({charsethunger = "GetHunger", charsetthirst = "GetThirst"}) do
-		local command = ix.command.list[name]
+		local command = gr.command.list[name]
 
 		if (!command) then
 			fail(name .. " is not registered")
@@ -291,10 +291,10 @@ end)
 
 GWH.Check("world review: poison stops when the character changes or dies", function(fail)
 	local bot = GWH.Bot()
-	local gland = ix.item.list.poison_headcrab_gland
+	local gland = gr.item.list.poison_headcrab_gland
 	if (!bot or !gland) then return fail("no bot or poison gland") end
 
-	local name = "ixPoison" .. bot:SteamID64()
+	local name = "grPoison" .. bot:SteamID64()
 
 	ScopedLenient(function(defer)
 		defer(function() timer.Remove(name) ResetBotFully(bot) end)

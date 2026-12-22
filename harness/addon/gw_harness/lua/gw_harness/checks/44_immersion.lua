@@ -18,10 +18,10 @@ local function ResetBot(bot)
 end
 
 GWH.Check("immersion: plugin, config, option, commands and chat class exist", function(fail)
-	local plugin = ix.plugin.list.immersion
+	local plugin = gr.plugin.list.immersion
 	if (!plugin) then return fail("immersion is not loaded") end
 
-	local config = ix.config.stored.immersionHideHUD
+	local config = gr.config.stored.immersionHideHUD
 
 	if (!config) then
 		fail("config immersionHideHUD is not registered")
@@ -29,7 +29,7 @@ GWH.Check("immersion: plugin, config, option, commands and chat class exist", fu
 		fail("immersionHideHUD does not default to on")
 	end
 
-	local option = ix.option.stored.reduceMotionEffects
+	local option = gr.option.stored.reduceMotionEffects
 
 	if (!option) then
 		fail("option reduceMotionEffects is not registered")
@@ -38,10 +38,10 @@ GWH.Check("immersion: plugin, config, option, commands and chat class exist", fu
 	end
 
 	for _, v in ipairs({"feel", "checkammo"}) do
-		if (!ix.command.list[v]) then fail("/" .. v .. " is not registered") end
+		if (!gr.command.list[v]) then fail("/" .. v .. " is not registered") end
 	end
 
-	local class = ix.chat.classes.feel
+	local class = gr.chat.classes.feel
 
 	if (!class) then
 		fail("the feel chat class is not registered")
@@ -56,7 +56,7 @@ GWH.Check("immersion: plugin, config, option, commands and chat class exist", fu
 	end
 
 	-- every phrase in English has a Spanish one
-	local english, spanish = ix.lang.stored.english, ix.lang.stored.spanish
+	local english, spanish = gr.lang.stored.english, gr.lang.stored.spanish
 
 	for _, key in ipairs({"feelFine", "feelHealth1", "feelHealth4", "feelNeedsOne", "feelNeedsBoth",
 		"feelHunger2", "feelHunger5", "feelThirst2", "feelThirst5", "feelBreath1", "feelBreath3",
@@ -73,7 +73,7 @@ GWH.Check("immersion: plugin, config, option, commands and chat class exist", fu
 end)
 
 GWH.Check("immersion: /Feel describes the body in words", function(fail)
-	local plugin = ix.plugin.list.immersion
+	local plugin = gr.plugin.list.immersion
 	local bot = GWH.Bot()
 	if (!plugin or !bot) then return fail("no plugin or bot") end
 
@@ -150,7 +150,7 @@ GWH.Check("immersion: /Feel describes the body in words", function(fail)
 	local send = plugin.SendPrivate
 
 	plugin.SendPrivate = function(_, client, text) sent[#sent + 1] = {client, text} end
-	local ok, err = pcall(ix.command.list.feel.OnRun, ix.command.list.feel, bot)
+	local ok, err = pcall(gr.command.list.feel.OnRun, gr.command.list.feel, bot)
 	plugin.SendPrivate = send
 
 	if (!ok) then
@@ -163,7 +163,7 @@ GWH.Check("immersion: /Feel describes the body in words", function(fail)
 end)
 
 GWH.Check("immersion: magazine checks say roughly how full, in words", function(fail)
-	local plugin = ix.plugin.list.immersion
+	local plugin = gr.plugin.list.immersion
 	local bot = GWH.Bot()
 	if (!plugin or !bot) then return fail("no plugin or bot") end
 
@@ -211,7 +211,7 @@ GWH.Check("immersion: magazine checks say roughly how full, in words", function(
 			weapon:SetClip1(9)
 			bot:SetAmmo(0, weapon:GetPrimaryAmmoType())
 
-			bot.ixNextMagazineCheck = nil
+			bot.grNextMagazineCheck = nil
 			plugin:CheckMagazine(bot)
 
 			if (sent[1] != plugin:DescribeMagazine(bot, 9, weapon:GetMaxClip1(), 0)) then
@@ -222,7 +222,7 @@ GWH.Check("immersion: magazine checks say roughly how full, in words", function(
 			if (#sent != 1) then fail("a second check straight away was not rate-limited") end
 
 			-- dead players feel nothing
-			bot.ixNextMagazineCheck = nil
+			bot.grNextMagazineCheck = nil
 			bot:KillSilent()
 			plugin:CheckMagazine(bot)
 			if (#sent != 1) then fail("a dead player checked their magazine") end
@@ -233,19 +233,19 @@ GWH.Check("immersion: magazine checks say roughly how full, in words", function(
 		end
 
 		-- no magazine: /CheckAmmo says so, Walk + Reload stays silent
-		local hands = bot:GetWeapon("ix_hands")
+		local hands = bot:GetWeapon("gr_hands")
 
 		if (IsValid(hands)) then
 			bot:SetActiveWeapon(hands)
 
 			local before = #sent
 
-			bot.ixNextMagazineCheck = nil
+			bot.grNextMagazineCheck = nil
 			plugin:CheckMagazine(bot)
 			if (#sent != before) then fail("Walk + Reload with hands said something") end
 
-			bot.ixNextMagazineCheck = nil
-			ix.command.list.checkammo.OnRun(ix.command.list.checkammo, bot)
+			bot.grNextMagazineCheck = nil
+			gr.command.list.checkammo.OnRun(gr.command.list.checkammo, bot)
 
 			if (sent[#sent] != L("ammoNoMagazine", bot)) then
 				fail("/CheckAmmo with hands said '" .. tostring(sent[#sent]) .. "'")
@@ -253,7 +253,7 @@ GWH.Check("immersion: magazine checks say roughly how full, in words", function(
 		end
 
 		if (active and bot:HasWeapon(active)) then bot:SelectWeapon(active) end
-		bot.ixNextMagazineCheck = nil
+		bot.grNextMagazineCheck = nil
 	end)
 
 	plugin.SendPrivate = send
@@ -263,7 +263,7 @@ GWH.Check("immersion: magazine checks say roughly how full, in words", function(
 end)
 
 GWH.Check("immersion: a need reaching zero is felt, not announced, and still starves", function(fail)
-	local survival = ix.plugin.list.survivaladditions
+	local survival = gr.plugin.list.survivaladditions
 	local bot = GWH.Bot()
 	if (!survival or !bot) then return fail("no survivaladditions or bot") end
 
@@ -323,18 +323,18 @@ GWH.Check("immersion: the server still sends each notice to its player alone (th
 			return start(name, ...)
 		end)
 		GWH.Lib.Replace(defer, net, "Send", function(target, ...)
-			if (current == "ixNotify" or current == "ixNotifyLocalized") then sent[#sent + 1] = {current, target} end
+			if (current == "grNotify" or current == "grNotifyLocalized") then sent[#sent + 1] = {current, target} end
 			return send(target, ...)
 		end)
 		GWH.Lib.Replace(defer, net, "Broadcast", function(...)
-			if (current == "ixNotify" or current == "ixNotifyLocalized") then sent[#sent + 1] = {current, "everyone"} end
+			if (current == "grNotify" or current == "grNotifyLocalized") then sent[#sent + 1] = {current, "everyone"} end
 			return broadcast(...)
 		end)
 
 		bot:Notify("A plain notice.")
 		bot:NotifyLocalized("notNow")
-		ix.util.NotifyLocalized("noFit", bot)
-		ix.util.Notify("A notice for everyone.")
+		gr.util.NotifyLocalized("noFit", bot)
+		gr.util.Notify("A notice for everyone.")
 	end)
 
 	local got = {}
@@ -344,11 +344,11 @@ GWH.Check("immersion: the server still sends each notice to its player alone (th
 	end
 
 	GWH.Lib.Expect(fail, "notices sent", table.concat(got, ","),
-		"ixNotify>bot,ixNotifyLocalized>bot,ixNotifyLocalized>bot,ixNotify>everyone")
+		"grNotify>bot,grNotifyLocalized>bot,grNotifyLocalized>bot,grNotify>everyone")
 end)
 
 GWH.Check("immersion: refusals are told apart from other notices", function(fail)
-	local plugin = ix.plugin.list.immersion
+	local plugin = gr.plugin.list.immersion
 	if (!plugin or !plugin.IsRefusalNotice) then return fail("no immersion or IsRefusalNotice") end
 
 	local cases = {
@@ -371,16 +371,16 @@ GWH.Check("immersion: refusals are told apart from other notices", function(fail
 
 	-- every refusal phrase is a real one, so a typo cannot quietly turn a refusal into a plain notice
 	for key in pairs(plugin.refusalPhrases) do
-		if (!ix.lang.stored.english[key]) then fail("refusal phrase " .. key .. " is not an English phrase") end
+		if (!gr.lang.stored.english[key]) then fail("refusal phrase " .. key .. " is not an English phrase") end
 	end
 
 	for key in pairs(plugin.plainPhrases) do
-		if (!ix.lang.stored.english[key]) then fail("plain phrase " .. key .. " is not an English phrase") end
+		if (!gr.lang.stored.english[key]) then fail("plain phrase " .. key .. " is not an English phrase") end
 	end
 end)
 
 GWH.Check("immersion: /Feel says the hands are tied", function(fail)
-	local plugin = ix.plugin.list.immersion
+	local plugin = gr.plugin.list.immersion
 	local bot = GWH.Bot()
 	if (!plugin or !bot) then return fail("no plugin or bot") end
 
@@ -410,11 +410,11 @@ end)
 
 GWH.Check("immersion: no restrained text while the HUD is hidden, and it comes back with the config", function(fail)
 	local bot = GWH.Bot()
-	if (!bot or !ix.immersionSetRestricted) then return fail("no bot, or SetRestricted is not wrapped") end
+	if (!bot or !gr.immersionSetRestricted) then return fail("no bot, or SetRestricted is not wrapped") end
 
 	GWH.Lib.Scoped(function(defer)
 		-- Helix's SetRestricted, minus the weapons (they cannot be given back in the same frame)
-		GWH.Lib.Replace(defer, ix, "immersionSetRestricted", function(client, bState, bNoMessage)
+		GWH.Lib.Replace(defer, gr, "immersionSetRestricted", function(client, bState, bNoMessage)
 			client:SetNetVar("restricted", bState or nil)
 			client:SetLocalVar("restrictNoMsg", (bState and bNoMessage) and true or nil)
 		end)
@@ -425,10 +425,10 @@ GWH.Check("immersion: no restrained text while the HUD is hidden, and it comes b
 			bot:SetRestricted(true)
 			GWH.Lib.Expect(fail, "tied, HUD hidden: no text", bot:GetLocalVar("restrictNoMsg"), true)
 
-			ix.config.Set("immersionHideHUD", false)
+			gr.config.Set("immersionHideHUD", false)
 			GWH.Lib.Expect(fail, "tied, HUD turned back on: text", bot:GetLocalVar("restrictNoMsg"), nil)
 
-			ix.config.Set("immersionHideHUD", true)
+			gr.config.Set("immersionHideHUD", true)
 			GWH.Lib.Expect(fail, "tied, HUD hidden again: no text", bot:GetLocalVar("restrictNoMsg"), true)
 
 			bot:SetRestricted(false)
@@ -443,8 +443,8 @@ GWH.Check("immersion: no restrained text while the HUD is hidden, and it comes b
 			-- a caller that asked for no text still gets none
 			bot:SetRestricted(true, true)
 			GWH.Lib.Expect(fail, "tied quietly, HUD shown: no text", bot:GetLocalVar("restrictNoMsg"), true)
-			ix.config.Set("immersionHideHUD", true)
-			ix.config.Set("immersionHideHUD", false)
+			gr.config.Set("immersionHideHUD", true)
+			gr.config.Set("immersionHideHUD", false)
 			GWH.Lib.Expect(fail, "tied quietly, config back and forth: still no text", bot:GetLocalVar("restrictNoMsg"), true)
 			bot:SetRestricted(false)
 		end)
@@ -452,7 +452,7 @@ GWH.Check("immersion: no restrained text while the HUD is hidden, and it comes b
 end)
 
 GWH.Check("immersion: Helix's wepselect and typing are extended by the project's files, loaded after Helix's", function(fail)
-	local wepselect, typing = ix.plugin.list.wepselect, ix.plugin.list.typing
+	local wepselect, typing = gr.plugin.list.wepselect, gr.plugin.list.typing
 	if (!wepselect or !typing) then return fail("wepselect or typing is not loaded") end
 
 	local Lib = GWH.Lib

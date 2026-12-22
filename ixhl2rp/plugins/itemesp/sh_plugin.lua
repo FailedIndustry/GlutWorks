@@ -4,7 +4,7 @@ PLUGIN.author = "Huargenn/Oebelysk"
 PLUGIN.description = "Adds an ESP that displays items on the server."
 
 if (CLIENT) then
-	ix.option.Add("observerItemESP", ix.type.bool, true, {
+	gr.option.Add("observerItemESP", gr.type.bool, true, {
 		category = "observer",
 		hidden = function()
 			return !CAMI.PlayerHasAccess(LocalPlayer(), "Helix - Observer", nil)
@@ -16,10 +16,10 @@ if (CLIENT) then
 	function PLUGIN:HUDPaint()
 		local client = LocalPlayer()
 
-		if (ix.option.Get("observerESP", true) and client:GetMoveType() == MOVETYPE_NOCLIP and
+		if (gr.option.Get("observerESP", true) and client:GetMoveType() == MOVETYPE_NOCLIP and
 			!client:InVehicle() and CAMI.PlayerHasAccess(client, "Helix - Observer", nil) and
-			ix.option.Get("observerItemESP", true)) then
-			for _, v in ipairs(ents.FindByClass("ix_item")) do
+			gr.option.Get("observerItemESP", true)) then
+			for _, v in ipairs(ents.FindByClass("gr_item")) do
 				local itemTable = v:GetItemTable()
 
 				-- the item's ID can arrive a moment after the entity does
@@ -35,7 +35,7 @@ if (CLIENT) then
 				local size = math.max(5, 20 * factor)
 				local alpha = math.max(255 * factor, 80)
 
-				ix.util.DrawText("[" .. itemTable:GetName() .. "]", x, y - size, Color(60, 209, 199),
+				gr.util.DrawText("[" .. itemTable:GetName() .. "]", x, y - size, Color(60, 209, 199),
 					TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, nil, alpha)
 			end
 		end

@@ -33,7 +33,7 @@ function PLUGIN:PopulateCharacterInfo(client, character, container)
 	end
 end
 
-net.Receive("ixPTSync", function()
+net.Receive("grPTSync", function()
 	local bTeams = net.ReadBool()
 
 	if (!bTeams) then
@@ -64,41 +64,41 @@ net.Receive("ixPTSync", function()
 	end
 end)
 
-net.Receive("ixPTCreate", function()
+net.Receive("grPTCreate", function()
 	local index = net.ReadUInt(8)
 	local client = net.ReadEntity()
 
 	PLUGIN:CreateTeam(client, index)
 end)
 
-net.Receive("ixPTDelete", function()
+net.Receive("grPTDelete", function()
 	local index = net.ReadUInt(8)
 
 	PLUGIN:DeleteTeam(index)
 end)
 
-net.Receive("ixPTLeave", function()
+net.Receive("grPTLeave", function()
 	local index = net.ReadUInt(8)
 	local client = net.ReadEntity()
 
 	PLUGIN:LeaveTeam(client, index)
 end)
 
-net.Receive("ixPTJoin", function()
+net.Receive("grPTJoin", function()
 	local index = net.ReadUInt(8)
 	local client = net.ReadEntity()
 
 	PLUGIN:JoinTeam(client, index)
 end)
 
-net.Receive("ixPTOwner", function()
+net.Receive("grPTOwner", function()
 	local index = net.ReadUInt(8)
 	local client = net.ReadEntity()
 
 	PLUGIN:SetTeamOwner(index, client)
 end)
 
-net.Receive("ixPTReassign", function()
+net.Receive("grPTReassign", function()
 	local index = net.ReadUInt(8)
 	local newIndex = net.ReadUInt(8)
 

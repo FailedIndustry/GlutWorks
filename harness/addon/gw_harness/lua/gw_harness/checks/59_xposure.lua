@@ -59,7 +59,7 @@ local function Setup(defer, plugin)
 		end
 
 		plugin:ResetTracking(bot)
-		bot:SetNetVar("ixSoaked", nil)
+		bot:SetNetVar("grSoaked", nil)
 	end)
 
 	return bot, character, character:GetInventory()
@@ -80,13 +80,13 @@ local DEFAULTS = {weatherMeanTemperature = 12, weatherSeasonSwing = 6, weatherDa
 
 -- An environment from a weather type, hour and month under the defaults, outdoors or under cover.
 local function Environment(weather, hour, month, bOutdoors, extra)
-	local definition = ix.weather.types[weather]
-	local outdoor = ix.weather.ComputeTemperature(hour, month, definition.temperature)
+	local definition = gr.weather.types[weather]
+	local outdoor = gr.weather.ComputeTemperature(hour, month, definition.temperature)
 	local env = {
-		air = bOutdoors and outdoor or Lerp(ix.weather.INDOOR_DAMPING, outdoor, ix.config.Get("weatherIndoorTemperature", 15)),
+		air = bOutdoors and outdoor or Lerp(gr.weather.INDOOR_DAMPING, outdoor, gr.config.Get("weatherIndoorTemperature", 15)),
 		outdoors = bOutdoors,
 		precipitation = bOutdoors and definition.precipitation or 0,
-		wind = bOutdoors and definition.wind or definition.wind * ix.weather.INDOOR_WIND,
+		wind = bOutdoors and definition.wind or definition.wind * gr.weather.INDOOR_WIND,
 		heat = 0,
 		water = 0
 	}
@@ -98,7 +98,7 @@ end
 
 GWH.Check("exposure: comfort band and targets meet the sanity targets under the weather defaults", function(fail)
 	local plugin = Plugin("exposure", fail)
-	if (!plugin or !ix.weather) then return end
+	if (!plugin or !gr.weather) then return end
 
 	local detail = {}
 
@@ -107,7 +107,7 @@ GWH.Check("exposure: comfort band and targets meet the sanity targets under the 
 		Expect(fail, "unclothed band low", low, 18)
 		Expect(fail, "unclothed band high", high, 26)
 
-		local citizen = ix.faction.indices[FACTION_CITIZEN].warmth
+		local citizen = gr.faction.indices[FACTION_CITIZEN].warmth
 		Expect(fail, "citizen faction warmth", citizen, 8)
 
 		low, high = plugin:GetComfortBand(citizen)
@@ -121,7 +121,7 @@ GWH.Check("exposure: comfort band and targets meet the sanity targets under the 
 		Expect(fail, "the target is proportional", plugin:GetTarget(6), 50)
 		Expect(fail, "the target is clamped", plugin:GetTarget(40), 100)
 
-		local coat = citizen + ix.item.list.winter_coat.warmth + ix.item.list.rain_poncho.warmth
+		local coat = citizen + gr.item.list.winter_coat.warmth + gr.item.list.rain_poncho.warmth
 		local cases = {
 			{"clear spring noon outdoors", Environment("clear", 12, 4.5, true), 0, citizen, 0, 0},
 			{"clear summer 15:00 outdoors", Environment("clear", 15, 7.5, true), 0, citizen, 0, 0},
@@ -137,10 +137,10 @@ GWH.Check("exposure: comfort band and targets meet the sanity targets under the 
 			local name, env, wetness, warmth, lowest, highest = unpack(case)
 			local felt = plugin:GetFeltTemperature(env, wetness)
 			local target = plugin:GetTarget(plugin:GetStress(felt, warmth))
-			local level = ix.exposure.GetLevel(target)
+			local level = gr.exposure.GetLevel(target)
 
 			detail[name] = string.format("air %.1f, felt %.1f, target %.1f (%s)", env.air, felt, target,
-				ix.exposure.GetLevelWord(level))
+				gr.exposure.GetLevelWord(level))
 
 			if (level < lowest or level > highest) then
 				fail(name .. ": " .. detail[name] .. ", expected level " .. lowest .. ".." .. highest)
@@ -149,11 +149,11 @@ GWH.Check("exposure: comfort band and targets meet the sanity targets under the 
 
 		-- felt temperature parts
 		Expect(fail, "felt still air", plugin:GetFeltTemperature({air = 10}, 0), 10)
-		Expect(fail, "felt wind outdoors", plugin:GetFeltTemperature({air = 10, outdoors = true, wind = 1}, 0), 10 - ix.exposure.tuning.windChill)
+		Expect(fail, "felt wind outdoors", plugin:GetFeltTemperature({air = 10, outdoors = true, wind = 1}, 0), 10 - gr.exposure.tuning.windChill)
 		Expect(fail, "no wind chill indoors", plugin:GetFeltTemperature({air = 10, wind = 1}, 0), 10)
-		Expect(fail, "felt sprinting", plugin:GetFeltTemperature({air = 10, sprinting = true}, 0), 10 + ix.exposure.tuning.exertion)
-		Expect(fail, "felt soaked in the cold", plugin:GetFeltTemperature({air = 5}, 100), 5 - ix.exposure.tuning.wetChillCold)
-		Expect(fail, "felt soaked in the heat", plugin:GetFeltTemperature({air = 30}, 100), 30 - ix.exposure.tuning.wetChillWarm)
+		Expect(fail, "felt sprinting", plugin:GetFeltTemperature({air = 10, sprinting = true}, 0), 10 + gr.exposure.tuning.exertion)
+		Expect(fail, "felt soaked in the cold", plugin:GetFeltTemperature({air = 5}, 100), 5 - gr.exposure.tuning.wetChillCold)
+		Expect(fail, "felt soaked in the heat", plugin:GetFeltTemperature({air = 30}, 100), 30 - gr.exposure.tuning.wetChillWarm)
 	end)
 
 	return detail
@@ -161,7 +161,7 @@ end)
 
 GWH.Check("exposure: clothing warmth follows condition, faction base and the sealed faction", function(fail)
 	local plugin = Plugin("exposure", fail)
-	if (!plugin or !ix.wear) then return end
+	if (!plugin or !gr.wear) then return end
 
 	Scoped(function(defer)
 		local bot, character, inventory = Setup(defer, plugin)
@@ -173,36 +173,36 @@ GWH.Check("exposure: clothing warmth follows condition, faction base and the sea
 		local coat = Wear(bot, inventory, "winter_coat")
 		Near(fail, "with a new coat", plugin:GetClothing(bot).warmth, 18)
 
-		ix.wear.SetCondition(coat, 30)
+		gr.wear.SetCondition(coat, 30)
 		Near(fail, "with a coat at 30 condition", plugin:GetClothing(bot).warmth, 8 + 10 * 0.75)
 
-		ix.wear.SetCondition(coat, 0)
+		gr.wear.SetCondition(coat, 0)
 		Near(fail, "with a ruined coat", plugin:GetClothing(bot).warmth, 8)
 
-		ix.wear.SetCondition(coat, 100)
+		gr.wear.SetCondition(coat, 100)
 		coat:SetData("equip", nil)
 
 		local poncho = Wear(bot, inventory, "rain_poncho")
 		Near(fail, "poncho rain protection", plugin:GetClothing(bot).waterproof, 0.9)
 
 		local cap = Wear(bot, inventory, "wool_cap")
-		Near(fail, "poncho and cap", plugin:GetClothing(bot).waterproof, 0.9 + 0.1 * 0.1 * ix.exposure.tuning.headShare)
+		Near(fail, "poncho and cap", plugin:GetClothing(bot).waterproof, 0.9 + 0.1 * 0.1 * gr.exposure.tuning.headShare)
 		cap:SetData("equip", nil)
 		poncho:SetData("equip", nil)
 
 		S.Become(bot, FACTION_MPF)
-		Near(fail, "MPF base warmth", plugin:GetClothing(bot).warmth, ix.faction.indices[FACTION_MPF].warmth)
+		Near(fail, "MPF base warmth", plugin:GetClothing(bot).warmth, gr.faction.indices[FACTION_MPF].warmth)
 		Near(fail, "MPF base rain protection", plugin:GetClothing(bot).waterproof, 0.7)
 
-		if (ix.exposure.IsSealed(bot)) then fail("MPF counts as sealed") end
+		if (gr.exposure.IsSealed(bot)) then fail("MPF counts as sealed") end
 
 		S.Become(bot, FACTION_OTA)
-		if (!ix.exposure.IsSealed(bot)) then fail("OTA is not climate sealed") end
+		if (!gr.exposure.IsSealed(bot)) then fail("OTA is not climate sealed") end
 
 		character:SetTemperature(-40)
 		if (plugin:ExposureTick(bot, character, 60) != nil) then fail("a sealed character was ticked") end
 		Expect(fail, "sealed temperature untouched", character:GetTemperature(), -40)
-		if (ix.exposure.Applies(bot)) then fail("Applies is true for OTA") end
+		if (gr.exposure.Applies(bot)) then fail("Applies is true for OTA") end
 	end)
 end)
 
@@ -210,7 +210,7 @@ GWH.Check("exposure: temperature moves at the configured rate and recovers faste
 	local plugin = Plugin("exposure", fail)
 	if (!plugin) then return end
 
-	local tuning = ix.exposure.tuning
+	local tuning = gr.exposure.tuning
 
 	WithConfig({exposureAdjustTime = 20}, function()
 		local base = 100 / 1200
@@ -246,7 +246,7 @@ GWH.Check("exposure: temperature moves at the configured rate and recovers faste
 
 		if (back >= minutes / 2) then fail("warming back took " .. back .. " minutes, cooling " .. minutes) end
 
-		ix.config.Set("exposureAdjustTime", 10)
+		gr.config.Set("exposureAdjustTime", 10)
 		Near(fail, "faster with a shorter adjust time", plugin:ApproachTemperature(0, -100, 60), -10, 1e-6)
 	end)
 end)
@@ -255,7 +255,7 @@ GWH.Check("exposure: rain wets without a poncho, wading soaks, heat dries faster
 	local plugin = Plugin("exposure", fail)
 	if (!plugin) then return end
 
-	local tuning = ix.exposure.tuning
+	local tuning = gr.exposure.tuning
 	local rain = {air = 6, outdoors = true, precipitation = 0.7, wind = 0.45, heat = 0, water = 0}
 
 	local bare = plugin:UpdateWetness(0, rain, 0.1, 60)
@@ -306,21 +306,21 @@ GWH.Check("exposure: heat sources warm by distance, and the registry", function(
 
 	local source = {radius = 200, heat = 20}
 
-	Expect(fail, "heat at the centre", ix.exposure.HeatFrom(source, 0), 20)
-	Expect(fail, "heat halfway", ix.exposure.HeatFrom(source, 100), 10)
-	Expect(fail, "heat at the radius", ix.exposure.HeatFrom(source, 200), 0)
-	Expect(fail, "heat beyond", ix.exposure.HeatFrom(source, 500), 0)
+	Expect(fail, "heat at the centre", gr.exposure.HeatFrom(source, 0), 20)
+	Expect(fail, "heat halfway", gr.exposure.HeatFrom(source, 100), 10)
+	Expect(fail, "heat at the radius", gr.exposure.HeatFrom(source, 200), 0)
+	Expect(fail, "heat beyond", gr.exposure.HeatFrom(source, 500), 0)
 
-	if (!ix.exposure.heatSources.env_fire) then fail("env_fire is not a heat source") end
+	if (!gr.exposure.heatSources.env_fire) then fail("env_fire is not a heat source") end
 
-	local craft = ix.plugin.list.ixcraft and ix.plugin.list.ixcraft.craft
+	local craft = gr.plugin.list.ixcraft and gr.plugin.list.ixcraft.craft
 	local smelters = 0
 
 	for id, station in pairs(craft and craft.stations or {}) do
 		if (station.smelting) then
 			smelters = smelters + 1
 
-			if (!ix.exposure.heatSources["ix_station_" .. id]) then fail("smelter " .. id .. " is not a heat source") end
+			if (!gr.exposure.heatSources["gr_station_" .. id]) then fail("smelter " .. id .. " is not a heat source") end
 		end
 	end
 
@@ -328,35 +328,35 @@ GWH.Check("exposure: heat sources warm by distance, and the registry", function(
 
 	Scoped(function(defer)
 		local class = "info_target"
-		local previous = ix.exposure.heatSources[class]
+		local previous = gr.exposure.heatSources[class]
 		local bActive = true
 
-		defer(function() ix.exposure.heatSources[class] = previous end)
+		defer(function() gr.exposure.heatSources[class] = previous end)
 
 		local centre = bot:WorldSpaceCenter()
-		local before = ix.exposure.GetHeatAt(centre, bot)
+		local before = gr.exposure.GetHeatAt(centre, bot)
 		local entity = ents.Create(class)
 
 		entity:SetPos(centre + Vector(150, 0, 0))
 		entity:Spawn()
 		defer(function() if (IsValid(entity)) then entity:Remove() end end)
 
-		ix.exposure.RegisterHeatSource(class, {radius = 300, heat = 12, IsActive = function() return bActive end})
+		gr.exposure.RegisterHeatSource(class, {radius = 300, heat = 12, IsActive = function() return bActive end})
 
 		local distance = centre:Distance(entity:WorldSpaceCenter())
-		Near(fail, "a registered source at 150 units", ix.exposure.GetHeatAt(centre, bot) - before, 12 * (1 - distance / 300), 1e-3)
+		Near(fail, "a registered source at 150 units", gr.exposure.GetHeatAt(centre, bot) - before, 12 * (1 - distance / 300), 1e-3)
 
 		bActive = false
-		Near(fail, "an inactive source", ix.exposure.GetHeatAt(centre, bot), before, 1e-3)
+		Near(fail, "an inactive source", gr.exposure.GetHeatAt(centre, bot), before, 1e-3)
 
 		bActive = true
 		entity:SetPos(centre + Vector(250, 0, 0))
 		distance = centre:Distance(entity:WorldSpaceCenter())
-		Near(fail, "the same source further away", ix.exposure.GetHeatAt(centre, bot) - before, 12 * (1 - distance / 300), 1e-3)
+		Near(fail, "the same source further away", gr.exposure.GetHeatAt(centre, bot) - before, 12 * (1 - distance / 300), 1e-3)
 
-		ix.exposure.RegisterHeatSource(class, nil)
-		Expect(fail, "unregistered", ix.exposure.heatSources[class], nil)
-		Near(fail, "after unregistering", ix.exposure.GetHeatAt(centre, bot), before, 1e-3)
+		gr.exposure.RegisterHeatSource(class, nil)
+		Expect(fail, "unregistered", gr.exposure.heatSources[class], nil)
+		Near(fail, "after unregistering", gr.exposure.GetHeatAt(centre, bot), before, 1e-3)
 
 		-- the felt temperature carries the heat
 		Expect(fail, "felt with heat", plugin:GetFeltTemperature({air = 0, heat = 10}, 0), 10)
@@ -367,17 +367,17 @@ GWH.Check("exposure: effects at their levels: slowdown, thirst, stamina, damage"
 	local plugin = Plugin("exposure", fail)
 	if (!plugin) then return end
 
-	local tuning = ix.exposure.tuning
+	local tuning = gr.exposure.tuning
 
-	Expect(fail, "speed when cold", ix.exposure.GetSpeedScale(-60), 1)
-	Expect(fail, "speed entering freezing", ix.exposure.GetSpeedScale(-75), tuning.slowdown[1])
-	Expect(fail, "speed at -100", ix.exposure.GetSpeedScale(-100), tuning.slowdown[2])
-	Expect(fail, "speed in heat", ix.exposure.GetSpeedScale(100), 1)
+	Expect(fail, "speed when cold", gr.exposure.GetSpeedScale(-60), 1)
+	Expect(fail, "speed entering freezing", gr.exposure.GetSpeedScale(-75), tuning.slowdown[1])
+	Expect(fail, "speed at -100", gr.exposure.GetSpeedScale(-100), tuning.slowdown[2])
+	Expect(fail, "speed in heat", gr.exposure.GetSpeedScale(100), 1)
 
 	local levels = {[0] = 0, [-24] = 0, [-25] = -1, [-50] = -2, [-75] = -3, [-92] = -4, [30] = 1, [60] = 2, [80] = 3, [100] = 4}
 
 	for temperature, level in pairs(levels) do
-		Expect(fail, "level at " .. temperature, ix.exposure.GetLevel(temperature), level)
+		Expect(fail, "level at " .. temperature, gr.exposure.GetLevel(temperature), level)
 	end
 
 	Scoped(function(defer)
@@ -406,7 +406,7 @@ GWH.Check("exposure: effects at their levels: slowdown, thirst, stamina, damage"
 		Expect(fail, "speed when comfortable", speeds.client, 200)
 
 		-- heat drains thirst
-		if (ix.plugin.list.survivaladditions) then
+		if (gr.plugin.list.survivaladditions) then
 			local thirst = character:GetThirst()
 
 			defer(function() character:SetThirst(thirst) end)
@@ -420,7 +420,7 @@ GWH.Check("exposure: effects at their levels: slowdown, thirst, stamina, damage"
 				result = plugin:ApplyEffects(bot, character, 30, 0, 60, false)
 				Expect(fail, "thirst when only warm", result.thirst, 0)
 
-				ix.config.Set("hungerthirstEnabled", false)
+				gr.config.Set("hungerthirstEnabled", false)
 				character:SetThirst(50)
 				result = plugin:ApplyEffects(bot, character, 100, 0, 1, false)
 				Expect(fail, "thirst with hunger and thirst off", result.thirst, 0)
@@ -459,7 +459,7 @@ GWH.Check("exposure: effects at their levels: slowdown, thirst, stamina, damage"
 			Expect(fail, "stays at the floor", bot:Health(), tuning.healthFloor)
 			if (!bot:Alive()) then fail("non-lethal exposure killed") end
 
-			ix.config.Set("exposureDamage", 0)
+			gr.config.Set("exposureDamage", 0)
 			bot:SetHealth(50)
 			plugin:ApplyEffects(bot, character, -100, 0, 5, false)
 			Expect(fail, "exposureDamage 0", bot:Health(), 50)
@@ -528,7 +528,7 @@ GWH.Check("exposure: a line in words once per level crossing, and for soaked and
 		end
 
 		for _, phrase in ipairs(told) do
-			if (!ix.lang.stored.english[phrase] or !ix.lang.stored.spanish[phrase]) then fail(phrase .. " is missing a translation") end
+			if (!gr.lang.stored.english[phrase] or !gr.lang.stored.spanish[phrase]) then fail(phrase .. " is missing a translation") end
 		end
 	end)
 
@@ -537,14 +537,14 @@ GWH.Check("exposure: a line in words once per level crossing, and for soaked and
 		local bot = GWH.Bot()
 		local sent = {}
 
-		Replace(defer, ix.plugin.list, "immersion", {SendPrivate = function(_, client, text) sent[#sent + 1] = {client, text} end})
+		Replace(defer, gr.plugin.list, "immersion", {SendPrivate = function(_, client, text) sent[#sent + 1] = {client, text} end})
 		plugin:Tell(bot, "exposureCold2")
 
 		if (#sent != 1 or sent[1][1] != bot or sent[1][2] != L("exposureCold2", bot)) then
 			fail("Tell did not go through the immersion plugin's SendPrivate: " .. util.TableToJSON(sent))
 		end
 
-		ix.plugin.list.immersion = nil
+		gr.plugin.list.immersion = nil
 
 		local seen = Lib.Capture(bot, function() plugin:Tell(bot, "exposureCold2") end)
 
@@ -554,7 +554,7 @@ end)
 
 GWH.Check("exposure: soaked clothes wear, and boots wear faster in rain", function(fail)
 	local plugin = Plugin("exposure", fail)
-	if (!plugin or !ix.wear) then return end
+	if (!plugin or !gr.wear) then return end
 
 	Scoped(function(defer)
 		local bot, character, inventory = Setup(defer, plugin)
@@ -562,36 +562,36 @@ GWH.Check("exposure: soaked clothes wear, and boots wear faster in rain", functi
 		WithConfig({wearEnabled = true}, function()
 			local coat = Wear(bot, inventory, "winter_coat")
 			local poncho = Wear(bot, inventory, "rain_poncho")
-			local tuning = ix.exposure.tuning
+			local tuning = gr.exposure.tuning
 
 			local result = plugin:ApplyEffects(bot, character, 0, 80, 3600, false)
-			Near(fail, "coat soaked for an hour", 100 - ix.wear.GetCondition(coat), tuning.soakedWearPerHour / coat.durability, 1e-4)
-			Expect(fail, "poncho soaked for an hour", ix.wear.GetCondition(poncho), 100)
+			Near(fail, "coat soaked for an hour", 100 - gr.wear.GetCondition(coat), tuning.soakedWearPerHour / coat.durability, 1e-4)
+			Expect(fail, "poncho soaked for an hour", gr.wear.GetCondition(poncho), 100)
 			Near(fail, "worn total", result.worn, tuning.soakedWearPerHour / coat.durability, 1e-4)
 
-			ix.wear.SetCondition(coat, 100)
+			gr.wear.SetCondition(coat, 100)
 			plugin:ApplyEffects(bot, character, 0, 40, 3600, false)
-			Expect(fail, "coat damp but not soaked", ix.wear.GetCondition(coat), 100)
+			Expect(fail, "coat damp but not soaked", gr.wear.GetCondition(coat), 100)
 
-			if (ix.wear.modifiers.exposure != ix.exposure.BootsInRain) then fail("the exposure wear modifier is not registered") end
+			if (gr.wear.modifiers.exposure != gr.exposure.BootsInRain) then fail("the exposure wear modifier is not registered") end
 
 			local boots = Wear(bot, inventory, "work_boots")
 			local weather = {outdoors = true, precipitation = 1, wind = 0}
 
-			Replace(defer, ix.weather, "GetExposure", function() return weather end)
+			Replace(defer, gr.weather, "GetExposure", function() return weather end)
 
-			Near(fail, "boots walking in a storm", ix.exposure.BootsInRain(bot, boots, "walk", 1), 1 + tuning.rainBootWear)
-			Expect(fail, "boots wearing with time", ix.exposure.BootsInRain(bot, boots, "time", 1), nil)
+			Near(fail, "boots walking in a storm", gr.exposure.BootsInRain(bot, boots, "walk", 1), 1 + tuning.rainBootWear)
+			Expect(fail, "boots wearing with time", gr.exposure.BootsInRain(bot, boots, "time", 1), nil)
 
 			weather.precipitation = 0
-			Expect(fail, "boots walking in the dry", ix.exposure.BootsInRain(bot, boots, "walk", 1), nil)
+			Expect(fail, "boots walking in the dry", gr.exposure.BootsInRain(bot, boots, "walk", 1), nil)
 
 			weather.precipitation = 0.5
-			Near(fail, "through the modifier chain", ix.wear.ApplyModifiers(bot, boots, "walk", 1), 1 + 0.5 * tuning.rainBootWear)
+			Near(fail, "through the modifier chain", gr.wear.ApplyModifiers(bot, boots, "walk", 1), 1 + 0.5 * tuning.rainBootWear)
 
-			ix.config.Set("exposureEnabled", false)
-			Expect(fail, "boots with exposure off", ix.exposure.BootsInRain(bot, boots, "walk", 1), nil)
-			ix.config.Set("exposureEnabled", true)
+			gr.config.Set("exposureEnabled", false)
+			Expect(fail, "boots with exposure off", gr.exposure.BootsInRain(bot, boots, "walk", 1), nil)
+			gr.config.Set("exposureEnabled", true)
 		end)
 	end)
 end)
@@ -606,10 +606,10 @@ GWH.Check("exposure: /Feel carries temperature and wetness through a stand-in im
 			DescribeCondition = function(_, client, state) return "Base." end
 		}
 
-		Replace(defer, ix.plugin.list, "immersion", nil)
+		Replace(defer, gr.plugin.list, "immersion", nil)
 		if (plugin:WrapImmersion() != false) then fail("wrapping without the immersion plugin did something") end
 
-		ix.plugin.list.immersion = standIn
+		gr.plugin.list.immersion = standIn
 
 		if (plugin:WrapImmersion() != true) then fail("the stand-in was not wrapped") end
 		if (plugin:WrapImmersion() != false) then fail("the stand-in was wrapped twice") end
@@ -703,11 +703,11 @@ GWH.Check("exposure: a full tick moves both, and nothing happens in noclip, when
 			Expect(fail, "wetness in noclip", character:GetWetness(), wetness)
 
 			-- disabled: nothing ticks and everyone goes back to comfortable and dry
-			ix.config.Set("exposureEnabled", false)
+			gr.config.Set("exposureEnabled", false)
 			if (plugin:ExposureTick(bot, character, 60) != nil) then fail("ticked with exposureEnabled off") end
 			Expect(fail, "temperature after disabling", character:GetTemperature(), 0)
 			Expect(fail, "wetness after disabling", character:GetWetness(), 0)
-			ix.config.Set("exposureEnabled", true)
+			gr.config.Set("exposureEnabled", true)
 
 			-- death resets both
 			character:SetTemperature(-70)

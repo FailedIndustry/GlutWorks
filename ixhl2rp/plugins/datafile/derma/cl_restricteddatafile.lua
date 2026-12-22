@@ -22,7 +22,7 @@ function PANEL:Init()
 	self.Status = "" 
 
 	-- Creation of all elements, text is set in the population functions.
-	self.TopPanel = vgui.Create("ixDfPanel", self) 
+	self.TopPanel = vgui.Create("grDfPanel", self) 
 	
 	-- TODO: Add the CID here!
 	self.NameLabel = vgui.Create("DLabel", self.TopPanel) 
@@ -32,37 +32,37 @@ function PANEL:Init()
 	self.NameLabel:DockMargin(5, 5, 0, 0) 
 	self.NameLabel:SizeToContents(true) 
 
-	self.InfoPanel = vgui.Create("ixDfInfoPanel", self.TopPanel) 
+	self.InfoPanel = vgui.Create("grDfInfoPanel", self.TopPanel) 
 
-	self.HeaderPanel = vgui.Create("ixDfHeaderPanel", self) 
+	self.HeaderPanel = vgui.Create("grDfHeaderPanel", self) 
 	self.HeaderPanel:MakeRestricted(true) 
 
-	self.Entries = vgui.Create("ixDfEntriesPanel", self) 
+	self.Entries = vgui.Create("grDfEntriesPanel", self) 
 	self.Entries:MakeRestricted(true) 
 
 	-- Lower button panel.
-	self.dButtons = vgui.Create("ixDfPanel", self) 
+	self.dButtons = vgui.Create("grDfPanel", self) 
 	self.dButtons:Dock(BOTTOM) 
 	self.dButtons:SetTall(35) 
 
 	-- Upper button panel.
-	self.uButtons = vgui.Create("ixDfPanel", self) 
+	self.uButtons = vgui.Create("grDfPanel", self) 
 	self.uButtons:Dock(BOTTOM) 
 	self.uButtons:SetTall(35) 
 
 	-- Upper buttons. Population will be done below.
-	self.uLeftButton = vgui.Create("ixDfButton", self.uButtons) 
+	self.uLeftButton = vgui.Create("grDfButton", self.uButtons) 
 	self.uLeftButton:SetText("ADD NOTE") 
 	self.uLeftButton:SetMetroColor(colours.blue) 
 	self.uLeftButton:Dock(LEFT) 
 
-	self.uRightButton = vgui.Create("ixDfButton", self.uButtons) 
+	self.uRightButton = vgui.Create("grDfButton", self.uButtons) 
 	self.uRightButton:SetText("ADD MEDICAL RECORD") 
 	self.uRightButton:SetMetroColor(colours.green) 
 	self.uRightButton:Dock(RIGHT) 
 
 	-- Bottom buttons.
-	self.dLeftButton = vgui.Create("ixDfButton", self.dButtons) 
+	self.dLeftButton = vgui.Create("grDfButton", self.dButtons) 
 	self.dLeftButton:SetText("UPDATE LAST SEEN") 
 	self.dLeftButton:Dock(LEFT) 
 
@@ -80,11 +80,11 @@ function PANEL:PopulateDatafile(target, datafile)
 		local color = datafile[k].poster[3] 
         
         if (datafile[k].category == "union") then
-            local entry = vgui.Create("ixDfEntry", self.Entries.Left) 
+            local entry = vgui.Create("grDfEntry", self.Entries.Left) 
             entry:SetEntryText(text, date, "~ " .. poster, points, color) 
             
         elseif (datafile[k].category == "med") then
-            local entry = vgui.Create("ixDfEntry", self.Entries.Right) 
+            local entry = vgui.Create("grDfEntry", self.Entries.Right) 
             entry:SetEntryText(text, date, "~ " .. poster, points, color) 
         end     end 
 end 
@@ -127,12 +127,12 @@ function PANEL:PopulateGenericData(target, datafile, GenericData)
 	end 
 
     self.uLeftButton.DoClick = function()
-        local entryPanel = vgui.Create("ixDfNoteEntry") 
+        local entryPanel = vgui.Create("grDfNoteEntry") 
         entryPanel:SendInformation(target) 
     end 
 
     self.uRightButton.DoClick = function()
-        local entryPanel = vgui.Create("ixDfMedicalEntry") 
+        local entryPanel = vgui.Create("grDfMedicalEntry") 
         entryPanel:SendInformation(target) 
     end 
 end 
@@ -160,4 +160,4 @@ function PANEL:Paint(w, h)
 	surface.DrawOutlinedRect(0, 0, w, h)
 end 
 
-vgui.Register("ixRestrictedDatafile", PANEL, "DFrame") 
+vgui.Register("grRestrictedDatafile", PANEL, "DFrame") 

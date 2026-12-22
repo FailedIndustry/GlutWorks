@@ -4,7 +4,7 @@ PLUGIN.name = "Monitor Bay"
 PLUGIN.author = "GlutWorks"
 PLUGIN.description = "Overwatch's watch post: a bay of white tubes showing the city's cameras live and what its machines do."
 PLUGIN.readme = [[
-Overwatch's watch post (`ix_monitor_bay`, the Combine monitor bay; staff place it from the spawn menu and it
+Overwatch's watch post (`gr_monitor_bay`, the Combine monitor bay; staff place it from the spawn menu and it
 stays where they put it, saved by this plugin). Its tubes are Overwatch's white phosphor, drawn through
 `displays`: someone standing at the bay sees who walks past the regime's cameras, which is how a trail
 in the world gets seen.
@@ -25,5 +25,5 @@ feeds, forty camera views a second in all, spread one every few frames), nothing
 lights only the bay's own model (`DrawLit`), not the world or whoever stands at it.
 ]]
 
-ix.util.Include("sv_plugin.lua")
-ix.util.Include("cl_plugin.lua")
+gr.util.Include("sv_plugin.lua")
+gr.util.Include("cl_plugin.lua")

@@ -5,7 +5,7 @@ end
 
 function GM:ScoreboardShow()
 	if (LocalPlayer():GetCharacter()) then
-		vgui.Create("ixMenu")
+		vgui.Create("grMenu")
 	end
 end
 
@@ -13,97 +13,97 @@ function GM:ScoreboardHide()
 end
 
 function GM:LoadFonts(font, genericFont)
-	surface.CreateFont("ix3D2DFont", {
+	surface.CreateFont("gr3D2DFont", {
 		font = font,
 		size = 128,
 		extended = true,
 		weight = 100
 	})
 
-	surface.CreateFont("ix3D2DMediumFont", {
+	surface.CreateFont("gr3D2DMediumFont", {
 		font = font,
 		size = 48,
 		extended = true,
 		weight = 100
 	})
 
-	surface.CreateFont("ix3D2DSmallFont", {
+	surface.CreateFont("gr3D2DSmallFont", {
 		font = font,
 		size = 24,
 		extended = true,
 		weight = 400
 	})
 
-	surface.CreateFont("ixTitleFont", {
+	surface.CreateFont("grTitleFont", {
 		font = font,
 		size = ScreenScale(30),
 		extended = true,
 		weight = 100
 	})
 
-	surface.CreateFont("ixSubTitleFont", {
+	surface.CreateFont("grSubTitleFont", {
 		font = font,
 		size = ScreenScale(16),
 		extended = true,
 		weight = 100
 	})
 
-	surface.CreateFont("ixMenuMiniFont", {
+	surface.CreateFont("grMenuMiniFont", {
 		font = "Roboto",
 		size = math.max(ScreenScale(4), 18),
 		weight = 300,
 	})
 
-	surface.CreateFont("ixMenuButtonFont", {
+	surface.CreateFont("grMenuButtonFont", {
 		font = "Roboto Th",
 		size = ScreenScale(14),
 		extended = true,
 		weight = 100
 	})
 
-	surface.CreateFont("ixMenuButtonFontSmall", {
+	surface.CreateFont("grMenuButtonFontSmall", {
 		font = "Roboto Th",
 		size = ScreenScale(10),
 		extended = true,
 		weight = 100
 	})
 
-	surface.CreateFont("ixMenuButtonFontThick", {
+	surface.CreateFont("grMenuButtonFontThick", {
 		font = "Roboto",
 		size = ScreenScale(14),
 		extended = true,
 		weight = 300
 	})
 
-	surface.CreateFont("ixMenuButtonLabelFont", {
+	surface.CreateFont("grMenuButtonLabelFont", {
 		font = "Roboto Th",
 		size = 28,
 		extended = true,
 		weight = 100
 	})
 
-	surface.CreateFont("ixMenuButtonHugeFont", {
+	surface.CreateFont("grMenuButtonHugeFont", {
 		font = "Roboto Th",
 		size = ScreenScale(24),
 		extended = true,
 		weight = 100
 	})
 
-	surface.CreateFont("ixToolTipText", {
+	surface.CreateFont("grToolTipText", {
 		font = font,
 		size = 20,
 		extended = true,
 		weight = 500
 	})
 
-	surface.CreateFont("ixMonoSmallFont", {
+	surface.CreateFont("grMonoSmallFont", {
 		font = "Consolas",
 		size = 12,
 		extended = true,
 		weight = 800
 	})
 
-	surface.CreateFont("ixMonoMediumFont", {
+	surface.CreateFont("grMonoMediumFont", {
 		font = "Consolas",
 		size = 22,
 		extended = true,
@@ -113,21 +113,21 @@ function GM:LoadFonts(font, genericFont)
 	-- The more readable font.
 	font = genericFont
 
-	surface.CreateFont("ixBigFont", {
+	surface.CreateFont("grBigFont", {
 		font = font,
 		size = 36,
 		extended = true,
 		weight = 1000
 	})
 
-	surface.CreateFont("ixMediumFont", {
+	surface.CreateFont("grMediumFont", {
 		font = font,
 		size = 25,
 		extended = true,
 		weight = 1000
 	})
 
-	surface.CreateFont("ixNoticeFont", {
+	surface.CreateFont("grNoticeFont", {
 		font = font,
 		size = math.max(ScreenScale(8), 18),
 		weight = 100,
@@ -135,14 +135,14 @@ function GM:LoadFonts(font, genericFont)
 		antialias = true
 	})
 
-	surface.CreateFont("ixMediumLightFont", {
+	surface.CreateFont("grMediumLightFont", {
 		font = font,
 		size = 25,
 		extended = true,
 		weight = 200
 	})
 
-	surface.CreateFont("ixMediumLightBlurFont", {
+	surface.CreateFont("grMediumLightBlurFont", {
 		font = font,
 		size = 25,
 		extended = true,
@@ -150,52 +150,52 @@ function GM:LoadFonts(font, genericFont)
 		blursize = 4
 	})
 
-	surface.CreateFont("ixGenericFont", {
+	surface.CreateFont("grGenericFont", {
 		font = font,
 		size = 20,
 		extended = true,
 		weight = 1000
 	})
 
-	surface.CreateFont("ixChatFont", {
+	surface.CreateFont("grChatFont", {
 		font = font,
-		size = math.max(ScreenScale(7), 17) * ix.option.Get("chatFontScale", 1),
+		size = math.max(ScreenScale(7), 17) * gr.option.Get("chatFontScale", 1),
 		extended = true,
 		weight = 600,
 		antialias = true
 	})
 
-	surface.CreateFont("ixChatFontItalics", {
+	surface.CreateFont("grChatFontItalics", {
 		font = font,
-		size = math.max(ScreenScale(7), 17) * ix.option.Get("chatFontScale", 1),
+		size = math.max(ScreenScale(7), 17) * gr.option.Get("chatFontScale", 1),
 		extended = true,
 		weight = 600,
 		antialias = true,
 		italic = true
 	})
 
-	surface.CreateFont("ixSmallTitleFont", {
+	surface.CreateFont("grSmallTitleFont", {
 		font = "Roboto Th",
 		size = math.max(ScreenScale(12), 24),
 		extended = true,
 		weight = 100
 	})
 
-	surface.CreateFont("ixMinimalTitleFont", {
+	surface.CreateFont("grMinimalTitleFont", {
 		font = "Roboto",
 		size = math.max(ScreenScale(8), 22),
 		extended = true,
 		weight = 800
 	})
 
-	surface.CreateFont("ixSmallFont", {
+	surface.CreateFont("grSmallFont", {
 		font = font,
 		size = math.max(ScreenScale(6), 17),
 		extended = true,
 		weight = 500
 	})
 
-	surface.CreateFont("ixItemDescFont", {
+	surface.CreateFont("grItemDescFont", {
 		font = font,
 		size = math.max(ScreenScale(6), 17),
 		extended = true,
@@ -203,14 +203,14 @@ function GM:LoadFonts(font, genericFont)
 		weight = 500
 	})
 
-	surface.CreateFont("ixSmallBoldFont", {
+	surface.CreateFont("grSmallBoldFont", {
 		font = font,
 		size = math.max(ScreenScale(8), 20),
 		extended = true,
 		weight = 800
 	})
 
-	surface.CreateFont("ixItemBoldFont", {
+	surface.CreateFont("grItemBoldFont", {
 		font = font,
 		shadow = true,
 		size = math.max(ScreenScale(8), 20),
@@ -221,14 +221,14 @@ function GM:LoadFonts(font, genericFont)
 	-- Introduction fancy font.
 	font = "Roboto Th"
 
-	surface.CreateFont("ixIntroTitleFont", {
+	surface.CreateFont("grIntroTitleFont", {
 		font = font,
 		size = math.min(ScreenScale(128), 128),
 		extended = true,
 		weight = 100
 	})
 
-	surface.CreateFont("ixIntroTitleBlurFont", {
+	surface.CreateFont("grIntroTitleBlurFont", {
 		font = font,
 		size = math.min(ScreenScale(128), 128),
 		extended = true,
@@ -236,49 +236,49 @@ function GM:LoadFonts(font, genericFont)
 		blursize = 4
 	})
 
-	surface.CreateFont("ixIntroSubtitleFont", {
+	surface.CreateFont("grIntroSubtitleFont", {
 		font = font,
 		size = ScreenScale(24),
 		extended = true,
 		weight = 100
 	})
 
-	surface.CreateFont("ixIntroSmallFont", {
+	surface.CreateFont("grIntroSmallFont", {
 		font = font,
 		size = ScreenScale(14),
 		extended = true,
 		weight = 100
 	})
 
-	surface.CreateFont("ixIconsSmall", {
+	surface.CreateFont("grIconsSmall", {
 		font = "fontello",
 		size = 22,
 		extended = true,
 		weight = 500
 	})
 
-	surface.CreateFont("ixSmallTitleIcons", {
+	surface.CreateFont("grSmallTitleIcons", {
 		font = "fontello",
 		size = math.max(ScreenScale(11), 23),
 		extended = true,
 		weight = 100
 	})
 
-	surface.CreateFont("ixIconsMedium", {
+	surface.CreateFont("grIconsMedium", {
 		font = "fontello",
 		extended = true,
 		size = 28,
 		weight = 500
 	})
 
-	surface.CreateFont("ixIconsMenuButton", {
+	surface.CreateFont("grIconsMenuButton", {
 		font = "fontello",
 		size = ScreenScale(14),
 		extended = true,
 		weight = 100
 	})
 
-	surface.CreateFont("ixIconsBig", {
+	surface.CreateFont("grIconsBig", {
 		font = "fontello",
 		extended = true,
 		size = 48,
@@ -287,8 +287,8 @@ function GM:LoadFonts(font, genericFont)
 end
 
 function GM:OnCharacterMenuCreated(panel)
-	if (IsValid(ix.gui.notices)) then
-		ix.gui.notices:Clear()
+	if (IsValid(gr.gui.notices)) then
+		gr.gui.notices:Clear()
 	end
 end
 
@@ -303,21 +303,21 @@ function GM:CalcViewModelView(weapon, viewModel, oldEyePos, oldEyeAngles, eyePos
 	local bWepRaised = client:IsWepRaised()
 
 	-- update tween if the raised state is out of date
-	if (client.ixWasWeaponRaised != bWepRaised) then
+	if (client.grWasWeaponRaised != bWepRaised) then
 		local fraction = bWepRaised and 0 or 1
 
-		client.ixRaisedFraction = 1 - fraction
-		client.ixRaisedTween = ix.tween.new(0.75, client, {
-			ixRaisedFraction = fraction
+		client.grRaisedFraction = 1 - fraction
+		client.grRaisedTween = gr.tween.new(0.75, client, {
+			grRaisedFraction = fraction
 		}, "outQuint")
 
-		client.ixWasWeaponRaised = bWepRaised
+		client.grWasWeaponRaised = bWepRaised
 	end
 
-	local fraction = client.ixRaisedFraction
+	local fraction = client.grRaisedFraction
 	local rotation = weapon.LowerAngles or LOWERED_ANGLES
 
-	if (ix.option.Get("altLower", true) and weapon.LowerAngles2) then
+	if (gr.option.Get("altLower", true) and weapon.LowerAngles2) then
 		rotation = weapon.LowerAngles2
 	end
 
@@ -330,13 +330,13 @@ function GM:CalcViewModelView(weapon, viewModel, oldEyePos, oldEyeAngles, eyePos
 end
 
 function GM:LoadIntro()
-	if (!IsValid(ix.gui.intro)) then
-		vgui.Create("ixIntro")
+	if (!IsValid(gr.gui.intro)) then
+		vgui.Create("grIntro")
 	end
 end
 
 function GM:CharacterLoaded()
-	local menu = ix.gui.characterMenu
+	local menu = gr.gui.characterMenu
 
 	if (IsValid(menu)) then
 		menu:Close((LocalPlayer().GetCharacter and LocalPlayer():GetCharacter()) and true or nil)
@@ -344,12 +344,12 @@ function GM:CharacterLoaded()
 end
 
 function GM:InitializedConfig()
-	local color = ix.config.Get("color")
+	local color = gr.config.Get("color")
 
-	hook.Run("LoadFonts", ix.config.Get("font"), ix.config.Get("genericFont"))
+	hook.Run("LoadFonts", gr.config.Get("font"), gr.config.Get("genericFont"))
 	hook.Run("ColorSchemeChanged", color)
 
-	if (!ix.config.loaded and !IsValid(ix.gui.loading)) then
+	if (!gr.config.loaded and !IsValid(gr.gui.loading)) then
 		local loader = vgui.Create("EditablePanel")
 		loader:ParentToHUD()
 		loader:Dock(FILL)
@@ -361,12 +361,12 @@ function GM:InitializedConfig()
 		local statusLabel = loader:Add("DLabel")
 		statusLabel:Dock(FILL)
 		statusLabel:SetText(L"loading")
-		statusLabel:SetFont("ixTitleFont")
+		statusLabel:SetFont("grTitleFont")
 		statusLabel:SetContentAlignment(5)
 		statusLabel:SetTextColor(color_white)
 
 		timer.Simple(5, function()
-			if (IsValid(ix.gui.loading)) then
+			if (IsValid(gr.gui.loading)) then
 				local fault = GetNetVar("dbError")
 
 				if (fault) then
@@ -375,7 +375,7 @@ function GM:InitializedConfig()
 					local label = loader:Add("DLabel")
 					label:DockMargin(0, 64, 0, 0)
 					label:Dock(TOP)
-					label:SetFont("ixSubTitleFont")
+					label:SetFont("grSubTitleFont")
 					label:SetText(fault)
 					label:SetContentAlignment(5)
 					label:SizeToContentsY()
@@ -384,20 +384,20 @@ function GM:InitializedConfig()
 			end
 		end)
 
-		ix.gui.loading = loader
-		ix.config.loaded = true
+		gr.gui.loading = loader
+		gr.config.loaded = true
 
-		if (ix.config.Get("intro", true) and ix.option.Get("showIntro", true)) then
+		if (gr.config.Get("intro", true) and gr.option.Get("showIntro", true)) then
 			hook.Run("LoadIntro")
 		end
 	end
 end
 
 function GM:InitPostEntity()
-	ix.joinTime = RealTime() - 0.9716
-	ix.option.Sync()
+	gr.joinTime = RealTime() - 0.9716
+	gr.option.Sync()
 
-	ix.gui.bars = vgui.Create("ixInfoBarManager")
+	gr.gui.bars = vgui.Create("grInfoBarManager")
 end
 
 function GM:NetworkEntityCreated(entity)
@@ -419,7 +419,7 @@ function GM:NetworkEntityCreated(entity)
 	end
 end
 
-local vignette = ix.util.GetMaterial("helix/gui/vignette.png")
+local vignette = gr.util.GetMaterial("helix/gui/vignette.png")
 local vignetteAlphaGoal = 0
 local vignetteAlphaDelta = 0
 local vignetteTraceHeight = Vector(0, 0, 768)
@@ -427,7 +427,7 @@ local blurGoal = 0
 local blurDelta = 0
 local hasVignetteMaterial = !vignette:IsError()
 
-timer.Create("ixVignetteChecker", 1, 0, function()
+timer.Create("grVignetteChecker", 1, 0, function()
 	local client = LocalPlayer()
 
 	if (IsValid(client)) then
@@ -468,8 +468,8 @@ function GM:CalcView(client, origin, angles, fov)
 		end
 	end
 
-	local menu = ix.gui.menu
-	local entityMenu = ix.menu.panel
+	local menu = gr.gui.menu
+	local entityMenu = gr.menu.panel
 
 	if (IsValid(menu) and menu:IsVisible() and menu:GetCharacterOverview()) then
 		local newOrigin, newAngles, newFOV, bDrawPlayer = menu:GetOverviewInfo(origin, angles, fov)
@@ -494,7 +494,7 @@ do
 	local lastEntity
 	local lastTrace = {}
 
-	timer.Create("ixCheckTargetEntity", 0.1, 0, function()
+	timer.Create("grCheckTargetEntity", 0.1, 0, function()
 		local client = LocalPlayer()
 		local time = SysTime()
 
@@ -520,20 +520,20 @@ do
 			aimEntity = lastEntity
 		end
 
-		local panel = ix.gui.entityInfo
-		local bShouldShow = time >= aimTime and (!IsValid(ix.gui.menu) or ix.gui.menu.bClosing) and
-			(!IsValid(ix.gui.characterMenu) or ix.gui.characterMenu.bClosing)
+		local panel = gr.gui.entityInfo
+		local bShouldShow = time >= aimTime and (!IsValid(gr.gui.menu) or gr.gui.menu.bClosing) and
+			(!IsValid(gr.gui.characterMenu) or gr.gui.characterMenu.bClosing)
 		local bShouldPopulate = lastEntity.OnShouldPopulateEntityInfo and lastEntity:OnShouldPopulateEntityInfo() or true
 
 		if (bShouldShow and IsValid(lastEntity) and hookRun("ShouldPopulateEntityInfo", lastEntity) != false and
 			(lastEntity.PopulateEntityInfo or bShouldPopulate)) then
 
 			if (!IsValid(panel) or (IsValid(panel) and panel:GetEntity() != lastEntity)) then
-				if (IsValid(ix.gui.entityInfo)) then
-					ix.gui.entityInfo:Remove()
+				if (IsValid(gr.gui.entityInfo)) then
+					gr.gui.entityInfo:Remove()
 				end
 
-				local infoPanel = vgui.Create(ix.option.Get("minimalTooltips", false) and "ixTooltipMinimal" or "ixTooltip")
+				local infoPanel = vgui.Create(gr.option.Get("minimalTooltips", false) and "grTooltipMinimal" or "grTooltip")
 				local entityPlayer = lastEntity:GetNetVar("player")
 
 				if (entityPlayer) then
@@ -544,7 +544,7 @@ do
 				end
 
 				infoPanel:SetDrawArrow(true)
-				ix.gui.entityInfo = infoPanel
+				gr.gui.entityInfo = infoPanel
 			end
 		elseif (IsValid(panel)) then
 			panel:Remove()
@@ -565,7 +565,7 @@ function GM:HUDPaintBackground()
 	local frameTime = FrameTime()
 	local scrW, scrH = ScrW(), ScrH()
 
-	if (hasVignetteMaterial and ix.config.Get("vignette")) then
+	if (hasVignetteMaterial and gr.config.Get("vignette")) then
 		vignetteAlphaDelta = mathApproach(vignetteAlphaDelta, vignetteAlphaGoal, frameTime * 30)
 
 		surface.SetDrawColor(0, 0, 0, 175 + vignetteAlphaDelta)
@@ -580,7 +580,7 @@ function GM:HUDPaintBackground()
 	end
 
 	if (blurDelta > 0 and !client:ShouldDrawLocalPlayer()) then
-		ix.util.DrawBlurAt(0, 0, scrW, scrH, blurDelta)
+		gr.util.DrawBlurAt(0, 0, scrW, scrH, blurDelta)
 	end
 
 	self.BaseClass:PaintWorldTips()
@@ -595,41 +595,41 @@ function GM:HUDPaintBackground()
 		local x, y = scrW - 80, scrH - 80
 
 		if (secondary > 0) then
-			ix.util.DrawBlurAt(x, y, 64, 64)
+			gr.util.DrawBlurAt(x, y, 64, 64)
 
 			surface.SetDrawColor(255, 255, 255, 5)
 			surface.DrawRect(x, y, 64, 64)
 			surface.SetDrawColor(255, 255, 255, 3)
 			surface.DrawOutlinedRect(x, y, 64, 64)
 
-			ix.util.DrawText(secondary, x + 32, y + 32, nil, 1, 1, "ixBigFont")
+			gr.util.DrawText(secondary, x + 32, y + 32, nil, 1, 1, "grBigFont")
 		end
 
 		if (weapon:GetClass() != "weapon_slam" and clip > 0 or count > 0) then
 			x = x - (secondary > 0 and 144 or 64)
 
-			ix.util.DrawBlurAt(x, y, 128, 64)
+			gr.util.DrawBlurAt(x, y, 128, 64)
 
 			surface.SetDrawColor(255, 255, 255, 5)
 			surface.DrawRect(x, y, 128, 64)
 			surface.SetDrawColor(255, 255, 255, 3)
 			surface.DrawOutlinedRect(x, y, 128, 64)
 
-			ix.util.DrawText((clip == -1 or clipMax == -1) and count or clip.."/"..count, x + 64, y + 32, nil, 1, 1, "ixBigFont")
+			gr.util.DrawText((clip == -1 or clipMax == -1) and count or clip.."/"..count, x + 64, y + 32, nil, 1, 1, "grBigFont")
 		end
 	end
 
 	if (client:GetLocalVar("restricted") and !client:GetLocalVar("restrictNoMsg")) then
-		ix.util.DrawText(L"restricted", scrW * 0.5, scrH * 0.33, nil, 1, 1, "ixBigFont")
+		gr.util.DrawText(L"restricted", scrW * 0.5, scrH * 0.33, nil, 1, 1, "grBigFont")
 	end
 end
 
 function GM:PostDrawOpaqueRenderables(bDepth, bSkybox)
-	if (bDepth or bSkybox or #ix.blurRenderQueue == 0) then
+	if (bDepth or bSkybox or #gr.blurRenderQueue == 0) then
 		return
 	end
 
-	ix.util.ResetStencilValues()
+	gr.util.ResetStencilValues()
 	render.SetStencilEnable(true)
 		render.SetStencilWriteMask(27)
 		render.SetStencilTestMask(27)
@@ -639,8 +639,8 @@ function GM:PostDrawOpaqueRenderables(bDepth, bSkybox)
 		render.SetStencilCompareFunction(STENCILCOMPARISONFUNCTION_ALWAYS)
 		render.SetStencilReferenceValue(27)
 
-		for i = 1, #ix.blurRenderQueue do
-			ix.blurRenderQueue[i]()
+		for i = 1, #gr.blurRenderQueue do
+			gr.blurRenderQueue[i]()
 		end
 
 		render.SetStencilReferenceValue(34)
@@ -649,19 +649,19 @@ function GM:PostDrawOpaqueRenderables(bDepth, bSkybox)
 		render.SetStencilReferenceValue(27)
 
 		cam.Start2D()
-			ix.util.DrawBlurAt(0, 0, ScrW(), ScrH())
+			gr.util.DrawBlurAt(0, 0, ScrW(), ScrH())
 		cam.End2D()
 	render.SetStencilEnable(false)
 
-	ix.blurRenderQueue = {}
+	gr.blurRenderQueue = {}
 end
 
 function GM:PostDrawHUD()
 	cam.Start2D()
-		ix.hud.DrawAll()
+		gr.hud.DrawAll()
 
-		if (!IsValid(ix.gui.deathScreen) and (!IsValid(ix.gui.characterMenu) or ix.gui.characterMenu:IsClosing())) then
-			ix.bar.DrawAction()
+		if (!IsValid(gr.gui.deathScreen) and (!IsValid(gr.gui.characterMenu) or gr.gui.characterMenu:IsClosing())) then
+			gr.bar.DrawAction()
 		end
 	cam.End2D()
 end
@@ -734,7 +734,7 @@ function GM:KeyRelease(client, key)
 	end
 
 	if (key == IN_USE) then
-		if (!ix.menu.IsOpen()) then
+		if (!gr.menu.IsOpen()) then
 			local data = {}
 			data.start = client:GetShootPos()
 			data.endpos = data.start + client:GetAimVector() * 96
@@ -747,10 +747,10 @@ function GM:KeyRelease(client, key)
 			end
 		end
 
-		timer.Remove("ixItemUse")
+		timer.Remove("grItemUse")
 
-		client.ixInteractionTarget = nil
-		client.ixInteractionStartTime = nil
+		client.grInteractionTarget = nil
+		client.grInteractionStartTime = nil
 	end
 end
 
@@ -758,7 +758,7 @@ function GM:PlayerBindPress(client, bind, pressed)
 	bind = bind:lower()
 
 	if (bind:find("use") and pressed) then
-		local pickupTime = ix.config.Get("itemPickupTime", 0.5)
+		local pickupTime = gr.config.Get("itemPickupTime", 0.5)
 
 		if (pickupTime > 0) then
 			local data = {}
@@ -767,13 +767,13 @@ function GM:PlayerBindPress(client, bind, pressed)
 				data.filter = client
 			local entity = util.TraceLine(data).Entity
 
-			if (IsValid(entity) and entity.ShowPlayerInteraction and !ix.menu.IsOpen()) then
-				client.ixInteractionTarget = entity
-				client.ixInteractionStartTime = SysTime()
+			if (IsValid(entity) and entity.ShowPlayerInteraction and !gr.menu.IsOpen()) then
+				client.grInteractionTarget = entity
+				client.grInteractionStartTime = SysTime()
 
-				timer.Create("ixItemUse", pickupTime, 1, function()
-					client.ixInteractionTarget = nil
-					client.ixInteractionStartTime = nil
+				timer.Create("grItemUse", pickupTime, 1, function()
+					client.grInteractionTarget = nil
+					client.grInteractionStartTime = nil
 				end)
 			end
 		end
@@ -781,7 +781,7 @@ function GM:PlayerBindPress(client, bind, pressed)
 		local entity = Entity(client:GetLocalVar("ragdoll", 0))
 
 		if (IsValid(entity)) then
-			ix.command.Send("CharGetUp")
+			gr.command.Send("CharGetUp")
 		end
 	elseif (bind:find("speed") and client:KeyDown(IN_WALK) and pressed) then
 		if (LocalPlayer():Crouching()) then
@@ -793,8 +793,8 @@ function GM:PlayerBindPress(client, bind, pressed)
 end
 
 function GM:CreateMove(command)
-	if ((IsValid(ix.gui.characterMenu) and !ix.gui.characterMenu.bClosing) or
-		(IsValid(ix.gui.menu) and !ix.gui.menu.bClosing and ix.gui.menu:GetActiveTab() == "you")) then
+	if ((IsValid(gr.gui.characterMenu) and !gr.gui.characterMenu.bClosing) or
+		(IsValid(gr.gui.menu) and !gr.gui.menu.bClosing and gr.gui.menu:GetActiveTab() == "you")) then
 		command:ClearButtons()
 		command:ClearMovement()
 	end
@@ -805,7 +805,7 @@ function GM:ShowEntityMenu(entity)
 	local options = entity:GetEntityMenu(LocalPlayer())
 
 	if (istable(options) and !table.IsEmpty(options)) then
-		ix.menu.Open(options, entity)
+		gr.menu.Open(options, entity)
 	end
 end
 
@@ -829,7 +829,7 @@ function GM:HUDShouldDraw(element)
 end
 
 function GM:ShouldDrawLocalPlayer(client)
-	if (IsValid(ix.gui.characterMenu) and ix.gui.characterMenu:IsVisible()) then
+	if (IsValid(gr.gui.characterMenu) and gr.gui.characterMenu:IsVisible()) then
 		return false
 	end
 end
@@ -839,7 +839,7 @@ function GM:PostProcessPermitted(class)
 end
 
 function GM:RenderScreenspaceEffects()
-	local menu = ix.gui.menu
+	local menu = gr.gui.menu
 
 	if (IsValid(menu) and menu:GetCharacterOverview()) then
 		local client = LocalPlayer()
@@ -847,7 +847,7 @@ function GM:RenderScreenspaceEffects()
 		local weapon = client:GetActiveWeapon()
 
 		cam.Start3D()
-			ix.util.ResetStencilValues()
+			gr.util.ResetStencilValues()
 			render.SetStencilEnable(true)
 			render.SuppressEngineLighting(true)
 			cam.IgnoreZ(true)
@@ -905,7 +905,7 @@ function GM:DrawHelixModelView(panel, ent)
 	end
 end
 
-net.Receive("ixStringRequest", function()
+net.Receive("grStringRequest", function()
 	local time = net.ReadUInt(32)
 	local title, subTitle = net.ReadString(), net.ReadString()
 	local default = net.ReadString()
@@ -919,40 +919,40 @@ net.Receive("ixStringRequest", function()
 	end
 
 	Derma_StringRequest(title, subTitle, default or "", function(text)
-		net.Start("ixStringRequest")
+		net.Start("grStringRequest")
 			net.WriteUInt(time, 32)
 			net.WriteString(text)
 		net.SendToServer()
 	end)
 end)
 
-net.Receive("ixPlayerDeath", function()
-	if (IsValid(ix.gui.deathScreen)) then
-		ix.gui.deathScreen:Remove()
+net.Receive("grPlayerDeath", function()
+	if (IsValid(gr.gui.deathScreen)) then
+		gr.gui.deathScreen:Remove()
 	end
 
-	ix.gui.deathScreen = vgui.Create("ixDeathScreen")
+	gr.gui.deathScreen = vgui.Create("grDeathScreen")
 end)
 
 function GM:Think()
 	local client = LocalPlayer()
 
-	if (IsValid(client) and client:Alive() and client.ixRaisedTween) then
-		client.ixRaisedTween:update(FrameTime())
+	if (IsValid(client) and client:Alive() and client.grRaisedTween) then
+		client.grRaisedTween:update(FrameTime())
 	end
 end
 
 function GM:ScreenResolutionChanged(oldW, oldH)
-	hook.Run("LoadFonts", ix.config.Get("font"), ix.config.Get("genericFont"))
+	hook.Run("LoadFonts", gr.config.Get("font"), gr.config.Get("genericFont"))
 
-	if (IsValid(ix.gui.notices)) then
-		ix.gui.notices:Remove()
-		ix.gui.notices = vgui.Create("ixNoticeManager")
+	if (IsValid(gr.gui.notices)) then
+		gr.gui.notices:Remove()
+		gr.gui.notices = vgui.Create("grNoticeManager")
 	end
 
-	if (IsValid(ix.gui.bars)) then
-		ix.gui.bars:Remove()
-		ix.gui.bars = vgui.Create("ixInfoBarManager")
+	if (IsValid(gr.gui.bars)) then
+		gr.gui.bars:Remove()
+		gr.gui.bars = vgui.Create("grInfoBarManager")
 	end
 end
 
@@ -973,13 +973,13 @@ function GM:HUDDrawTargetID()
 end
 
 function GM:BuildBusinessMenu()
-	if (!ix.config.Get("allowBusiness", true)) then
+	if (!gr.config.Get("allowBusiness", true)) then
 		return false
 	end
 end
 
 gameevent.Listen("player_spawn")
-hook.Add("player_spawn", "ixPlayerSpawn", function(data)
+hook.Add("player_spawn", "grPlayerSpawn", function(data)
 	local client = Player(data.userid)
 
 	if (IsValid(client)) then
@@ -987,8 +987,8 @@ hook.Add("player_spawn", "ixPlayerSpawn", function(data)
 		client:SetupBones()
 		client:SetIK(false)
 
-		if (client == LocalPlayer() and (IsValid(ix.gui.deathScreen) and !ix.gui.deathScreen:IsClosing())) then
-			ix.gui.deathScreen:Close()
+		if (client == LocalPlayer() and (IsValid(gr.gui.deathScreen) and !gr.gui.deathScreen:IsClosing())) then
+			gr.gui.deathScreen:Close()
 		end
 	end
 end)

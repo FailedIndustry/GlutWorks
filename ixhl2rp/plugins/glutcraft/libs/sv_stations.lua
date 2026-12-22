@@ -1,38 +1,38 @@
 
--- ix.station: placing station entities from their items, picking them back up, and keeping them
--- (with their smelter contents) across restarts. The entities themselves are ix_station_<id> in
+-- gr.station: placing station entities from their items, picking them back up, and keeping them
+-- (with their smelter contents) across restarts. The entities themselves are gr_station_<id> in
 -- the ixcraft plugin.
 local PLUGIN = PLUGIN
 
-ix.station = ix.station or {}
+gr.station = gr.station or {}
 
 -- Saved records that could not be spawned on load (ixcraft disabled, a station renamed or removed).
 -- They are written back with every save, so they are not lost before someone can fix that.
-ix.station.unloaded = ix.station.unloaded or {}
+gr.station.unloaded = gr.station.unloaded or {}
 
 local PLACE_RANGE = 128
 
 local function GetStations()
-	local ixcraft = ix.plugin.list.ixcraft
+	local ixcraft = gr.plugin.list.ixcraft
 
 	return ixcraft and ixcraft.craft and ixcraft.craft.stations or {}
 end
 
 --- The uniqueID of the item that places this station.
-function ix.station.GetItemID(stationID)
-	for uniqueID, itemTable in pairs(ix.item.list) do
+function gr.station.GetItemID(stationID)
+	for uniqueID, itemTable in pairs(gr.item.list) do
 		if (itemTable.base == "base_station" and itemTable.entityName == stationID) then
 			return uniqueID
 		end
 	end
 end
 
-function ix.station.Spawn(stationID, position, angles, ownerID, smelter)
+function gr.station.Spawn(stationID, position, angles, ownerID, smelter)
 	if (!GetStations()[stationID]) then
 		return
 	end
 
-	local entity = ents.Create("ix_station_" .. stationID)
+	local entity = ents.Create("gr_station_" .. stationID)
 
 	if (!IsValid(entity)) then
 		return
@@ -44,8 +44,8 @@ function ix.station.Spawn(stationID, position, angles, ownerID, smelter)
 	entity:Activate()
 	entity:SetOwnerCharacter(ownerID or 0)
 
-	if (smelter and entity.ixSmelting) then
-		ix.smelting.Restore(entity, smelter)
+	if (smelter and entity.grSmelting) then
+		gr.smelting.Restore(entity, smelter)
 	end
 
 	return entity
@@ -55,7 +55,7 @@ end
 -- @treturn[1] Entity the station
 -- @treturn[2] nil
 -- @treturn[2] string why it could not be placed
-function ix.station.Place(client, stationID, smelter)
+function gr.station.Place(client, stationID, smelter)
 	local character = client:GetCharacter()
 
 	if (!character) then
@@ -73,7 +73,7 @@ function ix.station.Place(client, stationID, smelter)
 		return nil, "Look at the floor where you want to place it."
 	end
 
-	local entity = ix.station.Spawn(stationID, trace.HitPos, Angle(0, client:EyeAngles().y + 180, 0),
+	local entity = gr.station.Spawn(stationID, trace.HitPos, Angle(0, client:EyeAngles().y + 180, 0),
 		character:GetID(), smelter)
 
 	if (!IsValid(entity)) then
@@ -100,14 +100,14 @@ function ix.station.Place(client, stationID, smelter)
 		return nil, "There is not enough room to place it there."
 	end
 
-	ix.station.Save()
+	gr.station.Save()
 
 	return entity
 end
 
 --- Turns a placed station back into its item in the player's inventory, smelter contents included.
 -- @treturn bool whether it was picked up
-function ix.station.PickUp(client, entity)
+function gr.station.PickUp(client, entity)
 	-- a removed entity lingers until the end of the frame; this stops it being picked up twice
 	if (entity:IsMarkedForDeletion()) then
 		return false
@@ -118,7 +118,7 @@ function ix.station.PickUp(client, entity)
 		return false
 	end
 
-	local uniqueID = ix.station.GetItemID(entity:GetStationID())
+	local uniqueID = gr.station.GetItemID(entity:GetStationID())
 
 	if (!uniqueID) then
 		client:Notify("This station cannot be picked up.")
@@ -127,8 +127,8 @@ function ix.station.PickUp(client, entity)
 
 	local data = {}
 
-	if (entity.ixSmelting) then
-		data.smelter = ix.smelting.Serialize(entity)
+	if (entity.grSmelting) then
+		data.smelter = gr.smelting.Serialize(entity)
 	end
 
 	local bSuccess, reason = client:GetCharacter():GetInventory():Add(uniqueID, 1, data)
@@ -139,23 +139,23 @@ function ix.station.PickUp(client, entity)
 	end
 
 	entity:Remove()
-	ix.station.Save()
+	gr.station.Save()
 
 	return true
 end
 
-function ix.station.Save()
-	local data = table.Copy(ix.station.unloaded)
+function gr.station.Save()
+	local data = table.Copy(gr.station.unloaded)
 
 	for stationID in SortedPairs(GetStations()) do
-		for _, entity in ipairs(ents.FindByClass("ix_station_" .. stationID)) do
+		for _, entity in ipairs(ents.FindByClass("gr_station_" .. stationID)) do
 			if (!entity:IsMarkedForDeletion()) then
 				data[#data + 1] = {
 					station = stationID,
 					pos = entity:GetPos(),
 					ang = entity:GetAngles(),
 					owner = entity:GetOwnerCharacter(),
-					smelter = entity.ixSmelting and ix.smelting.Serialize(entity) or nil
+					smelter = entity.grSmelting and gr.smelting.Serialize(entity) or nil
 				}
 			end
 		end
@@ -165,21 +165,21 @@ function ix.station.Save()
 end
 
 --- Saves shortly after, coalescing many changes (such as a map cleanup) into one write.
-function ix.station.QueueSave()
-	if (!ix.shuttingDown) then
-		timer.Create("ixStationSave", 1, 1, ix.station.Save)
+function gr.station.QueueSave()
+	if (!gr.shuttingDown) then
+		timer.Create("grStationSave", 1, 1, gr.station.Save)
 	end
 end
 
-function ix.station.Load()
-	ix.station.unloaded = {}
+function gr.station.Load()
+	gr.station.unloaded = {}
 
 	for _, v in ipairs(PLUGIN:GetData()) do
 		if (istable(v) and isstring(v.station) and isvector(v.pos)) then
-			local entity = ix.station.Spawn(v.station, v.pos, isangle(v.ang) and v.ang or angle_zero, tonumber(v.owner), v.smelter)
+			local entity = gr.station.Spawn(v.station, v.pos, isangle(v.ang) and v.ang or angle_zero, tonumber(v.owner), v.smelter)
 
 			if (!IsValid(entity)) then
-				ix.station.unloaded[#ix.station.unloaded + 1] = v
+				gr.station.unloaded[#gr.station.unloaded + 1] = v
 			end
 		end
 	end

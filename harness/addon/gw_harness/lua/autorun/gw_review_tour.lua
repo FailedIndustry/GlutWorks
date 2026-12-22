@@ -17,9 +17,9 @@ hook.Add("InitPostEntity", "gw_review_tour", function()
 		end
 	end
 
-	ix.command.Add("Tour", {
+	gr.command.Add("Tour", {
 		description = "Play a review claim. Use next, back, or stop during a tour.",
-		arguments = {ix.type.string},
+		arguments = {gr.type.string},
 		OnRun = function(_, client, action)
 			if not IsValid(client) or not client:GetCharacter() then return "Choose a character first." end
 			local run = active[client]
@@ -52,7 +52,7 @@ if SERVER then
 		if claim and not client:IsBot() then
 			timer.Simple(0, function()
 				if IsValid(client) and client:GetCharacter() == character then
-					ix.command.Run(client, "Tour", {claim})
+					gr.command.Run(client, "Tour", {claim})
 				end
 			end)
 		end

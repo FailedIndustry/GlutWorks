@@ -1,34 +1,34 @@
 
-ix.command.Add("Roll", {
+gr.command.Add("Roll", {
 	description = "@cmdRoll",
-	arguments = bit.bor(ix.type.number, ix.type.optional),
+	arguments = bit.bor(gr.type.number, gr.type.optional),
 	OnRun = function(self, client, maximum)
 		maximum = math.Clamp(maximum or 100, 0, 1000000)
 
 		local value = math.random(0, maximum)
 
-		ix.chat.Send(client, "roll", tostring(value), nil, nil, {
+		gr.chat.Send(client, "roll", tostring(value), nil, nil, {
 			max = maximum
 		})
 
-		ix.log.Add(client, "roll", value, maximum)
+		gr.log.Add(client, "roll", value, maximum)
 	end
 })
 
-ix.command.Add("Event", {
+gr.command.Add("Event", {
 	description = "@cmdEvent",
-	arguments = ix.type.text,
+	arguments = gr.type.text,
 	superAdminOnly = true,
 	OnRun = function(self, client, text)
-		ix.chat.Send(client, "event", text)
+		gr.chat.Send(client, "event", text)
 	end
 })
 
-ix.command.Add("PM", {
+gr.command.Add("PM", {
 	description = "@cmdPM",
 	arguments = {
-		ix.type.player,
-		ix.type.text
+		gr.type.player,
+		gr.type.text
 	},
 	OnRun = function(self, client, target, message)
 		local voiceMail = target:GetData("vm")
@@ -37,31 +37,31 @@ ix.command.Add("PM", {
 			return target:GetName()..": "..voiceMail
 		end
 
-		if ((client.ixNextPM or 0) < CurTime()) then
-			ix.chat.Send(client, "pm", message, false, {client, target}, {target = target})
+		if ((client.grNextPM or 0) < CurTime()) then
+			gr.chat.Send(client, "pm", message, false, {client, target}, {target = target})
 
-			client.ixNextPM = CurTime() + 0.5
-			target.ixLastPM = client
+			client.grNextPM = CurTime() + 0.5
+			target.grLastPM = client
 		end
 	end
 })
 
-ix.command.Add("Reply", {
+gr.command.Add("Reply", {
 	description = "@cmdReply",
-	arguments = ix.type.text,
+	arguments = gr.type.text,
 	OnRun = function(self, client, message)
-		local target = client.ixLastPM
+		local target = client.grLastPM
 
-		if (IsValid(target) and (client.ixNextPM or 0) < CurTime()) then
-			ix.chat.Send(client, "pm", message, false, {client, target}, {target = target})
-			client.ixNextPM = CurTime() + 0.5
+		if (IsValid(target) and (client.grNextPM or 0) < CurTime()) then
+			gr.chat.Send(client, "pm", message, false, {client, target}, {target = target})
+			client.grNextPM = CurTime() + 0.5
 		end
 	end
 })
 
-ix.command.Add("SetVoicemail", {
+gr.command.Add("SetVoicemail", {
 	description = "@cmdSetVoicemail",
-	arguments = bit.bor(ix.type.text, ix.type.optional),
+	arguments = bit.bor(gr.type.text, gr.type.optional),
 	OnRun = function(self, client, message)
 		if (isstring(message) and message:find("%S")) then
 			client:SetData("vm", message:utf8sub(1, 240))
@@ -73,13 +73,13 @@ ix.command.Add("SetVoicemail", {
 	end
 })
 
-ix.command.Add("CharGiveFlag", {
+gr.command.Add("CharGiveFlag", {
 	description = "@cmdCharGiveFlag",
 	privilege = "Manage Character Flags",
 	superAdminOnly = true,
 	arguments = {
-		ix.type.character,
-		bit.bor(ix.type.string, ix.type.optional)
+		gr.type.character,
+		bit.bor(gr.type.string, gr.type.optional)
 	},
 	OnRun = function(self, client, target, flags)
 		-- show string request if no flags are specified
@@ -87,14 +87,14 @@ ix.command.Add("CharGiveFlag", {
 			local available = ""
 
 			-- sort and display flags the character already has
-			for k, _ in SortedPairs(ix.flag.list) do
+			for k, _ in SortedPairs(gr.flag.list) do
 				if (!target:HasFlags(k)) then
 					available = available .. k
 				end
 			end
 
 			return client:RequestString("@flagGiveTitle", "@cmdCharGiveFlag", function(text)
-				ix.command.Run(client, "CharGiveFlag", {target:GetName(), text})
+				gr.command.Run(client, "CharGiveFlag", {target:GetName(), text})
 			end, available)
 		end
 
@@ -108,18 +108,18 @@ ix.command.Add("CharGiveFlag", {
 	end
 })
 
-ix.command.Add("CharTakeFlag", {
+gr.command.Add("CharTakeFlag", {
 	description = "@cmdCharTakeFlag",
 	privilege = "Manage Character Flags",
 	superAdminOnly = true,
 	arguments = {
-		ix.type.character,
-		bit.bor(ix.type.string, ix.type.optional)
+		gr.type.character,
+		bit.bor(gr.type.string, gr.type.optional)
 	},
 	OnRun = function(self, client, target, flags)
 		if (!flags) then
 			return client:RequestString("@flagTakeTitle", "@cmdCharTakeFlag", function(text)
-				ix.command.Run(client, "CharTakeFlag", {target:GetName(), text})
+				gr.command.Run(client, "CharTakeFlag", {target:GetName(), text})
 			end, target:GetFlags())
 		end
 
@@ -133,23 +133,23 @@ ix.command.Add("CharTakeFlag", {
 	end
 })
 
-ix.command.Add("ToggleRaise", {
+gr.command.Add("ToggleRaise", {
 	description = "@cmdToggleRaise",
 	OnRun = function(self, client, arguments)
-		if (!timer.Exists("ixToggleRaise" .. client:SteamID())) then
-			timer.Create("ixToggleRaise" .. client:SteamID(), ix.config.Get("weaponRaiseTime"), 1, function()
+		if (!timer.Exists("grToggleRaise" .. client:SteamID())) then
+			timer.Create("grToggleRaise" .. client:SteamID(), gr.config.Get("weaponRaiseTime"), 1, function()
 				client:ToggleWepRaised()
 			end)
 		end
 	end
 })
 
-ix.command.Add("CharSetModel", {
+gr.command.Add("CharSetModel", {
 	description = "@cmdCharSetModel",
 	superAdminOnly = true,
 	arguments = {
-		ix.type.character,
-		ix.type.string
+		gr.type.character,
+		gr.type.string
 	},
 	OnRun = function(self, client, target, model)
 		target:SetModel(model)
@@ -163,12 +163,12 @@ ix.command.Add("CharSetModel", {
 	end
 })
 
-ix.command.Add("CharSetSkin", {
+gr.command.Add("CharSetSkin", {
 	description = "@cmdCharSetSkin",
 	adminOnly = true,
 	arguments = {
-		ix.type.character,
-		bit.bor(ix.type.number, ix.type.optional)
+		gr.type.character,
+		bit.bor(gr.type.number, gr.type.optional)
 	},
 	OnRun = function(self, client, target, skin)
 		target:SetData("skin", skin)
@@ -182,13 +182,13 @@ ix.command.Add("CharSetSkin", {
 	end
 })
 
-ix.command.Add("CharSetBodygroup", {
+gr.command.Add("CharSetBodygroup", {
 	description = "@cmdCharSetBodygroup",
 	adminOnly = true,
 	arguments = {
-		ix.type.character,
-		ix.type.string,
-		bit.bor(ix.type.number, ix.type.optional)
+		gr.type.character,
+		gr.type.string,
+		bit.bor(gr.type.number, gr.type.optional)
 	},
 	OnRun = function(self, client, target, bodygroup, value)
 		local index = target:GetPlayer():FindBodygroupByName(bodygroup)
@@ -203,25 +203,25 @@ ix.command.Add("CharSetBodygroup", {
 			target:SetData("groups", groups)
 			target:GetPlayer():SetBodygroup(index, value or 0)
 
-			ix.util.NotifyLocalized("cChangeGroups", nil, client:GetName(), target:GetName(), bodygroup, value or 0)
+			gr.util.NotifyLocalized("cChangeGroups", nil, client:GetName(), target:GetName(), bodygroup, value or 0)
 		else
 			return "@invalidArg", 2
 		end
 	end
 })
 
-ix.command.Add("CharSetAttribute", {
+gr.command.Add("CharSetAttribute", {
 	description = "@cmdCharSetAttribute",
 	privilege = "Manage Character Attributes",
 	adminOnly = true,
 	arguments = {
-		ix.type.character,
-		ix.type.string,
-		ix.type.number
+		gr.type.character,
+		gr.type.string,
+		gr.type.number
 	},
 	OnRun = function(self, client, target, attributeName, level)
-		for k, v in pairs(ix.attributes.list) do
-			if (ix.util.StringMatches(L(v.name, client), attributeName) or ix.util.StringMatches(k, attributeName)) then
+		for k, v in pairs(gr.attributes.list) do
+			if (gr.util.StringMatches(L(v.name, client), attributeName) or gr.util.StringMatches(k, attributeName)) then
 				target:SetAttrib(k, math.abs(level))
 				return "@attributeSet", target:GetName(), L(v.name, client), math.abs(level)
 			end
@@ -231,18 +231,18 @@ ix.command.Add("CharSetAttribute", {
 	end
 })
 
-ix.command.Add("CharAddAttribute", {
+gr.command.Add("CharAddAttribute", {
 	description = "@cmdCharAddAttribute",
 	privilege = "Manage Character Attributes",
 	adminOnly = true,
 	arguments = {
-		ix.type.character,
-		ix.type.string,
-		ix.type.number
+		gr.type.character,
+		gr.type.string,
+		gr.type.number
 	},
 	OnRun = function(self, client, target, attributeName, level)
-		for k, v in pairs(ix.attributes.list) do
-			if (ix.util.StringMatches(L(v.name, client), attributeName) or ix.util.StringMatches(k, attributeName)) then
+		for k, v in pairs(gr.attributes.list) do
+			if (gr.util.StringMatches(L(v.name, client), attributeName) or gr.util.StringMatches(k, attributeName)) then
 				target:UpdateAttrib(k, math.abs(level))
 				return "@attributeUpdate", target:GetName(), L(v.name, client), math.abs(level)
 			end
@@ -252,18 +252,18 @@ ix.command.Add("CharAddAttribute", {
 	end
 })
 
-ix.command.Add("CharSetName", {
+gr.command.Add("CharSetName", {
 	description = "@cmdCharSetName",
 	adminOnly = true,
 	arguments = {
-		ix.type.character,
-		bit.bor(ix.type.text, ix.type.optional)
+		gr.type.character,
+		bit.bor(gr.type.text, gr.type.optional)
 	},
 	OnRun = function(self, client, target, newName)
 		-- display string request panel if no name was specified
 		if (newName:len() == 0) then
 			return client:RequestString("@chgName", "@chgNameDesc", function(text)
-				ix.command.Run(client, "CharSetName", {target:GetName(), text})
+				gr.command.Run(client, "CharSetName", {target:GetName(), text})
 			end, target:GetName())
 		end
 
@@ -277,20 +277,20 @@ ix.command.Add("CharSetName", {
 	end
 })
 
-ix.command.Add("CharGiveItem", {
+gr.command.Add("CharGiveItem", {
 	description = "@cmdCharGiveItem",
 	superAdminOnly = true,
 	arguments = {
-		ix.type.character,
-		ix.type.string,
-		bit.bor(ix.type.number, ix.type.optional)
+		gr.type.character,
+		gr.type.string,
+		bit.bor(gr.type.number, gr.type.optional)
 	},
 	OnRun = function(self, client, target, item, amount)
 		local uniqueID = item:lower()
 
-		if (!ix.item.list[uniqueID]) then
-			for k, v in SortedPairs(ix.item.list) do
-				if (ix.util.StringMatches(v.name, uniqueID)) then
+		if (!gr.item.list[uniqueID]) then
+			for k, v in SortedPairs(gr.item.list) do
+				if (gr.util.StringMatches(v.name, uniqueID)) then
 					uniqueID = k
 
 					break
@@ -313,10 +313,10 @@ ix.command.Add("CharGiveItem", {
 	end
 })
 
-ix.command.Add("CharKick", {
+gr.command.Add("CharKick", {
 	description = "@cmdCharKick",
 	adminOnly = true,
-	arguments = ix.type.character,
+	arguments = gr.type.character,
 	OnRun = function(self, client, target)
 		target:Save(function()
 			target:Kick()
@@ -330,12 +330,12 @@ ix.command.Add("CharKick", {
 	end
 })
 
-ix.command.Add("CharBan", {
+gr.command.Add("CharBan", {
 	description = "@cmdCharBan",
 	privilege = "Ban Character",
 	arguments = {
-		ix.type.character,
-		bit.bor(ix.type.number, ix.type.optional)
+		gr.type.character,
+		bit.bor(gr.type.number, gr.type.optional)
 	},
 	adminOnly = true,
 	OnRun = function(self, client, target, minutes)
@@ -354,18 +354,18 @@ ix.command.Add("CharBan", {
 	end
 })
 
-ix.command.Add("CharUnban", {
+gr.command.Add("CharUnban", {
 	description = "@cmdCharUnban",
 	privilege = "Ban Character",
-	arguments = ix.type.text,
+	arguments = gr.type.text,
 	adminOnly = true,
 	OnRun = function(self, client, name)
-		if ((client.ixNextSearch or 0) >= CurTime()) then
+		if ((client.grNextSearch or 0) >= CurTime()) then
 			return L("charSearching", client)
 		end
 
-		for _, v in pairs(ix.char.loaded) do
-			if (ix.util.StringMatches(v:GetName(), name)) then
+		for _, v in pairs(gr.char.loaded) do
+			if (gr.util.StringMatches(v:GetName(), name)) then
 				if (v:GetData("banned")) then
 					v:SetData("banned")
 				else
@@ -382,9 +382,9 @@ ix.command.Add("CharUnban", {
 			end
 		end
 
-		client.ixNextSearch = CurTime() + 15
+		client.grNextSearch = CurTime() + 15
 
-		local query = mysql:Select("ix_characters")
+		local query = mysql:Select("gr_characters")
 			query:Select("id")
 			query:Select("name")
 			query:Select("data")
@@ -396,7 +396,7 @@ ix.command.Add("CharUnban", {
 					local data = util.JSONToTable(result[1].data or "[]")
 					name = result[1].name
 
-					client.ixNextSearch = 0
+					client.grNextSearch = 0
 
 					if (!data.banned) then
 						return client:NotifyLocalized("charNotBanned")
@@ -404,7 +404,7 @@ ix.command.Add("CharUnban", {
 
 					data.banned = nil
 
-					local updateQuery = mysql:Update("ix_characters")
+					local updateQuery = mysql:Update("gr_characters")
 						updateQuery:Update("data", util.TableToJSON(data))
 						updateQuery:Where("id", characterID)
 					updateQuery:Execute()
@@ -421,13 +421,13 @@ ix.command.Add("CharUnban", {
 })
 
 do
-	hook.Add("InitializedConfig", "ixMoneyCommands", function()
-		local MONEY_NAME = string.gsub(ix.util.ExpandCamelCase(ix.currency.plural), "%s", "")
+	hook.Add("InitializedConfig", "grMoneyCommands", function()
+		local MONEY_NAME = string.gsub(gr.util.ExpandCamelCase(gr.currency.plural), "%s", "")
 
-		ix.command.Add("Give" .. MONEY_NAME, {
+		gr.command.Add("Give" .. MONEY_NAME, {
 			alias = {"GiveMoney"},
 			description = "@cmdGiveMoney",
-			arguments = ix.type.number,
+			arguments = gr.type.number,
 			OnRun = function(self, client, amount)
 				amount = math.floor(amount)
 
@@ -449,19 +449,19 @@ do
 					target:GetCharacter():GiveMoney(amount)
 					client:GetCharacter():TakeMoney(amount)
 
-					target:NotifyLocalized("moneyTaken", ix.currency.Get(amount))
-					client:NotifyLocalized("moneyGiven", ix.currency.Get(amount))
+					target:NotifyLocalized("moneyTaken", gr.currency.Get(amount))
+					client:NotifyLocalized("moneyGiven", gr.currency.Get(amount))
 				end
 			end
 		})
 
-		ix.command.Add("CharSet" .. MONEY_NAME, {
+		gr.command.Add("CharSet" .. MONEY_NAME, {
 			alias = {"CharSetMoney"},
 			description = "@cmdCharSetMoney",
 			superAdminOnly = true,
 			arguments = {
-				ix.type.character,
-				ix.type.number
+				gr.type.character,
+				gr.type.number
 			},
 			OnRun = function(self, client, target, amount)
 				amount = math.Round(amount)
@@ -471,18 +471,18 @@ do
 				end
 
 				target:SetMoney(amount)
-				client:NotifyLocalized("setMoney", target:GetName(), ix.currency.Get(amount))
+				client:NotifyLocalized("setMoney", target:GetName(), gr.currency.Get(amount))
 			end
 		})
 
-		ix.command.Add("Drop" .. MONEY_NAME, {
+		gr.command.Add("Drop" .. MONEY_NAME, {
 			alias = {"DropMoney"},
 			description = "@cmdDropMoney",
-			arguments = ix.type.number,
+			arguments = gr.type.number,
 			OnRun = function(self, client, amount)
 				amount = math.Round(amount)
 
-				local minDropAmount = ix.config.Get("minMoneyDropAmount", 1)
+				local minDropAmount = gr.config.Get("minMoneyDropAmount", 1)
 
 				if (amount < minDropAmount) then
 					return "@belowMinMoneyDrop", minDropAmount
@@ -494,32 +494,32 @@ do
 
 				client:GetCharacter():TakeMoney(amount)
 
-				local money = ix.currency.Spawn(client, amount)
-				money.ixCharID = client:GetCharacter():GetID()
-				money.ixSteamID = client:SteamID()
+				local money = gr.currency.Spawn(client, amount)
+				money.grCharID = client:GetCharacter():GetID()
+				money.grSteamID = client:SteamID()
 			end
 		})
 	end)
 end
 
-ix.command.Add("PlyWhitelist", {
+gr.command.Add("PlyWhitelist", {
 	description = "@cmdPlyWhitelist",
 	privilege = "Manage Character Whitelist",
 	superAdminOnly = true,
 	arguments = {
-		ix.type.player,
-		ix.type.text
+		gr.type.player,
+		gr.type.text
 	},
 	OnRun = function(self, client, target, name)
 		if (name == "") then
 			return "@invalidArg", 2
 		end
 
-		local faction = ix.faction.teams[name]
+		local faction = gr.faction.teams[name]
 
 		if (!faction) then
-			for _, v in ipairs(ix.faction.indices) do
-				if (ix.util.StringMatches(L(v.name, client), name) or ix.util.StringMatches(v.uniqueID, name)) then
+			for _, v in ipairs(gr.faction.indices) do
+				if (gr.util.StringMatches(L(v.name, client), name) or gr.util.StringMatches(v.uniqueID, name)) then
 					faction = v
 
 					break
@@ -541,14 +541,14 @@ ix.command.Add("PlyWhitelist", {
 	end
 })
 
-ix.command.Add("CharGetUp", {
+gr.command.Add("CharGetUp", {
 	description = "@cmdCharGetUp",
 	OnRun = function(self, client, arguments)
-		local entity = client.ixRagdoll
+		local entity = client.grRagdoll
 
-		if (IsValid(entity) and entity.ixGrace and entity.ixGrace < CurTime() and
-			entity:GetVelocity():Length2D() < 8 and !entity.ixWakingUp) then
-			entity.ixWakingUp = true
+		if (IsValid(entity) and entity.grGrace and entity.grGrace < CurTime() and
+			entity:GetVelocity():Length2D() < 8 and !entity.grWakingUp) then
+			entity.grWakingUp = true
 			entity:CallOnRemove("CharGetUp", function()
 				client:SetAction()
 			end)
@@ -565,20 +565,20 @@ ix.command.Add("CharGetUp", {
 	end
 })
 
-ix.command.Add("PlyUnwhitelist", {
+gr.command.Add("PlyUnwhitelist", {
 	description = "@cmdPlyUnwhitelist",
 	privilege = "Manage Character Whitelist",
 	superAdminOnly = true,
 	arguments = {
-		ix.type.string,
-		ix.type.text
+		gr.type.string,
+		gr.type.text
 	},
 	OnRun = function(self, client, target, name)
-		local faction = ix.faction.teams[name]
+		local faction = gr.faction.teams[name]
 
 		if (!faction) then
-			for _, v in ipairs(ix.faction.indices) do
-				if (ix.util.StringMatches(L(v.name, client), name) or ix.util.StringMatches(v.uniqueID, name)) then
+			for _, v in ipairs(gr.faction.indices) do
+				if (gr.util.StringMatches(L(v.name, client), name) or gr.util.StringMatches(v.uniqueID, name)) then
 					faction = v
 
 					break
@@ -587,7 +587,7 @@ ix.command.Add("PlyUnwhitelist", {
 		end
 
 		if (faction) then
-			local targetPlayer = ix.util.FindPlayer(target)
+			local targetPlayer = gr.util.FindPlayer(target)
 
 			if (IsValid(targetPlayer) and targetPlayer:SetWhitelisted(faction.index, false)) then
 				for _, v in player.Iterator() do
@@ -597,7 +597,7 @@ ix.command.Add("PlyUnwhitelist", {
 				end
 			else
 				local steamID64 = util.SteamIDTo64(target)
-				local query = mysql:Select("ix_players")
+				local query = mysql:Select("gr_players")
 					query:Select("data")
 					query:Where("steamid", steamID64)
 					query:Limit(1)
@@ -612,7 +612,7 @@ ix.command.Add("PlyUnwhitelist", {
 
 							whitelists[faction.uniqueID] = nil
 
-							local updateQuery = mysql:Update("ix_players")
+							local updateQuery = mysql:Update("gr_players")
 								updateQuery:Update("data", util.TableToJSON(data))
 								updateQuery:Where("steamid", steamID64)
 							updateQuery:Execute()
@@ -632,9 +632,9 @@ ix.command.Add("PlyUnwhitelist", {
 	end
 })
 
-ix.command.Add("CharFallOver", {
+gr.command.Add("CharFallOver", {
 	description = "@cmdCharFallOver",
-	arguments = bit.bor(ix.type.number, ix.type.optional),
+	arguments = bit.bor(gr.type.number, gr.type.optional),
 	OnRun = function(self, client, time)
 		if (!client:Alive() or client:GetMoveType() == MOVETYPE_NOCLIP) then
 			return "@notNow"
@@ -644,23 +644,23 @@ ix.command.Add("CharFallOver", {
 			time = math.Clamp(time, 1, 60)
 		end
 
-		if (!IsValid(client.ixRagdoll)) then
+		if (!IsValid(client.grRagdoll)) then
 			client:SetRagdolled(true, time)
 		end
 	end
 })
 
-ix.command.Add("BecomeClass", {
+gr.command.Add("BecomeClass", {
 	description = "@cmdBecomeClass",
-	arguments = ix.type.text,
+	arguments = gr.type.text,
 	OnRun = function(self, client, class)
 		local character = client:GetCharacter()
 
 		if (character) then
 			local num = isnumber(tonumber(class)) and tonumber(class) or -1
 
-			if (ix.class.list[num]) then
-				local v = ix.class.list[num]
+			if (gr.class.list[num]) then
+				local v = gr.class.list[num]
 
 				if (character:JoinClass(num)) then
 					return "@becomeClass", L(v.name, client)
@@ -668,8 +668,8 @@ ix.command.Add("BecomeClass", {
 					return "@becomeClassFail", L(v.name, client)
 				end
 			else
-				for k, v in ipairs(ix.class.list) do
-					if (ix.util.StringMatches(v.uniqueID, class) or ix.util.StringMatches(L(v.name, client), class)) then
+				for k, v in ipairs(gr.class.list) do
+					if (gr.util.StringMatches(v.uniqueID, class) or gr.util.StringMatches(L(v.name, client), class)) then
 						if (character:JoinClass(k)) then
 							return "@becomeClass", L(v.name, client)
 						else
@@ -686,17 +686,17 @@ ix.command.Add("BecomeClass", {
 	end
 })
 
-ix.command.Add("CharDesc", {
+gr.command.Add("CharDesc", {
 	description = "@cmdCharDesc",
-	arguments = bit.bor(ix.type.text, ix.type.optional),
+	arguments = bit.bor(gr.type.text, gr.type.optional),
 	OnRun = function(self, client, description)
 		if (!description:find("%S")) then
 			return client:RequestString("@cmdCharDescTitle", "@cmdCharDescDescription", function(text)
-				ix.command.Run(client, "CharDesc", {text})
+				gr.command.Run(client, "CharDesc", {text})
 			end, client:GetCharacter():GetDescription())
 		end
 
-		local info = ix.char.vars.description
+		local info = gr.char.vars.description
 		local result, fault, count = info:OnValidate(description)
 
 		if (result == false) then
@@ -708,19 +708,19 @@ ix.command.Add("CharDesc", {
 	end
 })
 
-ix.command.Add("PlyTransfer", {
+gr.command.Add("PlyTransfer", {
 	description = "@cmdPlyTransfer",
 	adminOnly = true,
 	arguments = {
-		ix.type.character,
-		ix.type.text
+		gr.type.character,
+		gr.type.text
 	},
 	OnRun = function(self, client, target, name)
-		local faction = ix.faction.teams[name]
+		local faction = gr.faction.teams[name]
 
 		if (!faction) then
-			for _, v in pairs(ix.faction.indices) do
-				if (ix.util.StringMatches(L(v.name, client), name)) then
+			for _, v in pairs(gr.faction.indices) do
+				if (gr.util.StringMatches(L(v.name, client), name)) then
 					faction = v
 
 					break
@@ -753,18 +753,18 @@ ix.command.Add("PlyTransfer", {
 	end
 })
 
-ix.command.Add("CharSetClass", {
+gr.command.Add("CharSetClass", {
 	description = "@cmdCharSetClass",
 	adminOnly = true,
 	arguments = {
-		ix.type.character,
-		ix.type.text
+		gr.type.character,
+		gr.type.text
 	},
 	OnRun = function(self, client, target, class)
 		local classTable
 
-		for _, v in ipairs(ix.class.list) do
-			if (ix.util.StringMatches(v.uniqueID, class) or ix.util.StringMatches(v.name, class)) then
+		for _, v in ipairs(gr.class.list) do
+			if (gr.util.StringMatches(v.uniqueID, class) or gr.util.StringMatches(v.name, class)) then
 				classTable = v
 			end
 		end
@@ -792,13 +792,13 @@ ix.command.Add("CharSetClass", {
 	end
 })
 
-ix.command.Add("MapRestart", {
+gr.command.Add("MapRestart", {
 	description = "@cmdMapRestart",
 	adminOnly = true,
-	arguments = bit.bor(ix.type.number, ix.type.optional),
+	arguments = bit.bor(gr.type.number, gr.type.optional),
 	OnRun = function(self, client, delay)
 		delay = delay or 10
-		ix.util.NotifyLocalized("mapRestarting", nil, delay)
+		gr.util.NotifyLocalized("mapRestarting", nil, delay)
 
 		timer.Simple(delay, function()
 			RunConsoleCommand("changelevel", game.GetMap())

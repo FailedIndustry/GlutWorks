@@ -26,7 +26,7 @@ function ITEM:OnConsumed(client)
 		end
 
 		-- the effect is drawn at the player's eyes, which are not where a ragdoll's face is
-		if (!IsValid(client.ixRagdoll)) then
+		if (!IsValid(client.grRagdoll)) then
 			local effect = EffectData()
 				effect:SetStart(client:EyePos())
 				effect:SetOrigin(client:EyePos())

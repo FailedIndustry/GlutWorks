@@ -9,7 +9,7 @@ if (SERVER) then
 	function PLUGIN:SaveChildDispensers()
 		local data = {}
 
-		for _, v in ipairs(ents.FindByClass("ix_childdispenser")) do
+		for _, v in ipairs(ents.FindByClass("gr_childdispenser")) do
 			-- removal takes effect at the end of the frame, until then the entity can still be found
 			if (!v:IsMarkedForDeletion()) then
 				data[#data + 1] = {v:GetPos(), v:GetAngles(), v:GetEnabled()}
@@ -23,7 +23,7 @@ if (SERVER) then
 		self.bCleaningUp = false
 
 		for _, v in ipairs(self:GetData()) do
-			local dispenser = ents.Create("ix_childdispenser")
+			local dispenser = ents.Create("gr_childdispenser")
 
 			dispenser:SetPos(v[1])
 			dispenser:SetAngles(v[2])

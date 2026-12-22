@@ -28,15 +28,15 @@ A small plugin that allow some factions to use waypoints. To just list the featu
 Support for this plugin can be found here: https://discord.gg/mntpDMU
 ]]
 
-ix.util.Include("cl_hooks.lua")
-ix.util.Include("sv_hooks.lua")
-ix.util.Include("sv_plugin.lua")
+gr.util.Include("cl_hooks.lua")
+gr.util.Include("sv_hooks.lua")
+gr.util.Include("sv_plugin.lua")
 
-ix.command.Add("WaypointAdd", {
+gr.command.Add("WaypointAdd", {
 	description = "@cmdWaypointAdd",
-	arguments = {ix.type.string, ix.type.number, bit.bor(ix.type.string, ix.type.optional)},
+	arguments = {gr.type.string, gr.type.number, bit.bor(gr.type.string, gr.type.optional)},
 	OnRun = function(self, client, text, time, color)
-		local faction = ix.faction.Get(client:Team())
+		local faction = gr.faction.Get(client:Team())
 
 		if (!faction or !faction.canAddWaypoints) then
 			return "@cannotAddWaypoints"
@@ -70,11 +70,11 @@ ix.command.Add("WaypointAdd", {
 	end
 })
 
-ix.command.Add("WaypointAddND", {
+gr.command.Add("WaypointAddND", {
 	description = "@cmdWaypointAddND",
-	arguments = {ix.type.string, ix.type.number, bit.bor(ix.type.string, ix.type.optional)},
+	arguments = {gr.type.string, gr.type.number, bit.bor(gr.type.string, gr.type.optional)},
 	OnRun = function(self, client, text, time, color)
-		local faction = ix.faction.Get(client:Team())
+		local faction = gr.faction.Get(client:Team())
 
 		if (!faction or !faction.canAddWaypoints) then
 			return "@cannotAddWaypoints"
@@ -109,9 +109,9 @@ ix.command.Add("WaypointAddND", {
 	end
 })
 
-ix.command.Add("WaypointUpdate", {
+gr.command.Add("WaypointUpdate", {
 	description = "@cmdWaypointUpdate",
-	arguments = {ix.type.string, bit.bor(ix.type.number, ix.type.optional), bit.bor(ix.type.string, ix.type.optional)},
+	arguments = {gr.type.string, bit.bor(gr.type.number, gr.type.optional), bit.bor(gr.type.string, gr.type.optional)},
 	OnRun = function(self, client, text, time, color)
 		local pos = client:GetEyeTraceNoCursor().HitPos
 		pos:Add(Vector(0, 0, 30))
@@ -119,7 +119,7 @@ ix.command.Add("WaypointUpdate", {
 		local index = nil
 		local minDistanceSqr = nil
 
-		local faction = ix.faction.Get(client:Team())
+		local faction = gr.faction.Get(client:Team())
 		local onlyOwnWaypoints = !(faction and faction.canUpdateWaypoints)
 
 		for k, point in pairs(PLUGIN.waypoints) do
@@ -177,7 +177,7 @@ ix.command.Add("WaypointUpdate", {
 	end
 })
 
-ix.command.Add("WaypointRemove", {
+gr.command.Add("WaypointRemove", {
 	description = "@cmdWaypointRemove",
 	OnRun = function(self, client)
 		local trace = client:GetEyeTraceNoCursor()
@@ -187,7 +187,7 @@ ix.command.Add("WaypointRemove", {
 		local index = nil
 		local minDistanceSqr = nil
 
-		local faction = ix.faction.Get(client:Team())
+		local faction = gr.faction.Get(client:Team())
 		local onlyOwnWaypoints = !(faction and faction.canRemoveWaypoints)
 
 		for k, point in pairs(PLUGIN.waypoints) do
@@ -219,10 +219,10 @@ ix.command.Add("WaypointRemove", {
 	end
 })
 
-ix.command.Add("WaypointRemoveAll", {
+gr.command.Add("WaypointRemoveAll", {
 	description = "@cmdWaypointRemoveAll",
 	OnRun = function(self, client)
-		local faction = ix.faction.Get(client:Team())
+		local faction = gr.faction.Get(client:Team())
 
 		if (!faction or !faction.canRemoveWaypoints) then
 			return "@cannotRemoveWaypoints"

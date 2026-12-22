@@ -1,6 +1,6 @@
 # Gears
 
-The GlutWorks engine: a fork of [Helix](https://github.com/NebulousCloud/helix), renamed in 2026-11. Helix's MIT licence covers it, our changes included (`LICENSE.txt`), and what we changed is listed in `UPSTREAM.md` at the repository's root. Helix's own README follows.
+The GlutWorks engine: a fork of [Helix](https://github.com/NebulousCloud/helix), renamed in 2026-11. Helix's MIT licence covers it, our changes included (`LICENSE.txt`), and what we changed is listed in `UPSTREAM.md` at the repository's root. What is still Helix's code, whatever its names say, is to be replaced: "What's left of Helix" there says how much that is, system by system. Helix's own README follows.
 
 ---
 

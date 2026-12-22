@@ -1,31 +1,31 @@
 
 --- Helper library for creating/setting config options.
--- @module ix.config
+-- @module gr.config
 
-ix.config = ix.config or {}
-ix.config.stored = ix.config.stored or {}
+gr.config = gr.config or {}
+gr.config.stored = gr.config.stored or {}
 
 if (SERVER) then
-	util.AddNetworkString("ixConfigList")
-	util.AddNetworkString("ixConfigSet")
-	util.AddNetworkString("ixConfigRequestUnloadedList")
-	util.AddNetworkString("ixConfigUnloadedList")
-	util.AddNetworkString("ixConfigPluginToggle")
+	util.AddNetworkString("grConfigList")
+	util.AddNetworkString("grConfigSet")
+	util.AddNetworkString("grConfigRequestUnloadedList")
+	util.AddNetworkString("grConfigUnloadedList")
+	util.AddNetworkString("grConfigPluginToggle")
 
 	-- A server set up while the engine was called Helix keeps its settings in gamemodes/helix/helix.yml, which git
 	-- leaves behind when the folder is renamed, being ignored. It is read until it is moved.
-	ix.config.server = ix.yaml.Read("gamemodes/gears/gears.yml")
+	gr.config.server = gr.yaml.Read("gamemodes/gears/gears.yml")
 
-	if (!ix.config.server) then
-		ix.config.server = ix.yaml.Read("gamemodes/helix/helix.yml")
+	if (!gr.config.server) then
+		gr.config.server = gr.yaml.Read("gamemodes/helix/helix.yml")
 
-		if (ix.config.server) then
+		if (gr.config.server) then
 			MsgC(Color(255, 200, 0), "[Gears] reading the settings from gamemodes/helix/helix.yml: " ..
 				"move it to gamemodes/gears/gears.yml\n")
 		end
 	end
 
-	ix.config.server = ix.config.server or {}
+	gr.config.server = gr.config.server or {}
 end
 
 CAMI.RegisterPrivilege({
@@ -42,11 +42,11 @@ CAMI.RegisterPrivilege({
 -- @tab[opt=nil] data Additional settings for this config option
 -- @bool[opt=false] bNoNetworking Whether or not to prevent networking the config
 -- @bool[opt=false] bSchemaOnly Whether or not the config is for the schema only
-function ix.config.Add(key, value, description, callback, data, bNoNetworking, bSchemaOnly)
+function gr.config.Add(key, value, description, callback, data, bNoNetworking, bSchemaOnly)
 	data = istable(data) and data or {}
 
-	local oldConfig = ix.config.stored[key]
-	local type = data.type or ix.util.GetTypeFromValue(value)
+	local oldConfig = gr.config.stored[key]
+	local type = data.type or gr.util.GetTypeFromValue(value)
 
 	if (!type) then
 		ErrorNoHalt("attempted to add config with invalid type\n")
@@ -67,7 +67,7 @@ function ix.config.Add(key, value, description, callback, data, bNoNetworking, b
 		end
 	end
 
-	ix.config.stored[key] = {
+	gr.config.stored[key] = {
 		type = type,
 		data = data,
 		value = value,
@@ -84,29 +84,29 @@ end
 -- @realm shared
 -- @string key Unique ID of the config
 -- @param value Default value for the config option
-function ix.config.SetDefault(key, value)
-	local config = ix.config.stored[key]
+function gr.config.SetDefault(key, value)
+	local config = gr.config.stored[key]
 
 	if (config) then
 		config.default = value
 	else
 		-- set up dummy config if we're setting default of config that doesn't exist yet (i.e schema setting framework default)
-		ix.config.stored[key] = {
+		gr.config.stored[key] = {
 			value = value,
 			default = value
 		}
 	end
 end
 
-function ix.config.ForceSet(key, value, noSave)
-	local config = ix.config.stored[key]
+function gr.config.ForceSet(key, value, noSave)
+	local config = gr.config.stored[key]
 
 	if (config) then
 		config.value = value
 	end
 
 	if (noSave) then
-		ix.config.Save()
+		gr.config.Save()
 	end
 end
 
@@ -114,8 +114,8 @@ end
 -- @realm shared
 -- @string key Unique ID of the config
 -- @param value New value to assign to the config
-function ix.config.Set(key, value)
-	local config = ix.config.stored[key]
+function gr.config.Set(key, value)
+	local config = gr.config.stored[key]
 
 	if (config) then
 		local oldValue = value
@@ -123,7 +123,7 @@ function ix.config.Set(key, value)
 
 		if (SERVER) then
 			if (!config.bNoNetworking) then
-				net.Start("ixConfigSet")
+				net.Start("grConfigSet")
 					net.WriteString(key)
 					net.WriteType(value)
 				net.Broadcast()
@@ -133,7 +133,7 @@ function ix.config.Set(key, value)
 				config.callback(oldValue, value)
 			end
 
-			ix.config.Save()
+			gr.config.Save()
 		end
 	end
 end
@@ -143,8 +143,8 @@ end
 -- @string key Unique ID of the config
 -- @param default Default value to return if the config is not set
 -- @return Value associated with the key, or the default that was given if it doesn't exist
-function ix.config.Get(key, default)
-	local config = ix.config.stored[key]
+function gr.config.Get(key, default)
+	local config = gr.config.stored[key]
 
 	-- ensure we aren't accessing a dummy value
 	if (config and config.type) then
@@ -161,38 +161,38 @@ end
 --- Loads all saved config options from disk.
 -- @realm shared
 -- @internal
-function ix.config.Load()
+function gr.config.Load()
 	if (SERVER) then
-		local globals = ix.data.Get("config", nil, true, true)
-		local data = ix.data.Get("config", nil, false, true)
+		local globals = gr.data.Get("config", nil, true, true)
+		local data = gr.data.Get("config", nil, false, true)
 
 		if (globals) then
 			for k, v in pairs(globals) do
-				ix.config.stored[k] = ix.config.stored[k] or {}
-				ix.config.stored[k].value = v
+				gr.config.stored[k] = gr.config.stored[k] or {}
+				gr.config.stored[k].value = v
 			end
 		end
 
 		if (data) then
 			for k, v in pairs(data) do
-				ix.config.stored[k] = ix.config.stored[k] or {}
-				ix.config.stored[k].value = v
+				gr.config.stored[k] = gr.config.stored[k] or {}
+				gr.config.stored[k].value = v
 			end
 		end
 	end
 
-	ix.util.Include("gears/gamemode/config/sh_config.lua")
+	gr.util.Include("gears/gamemode/config/sh_config.lua")
 
-	if (SERVER or !IX_RELOADED) then
+	if (SERVER or !GR_RELOADED) then
 		hook.Run("InitializedConfig")
 	end
 end
 
 if (SERVER) then
-	function ix.config.GetChangedValues()
+	function gr.config.GetChangedValues()
 		local data = {}
 
-		for k, v in pairs(ix.config.stored) do
+		for k, v in pairs(gr.config.stored) do
 			if (v.default != v.value) then
 				data[k] = v.value
 			end
@@ -201,21 +201,21 @@ if (SERVER) then
 		return data
 	end
 
-	function ix.config.Send(client)
-		net.Start("ixConfigList")
-			net.WriteTable(ix.config.GetChangedValues())
+	function gr.config.Send(client)
+		net.Start("grConfigList")
+			net.WriteTable(gr.config.GetChangedValues())
 		net.Send(client)
 	end
 
 	--- Saves all config options to disk.
 	-- @realm server
 	-- @internal
-	function ix.config.Save()
+	function gr.config.Save()
 		local globals = {}
 		local data = {}
 
-		for k, v in pairs(ix.config.GetChangedValues()) do
-			if (ix.config.stored[k].global) then
+		for k, v in pairs(gr.config.GetChangedValues()) do
+			if (gr.config.stored[k].global) then
 				globals[k] = v
 			else
 				data[k] = v
@@ -223,19 +223,19 @@ if (SERVER) then
 		end
 
 		-- Global and schema data set respectively.
-		ix.data.Set("config", globals, true, true)
-		ix.data.Set("config", data, false, true)
+		gr.data.Set("config", globals, true, true)
+		gr.data.Set("config", data, false, true)
 	end
 
-	net.Receive("ixConfigSet", function(length, client)
+	net.Receive("grConfigSet", function(length, client)
 		local key = net.ReadString()
 		local value = net.ReadType()
 
 		if (CAMI.PlayerHasAccess(client, "Helix - Manage Config", nil) and
-			type(ix.config.stored[key].default) == type(value)) then
-			ix.config.Set(key, value)
+			type(gr.config.stored[key].default) == type(value)) then
+			gr.config.Set(key, value)
 
-			if (ix.util.IsColor(value)) then
+			if (gr.util.IsColor(value)) then
 				value = string.format("[%d, %d, %d]", value.r, value.g, value.b)
 			elseif (istable(value)) then
 				local value2 = "["
@@ -254,59 +254,59 @@ if (SERVER) then
 				value = string.format("[%s]", tostring(value))
 			end
 
-			ix.util.NotifyLocalized("cfgSet", nil, client:Name(), key, tostring(value))
-			ix.log.Add(client, "cfgSet", key, value)
+			gr.util.NotifyLocalized("cfgSet", nil, client:Name(), key, tostring(value))
+			gr.log.Add(client, "cfgSet", key, value)
 		end
 	end)
 
-	net.Receive("ixConfigRequestUnloadedList", function(length, client)
+	net.Receive("grConfigRequestUnloadedList", function(length, client)
 		if (!CAMI.PlayerHasAccess(client, "Helix - Manage Config", nil)) then
 			return
 		end
 
-		net.Start("ixConfigUnloadedList")
-			net.WriteTable(ix.plugin.unloaded)
+		net.Start("grConfigUnloadedList")
+			net.WriteTable(gr.plugin.unloaded)
 		net.Send(client)
 	end)
 
-	net.Receive("ixConfigPluginToggle", function(length, client)
+	net.Receive("grConfigPluginToggle", function(length, client)
 		if (!CAMI.PlayerHasAccess(client, "Helix - Manage Config", nil)) then
 			return
 		end
 
 		local uniqueID = net.ReadString()
-		local bUnloaded = !!ix.plugin.unloaded[uniqueID]
+		local bUnloaded = !!gr.plugin.unloaded[uniqueID]
 		local bShouldEnable = net.ReadBool()
 
 		if ((bShouldEnable and bUnloaded) or (!bShouldEnable and !bUnloaded)) then
-			ix.plugin.SetUnloaded(uniqueID, !bShouldEnable) -- flip bool since we're setting unloaded, not enabled
+			gr.plugin.SetUnloaded(uniqueID, !bShouldEnable) -- flip bool since we're setting unloaded, not enabled
 
-			ix.util.NotifyLocalized(bShouldEnable and "pluginLoaded" or "pluginUnloaded", nil, client:GetName(), uniqueID)
-			ix.log.Add(client, bShouldEnable and "pluginLoaded" or "pluginUnloaded", uniqueID)
+			gr.util.NotifyLocalized(bShouldEnable and "pluginLoaded" or "pluginUnloaded", nil, client:GetName(), uniqueID)
+			gr.log.Add(client, bShouldEnable and "pluginLoaded" or "pluginUnloaded", uniqueID)
 
-			net.Start("ixConfigPluginToggle")
+			net.Start("grConfigPluginToggle")
 				net.WriteString(uniqueID)
 				net.WriteBool(bShouldEnable)
 			net.Broadcast()
 		end
 	end)
 else
-	net.Receive("ixConfigList", function()
+	net.Receive("grConfigList", function()
 		local data = net.ReadTable()
 
 		for k, v in pairs(data) do
-			if (ix.config.stored[k]) then
-				ix.config.stored[k].value = v
+			if (gr.config.stored[k]) then
+				gr.config.stored[k].value = v
 			end
 		end
 
 		hook.Run("InitializedConfig", data)
 	end)
 
-	net.Receive("ixConfigSet", function()
+	net.Receive("grConfigSet", function()
 		local key = net.ReadString()
 		local value = net.ReadType()
-		local config = ix.config.stored[key]
+		local config = gr.config.stored[key]
 
 		if (config) then
 			if (config.callback) then
@@ -315,7 +315,7 @@ else
 
 			config.value = value
 
-			local properties = ix.gui.properties
+			local properties = gr.gui.properties
 
 			if (IsValid(properties)) then
 				local row = properties:GetCategory(L(config.data and config.data.category or "misc")):GetRow(key)
@@ -331,38 +331,38 @@ else
 		end
 	end)
 
-	net.Receive("ixConfigUnloadedList", function()
-		ix.plugin.unloaded = net.ReadTable()
-		ix.gui.bReceivedUnloadedPlugins = true
+	net.Receive("grConfigUnloadedList", function()
+		gr.plugin.unloaded = net.ReadTable()
+		gr.gui.bReceivedUnloadedPlugins = true
 
-		if (IsValid(ix.gui.pluginManager)) then
-			ix.gui.pluginManager:UpdateUnloaded()
+		if (IsValid(gr.gui.pluginManager)) then
+			gr.gui.pluginManager:UpdateUnloaded()
 		end
 	end)
 
-	net.Receive("ixConfigPluginToggle", function()
+	net.Receive("grConfigPluginToggle", function()
 		local uniqueID = net.ReadString()
 		local bEnabled = net.ReadBool()
 
 		if (bEnabled) then
-			ix.plugin.unloaded[uniqueID] = false
+			gr.plugin.unloaded[uniqueID] = false
 		else
-			ix.plugin.unloaded[uniqueID] = true
+			gr.plugin.unloaded[uniqueID] = true
 		end
 
-		if (IsValid(ix.gui.pluginManager)) then
-			ix.gui.pluginManager:UpdatePlugin(uniqueID, bEnabled)
+		if (IsValid(gr.gui.pluginManager)) then
+			gr.gui.pluginManager:UpdatePlugin(uniqueID, bEnabled)
 		end
 	end)
 
-	hook.Add("CreateMenuButtons", "ixConfig", function(tabs)
+	hook.Add("CreateMenuButtons", "grConfig", function(tabs)
 		if (!CAMI.PlayerHasAccess(LocalPlayer(), "Helix - Manage Config", nil)) then
 			return
 		end
 
 		tabs["config"] = {
 			Create = function(info, container)
-				container.panel = container:Add("ixConfigManager")
+				container.panel = container:Add("grConfigManager")
 			end,
 
 			OnSelected = function(info, container)
@@ -372,11 +372,11 @@ else
 			Sections = {
 				plugins = {
 					Create = function(info, container)
-						ix.gui.pluginManager = container:Add("ixPluginManager")
+						gr.gui.pluginManager = container:Add("grPluginManager")
 					end,
 
 					OnSelected = function(info, container)
-						ix.gui.pluginManager.searchEntry:RequestFocus()
+						gr.gui.pluginManager.searchEntry:RequestFocus()
 					end
 				}
 			}

@@ -1,7 +1,7 @@
-local pad = ix.datapad
+local pad = gr.datapad
 
 -- Which body region each bone of a model belongs to: the region a bullet striking that bone
--- counts for (its hitbox's hitgroup, through ix.body.HitGroupToRegion). A bone with no hitbox, or
+-- counts for (its hitbox's hitgroup, through gr.body.HitGroupToRegion). A bone with no hitbox, or
 -- one in the generic hitgroup (which says nothing of where it is: the Overwatch soldier's
 -- pelvis), goes by its name where that names a part of the body, else by its parent. No hitgroup
 -- names the feet (only a fall reaches them), so a foot or toe bone counts for them by its name. A
@@ -53,7 +53,7 @@ function pad.BoneMap(ent)
 		-- (The server places only the bones its hitboxes need: a finger's stays at the origin.)
 		if (bone) then map.hitbox[bone] = true end
 		if (bone and group and group != HITGROUP_GENERIC and !map.region[bone]) then
-			map.region[bone] = ix.body.HitGroupToRegion(group)
+			map.region[bone] = gr.body.HitGroupToRegion(group)
 			map.side[bone] = SIDES[group]
 		end
 	end

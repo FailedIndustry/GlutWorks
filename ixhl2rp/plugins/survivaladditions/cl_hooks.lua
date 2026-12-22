@@ -20,7 +20,7 @@ local function NeedBar(getter, textFunction)
 	return function()
 		local character = LocalPlayer():GetCharacter()
 
-		if (!character or !ix.config.Get("hungerthirstEnabled", false)) then
+		if (!character or !gr.config.Get("hungerthirstEnabled", false)) then
 			return false
 		end
 
@@ -30,5 +30,5 @@ local function NeedBar(getter, textFunction)
 	end
 end
 
-ix.bar.Add(NeedBar("GetHunger", "GetHungerText"), Color(241, 117, 15), nil, "hunger")
-ix.bar.Add(NeedBar("GetThirst", "GetThirstText"), Color(15, 169, 241), nil, "thirst")
+gr.bar.Add(NeedBar("GetHunger", "GetHungerText"), Color(241, 117, 15), nil, "hunger")
+gr.bar.Add(NeedBar("GetThirst", "GetThirstText"), Color(15, 169, 241), nil, "thirst")

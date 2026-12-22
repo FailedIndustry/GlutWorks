@@ -27,9 +27,9 @@ end
 -- Applications, inserted directly so the test controls their state.
 local function InsertApplication(client, characterID, response, size)
 	local character = client:GetCharacter()
-	local plugin = ix.plugin.list.applicationsystem
+	local plugin = gr.plugin.list.applicationsystem
 
-	local query = mysql:Insert("ix_applications")
+	local query = mysql:Insert("gr_applications")
 		query:Insert("name", character:GetName())
 		query:Insert("cid", "51000")
 
@@ -46,7 +46,7 @@ local function InsertApplication(client, characterID, response, size)
 
 	local appID
 
-	local select = mysql:Select("ix_applications")
+	local select = mysql:Select("gr_applications")
 		select:Select("app_id")
 		select:Where("steamid", client:SteamID64())
 		select:OrderByDesc("app_id")
@@ -60,7 +60,7 @@ end
 local function ApplicationRows(client, characterID)
 	local rows
 
-	local query = mysql:Select("ix_applications")
+	local query = mysql:Select("gr_applications")
 		query:Where("steamid", client:SteamID64())
 
 		if (characterID) then query:Where("char_id", tostring(characterID)) end
@@ -72,7 +72,7 @@ local function ApplicationRows(client, characterID)
 end
 
 local function DeleteApplications(client)
-	local query = mysql:Delete("ix_applications")
+	local query = mysql:Delete("gr_applications")
 		query:Where("steamid", client:SteamID64())
 	query:Execute()
 end
@@ -80,7 +80,7 @@ end
 local function LetterEntities()
 	local result = {}
 
-	for _, v in ipairs(ents.FindByClass("ix_item")) do
+	for _, v in ipairs(ents.FindByClass("gr_item")) do
 		local item = !v:IsMarkedForDeletion() and v.GetItemTable and v:GetItemTable()
 
 		if (item and item.uniqueID == "acceptance_paper") then result[v] = true end
@@ -90,7 +90,7 @@ local function LetterEntities()
 end
 
 GWH.Check("applicationsystem: only reviewers decide, only applicants collect", function(fail)
-	local plugin = ix.plugin.list.applicationsystem
+	local plugin = gr.plugin.list.applicationsystem
 	if (!plugin) then return {skipped = "applicationsystem not loaded"} end
 
 	local bot, other = GWH.Bot(), S.Target()
@@ -103,7 +103,7 @@ GWH.Check("applicationsystem: only reviewers decide, only applicants collect", f
 	local function Rows()
 		local rows
 
-		local query = mysql:Select("ix_applications")
+		local query = mysql:Select("gr_applications")
 			query:Where("char_id", character:GetID())
 			query:Callback(function(result) rows = istable(result) and result or {} end)
 		query:Execute()
@@ -112,14 +112,14 @@ GWH.Check("applicationsystem: only reviewers decide, only applicants collect", f
 	end
 
 	local function Cleanup()
-		local query = mysql:Delete("ix_applications")
+		local query = mysql:Delete("gr_applications")
 			query:Where("char_id", character:GetID())
 		query:Execute()
 
 		S.RemoveAll(inventory, "acceptance_paper")
 		S.RemoveAll(inventory, "cid")
 		character:SetData("applicationopen", nil)
-		bot.ixApplicationTerminal = nil
+		bot.grApplicationTerminal = nil
 	end
 
 	Cleanup()
@@ -135,7 +135,7 @@ GWH.Check("applicationsystem: only reviewers decide, only applicants collect", f
 
 	if (#Rows() != 0) then fail("an application was accepted without using a terminal") end
 
-	bot.ixApplicationTerminal = true
+	bot.grApplicationTerminal = true
 	S.Stream("SubmitApplication", bot, spoofed)
 
 	local row = Rows()[1]
@@ -186,7 +186,7 @@ GWH.Check("applicationsystem: only reviewers decide, only applicants collect", f
 end)
 
 GWH.Check("schema review: an accepted letter that does not fit is dropped", function(fail)
-	local plugin = ix.plugin.list.applicationsystem
+	local plugin = gr.plugin.list.applicationsystem
 	if (!plugin) then return {skipped = "applicationsystem not loaded"} end
 
 	local bot = GWH.Bot()
@@ -202,7 +202,7 @@ GWH.Check("schema review: an accepted letter that does not fit is dropped", func
 
 	-- a full inventory
 	inventory.Add = function() return false, "noFit" end
-	bot.ixApplicationSeenReset = nil
+	bot.grApplicationSeenReset = nil
 	plugin.pendingSeen[appID] = nil
 
 	local ok, err = pcall(S.Stream, "ApplicationSeen", bot, {"cp", true, appID, "x"})
@@ -226,14 +226,14 @@ GWH.Check("schema review: an accepted letter that does not fit is dropped", func
 
 	-- acknowledgements are rate limited: past a short burst they are not even looked up
 	appID = InsertApplication(bot, character:GetID(), "!true")
-	bot.ixApplicationSeenReset = nil
+	bot.grApplicationSeenReset = nil
 	plugin.pendingSeen[appID] = nil
 
 	for i = 1, 20 do plugin:MarkApplicationSeen(bot, 999000 + i) end
 
 	if (plugin:MarkApplicationSeen(bot, appID)) then fail("21 acknowledgements in one tick were all looked up") end
 
-	bot.ixApplicationSeenReset = nil
+	bot.grApplicationSeenReset = nil
 	plugin.pendingSeen[appID] = nil
 
 	if (!plugin:MarkApplicationSeen(bot, appID)) then fail("an acknowledgement after the cooldown did not grant the letter") end
@@ -241,11 +241,11 @@ GWH.Check("schema review: an accepted letter that does not fit is dropped", func
 	for _, item in pairs(inventory:GetItemsByUniqueID("acceptance_paper", true) or {}) do item:Remove() end
 
 	DeleteApplications(bot)
-	bot.ixApplicationSeenReset = nil
+	bot.grApplicationSeenReset = nil
 end)
 
 GWH.Check("schema review: /ViewApplications with 30 full-length applications", function(fail)
-	local plugin = ix.plugin.list.applicationsystem
+	local plugin = gr.plugin.list.applicationsystem
 	if (!plugin) then return {skipped = "applicationsystem not loaded"} end
 
 	local bot, other = GWH.Bot(), S.ReviewTarget()
@@ -286,7 +286,7 @@ GWH.Check("schema review: /ViewApplications with 30 full-length applications", f
 	local detail
 
 	errors = S.Errors(function()
-		bot.ixNextApplicationFetch = nil
+		bot.grNextApplicationFetch = nil
 		sent = S.Streamed(function() S.Stream("RequestApplication", bot, appID) end)
 	end)
 
@@ -302,7 +302,7 @@ GWH.Check("schema review: /ViewApplications with 30 full-length applications", f
 
 	-- the text is for reviewers only
 	bot:SetUserGroup("user")
-	bot.ixNextApplicationFetch = nil
+	bot.grNextApplicationFetch = nil
 	sent = S.Streamed(function() S.Stream("RequestApplication", bot, appID) end)
 
 	for _, v in ipairs(sent) do
@@ -316,7 +316,7 @@ GWH.Check("schema review: /ViewApplications with 30 full-length applications", f
 	InsertApplication(bot, 900003, "")
 	inventory:Add("cid", 1, {name = character:GetName(), id = "51000"})
 	character:SetData("applicationopen", nil)
-	bot.ixApplicationTerminal = true
+	bot.grApplicationTerminal = true
 
 	S.Stream("SubmitApplication", bot, {"", "", "ref", "why", "story", "skills", "reloc", "family", "work"})
 
@@ -340,6 +340,6 @@ GWH.Check("schema review: /ViewApplications with 30 full-length applications", f
 
 	DeleteApplications(bot)
 	character:SetData("applicationopen", nil)
-	bot.ixApplicationTerminal = nil
+	bot.grApplicationTerminal = nil
 	S.RestoreWithFlags(bot, state)
 end)

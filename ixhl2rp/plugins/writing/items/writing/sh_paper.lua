@@ -26,7 +26,7 @@ end
 
 ITEM.functions.View = {
 	OnRun = function(item)
-		netstream.Start(item.player, "ixViewPaper", item:GetID(), item:GetData("text", ""), 0)
+		netstream.Start(item.player, "grViewPaper", item:GetID(), item:GetData("text", ""), 0)
 		return false
 	end,
 
@@ -39,7 +39,7 @@ ITEM.functions.View = {
 
 ITEM.functions.Edit = {
 	OnRun = function(item)
-		netstream.Start(item.player, "ixViewPaper", item:GetID(), item:GetData("text", ""), 1)
+		netstream.Start(item.player, "grViewPaper", item:GetID(), item:GetData("text", ""), 1)
 		return false
 	end,
 

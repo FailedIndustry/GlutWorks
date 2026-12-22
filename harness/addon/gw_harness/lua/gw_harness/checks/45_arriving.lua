@@ -7,7 +7,7 @@ local Scoped, Replace, ResetBot, StandOnSpawn = Lib.Scoped, Lib.Replace, Lib.Res
 local NewCharacter, Switch = Lib.NewCharacter, Lib.Switch
 
 local function Plugin()
-	return ix.plugin.list.arriving
+	return gr.plugin.list.arriving
 end
 
 GWH.Check("arriving: a name is two or three words of letters, written as a name", function(fail)
@@ -84,7 +84,7 @@ GWH.Check("arriving: someone is seen as their body, height and age", function(fa
 	end
 
 	local bodies = P:GetBodies()
-	local faction = ix.faction.indices[FACTION_CITIZEN]
+	local faction = gr.faction.indices[FACTION_CITIZEN]
 
 	if (#bodies == 0 or #bodies != #faction.models) then fail("the mirror offers " .. #bodies .. " bodies") end
 end)
@@ -101,23 +101,23 @@ GWH.Check("arriving: clients can neither make nor choose a character", function(
 	local character = bot:GetCharacter()
 
 	if (hook.Run("CanPlayerCreateCharacter", bot, {name = "Forged Name"}) != false) then
-		fail("a client's ixCharacterCreate would make a character")
+		fail("a client's grCharacterCreate would make a character")
 	end
 
 	if (hook.Run("CanPlayerUseCharacter", bot, character) != false) then
-		fail("a client's ixCharacterChoose would load a character")
+		fail("a client's grCharacterChoose would load a character")
 	end
 
 	-- the server's own load is let through by arriving (other plugins and Helix still decide: the shared bot
 	-- may be in a faction it isn't whitelisted for by now)
-	bot.ixArrivingLoading = character:GetID()
+	bot.grArrivingLoading = character:GetID()
 	local status = P:CanPlayerUseCharacter(bot, character)
-	bot.ixArrivingLoading = nil
+	bot.grArrivingLoading = nil
 
 	if (status != nil) then fail("arriving refuses the server's own load") end
 
 	P:MayUse(bot, character)
-	if (bot.ixArrivingLoading != nil) then fail("MayUse left the loading mark behind") end
+	if (bot.grArrivingLoading != nil) then fail("MayUse left the loading mark behind") end
 end)
 
 GWH.Check("arriving: a returning player comes back as their most recent character the rules allow", function(fail)
@@ -143,14 +143,14 @@ GWH.Check("arriving: a returning player comes back as their most recent characte
 
 			StandOnSpawn(bot)
 		end)
-		Replace(defer, bot, "ixCharList", bot.ixCharList)
+		Replace(defer, bot, "grCharList", bot.grCharList)
 
 		local older, newer = NewCharacter(bot), NewCharacter(bot)
 		local bRefuseNewer = false
 
 		older.vars.lastJoinTime = 100
 		newer.vars.lastJoinTime = 200
-		bot.ixCharList = {older:GetID(), newer:GetID()}
+		bot.grCharList = {older:GetID(), newer:GetID()}
 
 		-- the rules decide which may be used (the shared bot's faction may be whitelisted, which would
 		-- refuse both): here both may, until the newer is refused, as a ban or a lost whitelist would
@@ -212,7 +212,7 @@ GWH.Check("arriving: the train is built over open sky, closed in and walkable", 
 		local bed = P:ToWorld(train.place, layout.Bed(i))
 		local down = util.TraceLine({start = bed + Vector(0, 0, 40), endpos = bed - Vector(0, 0, 80)})
 
-		if (!IsValid(down.Entity) or down.Entity:GetClass() != "ix_arriving_piece") then
+		if (!IsValid(down.Entity) or down.Entity:GetClass() != "gr_arriving_piece") then
 			fail("cabin " .. i .. "'s floor is not under its bed")
 		end
 
@@ -411,7 +411,7 @@ GWH.Check("arriving: a mirror put up on a wall stays with the map and can be tak
 
 		local found
 
-		for _, entity in ipairs(ents.FindByClass("ix_arriving_mirror")) do
+		for _, entity in ipairs(ents.FindByClass("gr_arriving_mirror")) do
 			if (!entity:GetOnTrain() and entity:GetPos():DistToSqr(origin) < 1) then found = entity end
 		end
 
@@ -484,7 +484,7 @@ GWH.Check("arriving: a newcomer's loadout leaves the papers to the desk", functi
 
 	local character = bot:GetCharacter()
 	local inventory = character:GetInventory()
-	local faction = ix.faction.indices[FACTION_CITIZEN]
+	local faction = gr.faction.indices[FACTION_CITIZEN]
 
 	Scoped(function(defer)
 		local before = {}

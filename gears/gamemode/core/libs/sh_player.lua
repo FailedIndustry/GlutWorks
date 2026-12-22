@@ -1,14 +1,14 @@
 local playerMeta = FindMetaTable("Player")
 
--- ixData information for the player.
+-- grData information for the player.
 do
 	if (SERVER) then
 		function playerMeta:GetData(key, default)
 			if (key == true) then
-				return self.ixData
+				return self.grData
 			end
 
-			local data = self.ixData and self.ixData[key]
+			local data = self.grData and self.grData[key]
 
 			if (data == nil) then
 				return default
@@ -18,7 +18,7 @@ do
 		end
 	else
 		function playerMeta:GetData(key, default)
-			local data = ix.localData and ix.localData[key]
+			local data = gr.localData and gr.localData[key]
 
 			if (data == nil) then
 				return default
@@ -27,14 +27,14 @@ do
 			end
 		end
 
-		net.Receive("ixDataSync", function()
-			ix.localData = net.ReadTable()
-			ix.playTime = net.ReadUInt(32)
+		net.Receive("grDataSync", function()
+			gr.localData = net.ReadTable()
+			gr.playTime = net.ReadUInt(32)
 		end)
 
-		net.Receive("ixData", function()
-			ix.localData = ix.localData or {}
-			ix.localData[net.ReadString()] = net.ReadType()
+		net.Receive("grData", function()
+			gr.localData = gr.localData or {}
+			gr.localData[net.ReadString()] = net.ReadType()
 		end)
 	end
 end
@@ -42,16 +42,16 @@ end
 -- Whitelist networking information here.
 do
 	function playerMeta:HasWhitelist(faction)
-		local data = ix.faction.indices[faction]
+		local data = gr.faction.indices[faction]
 
 		if (data) then
 			if (data.isDefault) then
 				return true
 			end
 
-			local ixData = self:GetData("whitelists", {})
+			local grData = self:GetData("whitelists", {})
 
-			return ixData[Schema.folder] and ixData[Schema.folder][data.uniqueID] == true or false
+			return grData[Schema.folder] and grData[Schema.folder][data.uniqueID] == true or false
 		end
 
 		return false
@@ -76,7 +76,7 @@ do
 			local class = char:GetClass()
 
 			if (class) then
-				local classData = ix.class.list[class]
+				local classData = gr.class.list[class]
 
 				return classData
 			end
@@ -91,8 +91,8 @@ do
 
 		local entityMeta = FindMetaTable("Entity")
 
-		entityMeta.ixSetModel = entityMeta.ixSetModel or entityMeta.SetModel
-		playerMeta.ixSelectWeapon = playerMeta.ixSelectWeapon or playerMeta.SelectWeapon
+		entityMeta.grSetModel = entityMeta.grSetModel or entityMeta.SetModel
+		playerMeta.grSelectWeapon = playerMeta.grSelectWeapon or playerMeta.SelectWeapon
 
 		function entityMeta:SetModel(model)
 			local oldModel = self:GetModel()
@@ -107,7 +107,7 @@ do
 				net.Broadcast()
 			end
 
-			return self:ixSetModel(model)
+			return self:grSetModel(model)
 		end
 
 		function playerMeta:SelectWeapon(className)
@@ -116,7 +116,7 @@ do
 				net.WriteString(className)
 			net.Broadcast()
 
-			return self:ixSelectWeapon(className)
+			return self:grSelectWeapon(className)
 		end
 	else
 		net.Receive("PlayerModelChanged", function(length)

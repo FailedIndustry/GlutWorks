@@ -19,8 +19,8 @@ GWH.Check("hygiene: opening a child gives its contents once", function(fail)
 		end)
 
 		local id = child:GetID()
-		ix.item.PerformInventoryAction(client, "Open", id, inventory:GetID())
-		ix.item.PerformInventoryAction(client, "Open", id, inventory:GetID())
+		gr.item.PerformInventoryAction(client, "Open", id, inventory:GetID())
+		gr.item.PerformInventoryAction(client, "Open", id, inventory:GetID())
 
 		for uniqueID, had in pairs(count) do
 			local gained = inventory:GetItemCount(uniqueID) - had
@@ -33,7 +33,7 @@ end)
 local function Dispensers()
 	local result = {}
 
-	for _, v in ipairs(ents.FindByClass("ix_childdispenser")) do
+	for _, v in ipairs(ents.FindByClass("gr_childdispenser")) do
 		if (!v:IsMarkedForDeletion()) then result[#result + 1] = v end
 	end
 
@@ -41,13 +41,13 @@ local function Dispensers()
 end
 
 local function SavedDispensers()
-	ix.data.stored.randomitems = nil
-	return ix.plugin.list.randomitems:GetData()
+	gr.data.stored.randomitems = nil
+	return gr.plugin.list.randomitems:GetData()
 end
 
 GWH.Check("hygiene: child dispensers save and load", function(fail)
 	return Scoped(function(defer)
-		local plugin = ix.plugin.list.randomitems
+		local plugin = gr.plugin.list.randomitems
 
 		defer(function()
 			plugin.bCleaningUp = true
@@ -58,7 +58,7 @@ GWH.Check("hygiene: child dispensers save and load", function(fail)
 
 		for _, v in ipairs(Dispensers()) do v:Remove() end
 
-		local scripted = scripted_ents.GetStored("ix_childdispenser").t
+		local scripted = scripted_ents.GetStored("gr_childdispenser").t
 		local first = scripted:SpawnFunction(GWH.Bot(), {HitPos = Vector(100, 200, 300), HitNormal = Vector(1, 0, 0)})
 		local second = scripted:SpawnFunction(GWH.Bot(), {HitPos = Vector(400, 200, 300), HitNormal = Vector(0, 1, 0)})
 		second:SetEnabled(false)
@@ -97,7 +97,7 @@ GWH.Check("hygiene: one ration ID gets one child per interval", function(fail)
 	return Scoped(function(defer)
 		local client = GWH.Bot()
 		local inventory = client:GetCharacter():GetInventory()
-		local plugin = ix.plugin.list.randomitems
+		local plugin = gr.plugin.list.randomitems
 		local team = client:Team()
 		client:SetTeam(FACTION_CITIZEN)
 
@@ -124,7 +124,7 @@ GWH.Check("hygiene: one ration ID gets one child per interval", function(fail)
 		end)
 
 		for i = 1, 2 do
-			local dispenser = ents.Create("ix_childdispenser")
+			local dispenser = ents.Create("gr_childdispenser")
 			dispenser:SetPos(Vector(i * 200, 0, 300))
 			dispenser:Spawn()
 			dispensers[i] = dispenser

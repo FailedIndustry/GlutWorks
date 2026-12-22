@@ -1,4 +1,4 @@
-ix.display = ix.display or {}
+gr.display = gr.display or {}
 
 -- The character set a display built of dots has in its ROM: five dots across and seven down, capitals,
 -- figures and the signs a notice needs (lower case is shown as capitals, as on the boards and readouts
@@ -71,4 +71,4 @@ local GLYPHS = {
 	["\127"] = {"#####", "#####", "#####", "#####", "#####", "#####", "#####"},
 }
 
-ix.display.glyphs = GLYPHS
+gr.display.glyphs = GLYPHS

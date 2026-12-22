@@ -5,7 +5,7 @@ return {
 		scene:Watch("token", "crowbar")
 		client:GetCharacter():SetMoney(50)
 		scene:Give("metal_scrap", 1)
-		local cache = scene:Spawn("ix_trade_cache", 70)
+		local cache = scene:Spawn("gr_trade_cache", 70)
 		scene:Aim(cache)
 		return function() scene:Cleanup() end
 	end,

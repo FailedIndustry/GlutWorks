@@ -1,4 +1,4 @@
-local pad = ix.datapad
+local pad = gr.datapad
 
 pad.HIDDEN_THRESHOLD = 0.7
 pad.HIDDEN_ACCESS_TIME = 1.2
@@ -18,17 +18,17 @@ function pad.Size(item)
 end
 
 function pad.Weight(item, wetness)
-	if (ix.wear and ix.wear.IsWearable(item)) then
+	if (gr.wear and gr.wear.IsWearable(item)) then
 		local equipped = isfunction(item.GetData) and item:GetData("equip") == true
 		local wet = equipped and wetness or 0
 		if (equipped and wetness == nil) then
 			wet = nil
 		end
-		return ix.wear.GetWeight(item, wet) * ix.stack.GetQuantity(item)
+		return gr.wear.GetWeight(item, wet) * gr.stack.GetQuantity(item)
 	end
 	local unit = item.carryWeight or (item.stackUnit == "kg" and 1)
 		or (item.stackLimit and 0.08) or (item.isWeapon and 0.85 * pad.Size(item)) or 0.35 * pad.Size(item)
-	return unit * ix.stack.GetQuantity(item)
+	return unit * gr.stack.GetQuantity(item)
 end
 
 function pad.Contraband(item)
@@ -41,9 +41,9 @@ end
 
 local function primaryRegion(item)
 	if (item.isBag) then
-		return ix.body.IsRegion(item.carryRegion) and item.carryRegion or "arms"
+		return gr.body.IsRegion(item.carryRegion) and item.carryRegion or "arms"
 	end
-	local regions = ix.body.GetItemRegions(item)
+	local regions = gr.body.GetItemRegions(item)
 	return regions[1] or "chest"
 end
 
@@ -85,7 +85,7 @@ end
 -- equipped garments keep every pocket and every item stowed in them intact.
 function pad.Layout(inv, wetness)
 	local root = items(inv)
-	local base = ix.body.BASE_PLACES
+	local base = gr.body.BASE_PLACES
 	local groups = {
 		baseGroup(base.belt, inv),
 		baseGroup(base.sling, inv),
@@ -104,7 +104,7 @@ function pad.Layout(inv, wetness)
 			end
 		end
 		if (item:GetData("equip")) then
-			for _, pocket in ipairs(ix.body.GetItemPockets(item)) do
+			for _, pocket in ipairs(gr.body.GetItemPockets(item)) do
 				local key = pocket.key or ("pkt_" .. item.id .. "_" .. pocket.id)
 				local place = group(key, pocket.name, pocket.capacity, inv, pocket.region, pocket.concealment)
 				place.sourceItem = item
@@ -304,14 +304,14 @@ end
 -- stacks, and reserve their added weight before deciding where the remainder fits.
 function pad.PlanTransfer(groups, item, preference, canMerge)
 	local plan, reserved = {merges = {}}, {}
-	local units = ix.stack.GetUnits(item)
+	local units = gr.stack.GetUnits(item)
 	local remaining = units
 	local weight = pad.Weight(item)
 	if (item.stackLimit and units > 0) then
 		for _, place in ipairs(groups) do
 			for _, stack in ipairs(place.items) do
-				if (!ix.stack.CanCombine(stack, item)) then continue end
-				local amount = math.min(remaining, ix.stack.GetLimitUnits(stack) - ix.stack.GetUnits(stack))
+				if (!gr.stack.CanCombine(stack, item)) then continue end
+				local amount = math.min(remaining, gr.stack.GetLimitUnits(stack) - gr.stack.GetUnits(stack))
 				local addedKg = weight * amount / units
 				local kg = place.kg + (reserved[place] or 0) + addedKg
 				if ((place.maxKg and kg > place.maxKg) or (canMerge and !canMerge(place, stack))) then continue end

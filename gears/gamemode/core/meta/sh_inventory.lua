@@ -24,7 +24,7 @@ You may be looking for the following common functions:
 ]]
 -- @classmod Inventory
 
-local META = ix.meta.inventory or ix.middleclass("ix_inventory")
+local META = gr.meta.inventory or gr.middleclass("gr_inventory")
 
 META.slots = META.slots or {}
 META.w = META.w or 4
@@ -35,7 +35,7 @@ META.receivers = META.receivers or {}
 --- Returns a string representation of this inventory
 -- @realm shared
 -- @treturn string String representation
--- @usage print(ix.item.inventories[1])
+-- @usage print(gr.item.inventories[1])
 -- > "inventory[1]"
 function META:__tostring()
 	return "inventory["..(self.id or 0).."]"
@@ -179,7 +179,7 @@ function META:SetOwner(owner, fullUpdate)
 			end
 		end
 
-		local query = mysql:Update("ix_inventories")
+		local query = mysql:Update("gr_inventories")
 			query:Update("character_id", owner)
 			query:Where("inventory_id", self:GetID())
 		query:Execute()
@@ -203,10 +203,10 @@ function META:OnCheckAccess(client)
 		end
 	end
 
-	-- An inventory open as storage (a container, a corpse, someone being searched) is reached through ix.storage,
+	-- An inventory open as storage (a container, a corpse, someone being searched) is reached through gr.storage,
 	-- which holds the player to their search and their reach. The player being searched keeps their own inventory.
 	if (SERVER and bAccess and self.storageInfo and self.storageInfo.entity != client) then
-		bAccess = ix.storage.CanAccess(client, self)
+		bAccess = gr.storage.CanAccess(client, self)
 	end
 
 	return bAccess
@@ -312,7 +312,7 @@ function META:FindEmptySlot(w, h, onlyMain)
 
 		if (#bags > 0) then
 			for _, invID in ipairs(bags) do
-				local bagInv = ix.item.inventories[invID]
+				local bagInv = gr.item.inventories[invID]
 
 				if (bagInv) then
 					local x, y = bagInv:FindEmptySlot(w, h)
@@ -369,7 +369,7 @@ function META:Remove(id, bNoReplication, bNoDelete, bTransferring)
 		local receivers = self:GetReceivers()
 
 		if (istable(receivers)) then
-			net.Start("ixInventoryRemove")
+			net.Start("grInventoryRemove")
 				net.WriteUInt(id, 32)
 				net.WriteUInt(self:GetID(), 32)
 			net.Send(receivers)
@@ -377,21 +377,21 @@ function META:Remove(id, bNoReplication, bNoDelete, bTransferring)
 
 		-- we aren't removing the item - we're transferring it to another inventory
 		if (!bTransferring) then
-			hook.Run("InventoryItemRemoved", self, ix.item.instances[id])
+			hook.Run("InventoryItemRemoved", self, gr.item.instances[id])
 		end
 
 		if (!bNoDelete) then
-			local item = ix.item.instances[id]
+			local item = gr.item.instances[id]
 
 			if (item and item.OnRemoved) then
 				item:OnRemoved()
 			end
 
-			local query = mysql:Delete("ix_items")
+			local query = mysql:Delete("gr_items")
 				query:Where("item_id", id)
 			query:Execute()
 
-			ix.item.instances[id] = nil
+			gr.item.instances[id] = nil
 		end
 	end
 
@@ -445,7 +445,7 @@ end
 -- @bool onlyMain Whether or not to exclude bags that are present from the search.
 -- @treturn number The amount of `Item`s this inventory has.
 -- @usage local curHighest, winner = 0, false
--- for client, character in ix.util.GetCharacters() do
+-- for client, character in gr.util.GetCharacters() do
 --  local itemCount = character:GetInventory():GetItemCount('water', false)
 --  if itemCount > curHighest then
 --   curHighest = itemCount
@@ -515,8 +515,8 @@ end
 --- Get a table of `Item`s by their specific Database ID.
 -- It's important to note that while in 99% of cases,
 -- items will have a unique Database ID, developers or random GMod weirdness could
--- cause a second item with the same ID to appear, even though, `ix.item.instances` will only store one of those.
--- The inventory only stores a reference to the `ix.item.instance` ID, not the memory reference itself.
+-- cause a second item with the same ID to appear, even though, `gr.item.instances` will only store one of those.
+-- The inventory only stores a reference to the `gr.item.instance` ID, not the memory reference itself.
 -- @realm shared
 -- @number id The ID to search for.
 -- @bool onlyMain Whether or not to exclude bags that are present from the search.
@@ -551,7 +551,7 @@ function META:GetItems(onlyMain)
 				local isBag = (((v2.base == "base_bags") or v2.isBag) and v2.data.id)
 
 				if (isBag and isBag != self:GetID() and onlyMain != true) then
-					local bagInv = ix.item.inventories[isBag]
+					local bagInv = gr.item.inventories[isBag]
 
 					if (bagInv) then
 						local bagItems = bagInv:GetItems()
@@ -746,7 +746,7 @@ if (SERVER) then
 		local receivers = self:GetReceivers()
 		local sendData = item and item.data and !table.IsEmpty(item.data) and item.data or {}
 
-		net.Start("ixInventorySet")
+		net.Start("grInventorySet")
 			net.WriteUInt(self:GetID(), 32)
 			net.WriteUInt(x, 6)
 			net.WriteUInt(y, 6)
@@ -814,7 +814,7 @@ if (SERVER) then
 		end
 
 		local client = self.GetOwner and self:GetOwner() or nil
-		local item = isnumber(uniqueID) and ix.item.instances[uniqueID] or ix.item.list[uniqueID]
+		local item = isnumber(uniqueID) and gr.item.instances[uniqueID] or gr.item.list[uniqueID]
 		local targetInv = self
 		local bagInv
 
@@ -839,7 +839,7 @@ if (SERVER) then
 				return false, "itemOwned"
 			end
 
-			if (hook.Run("CanTransferItem", item, ix.item.inventories[0], targetInv) == false) then
+			if (hook.Run("CanTransferItem", item, gr.item.inventories[0], targetInv) == false) then
 				return false, "notAllowed"
 			end
 
@@ -870,7 +870,7 @@ if (SERVER) then
 				end
 
 				if (!self.noSave) then
-					local query = mysql:Update("ix_items")
+					local query = mysql:Update("gr_items")
 						query:Update("inventory_id", targetInv:GetID())
 						query:Update("x", x)
 						query:Update("y", y)
@@ -878,7 +878,7 @@ if (SERVER) then
 					query:Execute()
 				end
 
-				hook.Run("InventoryItemAdded", ix.item.inventories[oldInvID], targetInv, item)
+				hook.Run("InventoryItemAdded", gr.item.inventories[oldInvID], targetInv, item)
 
 				return x, y, targetInv:GetID()
 			else
@@ -893,7 +893,7 @@ if (SERVER) then
 				targetInv = bagInv
 			end
 
-			if (hook.Run("CanTransferItem", item, ix.item.inventories[0], targetInv) == false) then
+			if (hook.Run("CanTransferItem", item, gr.item.inventories[0], targetInv) == false) then
 				return false, "notAllowed"
 			end
 
@@ -915,7 +915,7 @@ if (SERVER) then
 				local playerID
 
 				if (self.owner) then
-					local character = ix.char.loaded[self.owner]
+					local character = gr.char.loaded[self.owner]
 
 					if (character) then
 						characterID = character.id
@@ -923,7 +923,7 @@ if (SERVER) then
 					end
 				end
 
-				ix.item.Instance(targetInv:GetID(), uniqueID, data, x, y, function(newItem)
+				gr.item.Instance(targetInv:GetID(), uniqueID, data, x, y, function(newItem)
 					newItem.gridX = x
 					newItem.gridY = y
 
@@ -965,7 +965,7 @@ if (SERVER) then
 			end
 		end
 
-		net.Start("ixInventorySync")
+		net.Start("grInventorySync")
 			net.WriteTable(slots)
 			net.WriteUInt(self:GetID(), 32)
 			net.WriteUInt(self.w, 6)
@@ -980,4 +980,4 @@ if (SERVER) then
 	end
 end
 
-ix.meta.inventory = META
+gr.meta.inventory = META

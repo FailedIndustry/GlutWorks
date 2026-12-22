@@ -2,7 +2,7 @@
 local padding = ScreenScale(32)
 
 -- create character panel
-DEFINE_BASECLASS("ixCharMenuPanel")
+DEFINE_BASECLASS("grCharMenuPanel")
 local PANEL = {}
 
 function PANEL:Init()
@@ -30,7 +30,7 @@ function PANEL:Init()
 	modelList:Dock(RIGHT)
 	modelList:SetSize(halfWidth + padding * 2, halfHeight)
 
-	local proceed = modelList:Add("ixMenuButton")
+	local proceed = modelList:Add("grMenuButton")
 	proceed:SetText("proceed")
 	proceed:SetContentAlignment(6)
 	proceed:Dock(BOTTOM)
@@ -42,17 +42,17 @@ function PANEL:Init()
 		self:SetActiveSubpanel("description")
 	end
 
-	self.factionModel = modelList:Add("ixModelPanel")
+	self.factionModel = modelList:Add("grModelPanel")
 	self.factionModel:Dock(FILL)
 	self.factionModel:SetModel("models/error.mdl")
 	self.factionModel:SetFOV(modelFOV)
 	self.factionModel.PaintModel = self.factionModel.Paint
 
-	self.factionButtonsPanel = self.factionPanel:Add("ixCharMenuButtonList")
+	self.factionButtonsPanel = self.factionPanel:Add("grCharMenuButtonList")
 	self.factionButtonsPanel:SetWide(halfWidth)
 	self.factionButtonsPanel:Dock(FILL)
 
-	local factionBack = self.factionPanel:Add("ixMenuButton")
+	local factionBack = self.factionPanel:Add("grMenuButton")
 	factionBack:SetText("return")
 	factionBack:SizeToContents()
 	factionBack:Dock(BOTTOM)
@@ -73,7 +73,7 @@ function PANEL:Init()
 	descriptionModelList:Dock(LEFT)
 	descriptionModelList:SetSize(halfWidth, halfHeight)
 
-	local descriptionBack = descriptionModelList:Add("ixMenuButton")
+	local descriptionBack = descriptionModelList:Add("grMenuButton")
 	descriptionBack:SetText("return")
 	descriptionBack:SetContentAlignment(4)
 	descriptionBack:SizeToContents()
@@ -88,7 +88,7 @@ function PANEL:Init()
 		end
 	end
 
-	self.descriptionModel = descriptionModelList:Add("ixModelPanel")
+	self.descriptionModel = descriptionModelList:Add("grModelPanel")
 	self.descriptionModel:Dock(FILL)
 	self.descriptionModel:SetModel(self.factionModel:GetModel())
 	self.descriptionModel:SetFOV(modelFOV - 13)
@@ -98,7 +98,7 @@ function PANEL:Init()
 	self.descriptionPanel:SetWide(halfWidth + padding * 2)
 	self.descriptionPanel:Dock(RIGHT)
 
-	local descriptionProceed = self.descriptionPanel:Add("ixMenuButton")
+	local descriptionProceed = self.descriptionPanel:Add("grMenuButton")
 	descriptionProceed:SetText("proceed")
 	descriptionProceed:SetContentAlignment(6)
 	descriptionProceed:SizeToContents()
@@ -124,7 +124,7 @@ function PANEL:Init()
 	attributesModelList:Dock(LEFT)
 	attributesModelList:SetSize(halfWidth, halfHeight)
 
-	local attributesBack = attributesModelList:Add("ixMenuButton")
+	local attributesBack = attributesModelList:Add("grMenuButton")
 	attributesBack:SetText("return")
 	attributesBack:SetContentAlignment(4)
 	attributesBack:SizeToContents()
@@ -134,7 +134,7 @@ function PANEL:Init()
 		self:SetActiveSubpanel("description")
 	end
 
-	self.attributesModel = attributesModelList:Add("ixModelPanel")
+	self.attributesModel = attributesModelList:Add("grModelPanel")
 	self.attributesModel:Dock(FILL)
 	self.attributesModel:SetModel(self.factionModel:GetModel())
 	self.attributesModel:SetFOV(modelFOV - 13)
@@ -144,7 +144,7 @@ function PANEL:Init()
 	self.attributesPanel:SetWide(halfWidth + padding * 2)
 	self.attributesPanel:Dock(RIGHT)
 
-	local create = self.attributesPanel:Add("ixMenuButton")
+	local create = self.attributesPanel:Add("grMenuButton")
 	create:SetText("finish")
 	create:SetContentAlignment(6)
 	create:SizeToContents()
@@ -154,15 +154,15 @@ function PANEL:Init()
 	end
 
 	-- creation progress panel
-	self.progress = self:Add("ixSegmentedProgress")
-	self.progress:SetBarColor(ix.config.Get("color"))
+	self.progress = self:Add("grSegmentedProgress")
+	self.progress:SetBarColor(gr.config.Get("color"))
 	self.progress:SetSize(parent:GetWide(), 0)
 	self.progress:SizeToContents()
 	self.progress:SetPos(0, parent:GetTall() - self.progress:GetTall())
 
 	-- setup payload hooks
 	self:AddPayloadHook("model", function(value)
-		local faction = ix.faction.indices[self.payload.faction]
+		local faction = gr.faction.indices[self.payload.faction]
 
 		if (faction) then
 			local model = faction:GetModels(LocalPlayer())[value]
@@ -181,8 +181,8 @@ function PANEL:Init()
 	end)
 
 	-- setup character creation hooks
-	net.Receive("ixCharacterAuthed", function()
-		timer.Remove("ixCharacterCreateTimeout")
+	net.Receive("grCharacterAuthed", function()
+		timer.Remove("grCharacterCreateTimeout")
 		self.awaitingResponse = false
 
 		local id = net.ReadUInt(32)
@@ -193,7 +193,7 @@ function PANEL:Init()
 			charList[#charList + 1] = net.ReadUInt(32)
 		end
 
-		ix.characters = charList
+		gr.characters = charList
 
 		self:SlideDown()
 
@@ -207,7 +207,7 @@ function PANEL:Init()
 		elseif (id) then
 			self.bMenuShouldClose = true
 
-			net.Start("ixCharacterChoose")
+			net.Start("grCharacterChoose")
 				net.WriteUInt(id, 32)
 			net.SendToServer()
 		else
@@ -215,8 +215,8 @@ function PANEL:Init()
 		end
 	end)
 
-	net.Receive("ixCharacterAuthFailed", function()
-		timer.Remove("ixCharacterCreateTimeout")
+	net.Receive("grCharacterAuthFailed", function()
+		timer.Remove("grCharacterCreateTimeout")
 		self.awaitingResponse = false
 
 		local fault = net.ReadString()
@@ -236,7 +236,7 @@ function PANEL:SendPayload()
 
 	self.awaitingResponse = true
 
-	timer.Create("ixCharacterCreateTimeout", 10, 1, function()
+	timer.Create("grCharacterCreateTimeout", 10, 1, function()
 		if (IsValid(self) and self.awaitingResponse) then
 			local parent = self:GetParent()
 
@@ -250,7 +250,7 @@ function PANEL:SendPayload()
 
 	self.payload:Prepare()
 
-	net.Start("ixCharacterCreate")
+	net.Start("grCharacterCreate")
 	net.WriteUInt(table.Count(self.payload), 8)
 
 	for k, v in pairs(self.payload) do
@@ -351,16 +351,16 @@ function PANEL:Populate()
 
 		self.factionButtons = {}
 
-		for _, v in SortedPairs(ix.faction.teams) do
-			if (ix.faction.HasWhitelist(v.index)) then
-				local button = self.factionButtonsPanel:Add("ixMenuSelectionButton")
+		for _, v in SortedPairs(gr.faction.teams) do
+			if (gr.faction.HasWhitelist(v.index)) then
+				local button = self.factionButtonsPanel:Add("grMenuSelectionButton")
 				button:SetBackgroundColor(v.color or color_white)
 				button:SetText(L(v.name):utf8upper())
 				button:SizeToContents()
 				button:SetButtonList(self.factionButtons)
 				button.faction = v.index
 				button.OnSelected = function(panel)
-					local faction = ix.faction.indices[panel.faction]
+					local faction = gr.faction.indices[panel.faction]
 					local models = faction:GetModels(LocalPlayer())
 
 					self.payload:Set("faction", panel.faction)
@@ -397,7 +397,7 @@ function PANEL:Populate()
 	local zPos = 1
 
 	-- set up character vars
-	for k, v in SortedPairsByMemberValue(ix.char.vars, "index") do
+	for k, v in SortedPairsByMemberValue(gr.char.vars, "index") do
 		if (!v.bNoDisplay and k != "__SortedIndex") then
 			local container = self:GetContainerPanel(v.category or "description")
 
@@ -411,9 +411,9 @@ function PANEL:Populate()
 			if (v.OnDisplay) then
 				panel = v:OnDisplay(container, self.payload)
 			elseif (isstring(v.default)) then
-				panel = container:Add("ixTextEntry")
+				panel = container:Add("grTextEntry")
 				panel:Dock(TOP)
-				panel:SetFont("ixMenuButtonHugeFont")
+				panel:SetFont("grMenuButtonHugeFont")
 				panel:SetUpdateOnType(true)
 				panel.OnValueChange = function(this, text)
 					self.payload:Set(k, text)
@@ -423,7 +423,7 @@ function PANEL:Populate()
 			if (IsValid(panel)) then
 				-- add label for entry
 				local label = container:Add("DLabel")
-				label:SetFont("ixMenuButtonLabelFont")
+				label:SetFont("grMenuButtonLabelFont")
 				label:SetText(L(k):utf8upper())
 				label:SizeToContents()
 				label:DockMargin(0, 16, 0, 2)
@@ -467,7 +467,7 @@ function PANEL:Populate()
 end
 
 function PANEL:VerifyProgression(name)
-	for k, v in SortedPairsByMemberValue(ix.char.vars, "index") do
+	for k, v in SortedPairsByMemberValue(gr.char.vars, "index") do
 		if (name ~= nil and (v.category or "description") != name) then
 			continue
 		end
@@ -496,4 +496,4 @@ function PANEL:Paint(width, height)
 	BaseClass.Paint(self, width, height)
 end
 
-vgui.Register("ixCharMenuNew", PANEL, "ixCharMenuPanel")
+vgui.Register("grCharMenuNew", PANEL, "grCharMenuPanel")

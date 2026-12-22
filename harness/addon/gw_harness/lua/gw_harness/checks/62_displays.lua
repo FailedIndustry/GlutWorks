@@ -1,4 +1,4 @@
--- Displays (ix.display): a grid sent encoded comes back as the runs its client would paint, scaled runs included.
+-- Displays (gr.display): a grid sent encoded comes back as the runs its client would paint, scaled runs included.
 
 local function Same(a, b)
 	if (#a != #b) then
@@ -36,10 +36,10 @@ local function Show(rows)
 end
 
 GWH.Check("displays: a grid with large counts encodes and decodes to the runs it paints", function(fail)
-	local display = ix.display
+	local display = gr.display
 
 	if (!display or !display.Grid) then
-		return fail("ix.display.Grid is missing")
+		return fail("gr.display.Grid is missing")
 	end
 
 	local grid = display.Grid(12, 10)

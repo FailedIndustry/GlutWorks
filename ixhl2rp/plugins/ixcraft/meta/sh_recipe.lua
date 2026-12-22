@@ -9,7 +9,7 @@ RECIPE.description = "undefined"
 RECIPE.uniqueID = "undefined"
 RECIPE.category = "Crafting"
 -- Units from the player's eyes to the nearest point of the station's surface within which it is made there:
--- the same reach as the station's own options (ix_station.lua). The station panel (cl_panel.lua) closes
+-- the same reach as the station's own options (gr_station.lua). The station panel (cl_panel.lua) closes
 -- before this, so whoever has the panel open is in range.
 RECIPE.stationRange = 128
 -- Crafting stamina spent on a successful craft (see PLUGIN.craft.GetStamina): breakdowns set 2,
@@ -49,13 +49,13 @@ function RECIPE:PostHook(name, func)
 end
 
 local function ItemName(uniqueID)
-	local itemTable = ix.item.list[uniqueID]
+	local itemTable = gr.item.list[uniqueID]
 
 	return itemTable and itemTable.name or uniqueID
 end
 
 local function HasAmount(inventory, uniqueID, amount)
-	return ix.stack.ToUnits(uniqueID, ix.stack.Count(inventory, uniqueID)) >= ix.stack.ToUnits(uniqueID, amount)
+	return gr.stack.ToUnits(uniqueID, gr.stack.Count(inventory, uniqueID)) >= gr.stack.ToUnits(uniqueID, amount)
 end
 
 --- Works out what crafting this recipe would consume from the inventory: every requirement plus the first
@@ -119,7 +119,7 @@ function RECIPE:IsNearStation(client)
 	local range = self.stationRange * self.stationRange
 	local eyes = client:GetShootPos()
 
-	for _, entity in ipairs(ents.FindByClass("ix_station_" .. self.station)) do
+	for _, entity in ipairs(ents.FindByClass("gr_station_" .. self.station)) do
 		if (eyes:DistToSqr(entity:NearestPoint(eyes)) <= range) then
 			return true
 		end
@@ -166,7 +166,7 @@ function RECIPE:OnCanCraft(client)
 	end
 
 	-- Shared, so the station panel shows the recipe as unavailable instead of offering a choice that is refused.
-	if (!client:Alive() or client:IsRestricted() or IsValid(client.ixRagdoll) or
+	if (!client:Alive() or client:IsRestricted() or IsValid(client.grRagdoll) or
 		(CLIENT and client:GetLocalVar("ragdoll", 0) != 0)) then
 		return false, "@notNow"
 	end
@@ -253,7 +253,7 @@ if (SERVER) then
 		for uniqueID, amount in SortedPairs(self.results or {}) do
 			amount = RollAmount(amount)
 
-			if (!ix.item.list[uniqueID] or !ix.stack.IsFiniteNumber(amount) or ix.stack.ToUnits(uniqueID, amount) <= 0) then
+			if (!gr.item.list[uniqueID] or !gr.stack.IsFiniteNumber(amount) or gr.stack.ToUnits(uniqueID, amount) <= 0) then
 				return false, "@CraftInvalidResult", ItemName(uniqueID)
 			end
 
@@ -272,11 +272,11 @@ if (SERVER) then
 		local taken = {}
 
 		for uniqueID, amount in SortedPairs(consume) do
-			if (!ix.stack.Take(inventory, uniqueID, amount)) then
+			if (!gr.stack.Take(inventory, uniqueID, amount)) then
 				PLUGIN.craft.SetStamina(client, staminaBefore)
 
 				for takenID, takenAmount in pairs(taken) do
-					ix.stack.GiveOrDrop(client, takenID, takenAmount)
+					gr.stack.GiveOrDrop(client, takenID, takenAmount)
 				end
 
 				return false, "@CraftMissingItem", ItemName(uniqueID)
@@ -286,7 +286,7 @@ if (SERVER) then
 		end
 
 		for uniqueID, amount in SortedPairs(results) do
-			ix.stack.GiveOrDrop(client, uniqueID, amount)
+			gr.stack.GiveOrDrop(client, uniqueID, amount)
 		end
 
 		if (self.postHooks and self.postHooks["OnCraft"]) then

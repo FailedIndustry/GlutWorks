@@ -9,16 +9,16 @@ GWH.Check("bot has a character", function(fail)
 
 	return {
 		name = bot:Name(),
-		faction = ix.faction.indices[character:GetFaction()] and ix.faction.indices[character:GetFaction()].name,
+		faction = gr.faction.indices[character:GetFaction()] and gr.faction.indices[character:GetFaction()].name,
 		alive = bot:Alive()
 	}
 end)
 
 GWH.Check("item definitions are sane", function(fail)
-	for uniqueID, item in pairs(ix.item.list) do
+	for uniqueID, item in pairs(gr.item.list) do
 		if (!isstring(item.name) or item.name == "") then fail(uniqueID .. ": no name") end
 		if (!isstring(item.model) or item.model == "") then fail(uniqueID .. ": no model") end
-		if (item.base and !ix.item.base[item.base]) then fail(uniqueID .. ": unknown base " .. tostring(item.base)) end
+		if (item.base and !gr.item.base[item.base]) then fail(uniqueID .. ": unknown base " .. tostring(item.base)) end
 
 		if (!isnumber(item.width) or !isnumber(item.height) or item.width < 1 or item.height < 1) then
 			fail(uniqueID .. ": bad size " .. tostring(item.width) .. "x" .. tostring(item.height))
@@ -35,9 +35,9 @@ GWH.Check("every item can be instanced and spawned", function(fail)
 	local position = bot:GetPos() + Vector(0, 0, 48)
 	local count = 0
 
-	for uniqueID in SortedPairs(ix.item.list) do
+	for uniqueID in SortedPairs(gr.item.list) do
 		local before = #GWH.errors
-		local ok, err = pcall(ix.item.Spawn, uniqueID, position, function(item, entity)
+		local ok, err = pcall(gr.item.Spawn, uniqueID, position, function(item, entity)
 			if (IsValid(entity)) then SafeRemoveEntityDelayed(entity, 1) end
 		end)
 
@@ -57,7 +57,7 @@ GWH.Check("every scripted entity spawns", function(fail)
 	local bot = GWH.Bot()
 	local origin = IsValid(bot) and bot:GetPos() or vector_origin
 	local count = 0
-	local prefixes = GWH.cfg.entityPrefixes or {"ix_", "gw_", "glut"}
+	local prefixes = GWH.cfg.entityPrefixes or {"gr_", "gw_", "glut"}
 
 	for class in SortedPairs(scripted_ents.GetList()) do
 		local wanted = false
@@ -66,8 +66,8 @@ GWH.Check("every scripted entity spawns", function(fail)
 			if (string.StartWith(class, prefix)) then wanted = true break end
 		end
 
-		-- ix_item and ix_money need data set by their spawner; ix.item.Spawn covers them.
-		if (wanted and class != "ix_item" and class != "ix_money" and class != "ix_shipment") then
+		-- gr_item and gr_money need data set by their spawner; gr.item.Spawn covers them.
+		if (wanted and class != "gr_item" and class != "gr_money" and class != "gr_shipment") then
 			local before = #GWH.errors
 			local ok, err = pcall(function()
 				local entity = ents.Create(class)

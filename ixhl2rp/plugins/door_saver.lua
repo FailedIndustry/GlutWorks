@@ -21,7 +21,7 @@ PLUGIN.DOORS_TITLES_BUFFER = PLUGIN.DOORS_TITLES_BUFFER or {} -- title shown on 
 
 
 if (SERVER) then
-	local DOORS_PL = ix.plugin.Get("doors")
+	local DOORS_PL = gr.plugin.Get("doors")
 
 	if (!DOORS_PL) then
 		ErrorNoHalt("Error: No Doors plugin found!\n")
@@ -57,7 +57,7 @@ if (SERVER) then
 		-- characters that are not being played right now keep what was saved for them
 		local access = self.DOORS_ACCESS_BUFFER[doorID] or {}
 
-		for client, level in pairs(door.ixAccess or {}) do
+		for client, level in pairs(door.grAccess or {}) do
 			local character = IsValid(client) and client != owner and client:GetCharacter()
 
 			if (character) then
@@ -96,13 +96,13 @@ if (SERVER) then
 		end)
 
 		local access = self.DOORS_ACCESS_BUFFER[doorID] or {}
-		door.ixAccess = {[client] = DOOR_OWNER}
+		door.grAccess = {[client] = DOOR_OWNER}
 
 		for _, v in player.Iterator() do
 			local other = v != client and v:GetCharacter()
 
 			if (other) then
-				door.ixAccess[v] = access[other:GetID()]
+				door.grAccess[v] = access[other:GetID()]
 			end
 		end
 
@@ -131,8 +131,8 @@ if (SERVER) then
 
 			if (ownerID == characterID or door:GetDTEntity(0) == client) then
 				self:ReleaseDoor(door)
-			elseif (door.ixAccess) then
-				door.ixAccess[client] = nil
+			elseif (door.grAccess) then
+				door.grAccess[client] = nil
 			end
 		end
 	end
@@ -153,9 +153,9 @@ if (SERVER) then
 			elseif (door:GetDTEntity(0) == client) then
 				-- still held by a character this player was kicked from, which nothing else cleans up
 				self:ReleaseDoor(door)
-			elseif (IsValid(door:GetDTEntity(0)) and door.ixAccess) then
+			elseif (IsValid(door:GetDTEntity(0)) and door.grAccess) then
 				local access = self.DOORS_ACCESS_BUFFER[doorID]
-				door.ixAccess[client] = access and access[characterID]
+				door.grAccess[client] = access and access[characterID]
 			end
 		end
 	end
@@ -241,7 +241,7 @@ if (SERVER) then
 		self:SaveDoors()
 	end
 
-	-- ix_wipedb starts character IDs again from 1, so saved owners and access lists would pass
+	-- gr_wipedb starts character IDs again from 1, so saved owners and access lists would pass
 	-- to whichever new characters get the old IDs.
 	function PLUGIN:OnWipeTables()
 		self.DOORS_BUFFER = {}
@@ -311,7 +311,7 @@ if (SERVER) then
 	-- Every path that strips a door's access goes through this method, including the doors plugin's own character
 	-- switch and disconnect hooks, which may run before ours. Wrapping it is how the access is seen first.
 	local entityMeta = FindMetaTable("Entity")
-	entityMeta.ixRemoveDoorAccessData = entityMeta.ixRemoveDoorAccessData or entityMeta.RemoveDoorAccessData
+	entityMeta.grRemoveDoorAccessData = entityMeta.grRemoveDoorAccessData or entityMeta.RemoveDoorAccessData
 
 	function entityMeta:RemoveDoorAccessData()
 		local doorID = self:MapCreationID()
@@ -320,6 +320,6 @@ if (SERVER) then
 			PLUGIN:CaptureDoorAccess(doorID, self)
 		end
 
-		self:ixRemoveDoorAccessData()
+		self:grRemoveDoorAccessData()
 	end
 end

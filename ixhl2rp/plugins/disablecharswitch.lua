@@ -6,7 +6,7 @@ PLUGIN.description = "Disables players from switching character if unconscious o
 
 function PLUGIN:CanPlayerUseCharacter(client)
     // if the player is in a ragdoll state, they cannot switch character
-    if (IsValid(client.ixRagdoll)) then
+    if (IsValid(client.grRagdoll)) then
         return false, "You cannot switch characters while unconscious!"
     end
 

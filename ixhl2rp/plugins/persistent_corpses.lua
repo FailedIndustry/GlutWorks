@@ -24,30 +24,30 @@ and then add `ITEM.bDropOnDeath = true` to any item that you want to be placed i
 
 PLUGIN.hardCorpseMax = 64
 
-ix.lang.AddTable("english", {
+gr.lang.AddTable("english", {
 	searchingCorpse = "Searching corpse..."
 })
 
-ix.config.Add("persistentCorpses", true, "Whether or not corpses remain on the map after a player dies and respawns.", nil, {
+gr.config.Add("persistentCorpses", true, "Whether or not corpses remain on the map after a player dies and respawns.", nil, {
 	category = "Persistent Corpses"
 })
 
-ix.config.Add("corpseMax", 8, "Maximum number of corpses that are allowed to be spawned.", nil, {
+gr.config.Add("corpseMax", 8, "Maximum number of corpses that are allowed to be spawned.", nil, {
 	data = {min = 0, max = PLUGIN.hardCorpseMax},
 	category = "Persistent Corpses"
 })
 
-ix.config.Add("corpseDecayTime", 60, "How long it takes for a corpse to decay in seconds. Set to 0 to never decay.", nil, {
+gr.config.Add("corpseDecayTime", 60, "How long it takes for a corpse to decay in seconds. Set to 0 to never decay.", nil, {
 	data = {min = 0, max = 1800},
 	category = "Persistent Corpses"
 })
 
-ix.config.Add("corpseSearchTime", 1, "How long it takes to search a corpse.", nil, {
+gr.config.Add("corpseSearchTime", 1, "How long it takes to search a corpse.", nil, {
 	data = {min = 0, max = 60},
 	category = "Persistent Corpses"
 })
 
-ix.config.Add("dropItemsOnDeath", false, "Whether or not to drop specific items on death.", nil, {
+gr.config.Add("dropItemsOnDeath", false, "Whether or not to drop specific items on death.", nil, {
 	category = "Persistent Corpses"
 })
 
@@ -58,14 +58,14 @@ if (SERVER) then
 	-- corpse: with corpses disabled it is the only body there is. This runs from GM:DoPlayerDeath,
 	-- after DoPlayerDeath below.
 	function PLUGIN:ShouldSpawnClientRagdoll(client)
-		if (client.ixCorpseDeath) then
+		if (client.grCorpseDeath) then
 			return false
 		end
 	end
 
 	function PLUGIN:PlayerSpawn(client)
 		client:SetLocalVar("ragdoll", nil)
-		client.ixCorpseDeath = nil
+		client.grCorpseDeath = nil
 	end
 
 	function PLUGIN:PlayerInitialSpawn(client)
@@ -73,7 +73,7 @@ if (SERVER) then
 	end
 
 	function PLUGIN:CleanupCorpses(maxCorpses)
-		maxCorpses = maxCorpses or ix.config.Get("corpseMax", 8)
+		maxCorpses = maxCorpses or gr.config.Get("corpseMax", 8)
 
 		local corpses = {}
 
@@ -83,7 +83,7 @@ if (SERVER) then
 			end
 		end
 
-		-- oldest first; removing one also runs its ixPersistentCorpse callback
+		-- oldest first; removing one also runs its grPersistentCorpse callback
 		while (#corpses > maxCorpses) do
 			table.remove(corpses, 1):Remove()
 		end
@@ -105,9 +105,9 @@ if (SERVER) then
 	-- GM:PlayerDeath has no ragdoll left to remove. When no corpse is made the ragdoll is left
 	-- attached and GM:PlayerDeath removes it as usual.
 	function PLUGIN:DoPlayerDeath(client, attacker, damageinfo)
-		client.ixCorpseDeath = nil
+		client.grCorpseDeath = nil
 
-		if (!ix.config.Get("persistentCorpses", true)) then
+		if (!gr.config.Get("persistentCorpses", true)) then
 			return
 		end
 
@@ -115,20 +115,20 @@ if (SERVER) then
 			return
 		end
 
-		if (ix.config.Get("corpseMax", 8) == 0) then
+		if (gr.config.Get("corpseMax", 8) == 0) then
 			return
 		end
 
-		local entity = IsValid(client.ixRagdoll) and client.ixRagdoll or client:CreateServerRagdoll()
+		local entity = IsValid(client.grRagdoll) and client.grRagdoll or client:CreateServerRagdoll()
 
 		self:KeepCorpse(entity, client)
 
 		-- remove reference to ragdoll so it isn't removed on spawn when SetRagdolled is called
-		client.ixRagdoll = nil
+		client.grRagdoll = nil
 		-- remove reference to the player so no more damage can be dealt
-		entity.ixPlayer = nil
+		entity.grPlayer = nil
 
-		client.ixCorpseDeath = true
+		client.grCorpseDeath = true
 
 		hook.Run("OnPlayerCorpseCreated", client, entity)
 	end
@@ -137,16 +137,16 @@ if (SERVER) then
 	-- and removed after `corpseDecayTime`. `client` is the player it was, when they're still here; a body that
 	-- died with nobody in it (one left asleep by a player who logged off) has none.
 	function PLUGIN:KeepCorpse(entity, client)
-		local maxCorpses = ix.config.Get("corpseMax", 8)
-		local decayTime = ix.config.Get("corpseDecayTime", 60)
-		local uniqueID = "ixCorpseDecay" .. entity:EntIndex()
+		local maxCorpses = gr.config.Get("corpseMax", 8)
+		local decayTime = gr.config.Get("corpseDecayTime", 60)
+		local uniqueID = "grCorpseDecay" .. entity:EntIndex()
 
 		entity:SetNetVar("isDeadPlayer", true)
 
 		entity:RemoveCallOnRemove("fixer")
-		entity:CallOnRemove("ixPersistentCorpse", function(ragdoll)
-			if (ragdoll.ixInventory) then
-				ix.storage.Close(ragdoll.ixInventory)
+		entity:CallOnRemove("grPersistentCorpse", function(ragdoll)
+			if (ragdoll.grInventory) then
+				gr.storage.Close(ragdoll.grInventory)
 			end
 
 			if (IsValid(client) and !client:Alive()) then
@@ -191,7 +191,7 @@ if (SERVER) then
 	end
 
 	function PLUGIN:OnPlayerCorpseCreated(client, entity)
-		if (!ix.config.Get("dropItemsOnDeath", false) or !client:GetCharacter()) then
+		if (!gr.config.Get("dropItemsOnDeath", false) or !client:GetCharacter()) then
 			return
 		end
 
@@ -202,10 +202,10 @@ if (SERVER) then
 		local width, height = charInventory:GetSize()
 
 		-- create new inventory
-		local inventory = ix.inventory.Create(width, height, os.time())
+		local inventory = gr.inventory.Create(width, height, os.time())
 		inventory.noSave = true
 
-		if (ix.config.Get("dropItemsOnDeath")) then
+		if (gr.config.Get("dropItemsOnDeath")) then
 			for _, slot in pairs(charInventory.slots) do
 				for _, item in pairs(slot) do
 					if (item.bDropOnDeath) then
@@ -219,16 +219,16 @@ if (SERVER) then
 			end
 		end
 
-		entity.ixInventory = inventory
+		entity.grInventory = inventory
 	end
 
 	function PLUGIN:PlayerUse(client, entity)
-		if (entity:GetClass() == "prop_ragdoll" and entity.ixInventory and !ix.storage.InUse(entity.ixInventory)) then
-			ix.storage.Open(client, entity.ixInventory, {
+		if (entity:GetClass() == "prop_ragdoll" and entity.grInventory and !gr.storage.InUse(entity.grInventory)) then
+			gr.storage.Open(client, entity.grInventory, {
 				entity = entity,
 				name = "Corpse",
 				searchText = "@searchingCorpse",
-				searchTime = ix.config.Get("corpseSearchTime", 1)
+				searchTime = gr.config.Get("corpseSearchTime", 1)
 			})
 
 			return false

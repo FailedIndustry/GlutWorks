@@ -6,11 +6,11 @@ PLUGIN.author = "Black Tea (NS 1.0), Neon (NS 1.1),Port to helix by B4tr1p"
 PLUGIN.description = "Spawns NPCs at admin-placed points away from players."
 PLUGIN.spawnpoints = PLUGIN.spawnpoints or {}
 
-ix.config.Add("spawner_enabled", true, "Whether NPC spawners are on or not.", nil, {
+gr.config.Add("spawner_enabled", true, "Whether NPC spawners are on or not.", nil, {
 	category = "NPC Spawner"
 })
 
-ix.config.Add("npc_spawnrate", 90, "How often an npc will be spawned at an npc spawn point.", nil, {
+gr.config.Add("npc_spawnrate", 90, "How often an npc will be spawned at an npc spawn point.", nil, {
 	data = {min = 1, max = 84600},
 	category = "NPC Spawner"
 })
@@ -50,7 +50,7 @@ function PLUGIN:GetGroupNames()
 end
 
 if (SERVER) then
-	util.AddNetworkString("ixNPCSpawnDisplay")
+	util.AddNetworkString("grNPCSpawnDisplay")
 
 	local nextSpawn = 0
 
@@ -107,9 +107,9 @@ if (SERVER) then
 			return
 		end
 
-		nextSpawn = CurTime() + ix.config.Get("npc_spawnrate", 90)
+		nextSpawn = CurTime() + gr.config.Get("npc_spawnrate", 90)
 
-		if (!ix.config.Get("spawner_enabled", false)) then
+		if (!gr.config.Get("spawner_enabled", false)) then
 			return
 		end
 
@@ -145,7 +145,7 @@ if (SERVER) then
 		self:SetData(self.spawnpoints)
 	end
 else
-	net.Receive("ixNPCSpawnDisplay", function()
+	net.Receive("grNPCSpawnDisplay", function()
 		local emitter = ParticleEmitter(LocalPlayer():GetPos())
 
 		for _ = 1, net.ReadUInt(16) do
@@ -168,10 +168,10 @@ else
 	end)
 end
 
-ix.command.Add("NPCSpawnAdd", {
+gr.command.Add("NPCSpawnAdd", {
 	description = "Adds an NPC spawn point where you are looking.",
 	adminOnly = true,
-	arguments = ix.type.string,
+	arguments = gr.type.string,
 	OnRun = function(self, client, group)
 		group = string.lower(group)
 
@@ -188,10 +188,10 @@ ix.command.Add("NPCSpawnAdd", {
 	end
 })
 
-ix.command.Add("NPCSpawnRemove", {
+gr.command.Add("NPCSpawnRemove", {
 	description = "Removes NPC spawn points near where you are looking.",
 	adminOnly = true,
-	arguments = bit.bor(ix.type.number, ix.type.optional),
+	arguments = bit.bor(gr.type.number, gr.type.optional),
 	OnRun = function(self, client, range)
 		local trace = client:GetEyeTraceNoCursor()
 		local position = trace.HitPos + trace.HitNormal * 5
@@ -211,11 +211,11 @@ ix.command.Add("NPCSpawnRemove", {
 	end
 })
 
-ix.command.Add("NPCSpawnDisplay", {
+gr.command.Add("NPCSpawnDisplay", {
 	description = "Shows all NPC spawn points for ten seconds.",
 	adminOnly = true,
 	OnRun = function(self, client)
-		net.Start("ixNPCSpawnDisplay")
+		net.Start("grNPCSpawnDisplay")
 			net.WriteUInt(#PLUGIN.spawnpoints, 16)
 
 			for _, v in ipairs(PLUGIN.spawnpoints) do
@@ -227,13 +227,13 @@ ix.command.Add("NPCSpawnDisplay", {
 	end
 })
 
-ix.command.Add("NPCSpawnToggle", {
+gr.command.Add("NPCSpawnToggle", {
 	description = "Turns the NPC spawners on or off.",
 	adminOnly = true,
 	OnRun = function(self, client)
-		local bEnabled = !ix.config.Get("spawner_enabled", false)
+		local bEnabled = !gr.config.Get("spawner_enabled", false)
 
-		ix.config.Set("spawner_enabled", bEnabled)
+		gr.config.Set("spawner_enabled", bEnabled)
 
 		return bEnabled and "NPC Spawners have been turned on." or "NPC Spawners have been turned off."
 	end

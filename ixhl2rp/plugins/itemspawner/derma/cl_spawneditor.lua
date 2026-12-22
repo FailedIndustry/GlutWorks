@@ -37,11 +37,11 @@ function PANEL:Setup(item)
 	self.title.label:DockMargin(20, 0, 0, 0)
 	self.title.label:SetText("Label:")
 	self.title.label:Dock(LEFT)
-	self.title.label:SetFont("ixMediumFont")
+	self.title.label:SetFont("grMediumFont")
 
 	self.title.input = self.title:Add("DTextEntry")
 	self.title.input:SetText(item.title)
-	self.title.input:SetFont("ixMediumFont")
+	self.title.input:SetFont("grMediumFont")
 	self.title.input:Dock(FILL)
 
 	self.delay.label = self.delay:Add("DLabel")
@@ -49,11 +49,11 @@ function PANEL:Setup(item)
 	self.delay.label:DockMargin(20, 0, 0, 0)
 	self.delay.label:SetText("Delay:")
 	self.delay.label:Dock(LEFT)
-	self.delay.label:SetFont("ixMediumFont")
+	self.delay.label:SetFont("grMediumFont")
 
 	self.delay.input = self.delay:Add("DTextEntry")
 	self.delay.input:SetText(item.delay)
-	self.delay.input:SetFont("ixMediumFont")
+	self.delay.input:SetFont("grMediumFont")
 	self.delay.input:Dock(FILL)
 
 	self.rare.label = self.rare:Add("DLabel")
@@ -61,11 +61,11 @@ function PANEL:Setup(item)
 	self.rare.label:DockMargin(20, 0, 0, 0)
 	self.rare.label:SetText("Rare %:")
 	self.rare.label:Dock(LEFT)
-	self.rare.label:SetFont("ixMediumFont")
+	self.rare.label:SetFont("grMediumFont")
 
 	self.rare.input = self.rare:Add("DTextEntry")
 	self.rare.input:SetText(item.rarity)
-	self.rare.input:SetFont("ixMediumFont")
+	self.rare.input:SetFont("grMediumFont")
 	self.rare.input:Dock(FILL)
 
 	self.save.button = self.save:Add("DButton")
@@ -78,11 +78,11 @@ function PANEL:Setup(item)
 			self.delay.input:GetValue(),
 			self.rare.input:GetValue()
 		}
-		net.Start("ixItemSpawnerChanges")
+		net.Start("grItemSpawnerChanges")
 			net.WriteTable(changes)
 		net.SendToServer()
 	end
 
 end
 
-vgui.Register("ixItemSpawnerEditor", PANEL, "DFrame")
+vgui.Register("grItemSpawnerEditor", PANEL, "DFrame")

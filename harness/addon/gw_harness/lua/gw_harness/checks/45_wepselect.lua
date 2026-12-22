@@ -8,7 +8,7 @@ local Lib = GWH.Lib
 local Scoped, Replace, Expect = Lib.Scoped, Lib.Replace, Lib.Expect
 
 GWH.Check("wepselect: the wheel and the slot keys switch straight to a weapon, and the old rules hold", function(fail)
-	local plugin = ix.plugin.list.wepselect
+	local plugin = gr.plugin.list.wepselect
 	local bot = GWH.Bot()
 	if (!plugin or !plugin.GetDirectSwitch) then return fail("wepselect is not extended (no GetDirectSwitch)") end
 	if (!bot) then return fail("no bot") end

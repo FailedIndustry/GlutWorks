@@ -4,10 +4,10 @@ local PLUGIN = PLUGIN
 PLUGIN.field = "personal_notes"
 PLUGIN.cooldown = 2
 
-ix.db.AddToSchema("ix_characters", PLUGIN.field, ix.type.text)
+gr.db.AddToSchema("gr_characters", PLUGIN.field, gr.type.text)
 
-util.AddNetworkString("ixEditMyNotes")
-util.AddNetworkString("ixCloseMyNotes")
+util.AddNetworkString("grEditMyNotes")
+util.AddNetworkString("grCloseMyNotes")
 
 -- Both functions return true when the query was sent, the seconds left to wait when on cooldown,
 -- and nothing when there is no character.
@@ -19,11 +19,11 @@ function PLUGIN:SendNotes(client)
 		return
 	end
 
-	if ((client.ixNextNotes or 0) > time) then
-		return math.ceil(client.ixNextNotes - time)
+	if ((client.grNextNotes or 0) > time) then
+		return math.ceil(client.grNextNotes - time)
 	end
 
-	local query = mysql:Select("ix_characters")
+	local query = mysql:Select("gr_characters")
 		query:Select(self.field)
 		query:Where("id", character:GetID())
 		query:Callback(function(data)
@@ -31,14 +31,14 @@ function PLUGIN:SendNotes(client)
 				local text = tostring(data[1][self.field] or "")
 				text = text == "NULL" and "" or text
 
-				net.Start("ixEditMyNotes")
+				net.Start("grEditMyNotes")
 					net.WriteString(text)
 				net.Send(client)
 			end
 		end)
 	query:Execute()
 
-	client.ixNextNotes = time + self.cooldown
+	client.grNextNotes = time + self.cooldown
 	return true
 end
 
@@ -50,17 +50,17 @@ function PLUGIN:UpdateNotes(client, text)
 		return
 	end
 
-	if ((client.ixNextNotes or 0) > time) then
-		return math.ceil(client.ixNextNotes - time)
+	if ((client.grNextNotes or 0) > time) then
+		return math.ceil(client.grNextNotes - time)
 	end
 
 	text = text:sub(1, self.maxLength)
 
-	local query = mysql:Update("ix_characters")
+	local query = mysql:Update("gr_characters")
 		query:Update(self.field, text)
 		query:Where("id", character:GetID())
 	query:Execute()
 
-	client.ixNextNotes = time + self.cooldown
+	client.grNextNotes = time + self.cooldown
 	return true
 end

@@ -2,11 +2,11 @@
 --- Item stacks. A stack is one item instance whose quantity is `data.quantity`; the definition's
 -- `stackLimit` caps it and `stackStep` is the smallest amount it can hold.
 -- All arithmetic is done in whole steps ("units") so fractional quantities never drift.
-ix.stack = ix.stack or {}
+gr.stack = gr.stack or {}
 
 local function Definition(item)
 	if (isstring(item)) then
-		return ix.item.list[item]
+		return gr.item.list[item]
 	end
 
 	return item
@@ -16,20 +16,20 @@ local function IsFiniteNumber(value)
 	return isnumber(value) and value == value and value != math.huge and value != -math.huge
 end
 
-ix.stack.IsFiniteNumber = IsFiniteNumber
+gr.stack.IsFiniteNumber = IsFiniteNumber
 
 --- Whether the definition (or instance, or uniqueID) is stackable.
-function ix.stack.IsStackable(itemTable)
+function gr.stack.IsStackable(itemTable)
 	itemTable = Definition(itemTable)
 
 	return istable(itemTable) and isnumber(itemTable.stackLimit) and itemTable.stackLimit > 0
 end
 
 --- The smallest amount a stack of this item can hold. Non-stackables count in whole items.
-function ix.stack.GetStep(itemTable)
+function gr.stack.GetStep(itemTable)
 	itemTable = Definition(itemTable)
 
-	local step = ix.stack.IsStackable(itemTable) and tonumber(itemTable.stackStep) or 1
+	local step = gr.stack.IsStackable(itemTable) and tonumber(itemTable.stackStep) or 1
 
 	if (!IsFiniteNumber(step) or step <= 0) then
 		step = 1
@@ -39,8 +39,8 @@ function ix.stack.GetStep(itemTable)
 end
 
 --- Converts a quantity to a whole number of steps, rounding to the nearest step.
-function ix.stack.ToUnits(itemTable, quantity)
-	local step = ix.stack.GetStep(itemTable)
+function gr.stack.ToUnits(itemTable, quantity)
+	local step = gr.stack.GetStep(itemTable)
 
 	if (!IsFiniteNumber(quantity)) then
 		return 0
@@ -55,8 +55,8 @@ end
 
 --- Converts a whole number of steps back to a quantity. Dividing by 1/step instead of multiplying by step
 -- yields the nearest double, so 3 steps of 0.1 is 0.3 and not 0.30000000000000004.
-function ix.stack.FromUnits(itemTable, units)
-	local step = ix.stack.GetStep(itemTable)
+function gr.stack.FromUnits(itemTable, units)
+	local step = gr.stack.GetStep(itemTable)
 
 	if (step < 1) then
 		return units / math.Round(1 / step)
@@ -66,53 +66,53 @@ function ix.stack.FromUnits(itemTable, units)
 end
 
 --- Rounds a quantity to the item's step.
-function ix.stack.Normalize(itemTable, quantity)
-	return ix.stack.FromUnits(itemTable, ix.stack.ToUnits(itemTable, quantity))
+function gr.stack.Normalize(itemTable, quantity)
+	return gr.stack.FromUnits(itemTable, gr.stack.ToUnits(itemTable, quantity))
 end
 
 --- The stack limit in steps; 1 for non-stackables.
-function ix.stack.GetLimitUnits(itemTable)
+function gr.stack.GetLimitUnits(itemTable)
 	itemTable = Definition(itemTable)
 
-	if (!ix.stack.IsStackable(itemTable)) then
+	if (!gr.stack.IsStackable(itemTable)) then
 		return 1
 	end
 
-	return math.max(ix.stack.ToUnits(itemTable, itemTable.stackLimit), 1)
+	return math.max(gr.stack.ToUnits(itemTable, itemTable.stackLimit), 1)
 end
 
 --- The quantity of an item instance; 1 for non-stackables.
-function ix.stack.GetQuantity(item)
+function gr.stack.GetQuantity(item)
 	if (!istable(item)) then
 		return 0
 	end
 
-	if (!ix.stack.IsStackable(item)) then
+	if (!gr.stack.IsStackable(item)) then
 		return 1
 	end
 
 	-- A negative stored quantity (a corrupt row) counts as empty rather than subtracting from totals.
-	return math.max(ix.stack.Normalize(item, tonumber(item:GetData("quantity", 1)) or 1), 0)
+	return math.max(gr.stack.Normalize(item, tonumber(item:GetData("quantity", 1)) or 1), 0)
 end
 
-function ix.stack.GetUnits(item)
-	return ix.stack.ToUnits(item, ix.stack.GetQuantity(item))
+function gr.stack.GetUnits(item)
+	return gr.stack.ToUnits(item, gr.stack.GetQuantity(item))
 end
 
 --- Formats a quantity with the item's unit, e.g. "4.5 kg" or "3 gears".
-function ix.stack.Format(itemTable, quantity)
+function gr.stack.Format(itemTable, quantity)
 	itemTable = Definition(itemTable)
 
-	local step = ix.stack.GetStep(itemTable)
+	local step = gr.stack.GetStep(itemTable)
 	local text
 
 	if (step < 1) then
 		local decimals = math.ceil(math.log10(math.Round(1 / step)))
 
-		text = string.format("%." .. decimals .. "f", ix.stack.Normalize(itemTable, quantity))
+		text = string.format("%." .. decimals .. "f", gr.stack.Normalize(itemTable, quantity))
 		text = text:find("%.") and text:gsub("0+$", ""):gsub("%.$", "") or text
 	else
-		text = tostring(ix.stack.Normalize(itemTable, quantity))
+		text = tostring(gr.stack.Normalize(itemTable, quantity))
 	end
 
 	local unit = istable(itemTable) and itemTable.stackUnit
@@ -125,7 +125,7 @@ function ix.stack.Format(itemTable, quantity)
 end
 
 --- Every instance of uniqueID in the inventory and the bags inside it, oldest first.
-function ix.stack.GetStacks(inventory, uniqueID)
+function gr.stack.GetStacks(inventory, uniqueID)
 	local stacks = {}
 
 	if (!inventory or !inventory.GetItems) then
@@ -146,31 +146,31 @@ function ix.stack.GetStacks(inventory, uniqueID)
 end
 
 --- Total quantity of uniqueID across the inventory, including bags inside it.
-function ix.stack.Count(inventory, uniqueID)
+function gr.stack.Count(inventory, uniqueID)
 	local units = 0
 
-	for _, item in ipairs(ix.stack.GetStacks(inventory, uniqueID)) do
-		units = units + ix.stack.GetUnits(item)
+	for _, item in ipairs(gr.stack.GetStacks(inventory, uniqueID)) do
+		units = units + gr.stack.GetUnits(item)
 	end
 
-	return ix.stack.FromUnits(uniqueID, units)
+	return gr.stack.FromUnits(uniqueID, units)
 end
 
---- The item instance and its quantity for an ix_item entity, or nil if the entity is not one.
+--- The item instance and its quantity for a gr_item entity, or nil if the entity is not one.
 -- On the client, where world items have no instance, the definition is returned with the networked quantity.
-function ix.stack.FromEntity(entity)
-	if (!IsValid(entity) or entity:GetClass() != "ix_item") then
+function gr.stack.FromEntity(entity)
+	if (!IsValid(entity) or entity:GetClass() != "gr_item") then
 		return
 	end
 
 	if (SERVER) then
-		local item = ix.item.instances[entity.ixItemID]
+		local item = gr.item.instances[entity.grItemID]
 
 		if (!item) then
 			return
 		end
 
-		return item, ix.stack.GetQuantity(item)
+		return item, gr.stack.GetQuantity(item)
 	end
 
 	local itemTable = entity:GetItemTable()
@@ -181,8 +181,8 @@ function ix.stack.FromEntity(entity)
 
 	local quantity = 1
 
-	if (ix.stack.IsStackable(itemTable)) then
-		quantity = ix.stack.Normalize(itemTable, tonumber(entity:GetData("quantity", 1)) or 1)
+	if (gr.stack.IsStackable(itemTable)) then
+		quantity = gr.stack.Normalize(itemTable, tonumber(entity:GetData("quantity", 1)) or 1)
 	end
 
 	return itemTable, quantity
@@ -190,7 +190,7 @@ end
 
 --- Whether source can be merged into target, ignoring who is asking. Used for the drag highlight and as the
 -- first step of the server-side combine.
-function ix.stack.CanCombine(target, source)
+function gr.stack.CanCombine(target, source)
 	if (!istable(target) or !istable(source)) then
 		return false, "stackInvalid"
 	end
@@ -199,11 +199,11 @@ function ix.stack.CanCombine(target, source)
 		return false, "stackInvalid"
 	end
 
-	if (target.uniqueID != source.uniqueID or !ix.stack.IsStackable(target)) then
+	if (target.uniqueID != source.uniqueID or !gr.stack.IsStackable(target)) then
 		return false, "stackMismatch"
 	end
 
-	if (ix.stack.GetUnits(target) >= ix.stack.GetLimitUnits(target)) then
+	if (gr.stack.GetUnits(target) >= gr.stack.GetLimitUnits(target)) then
 		return false, "stackFull"
 	end
 
@@ -216,10 +216,10 @@ local INHERITED_FUNCTIONS = {"combine", "split"}
 
 --- Gives a stackable definition the members of base_stackable. The stock "take" is always replaced, because
 -- Helix gives every item a default one that would not merge into existing stacks.
-function ix.stack.ApplyBase(itemTable)
-	local base = ix.item.base["base_stackable"]
+function gr.stack.ApplyBase(itemTable)
+	local base = gr.item.base["base_stackable"]
 
-	if (!base or !ix.stack.IsStackable(itemTable)) then
+	if (!base or !gr.stack.IsStackable(itemTable)) then
 		return
 	end
 
@@ -240,16 +240,16 @@ function ix.stack.ApplyBase(itemTable)
 	itemTable.functions.take = base.functions.take
 end
 
-function ix.stack.ApplyBaseToAll()
-	for _, itemTable in pairs(ix.item.list) do
-		ix.stack.ApplyBase(itemTable)
+function gr.stack.ApplyBaseToAll()
+	for _, itemTable in pairs(gr.item.list) do
+		gr.stack.ApplyBase(itemTable)
 	end
 end
 
 --- The quantity of a stackable that changes hands in one vendor trade (sv_stack.lua has the trades).
-function ix.stack.GetTradeAmount(uniqueID)
-	local itemTable = ix.item.list[uniqueID]
-	local units = math.max(ix.stack.ToUnits(itemTable, tonumber(itemTable.tradeAmount) or 1), 1)
+function gr.stack.GetTradeAmount(uniqueID)
+	local itemTable = gr.item.list[uniqueID]
+	local units = math.max(gr.stack.ToUnits(itemTable, tonumber(itemTable.tradeAmount) or 1), 1)
 
-	return ix.stack.FromUnits(itemTable, units)
+	return gr.stack.FromUnits(itemTable, units)
 end

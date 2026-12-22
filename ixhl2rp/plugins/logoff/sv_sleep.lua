@@ -1,7 +1,7 @@
 
 local PLUGIN = PLUGIN
 
-util.AddNetworkString("ixLogoffSearch")
+util.AddNetworkString("grLogoffSearch")
 
 -- Knocks a body takes as it settles, or from a prop nudged against it, don't hurt it: crush damage of this much
 -- or less, and any crush damage within this long of the last.
@@ -11,53 +11,53 @@ PLUGIN.crushGrace = 0.5
 -- Bodies left asleep, by character id.
 PLUGIN.sleepers = PLUGIN.sleepers or {}
 
-ix.log.AddType("logoffAsleep", function(client, name, how)
+gr.log.AddType("logoffAsleep", function(client, name, how)
 	return string.format("%s left %s asleep %s.", client:SteamName(), name, how)
 end)
 
-ix.log.AddType("logoffKilledAsleep", function(client, name)
+gr.log.AddType("logoffKilledAsleep", function(client, name)
 	return string.format("%s killed %s in their sleep.", client:SteamName(), name)
 end)
 
 -- ------------------------------------------------------------------ who sleeps
 
 --- When a player last hurt another player, or was hurt by one (CurTime), or nil.
-function ix.logoff.GetLastFight(client)
-	return client.ixLogoffFight
+function gr.logoff.GetLastFight(client)
+	return client.grLogoffFight
 end
 
 --- Whether a player's body has to stay the whole time they're away, wherever they leave from: they're wanted
 -- (the ShouldSleepWhileAway hook) or have just been in a fight.
-function ix.logoff.MustStay(client)
+function gr.logoff.MustStay(client)
 	local character = client:GetCharacter()
 
 	if (character and hook.Run("ShouldSleepWhileAway", client, character) == true) then
 		return true
 	end
 
-	local fight = ix.logoff.GetLastFight(client)
+	local fight = gr.logoff.GetLastFight(client)
 
-	return fight != nil and CurTime() - fight < ix.config.Get("logoffFightMemory", 300)
+	return fight != nil and CurTime() - fight < gr.config.Get("logoffFightMemory", 300)
 end
 
 --- Whether a player may leave cleanly from where they are now (leaving no body, or switching characters):
 -- somewhere safe, and nothing holding them.
-function ix.logoff.MayLeaveCleanly(client)
-	return ix.logoff.IsSafe(client) and !ix.logoff.MustStay(client)
+function gr.logoff.MayLeaveCleanly(client)
+	return gr.logoff.IsSafe(client) and !gr.logoff.MustStay(client)
 end
 
 --- What leaving now would do with a player's body: nil when they'd leave cleanly, a number of seconds it would
 -- sleep where they stand, or true when it would sleep the whole time they're away (somewhere dangerous, or held).
-function ix.logoff.GetSleep(client)
-	if (!client:GetCharacter() or !client:Alive() or ix.logoff.MayLeaveCleanly(client)) then
+function gr.logoff.GetSleep(client)
+	if (!client:GetCharacter() or !client:Alive() or gr.logoff.MayLeaveCleanly(client)) then
 		return
 	end
 
-	if (ix.logoff.MustStay(client) or ix.logoff.GetSafety(client) == ix.logoff.DANGEROUS) then
+	if (gr.logoff.MustStay(client) or gr.logoff.GetSafety(client) == gr.logoff.DANGEROUS) then
 		return true
 	end
 
-	local time = ix.config.Get("logoffSleepTime", 300)
+	local time = gr.config.Get("logoffSleepTime", 300)
 
 	return time > 0 and time or nil
 end
@@ -71,10 +71,10 @@ function PLUGIN:PostEntityTakeDamage(target, damage, bTook)
 	end
 
 	if (target:IsPlayer()) then
-		target.ixLogoffFight = CurTime()
-		attacker.ixLogoffFight = CurTime()
-	elseif (target.ixSleeper) then
-		attacker.ixLogoffFight = CurTime()
+		target.grLogoffFight = CurTime()
+		attacker.grLogoffFight = CurTime()
+	elseif (target.grSleeper) then
+		attacker.grLogoffFight = CurTime()
 	end
 end
 
@@ -97,15 +97,15 @@ end
 -- A knocked-out player's body is copied where it lies; Helix removes theirs as they go.
 function PLUGIN:LeaveAsleep(client, sleep)
 	local character = client:GetCharacter()
-	local knocked = client.ixRagdoll
+	local knocked = client.grRagdoll
 	local body = client:CreateServerRagdoll(true)
 
 	if (IsValid(knocked)) then
 		body:SetPos(knocked:GetPos())
 		CopyPose(knocked, body)
-	elseif (client.ixObsData) then
+	elseif (client.grObsData) then
 		-- staff watching in noclip leave their body where they were before, the place Spawn Saver keeps
-		local offset = client.ixObsData[1] - client:GetPos()
+		local offset = client.grObsData[1] - client:GetPos()
 
 		body:SetPos(body:GetPos() + offset)
 
@@ -121,14 +121,14 @@ function PLUGIN:LeaveAsleep(client, sleep)
 
 	local id = character:GetID()
 
-	body.ixSleeper = {
+	body.grSleeper = {
 		character = character,
 		id = id,
 		name = character:GetName(),
 		health = client:Health(),
 		bSearched = false
 	}
-	body.ixLogoffCrush = CurTime() + 1
+	body.grLogoffCrush = CurTime() + 1
 
 	-- what anyone looking at it sees: the first line of its description
 	local description = character:GetDescription() or ""
@@ -136,24 +136,24 @@ function PLUGIN:LeaveAsleep(client, sleep)
 
 	self.sleepers[id] = body
 
-	body:CallOnRemove("ixLogoffSleeper", function(entity)
+	body:CallOnRemove("grLogoffSleeper", function(entity)
 		if (PLUGIN.sleepers[id] == entity) then
 			PLUGIN.sleepers[id] = nil
 		end
 
-		timer.Remove("ixLogoffSleep" .. id)
+		timer.Remove("grLogoffSleep" .. id)
 		PLUGIN:CloseSearch(entity)
 	end)
 
 	if (isnumber(sleep)) then
-		timer.Create("ixLogoffSleep" .. id, sleep, 1, function()
-			if (IsValid(body) and !body.ixSleeper.bDead) then
+		timer.Create("grLogoffSleep" .. id, sleep, 1, function()
+			if (IsValid(body) and !body.grSleeper.bDead) then
 				body:Remove()
 			end
 		end)
 	end
 
-	ix.log.Add(client, "logoffAsleep", character:GetName(),
+	gr.log.Add(client, "logoffAsleep", character:GetName(),
 		isnumber(sleep) and string.format("for %d seconds", sleep) or "until they come back")
 
 
@@ -162,7 +162,7 @@ end
 
 -- Helix's own handler runs after the plugins', so the player is still all there.
 function PLUGIN:PlayerDisconnected(client)
-	local sleep = ix.logoff.GetSleep(client)
+	local sleep = gr.logoff.GetSleep(client)
 
 	if (sleep) then
 		self:LeaveAsleep(client, sleep)
@@ -170,63 +170,63 @@ function PLUGIN:PlayerDisconnected(client)
 end
 
 --- A character's sleeping body, if they left one that's still there (and alive).
-function ix.logoff.GetSleeper(character)
+function gr.logoff.GetSleeper(character)
 	local body = character and PLUGIN.sleepers[character:GetID()]
 
-	return IsValid(body) and !body.ixSleeper.bDead and body or nil
+	return IsValid(body) and !body.grSleeper.bDead and body or nil
 end
 
 -- ------------------------------------------------------------------ searched, hurt and killed
 
 --- Closes the search of a sleeping body for whoever has it open.
 function PLUGIN:CloseSearch(body)
-	local inventory = body.ixSleeper and body.ixSleeper.character:GetInventory()
+	local inventory = body.grSleeper and body.grSleeper.character:GetInventory()
 
 	if (inventory and inventory.storageInfo and inventory.storageInfo.entity == body) then
-		ix.storage.Close(inventory)
+		gr.storage.Close(inventory)
 	end
 end
 
 --- Opens a sleeping body's pockets to `client`, through a search as long as a corpse's.
 function PLUGIN:Search(client, body)
-	local sleeper = body.ixSleeper
+	local sleeper = body.grSleeper
 	local inventory = sleeper and !sleeper.bDead and sleeper.character:GetInventory()
 
 	if (!inventory) then
 		return false
 	end
 
-	if (ix.storage.InUse(inventory)) then
+	if (gr.storage.InUse(inventory)) then
 		client:NotifyLocalized("storageInUse")
 		return false
 	end
 
 	sleeper.bSearched = true
 
-	ix.storage.Open(client, inventory, {
+	gr.storage.Open(client, inventory, {
 		entity = body,
 		name = "Someone asleep",
 		searchText = "Going through their pockets...",
-		searchTime = ix.config.Get("corpseSearchTime", 1)
+		searchTime = gr.config.Get("corpseSearchTime", 1)
 	})
 
 	return true
 end
 
-net.Receive("ixLogoffSearch", function(length, client)
+net.Receive("grLogoffSearch", function(length, client)
 	local body = net.ReadEntity()
 
-	if ((client.ixNextLogoffSearch or 0) > CurTime()) then
+	if ((client.grNextLogoffSearch or 0) > CurTime()) then
 		return
 	end
 
-	client.ixNextLogoffSearch = CurTime() + 1
+	client.grNextLogoffSearch = CurTime() + 1
 
-	if (!IsValid(body) or !body.ixSleeper) then
+	if (!IsValid(body) or !body.grSleeper) then
 		return
 	end
 
-	local interaction = ix.plugin.list.interaction
+	local interaction = gr.plugin.list.interaction
 
 	if (interaction and !interaction:CanUseEntity(client, body)) then
 		return
@@ -237,18 +237,18 @@ end)
 
 -- A sleeping body has the health its player left with; what hurts it takes from that, and at none it dies.
 function PLUGIN:EntityTakeDamage(entity, damage)
-	local sleeper = entity.ixSleeper
+	local sleeper = entity.grSleeper
 
 	if (!sleeper or sleeper.bDead) then
 		return
 	end
 
 	if (damage:IsDamageType(DMG_CRUSH)) then
-		if ((entity.ixLogoffCrush or 0) > CurTime() or damage:GetDamage() <= self.crushIgnored) then
+		if ((entity.grLogoffCrush or 0) > CurTime() or damage:GetDamage() <= self.crushIgnored) then
 			return
 		end
 
-		entity.ixLogoffCrush = CurTime() + self.crushGrace
+		entity.grLogoffCrush = CurTime() + self.crushGrace
 	end
 
 	sleeper.health = sleeper.health - damage:GetDamage()
@@ -260,11 +260,11 @@ end
 
 --- A sleeping body dies: it's a corpse from now on, and its character comes back dead.
 function PLUGIN:KillSleeper(body, attacker)
-	local sleeper = body.ixSleeper
+	local sleeper = body.grSleeper
 
 	sleeper.bDead = true
 	self.sleepers[sleeper.id] = nil
-	timer.Remove("ixLogoffSleep" .. sleeper.id)
+	timer.Remove("grLogoffSleep" .. sleeper.id)
 	self:CloseSearch(body)
 
 	body:SetNetVar("asleep", nil)
@@ -275,13 +275,13 @@ function PLUGIN:KillSleeper(body, attacker)
 	sleeper.character:Save()
 
 	if (IsValid(attacker) and attacker:IsPlayer()) then
-		ix.log.Add(attacker, "logoffKilledAsleep", sleeper.name)
+		gr.log.Add(attacker, "logoffKilledAsleep", sleeper.name)
 	end
 
 	-- it lies and decays like any other corpse
-	local corpses = ix.plugin.list.persistent_corpses
+	local corpses = gr.plugin.list.persistent_corpses
 
-	if (corpses and corpses.KeepCorpse and ix.config.Get("persistentCorpses", true)) then
+	if (corpses and corpses.KeepCorpse and gr.config.Get("persistentCorpses", true)) then
 		corpses:KeepCorpse(body)
 	else
 		SafeRemoveEntityDelayed(body, 10)
@@ -308,7 +308,7 @@ end
 -- saved place can't simply be changed here: changing a character queues a save for the end of the tick, after
 -- the spawn, and every save records where the player stands.)
 function PLUGIN:PrePlayerLoadedCharacter(client, character, lastCharacter)
-	local body = ix.logoff.GetSleeper(character)
+	local body = gr.logoff.GetSleeper(character)
 
 	if (!body) then
 		return
@@ -316,21 +316,21 @@ function PLUGIN:PrePlayerLoadedCharacter(client, character, lastCharacter)
 
 	local pos, angles = WakeSpot(body)
 
-	client.ixLogoffWaking = {
+	client.grLogoffWaking = {
 		pos = pos,
 		angles = angles,
-		health = body.ixSleeper.health,
-		bSearched = body.ixSleeper.bSearched
+		health = body.grSleeper.health,
+		bSearched = body.grSleeper.bSearched
 	}
 
 	body:Remove()
 end
 
 function PLUGIN:PlayerLoadedCharacter(client, character, lastCharacter)
-	local waking = client.ixLogoffWaking
+	local waking = client.grLogoffWaking
 	local bDied = character:GetData("diedAsleep")
 
-	client.ixLogoffWaking = nil
+	client.grLogoffWaking = nil
 
 	if (!waking and !bDied) then
 		return
@@ -371,7 +371,7 @@ function PLUGIN:Wake(client, waking)
 
 	-- (the free spots are looked for around where they now stand)
 	if (Blocked(client, waking.pos)) then
-		for _, spot in ipairs(ix.util.FindEmptySpace(client, {client})) do
+		for _, spot in ipairs(gr.util.FindEmptySpace(client, {client})) do
 			if (!Blocked(client, spot)) then
 				client:SetPos(spot)
 				break
@@ -392,21 +392,21 @@ end
 function PLUGIN:DieAsleep(client, character)
 	character:SetData("diedAsleep", nil)
 
-	client.ixLogoffDiedAsleep = true
+	client.grLogoffDiedAsleep = true
 	client:Kill()
-	client.ixLogoffDiedAsleep = nil
+	client.grLogoffDiedAsleep = nil
 
 	client:Notify("You were killed in your sleep.")
 end
 
 function PLUGIN:ShouldSpawnPlayerCorpse(client)
-	if (IsValid(client) and client.ixLogoffDiedAsleep) then
+	if (IsValid(client) and client.grLogoffDiedAsleep) then
 		return false
 	end
 end
 
 function PLUGIN:ShouldSpawnClientRagdoll(client)
-	if (client.ixLogoffDiedAsleep) then
+	if (client.grLogoffDiedAsleep) then
 		return false
 	end
 end

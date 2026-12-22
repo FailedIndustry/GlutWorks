@@ -1,8 +1,8 @@
 local PLUGIN = PLUGIN
 
-util.AddNetworkString("ixInteractionUse")
-util.AddNetworkString("ixInteractionExamine")
-util.AddNetworkString("ixInteractionRefused")
+util.AddNetworkString("grInteractionUse")
+util.AddNetworkString("grInteractionExamine")
+util.AddNetworkString("grInteractionRefused")
 
 -- Seconds between two tap requests from one player.
 PLUGIN.useInterval = 0.25
@@ -36,7 +36,7 @@ function PLUGIN:CanUseEntity(client, entity)
 		return false
 	end
 
-	if (!client:Alive() or !client:GetCharacter() or client:IsRestricted() or IsValid(client.ixRagdoll) or
+	if (!client:Alive() or !client:GetCharacter() or client:IsRestricted() or IsValid(client.grRagdoll) or
 		client:InVehicle() or client:IsFrozen()) then
 		return false
 	end
@@ -60,7 +60,7 @@ end
 -- interaction that would wait for Use to be held (Helix's item and money pickup) happens at once,
 -- since the tap is already over by the time it arrives.
 function PLUGIN:UseEntity(client, entity)
-	client.ixInteractionInstant = true
+	client.grInteractionInstant = true
 
 	local bSuccess, err = xpcall(function()
 		local bAllowed = hook.Run("PlayerUse", client, entity)
@@ -70,7 +70,7 @@ function PLUGIN:UseEntity(client, entity)
 		end
 	end, debug.traceback)
 
-	client.ixInteractionInstant = nil
+	client.grInteractionInstant = nil
 
 	if (!bSuccess) then
 		ErrorNoHalt(tostring(err) .. "\n")
@@ -80,28 +80,28 @@ end
 --- The tap request: validated, rate limited, then used. Returns whether it was used.
 -- What a pickup changes: the entity, and its item data or amount.
 local function Snapshot(entity)
-	if (entity:GetClass() == "ix_money") then
+	if (entity:GetClass() == "gr_money") then
 		return tostring(entity.GetAmount and entity:GetAmount())
-	elseif (entity:GetClass() == "ix_item") then
+	elseif (entity:GetClass() == "gr_item") then
 		return util.TableToJSON(entity:GetNetVar("data", {}))
 	end
 end
 
 -- Tells the player's client the tap did nothing, so it can sound like it.
 function PLUGIN:Refuse(client)
-	net.Start("ixInteractionRefused")
+	net.Start("grInteractionRefused")
 	net.Send(client)
 end
 
 --- The tap request: validated, rate limited, then used. Returns whether it was used. A refused
 -- tap, and a pickup that left the thing exactly as it was (Helix refuses some silently, such as
--- when another entity is on the engine's use line), are answered with ixInteractionRefused.
+-- when another entity is on the engine's use line), are answered with grInteractionRefused.
 function PLUGIN:HandleUse(client, entity)
-	if ((client.ixNextInteractionUse or 0) > CurTime()) then
+	if ((client.grNextInteractionUse or 0) > CurTime()) then
 		return false
 	end
 
-	client.ixNextInteractionUse = CurTime() + self.useInterval
+	client.grNextInteractionUse = CurTime() + self.useInterval
 
 	if (!self:CanUseEntity(client, entity)) then
 		if (IsValid(client)) then
@@ -122,14 +122,14 @@ function PLUGIN:HandleUse(client, entity)
 	return true
 end
 
-net.Receive("ixInteractionUse", function(length, client)
+net.Receive("grInteractionUse", function(length, client)
 	PLUGIN:HandleUse(client, net.ReadEntity())
 end)
 
 --- /Examine: the description is built on the client, which has the tooltip contributors and the
 -- recognition state, so the server only tells it to look.
 function PLUGIN:RequestExamine(client)
-	net.Start("ixInteractionExamine")
+	net.Start("grInteractionExamine")
 	net.Send(client)
 end
 
@@ -138,13 +138,13 @@ end
 do
 	local PLAYER = FindMetaTable("Player")
 
-	ix.interactionPerformInteraction = ix.interactionPerformInteraction or PLAYER.PerformInteraction
+	gr.interactionPerformInteraction = gr.interactionPerformInteraction or PLAYER.PerformInteraction
 
 	function PLAYER:PerformInteraction(time, entity, callback)
-		if (self.ixInteractionInstant) then
+		if (self.grInteractionInstant) then
 			time = 0
 		end
 
-		return ix.interactionPerformInteraction(self, time, entity, callback)
+		return gr.interactionPerformInteraction(self, time, entity, callback)
 	end
 end

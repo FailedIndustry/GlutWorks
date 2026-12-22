@@ -19,7 +19,7 @@ function PLUGIN:IsShotgun(weapon)
 		return false
 	end
 
-	return (weapon.ixItem and weapon.ixItem.isShotgun) or self.shotgunClasses[weapon:GetClass()] or false
+	return (weapon.grItem and weapon.grItem.isShotgun) or self.shotgunClasses[weapon:GetClass()] or false
 end
 
 --- Blasts the door off its hinges.
@@ -33,7 +33,7 @@ function PLUGIN:BreachDoor(client, door, position)
 		effect:SetScale(10)
 	util.Effect("GlassImpact", effect, true, true)
 
-	door.ixNextBreach = CurTime() + 1
+	door.grNextBreach = CurTime() + 1
 end
 
 --- Breaks the lock and swings the door open away from the shooter.
@@ -45,27 +45,27 @@ function PLUGIN:BustLock(client, door, position)
 	util.Effect("GlassImpact", effect)
 
 	-- openawayfrom takes a targetname
-	local name = "ixBreacher" .. client:EntIndex()
+	local name = "grBreacher" .. client:EntIndex()
 	client:SetName(name)
 
-	door.ixOldSpeed = door.ixOldSpeed or door:GetKeyValues().speed or 100
+	door.grOldSpeed = door.grOldSpeed or door:GetKeyValues().speed or 100
 
-	door:Fire("setspeed", door.ixOldSpeed * 3.5)
+	door:Fire("setspeed", door.grOldSpeed * 3.5)
 	door:Fire("unlock")
 	door:Fire("openawayfrom", name)
 	door:EmitSound("physics/wood/wood_plank_break" .. math.random(1, 4) .. ".wav", 100, 120)
 
-	door.ixNextBreach = CurTime() + 1
+	door.grNextBreach = CurTime() + 1
 
 	timer.Simple(0.5, function()
 		if (IsValid(door)) then
-			door:Fire("setspeed", door.ixOldSpeed)
+			door:Fire("setspeed", door.grOldSpeed)
 		end
 	end)
 end
 
 function PLUGIN:EntityTakeDamage(entity, dmgInfo)
-	if (entity:GetClass() != "prop_door_rotating" or (entity.ixNextBreach or 0) >= CurTime() or !dmgInfo:IsBulletDamage()) then
+	if (entity:GetClass() != "prop_door_rotating" or (entity.grNextBreach or 0) >= CurTime() or !dmgInfo:IsBulletDamage()) then
 		return
 	end
 

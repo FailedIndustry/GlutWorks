@@ -1,8 +1,8 @@
 local PLUGIN = PLUGIN
-util.AddNetworkString("ixFieldPlaced")
+util.AddNetworkString("grFieldPlaced")
 
 local function acknowledge(client, item)
-	net.Start("ixFieldPlaced")
+	net.Start("grFieldPlaced")
 		net.WriteUInt(item.id, 32)
 	net.Send(client)
 end
@@ -15,7 +15,7 @@ function PLUGIN:Identify(entity, id)
 end
 
 function PLUGIN:SpawnStock(kind, pose, owner, id, support)
-	local entity = ents.Create("ix_build_stock")
+	local entity = ents.Create("gr_build_stock")
 	if (!IsValid(entity)) then return end
 	entity:SetStock(kind)
 	entity:SetSize(pose.size)
@@ -29,11 +29,11 @@ function PLUGIN:SpawnStock(kind, pose, owner, id, support)
 end
 
 function PLUGIN:SupportsCut(parent)
-	for _, piece in ipairs(ents.FindByClass("ix_build_stock")) do
+	for _, piece in ipairs(ents.FindByClass("gr_build_stock")) do
 		if (piece.supportID == parent.fieldID and !piece:IsMarkedForDeletion()) then return true end
 	end
 	-- Benches have their own save format. Check the floor under their placement point.
-	for _, bench in ipairs(ents.FindByClass("ix_station_workbench")) do
+	for _, bench in ipairs(ents.FindByClass("gr_station_workbench")) do
 		if (!bench:IsMarkedForDeletion()) then
 			local foot = bench:GetPos() + Vector(0, 0, bench:OBBMins().z)
 			local trace = util.TraceLine({start = foot + vector_up * 2, endpos = foot - vector_up * 2, filter = bench})
@@ -43,7 +43,7 @@ function PLUGIN:SupportsCut(parent)
 end
 
 function PLUGIN:SpawnPart(kind, foot, turn, owner, id)
-	local entity = ents.Create("ix_fieldpiece")
+	local entity = ents.Create("gr_fieldpiece")
 	if (!IsValid(entity)) then return end
 	entity:SetKind(kind)
 	entity:SetFoot(foot)
@@ -88,9 +88,9 @@ function PLUGIN:PlaceItem(item, data)
 		if (!isnumber(data.step) or !(math.abs(data.step) <= 1024) or data.step != math.floor(data.step)) then return false end
 		local pose, reason = self:BenchLayout(trace, data.step)
 		if (!pose or reason) then client:Notify(reason) return false end
-		local station = ix.station.Spawn(kind, pose.pos, pose.ang, owner)
+		local station = gr.station.Spawn(kind, pose.pos, pose.ang, owner)
 		if (!IsValid(station)) then client:Notify("The workbench could not be placed.") return false end
-		ix.station.Save()
+		gr.station.Save()
 		acknowledge(client, item)
 		return true
 	end
@@ -111,13 +111,13 @@ function PLUGIN:PlaceItem(item, data)
 		client:Notify("The cut changed. Mark the anchor and width again for a new price.")
 		return false
 	end
-	if (!ix.stack.Take(client:GetCharacter():GetInventory(), stock.item, cost)) then
-		client:Notify("You need " .. cost .. " kg of " .. ix.item.list[stock.item].name:lower() .. ".")
+	if (!gr.stack.Take(client:GetCharacter():GetInventory(), stock.item, cost)) then
+		client:Notify("You need " .. cost .. " kg of " .. gr.item.list[stock.item].name:lower() .. ".")
 		return false
 	end
 	local entity = self:SpawnStock(kind, pose, owner, nil, trace.Entity.fieldID)
 	if (!IsValid(entity)) then
-		ix.stack.GiveOrDrop(client, stock.item, cost)
+		gr.stack.GiveOrDrop(client, stock.item, cost)
 		client:Notify("The material could not be fastened.")
 		return false
 	end
@@ -129,12 +129,12 @@ end
 
 function PLUGIN:SaveData()
 	local records = table.Copy(self.unloaded or {})
-	for _, entity in ipairs(ents.FindByClass("ix_fieldpiece")) do
+	for _, entity in ipairs(ents.FindByClass("gr_fieldpiece")) do
 		if (!entity:IsMarkedForDeletion() and self.parts[entity:GetKind()]) then
 			records[#records + 1] = {id = entity.fieldID, kind = entity:GetKind(), foot = entity:GetFoot(), turn = entity:GetTurn(), owner = entity:GetBuilder()}
 		end
 	end
-	for _, entity in ipairs(ents.FindByClass("ix_build_stock")) do
+	for _, entity in ipairs(ents.FindByClass("gr_build_stock")) do
 		if (!entity:IsMarkedForDeletion()) then
 			records[#records + 1] = {id = entity.fieldID, support = entity.supportID, stock = entity:GetStock(),
 				size = entity:GetSize(), pos = entity:GetPos(), ang = entity:GetAngles(), owner = entity:GetBuilder()}

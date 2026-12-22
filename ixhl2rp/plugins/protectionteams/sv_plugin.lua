@@ -1,13 +1,13 @@
 
 local PLUGIN = PLUGIN
 
-util.AddNetworkString("ixPTSync")
-util.AddNetworkString("ixPTCreate")
-util.AddNetworkString("ixPTDelete")
-util.AddNetworkString("ixPTJoin")
-util.AddNetworkString("ixPTLeave")
-util.AddNetworkString("ixPTOwner")
-util.AddNetworkString("ixPTReassign")
+util.AddNetworkString("grPTSync")
+util.AddNetworkString("grPTCreate")
+util.AddNetworkString("grPTDelete")
+util.AddNetworkString("grPTJoin")
+util.AddNetworkString("grPTLeave")
+util.AddNetworkString("grPTOwner")
+util.AddNetworkString("grPTReassign")
 
 function PLUGIN:CreateTeam(client, index, bNetworked)
 	if (IsValid(client) and client.curTeam) then
@@ -33,7 +33,7 @@ function PLUGIN:CreateTeam(client, index, bNetworked)
 	end
 
 	if (!bNetworked) then
-		net.Start("ixPTCreate")
+		net.Start("grPTCreate")
 			net.WriteUInt(index, 8)
 			net.WriteEntity(client)
 		net.Send(self:GetReceivers())
@@ -77,7 +77,7 @@ function PLUGIN:ReassignTeam(index, newIndex, bNetworked)
 	end
 
 	if (!bNetworked) then
-		net.Start("ixPTReassign")
+		net.Start("grPTReassign")
 			net.WriteUInt(index, 8)
 			net.WriteUInt(newIndex, 8)
 		net.Send(self:GetReceivers())
@@ -102,7 +102,7 @@ function PLUGIN:SetTeamOwner(index, client, bNetworked)
 	end
 
 	if (!bNetworked) then
-		net.Start("ixPTOwner")
+		net.Start("grPTOwner")
 			net.WriteUInt(index, 8)
 			net.WriteEntity(client)
 		net.Send(self:GetReceivers())
@@ -129,7 +129,7 @@ function PLUGIN:DeleteTeam(index, bNetworked)
 	end
 
 	if (!bNetworked) then
-		net.Start("ixPTDelete")
+		net.Start("grPTDelete")
 			net.WriteUInt(index, 8)
 		net.Send(self:GetReceivers())
 	end
@@ -155,7 +155,7 @@ function PLUGIN:JoinTeam(client, index, bNetworked)
 	client.curTeam = index
 
 	if (!bNetworked) then
-		net.Start("ixPTJoin")
+		net.Start("grPTJoin")
 			net.WriteUInt(index, 8)
 			net.WriteEntity(client)
 		net.Send(self:GetReceivers())
@@ -180,7 +180,7 @@ function PLUGIN:LeaveTeam(client, bNetworked)
 		client.curTeam = nil
 
 		if (!bNetworked) then
-			net.Start("ixPTLeave")
+			net.Start("grPTLeave")
 				net.WriteUInt(index, 8)
 				net.WriteEntity(client)
 			net.Send(self:GetReceivers())

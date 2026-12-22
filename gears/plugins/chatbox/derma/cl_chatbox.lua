@@ -10,7 +10,7 @@ local maxChatEntries = 100
 local function PaintMarkupOverride(text, font, x, y, color, alignX, alignY, alpha)
 	alpha = alpha or 255
 
-	if (ix.option.Get("chatOutline", false)) then
+	if (gr.option.Get("chatOutline", false)) then
 		-- outlined background for even more visibility
 		draw.SimpleTextOutlined(text, font, x, y, ColorAlpha(color, alpha), alignX, alignY, 1, Color(0, 0, 0, alpha))
 	else
@@ -43,7 +43,7 @@ end
 function PANEL:SetMarkup(text)
 	self.text = text
 
-	self.markup = ix.markup.Parse(self.text, self:GetWide())
+	self.markup = gr.markup.Parse(self.text, self:GetWide())
 	self.markup.onDrawText = PaintMarkupOverride
 
 	self:SetTall(self.markup:GetHeight())
@@ -61,11 +61,11 @@ function PANEL:SetMarkup(text)
 end
 
 function PANEL:PerformLayout(width, height)
-	if ((IsValid(ix.gui.chat) and ix.gui.chat.bSizing) or width == self.markup:GetWidth()) then
+	if ((IsValid(gr.gui.chat) and gr.gui.chat.bSizing) or width == self.markup:GetWidth()) then
 		return
 	end
 
-	self.markup = ix.markup.Parse(self.text, width)
+	self.markup = gr.markup.Parse(self.text, width)
 	self.markup.onDrawText = PaintMarkupOverride
 
 	self:SetTall(self.markup:GetHeight())
@@ -75,12 +75,12 @@ function PANEL:Paint(width, height)
 	local newAlpha
 
 	-- we'll want to hide the chat while some important menus are open
-	if (IsValid(ix.gui.characterMenu)) then
-		newAlpha = math.min(255 - ix.gui.characterMenu.currentAlpha, self.alpha)
-	elseif (IsValid(ix.gui.menu)) then
-		newAlpha = math.min(255 - ix.gui.menu.currentAlpha, self.alpha)
-	elseif (ix.gui.chat:GetActive()) then
-		newAlpha = math.max(ix.gui.chat.alpha, self.alpha)
+	if (IsValid(gr.gui.characterMenu)) then
+		newAlpha = math.min(255 - gr.gui.characterMenu.currentAlpha, self.alpha)
+	elseif (IsValid(gr.gui.menu)) then
+		newAlpha = math.min(255 - gr.gui.menu.currentAlpha, self.alpha)
+	elseif (gr.gui.chat:GetActive()) then
+		newAlpha = math.max(gr.gui.chat.alpha, self.alpha)
 	else
 		newAlpha = self.alpha
 	end
@@ -92,7 +92,7 @@ function PANEL:Paint(width, height)
 	self.markup:draw(0, 0, nil, nil, newAlpha)
 end
 
-vgui.Register("ixChatMessage", PANEL, "Panel")
+vgui.Register("grChatMessage", PANEL, "Panel")
 
 -- chatbox tab button
 PANEL = {}
@@ -101,7 +101,7 @@ AccessorFunc(PANEL, "bActive", "Active", FORCE_BOOL)
 AccessorFunc(PANEL, "bUnread", "Unread", FORCE_BOOL)
 
 function PANEL:Init()
-	self:SetFont("ixChatFont")
+	self:SetFont("grChatFont")
 	self:SetContentAlignment(5)
 
 	self.unreadAlpha = 0
@@ -126,7 +126,7 @@ function PANEL:Paint(width, height)
 	derma.SkinFunc("PaintChatboxTabButton", self, width, height)
 end
 
-vgui.Register("ixChatboxTabButton", PANEL, "DButton")
+vgui.Register("grChatboxTabButton", PANEL, "DButton")
 
 -- chatbox tab panel
 -- holds all tab buttons and corresponding history panels
@@ -137,8 +137,8 @@ function PANEL:Init()
 	self.buttons = self:Add("Panel")
 	self.buttons:Dock(TOP)
 	self.buttons:DockPadding(1, 1, 0, 0)
-	self.buttons.OnMousePressed = ix.util.Bind(ix.gui.chat, ix.gui.chat.OnMousePressed) -- we want mouse events to fall through
-	self.buttons.OnMouseReleased = ix.util.Bind(ix.gui.chat, ix.gui.chat.OnMouseReleased)
+	self.buttons.OnMousePressed = gr.util.Bind(gr.gui.chat, gr.gui.chat.OnMousePressed) -- we want mouse events to fall through
+	self.buttons.OnMouseReleased = gr.util.Bind(gr.gui.chat, gr.gui.chat.OnMouseReleased)
 	self.buttons.Paint = function(_, width, height)
 		derma.SkinFunc("PaintChatboxTabs", self, width, height)
 	end
@@ -151,7 +151,7 @@ function PANEL:GetTabs()
 end
 
 function PANEL:AddTab(id, filter)
-	local button = self.buttons:Add("ixChatboxTabButton")
+	local button = self.buttons:Add("grChatboxTabButton")
 	button:Dock(LEFT)
 	button:SetText(id) -- display name is also the ID
 	button:SetActive(false)
@@ -162,7 +162,7 @@ function PANEL:AddTab(id, filter)
 		self:SetActiveTab(this:GetText())
 	end
 
-	local panel = self:Add("ixChatboxHistory")
+	local panel = self:Add("grChatboxHistory")
 	panel:SetButton(button)
 	panel:SetID(id)
 	panel:Dock(FILL)
@@ -170,7 +170,7 @@ function PANEL:AddTab(id, filter)
 	panel:SetFilter(filter or {})
 
 	button.DoRightClick = function(this)
-		ix.gui.chat:OnTabRightClick(this, panel, panel:GetID())
+		gr.gui.chat:OnTabRightClick(this, panel, panel:GetID())
 	end
 
 	self.tabs[id] = panel
@@ -253,7 +253,7 @@ end
 function PANEL:OnTabChanged(panel)
 end
 
-vgui.Register("ixChatboxTabs", PANEL, "EditablePanel")
+vgui.Register("grChatboxTabs", PANEL, "EditablePanel")
 
 -- chatbox history panel
 -- holds individual messages in a scrollable panel
@@ -283,7 +283,7 @@ end
 DEFINE_BASECLASS("DScrollPanel")
 function PANEL:PerformLayoutInternal()
 	local bar = self:GetVBar()
-	local bScroll = !ix.gui.chat:GetActive() or bar.Scroll == bar.CanvasSize -- only scroll when we're not at the bottom/inactive
+	local bScroll = !gr.gui.chat:GetActive() or bar.Scroll == bar.CanvasSize -- only scroll when we're not at the bottom/inactive
 
 	BaseClass.PerformLayoutInternal(self)
 
@@ -301,13 +301,13 @@ end
 function PANEL:AddLine(elements, bShouldScroll)
 	-- table.concat is faster than regular string concatenation where there are lots of strings to concatenate
 	local buffer = {
-		"<font=ixChatFont>"
+		"<font=grChatFont>"
 	}
 
-	if (ix.option.Get("chatTimestamps", false)) then
+	if (gr.option.Get("chatTimestamps", false)) then
 		buffer[#buffer + 1] = "<color=150,150,150>("
 
-		if (ix.option.Get("24hourTime", false)) then
+		if (gr.option.Get("24hourTime", false)) then
 			buffer[#buffer + 1] = os.date("%H:%M")
 		else
 			buffer[#buffer + 1] = os.date("%I:%M %p")
@@ -318,7 +318,7 @@ function PANEL:AddLine(elements, bShouldScroll)
 
 	if (CHAT_CLASS) then
 		buffer[#buffer + 1] = "<font="
-		buffer[#buffer + 1] = CHAT_CLASS.font or "ixChatFont"
+		buffer[#buffer + 1] = CHAT_CLASS.font or "grChatFont"
 		buffer[#buffer + 1] = ">"
 	end
 
@@ -341,13 +341,13 @@ function PANEL:AddLine(elements, bShouldScroll)
 				local inner = value:utf8sub(2, -2)
 
 				if (inner:find("%S")) then
-					return "<font=ixChatFontItalics>" .. value:utf8sub(2, -2) .. "</font>"
+					return "<font=grChatFontItalics>" .. value:utf8sub(2, -2) .. "</font>"
 				end
 			end)
 		end
 	end
 
-	local panel = self:Add("ixChatMessage")
+	local panel = self:Add("grChatMessage")
 	panel:Dock(TOP)
 	panel:InvalidateParent(true)
 	panel:SetMarkup(table.concat(buffer))
@@ -364,17 +364,17 @@ function PANEL:AddLine(elements, bShouldScroll)
 	return panel
 end
 
-vgui.Register("ixChatboxHistory", PANEL, "DScrollPanel")
+vgui.Register("grChatboxHistory", PANEL, "DScrollPanel")
 
 PANEL = {}
 DEFINE_BASECLASS("DTextEntry")
 
 function PANEL:Init()
-	self:SetFont("ixChatFont")
+	self:SetFont("grChatFont")
 	self:SetUpdateOnType(true)
 	self:SetHistoryEnabled(true)
 
-	self.History = ix.chat.history
+	self.History = gr.chat.history
 	self.m_bLoseFocusOnClickAway = false
 end
 
@@ -389,7 +389,7 @@ end
 
 function PANEL:AllowInput(newCharacter)
 	local text = self:GetText()
-	local maxLength = ix.config.Get("chatMax")
+	local maxLength = gr.config.Get("chatMax")
 
 	-- we can't check for the proper length using utf-8 since AllowInput is called for single bytes instead of full characters
 	if (string.len(text .. newCharacter) > maxLength) then
@@ -400,7 +400,7 @@ end
 
 function PANEL:Think()
 	local text = self:GetText()
-	local maxLength = ix.config.Get("chatMax", 256)
+	local maxLength = gr.config.Get("chatMax", 256)
 
 	if (text:utf8len() > maxLength) then
 		local newText = text:utf8sub(0, maxLength)
@@ -414,7 +414,7 @@ function PANEL:Paint(width, height)
 	derma.SkinFunc("PaintChatboxEntry", self, width, height)
 end
 
-vgui.Register("ixChatboxEntry", PANEL, "DTextEntry")
+vgui.Register("grChatboxEntry", PANEL, "DTextEntry")
 
 -- chatbox additional command info panel
 PANEL = {}
@@ -429,7 +429,7 @@ function PANEL:Init()
 	self.padding = 4
 	self.currentWidth = 0
 	self.currentMargin = 0
-	self.backgroundColor = ix.config.Get("color")
+	self.backgroundColor = gr.config.Get("color")
 	self.textColor = color_white
 
 	self:SetWide(0)
@@ -461,7 +461,7 @@ function PANEL:SetText(text)
 	else
 		text = tostring(text)
 
-		surface.SetFont("ixChatFont")
+		surface.SetFont("grChatFont")
 		local textWidth = surface.GetTextSize(text)
 
 		self:CreateAnimation(animationTime, {
@@ -485,7 +485,7 @@ end
 function PANEL:Paint(width, height)
 	derma.SkinFunc("DrawChatboxPrefixBox", self, width, height)
 
-	surface.SetFont("ixChatFont")
+	surface.SetFont("grChatFont")
 	local textWidth, textHeight = surface.GetTextSize(self.text)
 
 	surface.SetTextColor(self.textColor)
@@ -493,7 +493,7 @@ function PANEL:Paint(width, height)
 	surface.DrawText(self.text)
 end
 
-vgui.Register("ixChatboxPrefix", PANEL, "Panel")
+vgui.Register("grChatboxPrefix", PANEL, "Panel")
 
 -- chatbox command preview panel
 PANEL = {}
@@ -518,12 +518,12 @@ function PANEL:SetCommand(command)
 	-- fade out animation
 	if (command == "") then
 		self.command = ""
-		ix.chat.currentCommand = ""
+		gr.chat.currentCommand = ""
 
 		return
 	end
 
-	local commandTable = ix.command.list[command]
+	local commandTable = gr.command.list[command]
 
 	if (!commandTable) then
 		return
@@ -533,17 +533,17 @@ function PANEL:SetCommand(command)
 	self.commandTable = commandTable
 	self.arguments = {}
 
-	ix.chat.currentCommand = command:lower()
+	gr.chat.currentCommand = command:lower()
 end
 
 function PANEL:UpdateArguments(text)
 	if (self.command == "") then
-		ix.chat.currentArguments = {}
+		gr.chat.currentArguments = {}
 		return
 	end
 
 	local commandName = text:match("(/(%w+)%s)") or self.command -- we could be using a chat class prefix and not a proper command
-	local givenArguments = ix.command.ExtractArgs(text:utf8sub(commandName:utf8len()))
+	local givenArguments = gr.command.ExtractArgs(text:utf8sub(commandName:utf8len()))
 	local commandArguments = self.commandTable.arguments or {}
 	local arguments = {}
 
@@ -559,7 +559,7 @@ function PANEL:UpdateArguments(text)
 	end
 
 	self.arguments = arguments
-	ix.chat.currentArguments = table.Copy(arguments)
+	gr.chat.currentArguments = table.Copy(arguments)
 end
 
 -- returns the target SetVisible value
@@ -602,8 +602,8 @@ function PANEL:Paint(width, height)
 		return
 	end
 
-	local color = ix.config.Get("color")
-	surface.SetFont("ixChatFont")
+	local color = gr.config.Get("color")
+	surface.SetFont("grChatFont")
 
 	-- command name
 	local x = derma.SkinFunc("DrawChatboxPreviewBox", 0, 0, "/" .. command.name) + 6
@@ -611,13 +611,13 @@ function PANEL:Paint(width, height)
 	-- command arguments
 	if (istable(command.arguments)) then
 		for k, v in ipairs(command.arguments) do
-			local bOptional = bit.band(v, ix.type.optional) > 0
-			local type = bOptional and bit.bxor(v, ix.type.optional) or v
+			local bOptional = bit.band(v, gr.type.optional) > 0
+			local type = bOptional and bit.bxor(v, gr.type.optional) or v
 
 			x = x + derma.SkinFunc(
 				"DrawChatboxPreviewBox", x, 0,
 				-- draw text in format of <name: type> or [name: type] if it's optional
-				string.format(bOptional and "[%s: %s]" or "<%s: %s>", command.argumentNames[k], ix.type[type]),
+				string.format(bOptional and "[%s: %s]" or "<%s: %s>", command.argumentNames[k], gr.type[type]),
 				-- fill in the color for arguments that are before the one the user is currently typing, otherwise draw a faded
 				-- color instead (optional arguments will not have any background color unless it's been filled out by user)
 				(k <= #self.arguments) and color or (bOptional and Color(0, 0, 0, 66) or ColorAlpha(color, 100))
@@ -626,7 +626,7 @@ function PANEL:Paint(width, height)
 	end
 end
 
-vgui.Register("ixChatboxPreview", PANEL, "Panel")
+vgui.Register("grChatboxPreview", PANEL, "Panel")
 
 -- chatbox autocomplete panel
 -- holds and displays similar commands based on the textentry
@@ -686,7 +686,7 @@ function PANEL:SetVisible(bValue, bForce)
 end
 
 function PANEL:Update(text)
-	local commands = ix.command.FindAll(text, true, true, true)
+	local commands = gr.command.FindAll(text, true, true, true)
 
 	self.commandIndex = 0 -- reset the command index because the command list could be different
 	self.commands = {}
@@ -707,7 +707,7 @@ function PANEL:Update(text)
 			continue
 		end
 
-		local panel = self:Add("ixChatboxAutocompleteEntry")
+		local panel = self:Add("grChatboxAutocompleteEntry")
 		panel:SetCommand(v)
 
 		if (!bSelected and text:utf8lower():utf8sub(1, v.uniqueID:utf8len()) == v.uniqueID) then
@@ -750,13 +750,13 @@ function PANEL:SelectNext()
 end
 
 function PANEL:Paint(width, height)
-	ix.util.DrawBlur(self)
+	gr.util.DrawBlur(self)
 
 	surface.SetDrawColor(0, 0, 0, 200)
 	surface.DrawRect(0, 0, width, height)
 end
 
-vgui.Register("ixChatboxAutocomplete", PANEL, "DScrollPanel")
+vgui.Register("grChatboxAutocomplete", PANEL, "DScrollPanel")
 
 -- autocomplete entry
 PANEL = {}
@@ -770,15 +770,15 @@ function PANEL:Init()
 	self.name:Dock(TOP)
 	self.name:DockMargin(4, 4, 0, 0)
 	self.name:SetContentAlignment(4)
-	self.name:SetFont("ixChatFont")
-	self.name:SetTextColor(ix.config.Get("color"))
+	self.name:SetFont("grChatFont")
+	self.name:SetTextColor(gr.config.Get("color"))
 	self.name:SetExpensiveShadow(1, color_black)
 
 	self.description = self:Add("DLabel")
 	self.description:Dock(BOTTOM)
 	self.description:DockMargin(4, 4, 0, 4)
 	self.description:SetContentAlignment(4)
-	self.description:SetFont("ixChatFont")
+	self.description:SetFont("grChatFont")
 	self.description:SetTextColor(color_white)
 	self.description:SetExpensiveShadow(1, color_black)
 
@@ -830,7 +830,7 @@ function PANEL:Paint(width, height)
 	derma.SkinFunc("PaintChatboxAutocompleteEntry", self, width, height)
 end
 
-vgui.Register("ixChatboxAutocompleteEntry", PANEL, "Panel")
+vgui.Register("grChatboxAutocompleteEntry", PANEL, "Panel")
 
 -- main chatbox panel
 -- this contains the text entry, tab sheets, and callbacks for other panel events
@@ -839,7 +839,7 @@ PANEL = {}
 AccessorFunc(PANEL, "bActive", "Active", FORCE_BOOL)
 
 function PANEL:Init()
-	ix.gui.chat = self
+	gr.gui.chat = self
 
 	self:SetSize(self:GetDefaultSize())
 	self:SetPos(self:GetDefaultPosition())
@@ -849,25 +849,25 @@ function PANEL:Init()
 	entryPanel:Dock(BOTTOM)
 	entryPanel:DockMargin(4, 0, 4, 4)
 
-	self.entry = entryPanel:Add("ixChatboxEntry")
+	self.entry = entryPanel:Add("grChatboxEntry")
 	self.entry:Dock(FILL)
-	self.entry.OnValueChange = ix.util.Bind(self, self.OnTextChanged)
-	self.entry.OnKeyCodeTyped = ix.util.Bind(self, self.OnKeyCodeTyped)
-	self.entry.OnEnter = ix.util.Bind(self, self.OnMessageSent)
+	self.entry.OnValueChange = gr.util.Bind(self, self.OnTextChanged)
+	self.entry.OnKeyCodeTyped = gr.util.Bind(self, self.OnKeyCodeTyped)
+	self.entry.OnEnter = gr.util.Bind(self, self.OnMessageSent)
 
-	self.prefix = entryPanel:Add("ixChatboxPrefix")
+	self.prefix = entryPanel:Add("grChatboxPrefix")
 	self.prefix:Dock(LEFT)
 
-	self.preview = self:Add("ixChatboxPreview")
+	self.preview = self:Add("grChatboxPreview")
 	self.preview:SetZPos(2) -- ensure the preview is docked above the text entry
 	self.preview:Dock(BOTTOM)
 	self.preview:SetTargetHeight(self.entry:GetTall())
 
-	self.tabs = self:Add("ixChatboxTabs")
+	self.tabs = self:Add("grChatboxTabs")
 	self.tabs:Dock(FILL)
-	self.tabs.OnTabChanged = ix.util.Bind(self, self.OnTabChanged)
+	self.tabs.OnTabChanged = gr.util.Bind(self, self.OnTabChanged)
 
-	self.autocomplete = self.tabs:Add("ixChatboxAutocomplete")
+	self.autocomplete = self.tabs:Add("grChatboxAutocomplete")
 	self.autocomplete:Dock(FILL)
 	self.autocomplete:DockMargin(4, 3, 4, 4) -- top margin is 3 to account for tab 1px border
 	self.autocomplete:SetZPos(3)
@@ -1001,12 +1001,12 @@ function PANEL:OnMousePressed(key)
 	if (key == MOUSE_RIGHT) then
 		local menu = DermaMenu()
 			menu:AddOption(L("chatNewTab"), function()
-				if (IsValid(ix.gui.chatTabCustomize)) then
-					ix.gui.chatTabCustomize:Remove()
+				if (IsValid(gr.gui.chatTabCustomize)) then
+					gr.gui.chatTabCustomize:Remove()
 				end
 
-				local panel = vgui.Create("ixChatboxTabCustomize")
-				panel.OnTabCreated = ix.util.Bind(self, self.OnTabCreated)
+				local panel = vgui.Create("grChatboxTabCustomize")
+				panel.OnTabCreated = gr.util.Bind(self, self.OnTabCreated)
 			end)
 
 			menu:AddOption(L("chatMarkRead"), function()
@@ -1024,7 +1024,7 @@ function PANEL:OnMousePressed(key)
 				self:SetSize(width, height)
 				self:SetPos(x, y)
 
-				ix.option.Set("chatPosition", "")
+				gr.option.Set("chatPosition", "")
 				hook.Run("ChatboxPositionChanged", x, y, width, height)
 			end)
 
@@ -1033,7 +1033,7 @@ function PANEL:OnMousePressed(key)
 					self.tabs:RemoveTab(id)
 				end
 
-				ix.option.Set("chatTabs", "")
+				gr.option.Set("chatTabs", "")
 			end)
 		menu:Open()
 		menu:MakePopup()
@@ -1131,7 +1131,7 @@ end
 function PANEL:GetTextEntryChatClass(text)
 	text = text or self.entry:GetText()
 
-	local chatType = ix.chat.Parse(LocalPlayer(), text, true)
+	local chatType = gr.chat.Parse(LocalPlayer(), text, true)
 
 	if (chatType and chatType != "ic") then
 		-- OOC is the only one with two slashes as its prefix, so we'll make a special case for it here
@@ -1139,7 +1139,7 @@ function PANEL:GetTextEntryChatClass(text)
 			return "ooc"
 		end
 
-		local class = ix.chat.classes[chatType]
+		local class = gr.chat.classes[chatType]
 
 		if (istable(class.prefix)) then
 			for _, v in ipairs(class.prefix) do
@@ -1174,7 +1174,7 @@ function PANEL:OnTextChanged(text)
 	end
 
 	local start, _, command = text:find("(/(%w+)%s)")
-	command = ix.command.list[tostring(command):utf8sub(2, tostring(command):utf8len() - 1):utf8lower()]
+	command = gr.command.list[tostring(command):utf8sub(2, tostring(command):utf8len() - 1):utf8lower()]
 
 	-- update preview if we've found a command
 	if (start == 1 and command) then
@@ -1227,18 +1227,18 @@ function PANEL:OnMessageSent()
 	local text = self.entry:GetText()
 
 	if (text:find("%S")) then
-		local lastEntry = ix.chat.history[#ix.chat.history]
+		local lastEntry = gr.chat.history[#gr.chat.history]
 
 		-- only add line to textentry history if it isn't the same message
 		if (lastEntry != text) then
-			if (#ix.chat.history >= 20) then
-				table.remove(ix.chat.history, 1)
+			if (#gr.chat.history >= 20) then
+				table.remove(gr.chat.history, 1)
 			end
 
-			ix.chat.history[#ix.chat.history + 1] = text
+			gr.chat.history[#gr.chat.history + 1] = text
 		end
 
-		net.Start("ixChatMessage")
+		net.Start("grChatMessage")
 			net.WriteString(text)
 		net.SendToServer()
 	end
@@ -1276,13 +1276,13 @@ end
 function PANEL:OnTabRightClick(button, tab, id)
 	local menu = DermaMenu()
 		menu:AddOption(L("chatCustomize"), function()
-			if (IsValid(ix.gui.chatTabCustomize)) then
-				ix.gui.chatTabCustomize:Remove()
+			if (IsValid(gr.gui.chatTabCustomize)) then
+				gr.gui.chatTabCustomize:Remove()
 			end
 
-			local panel = vgui.Create("ixChatboxTabCustomize")
+			local panel = vgui.Create("grChatboxTabCustomize")
 			panel:PopulateFromTab(id, tab:GetFilter())
-			panel.OnTabUpdated = ix.util.Bind(self, self.OnTabUpdated)
+			panel.OnTabUpdated = gr.util.Bind(self, self.OnTabUpdated)
 		end)
 
 		menu:AddSpacer()
@@ -1328,4 +1328,4 @@ function PANEL:AddMessage(...)
 	end
 end
 
-vgui.Register("ixChatbox", PANEL, "EditablePanel")
+vgui.Register("grChatbox", PANEL, "EditablePanel")

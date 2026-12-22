@@ -3,7 +3,7 @@ PLUGIN.name = "Application System"
 PLUGIN.author = "ZeMysticalTaco"
 PLUGIN.description = "Adds an immersive and realistic IC application system."
 
-ix.command.Add("ViewApplications", {
+gr.command.Add("ViewApplications", {
 	description = "Review the applications submitted at application terminals.",
 	adminOnly = true,
 	OnRun = function(self, client)
@@ -63,7 +63,7 @@ if (CLIENT) then
 		frame.TitleText = frame:Add("DLabel")
 		frame.TitleText:Dock(TOP)
 		frame.TitleText:SetContentAlignment(5)
-		frame.TitleText:SetFont("ixBigFont")
+		frame.TitleText:SetFont("grBigFont")
 		frame.TitleText:SetText("A Passing Letter.")
 		frame.TitleText:SizeToContents()
 		frame.EventText = frame:Add("DLabel")
@@ -71,7 +71,7 @@ if (CLIENT) then
 		frame.EventText:SetWrap(true)
 		frame.EventText:SetAutoStretchVertical(true)
 		frame.EventText:SetText(intro)
-		frame.EventText:SetFont("ixSmallFont")
+		frame.EventText:SetFont("grSmallFont")
 		frame.PanelList = frame:Add("DPanelList")
 		frame.PanelList:Dock(FILL)
 		frame.PanelList:EnableVerticalScrollbar(true)
@@ -80,7 +80,7 @@ if (CLIENT) then
 		frame.EventText2:SetWrap(true)
 		frame.EventText2:SetAutoStretchVertical(true)
 		frame.EventText2:SetText(letter)
-		frame.EventText2:SetFont("ixSmallFont")
+		frame.EventText2:SetFont("grSmallFont")
 		frame.PanelList:AddItem(frame.EventText)
 		frame.PanelList:AddItem(frame.EventText2)
 		frame.AcceptButton = frame:Add("DButton")
@@ -94,5 +94,5 @@ if (CLIENT) then
 	end)
 end
 
-ix.util.Include("cl_panels.lua")
-ix.util.Include("sv_plugin.lua")
+gr.util.Include("cl_panels.lua")
+gr.util.Include("sv_plugin.lua")

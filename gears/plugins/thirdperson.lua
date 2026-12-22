@@ -5,16 +5,16 @@ PLUGIN.name = "Third Person"
 PLUGIN.author = "Black Tea"
 PLUGIN.description = "Enables third person camera usage."
 
-ix.config.Add("thirdperson", false, "Allow Thirdperson in the server.", nil, {
+gr.config.Add("thirdperson", false, "Allow Thirdperson in the server.", nil, {
 	category = "server"
 })
 
 if (CLIENT) then
 	local function isHidden()
-		return !ix.config.Get("thirdperson")
+		return !gr.config.Get("thirdperson")
 	end
 
-	ix.option.Add("thirdpersonEnabled", ix.type.bool, false, {
+	gr.option.Add("thirdpersonEnabled", gr.type.bool, false, {
 		category = "thirdperson",
 		hidden = isHidden,
 		OnChanged = function(oldValue, value)
@@ -22,35 +22,35 @@ if (CLIENT) then
 		end
 	})
 
-	ix.option.Add("thirdpersonClassic", ix.type.bool, false, {
+	gr.option.Add("thirdpersonClassic", gr.type.bool, false, {
 		category = "thirdperson",
 		hidden = isHidden
 	})
 
-	ix.option.Add("thirdpersonVertical", ix.type.number, 10, {
+	gr.option.Add("thirdpersonVertical", gr.type.number, 10, {
 		category = "thirdperson", min = 0, max = 30,
 		hidden = isHidden
 	})
 
-	ix.option.Add("thirdpersonHorizontal", ix.type.number, 0, {
+	gr.option.Add("thirdpersonHorizontal", gr.type.number, 0, {
 		category = "thirdperson", min = -30, max = 30,
 		hidden = isHidden
 	})
 
-	ix.option.Add("thirdpersonDistance", ix.type.number, 50, {
+	gr.option.Add("thirdpersonDistance", gr.type.number, 50, {
 		category = "thirdperson", min = 0, max = 100,
 		hidden = isHidden
 	})
 
 
-	concommand.Add("ix_togglethirdperson", function()
-		local bEnabled = !ix.option.Get("thirdpersonEnabled", false)
+	concommand.Add("gr_togglethirdperson", function()
+		local bEnabled = !gr.option.Get("thirdpersonEnabled", false)
 
-		ix.option.Set("thirdpersonEnabled", bEnabled)
+		gr.option.Set("thirdpersonEnabled", bEnabled)
 	end)
 
 	local function isAllowed()
-		return ix.config.Get("thirdperson")
+		return gr.config.Get("thirdperson")
 	end
 
 	local playerMeta = FindMetaTable("Player")
@@ -60,15 +60,15 @@ if (CLIENT) then
 	function playerMeta:CanOverrideView()
 		local entity = Entity(self:GetLocalVar("ragdoll", 0))
 
-		if (IsValid(ix.gui.characterMenu) and !ix.gui.characterMenu:IsClosing() and ix.gui.characterMenu:IsVisible()) then
+		if (IsValid(gr.gui.characterMenu) and !gr.gui.characterMenu:IsClosing() and gr.gui.characterMenu:IsVisible()) then
 			return false
 		end
 
-		if (IsValid(ix.gui.menu) and ix.gui.menu:GetCharacterOverview()) then
+		if (IsValid(gr.gui.menu) and gr.gui.menu:GetCharacterOverview()) then
 			return false
 		end
 
-		if (ix.option.Get("thirdpersonEnabled", false) and
+		if (gr.option.Get("thirdpersonEnabled", false) and
 			!IsValid(self:GetVehicle()) and
 			isAllowed() and
 			IsValid(self) and
@@ -101,10 +101,10 @@ if (CLIENT) then
 			view = {}
 			traceData = {}
 				traceData.start = 	client:GetPos() + client:GetViewOffset() +
-									curAng:Up() * ix.option.Get("thirdpersonVertical", 10) +
-									curAng:Right() * ix.option.Get("thirdpersonHorizontal", 0) -
+									curAng:Up() * gr.option.Get("thirdpersonVertical", 10) +
+									curAng:Right() * gr.option.Get("thirdpersonHorizontal", 0) -
 									client:GetViewOffsetDucked() * .5 * crouchFactor
-				traceData.endpos = traceData.start - curAng:Forward() * ix.option.Get("thirdpersonDistance", 50)
+				traceData.endpos = traceData.start - curAng:Forward() * gr.option.Get("thirdpersonDistance", 50)
 				traceData.filter = client
 				traceData.ignoreworld = bNoclip
 				traceData.mins = traceMin
@@ -119,7 +119,7 @@ if (CLIENT) then
 				traceData2.filter = client
 				traceData2.ignoreworld = bNoclip
 
-			local bClassic = ix.option.Get("thirdpersonClassic", false)
+			local bClassic = gr.option.Get("thirdpersonClassic", false)
 
 			if (bClassic or owner:IsWepRaised() or
 				(owner:KeyDown(bit.bor(IN_FORWARD, IN_BACK, IN_MOVELEFT, IN_MOVERIGHT)) and owner:GetVelocity():Length() >= 10)) then

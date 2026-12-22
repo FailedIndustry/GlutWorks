@@ -1,4 +1,4 @@
--- Inventory placement (Inventory:CanItemFit, Inventory:Add and the ixInventoryMove and ixInventoryAction receivers,
+-- Inventory placement (Inventory:CanItemFit, Inventory:Add and the grInventoryMove and grInventoryAction receivers,
 -- our changes to Helix in UPSTREAM.md): an item sits wholly inside its grid, a position a caller or the client gives
 -- is checked like one the server finds, and a client's inventory messages are rate limited.
 
@@ -10,10 +10,10 @@ local ResetBot, GiveItem, Fresh, FILLER = Lib.ResetBot, Lib.GiveItem, Lib.Fresh,
 -- allowance of inventory messages is left as it is; otherwise it starts full.
 local function Move(bot, item, inventory, x, y, bKeepAllowance)
 	if (!bKeepAllowance) then
-		bot.ixItemNetTokens = nil
+		bot.grItemNetTokens = nil
 	end
 
-	ReceiveReads("ixInventoryMove", bot, {ReadUInt = {item.gridX, item.gridY, x, y, item.invID, inventory:GetID()}})
+	ReceiveReads("grInventoryMove", bot, {ReadUInt = {item.gridX, item.gridY, x, y, item.invID, inventory:GetID()}})
 end
 
 local function Where(item)
@@ -63,10 +63,10 @@ GWH.Check("inventory: a position given to Add is checked like a found one", func
 		local mine = GiveItem(own, FILLER)
 		local x, y = mine.gridX, mine.gridY
 
-		local other = ix.inventory.Create(2, 2, 2100300001)
+		local other = gr.inventory.Create(2, 2, 2100300001)
 		defer(function()
 			for _, v in pairs(other:GetItems()) do v:Remove() end
-			ix.item.inventories[other:GetID()] = nil
+			gr.item.inventories[other:GetID()] = nil
 		end)
 
 		local theirs = GiveItem(other, FILLER)
@@ -91,7 +91,7 @@ GWH.Check("inventory: a client's inventory messages are rate limited", function(
 	Scoped(function(defer)
 		ResetBot(bot)
 		defer(function()
-			bot.ixItemNetTokens, bot.ixItemNetTime = nil, nil
+			bot.grItemNetTokens, bot.grItemNetTime = nil, nil
 			Fresh(bot)
 		end)
 
@@ -107,7 +107,7 @@ GWH.Check("inventory: a client's inventory messages are rate limited", function(
 			end
 		end
 
-		local burst = ix.item.netBurst or 10
+		local burst = gr.item.netBurst or 10
 		local sent = burst + 5
 
 		if (#targets < sent) then
@@ -115,7 +115,7 @@ GWH.Check("inventory: a client's inventory messages are rate limited", function(
 		end
 
 		-- all in one tick: the first `burst` are handled, the rest refused
-		bot.ixItemNetTokens = nil
+		bot.grItemNetTokens = nil
 
 		for i = 1, sent do
 			Move(bot, item, own, targets[i][1], targets[i][2], true)
@@ -125,7 +125,7 @@ GWH.Check("inventory: a client's inventory messages are rate limited", function(
 			targets[burst][1] .. "," .. targets[burst][2])
 
 		-- a second later the allowance has refilled
-		bot.ixItemNetTime = CurTime() - 1
+		bot.grItemNetTime = CurTime() - 1
 		Move(bot, item, own, targets[sent][1], targets[sent][2], true)
 		Expect(fail, "a move a second later", Where(item), targets[sent][1] .. "," .. targets[sent][2])
 	end)

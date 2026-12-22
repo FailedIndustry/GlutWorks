@@ -112,7 +112,7 @@ function PLUGIN:DoPostBiosignalLoss(client)
 
 		for _, player in ipairs(player.GetAll()) do
 			if (player:IsCombine() and player != client and !player:GetNetVar("IsBiosignalGone")) then
-				ix.util.EmitQueuedSounds(player, soundQueue)
+				gr.util.EmitQueuedSounds(player, soundQueue)
 			end
 		end
 	end
@@ -148,7 +148,7 @@ function PLUGIN:SetPlayerBiosignal(client, bEnable)
 
 				for _, player in ipairs(player.GetAll()) do
 					if (player:IsCombine() and !player:GetNetVar("IsBiosignalGone")) then
-						ix.util.EmitQueuedSounds(player, soundQueue)
+						gr.util.EmitQueuedSounds(player, soundQueue)
 					end
 				end
 			else
@@ -176,7 +176,7 @@ function PLUGIN:DispatchRequestSignal(client, text)
 		if (player:IsCombine() and !player:GetNetVar("IsBiosignalGone")) then
 			players[#players + 1] = player
 
-			ix.util.EmitQueuedSounds(player, soundQueue)
+			gr.util.EmitQueuedSounds(player, soundQueue)
 		end
 	end
 

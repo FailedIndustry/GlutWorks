@@ -1,9 +1,9 @@
 local PLUGIN = PLUGIN
 
 function PLUGIN:SaveData()
-	ix.station.Save()
+	gr.station.Save()
 end
 
 function PLUGIN:LoadData()
-	ix.station.Load()
+	gr.station.Load()
 end

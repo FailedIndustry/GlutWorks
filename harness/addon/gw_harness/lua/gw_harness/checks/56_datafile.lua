@@ -163,7 +163,7 @@ GWH.Check("datafile: tiers, receivers and row ownership", function(fail)
 
 	local function RowCount(characterID)
 		local n = 0
-		local query = mysql:Select("ix_datafile")
+		local query = mysql:Select("gr_datafile")
 			query:Where("CharacterID", characterID)
 			query:Where("SteamID", steamID)
 			query:Callback(function(result) n = istable(result) and #result or 0 end)
@@ -173,7 +173,7 @@ GWH.Check("datafile: tiers, receivers and row ownership", function(fail)
 	end
 
 	for _, id in ipairs({900001, 900002}) do
-		local insert = mysql:Insert("ix_datafile")
+		local insert = mysql:Insert("gr_datafile")
 			insert:Insert("CharacterID", id)
 			insert:Insert("CharacterName", "gwh")
 			insert:Insert("SteamID", steamID)
@@ -193,7 +193,7 @@ GWH.Check("datafile: tiers, receivers and row ownership", function(fail)
 
 	deleted(target, 900002, false)
 
-	local cleanup = mysql:Delete("ix_datafile")
+	local cleanup = mysql:Delete("gr_datafile")
 		cleanup:Where("CharacterID", 900002)
 	cleanup:Execute()
 
@@ -211,7 +211,7 @@ local function File(client)
 end
 
 local function AddEntry(sender, target, category, text, points, characterID)
-	sender.ixNextDatafileEntry = nil
+	sender.grNextDatafileEntry = nil
 	S.Net("AddDatafileEntry", sender, {target, category, text, points, characterID})
 end
 
@@ -246,7 +246,7 @@ local function DatafileSetup(fail)
 	return bot, target, function()
 		Datafile:ClearDatafile(target)
 		Datafile:ClearDatafile(bot)
-		bot.ixNextDatafileEntry = nil
+		bot.grNextDatafileEntry = nil
 		S.RestoreWithFlags(bot, state)
 		S.RestoreWithFlags(target, targetState)
 	end
@@ -258,7 +258,7 @@ GWH.Check("schema review: datafile entries are capped and rate limited", functio
 
 	local count = #File(target)
 
-	bot.ixNextDatafileEntry = nil
+	bot.grNextDatafileEntry = nil
 	S.Net("AddDatafileEntry", bot, {target, "union", "first", "0"})
 
 	local notices = S.Notices(bot, function()
@@ -297,7 +297,7 @@ GWH.Check("schema review: a datafile row that does not parse is recreated", func
 
 	local characterID = target:GetCharacter():GetID()
 
-	local update = mysql:Update("ix_datafile")
+	local update = mysql:Update("gr_datafile")
 		update:Where("CharacterID", characterID)
 		update:Where("SteamID", target:SteamID())
 		update:Update("Datafile", "[{\"category\":\"uni")
@@ -310,7 +310,7 @@ GWH.Check("schema review: a datafile row that does not parse is recreated", func
 	else
 		local stored
 
-		local query = mysql:Select("ix_datafile")
+		local query = mysql:Select("gr_datafile")
 			query:Where("CharacterID", characterID)
 			query:Where("SteamID", target:SteamID())
 			query:Callback(function(result) stored = istable(result) and result[1] end)

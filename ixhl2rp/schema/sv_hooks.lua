@@ -7,7 +7,7 @@ function Schema:LoadData()
 	self:LoadCombineLocks()
 	self:LoadForceFields()
 
-	Schema.CombineObjectives = ix.data.Get("combineObjectives", {}, false, true)
+	Schema.CombineObjectives = gr.data.Get("combineObjectives", {}, false, true)
 end
 
 function Schema:SaveData()
@@ -28,12 +28,12 @@ function Schema:PlayerSwitchFlashlight(client, enabled)
 end
 
 function Schema:PlayerUse(client, entity)
-	if (IsValid(client.ixScanner)) then
+	if (IsValid(client.grScanner)) then
 		return false
 	end
 
-	if ((client:IsCombine() or client:Team() == FACTION_ADMIN) and entity:IsDoor() and IsValid(entity.ixLock) and client:KeyDown(IN_SPEED)) then
-		entity.ixLock:Toggle(client)
+	if ((client:IsCombine() or client:Team() == FACTION_ADMIN) and entity:IsDoor() and IsValid(entity.grLock) and client:KeyDown(IN_SPEED)) then
+		entity.grLock:Toggle(client)
 		return false
 	end
 
@@ -78,19 +78,19 @@ function Schema:PostPlayerLoadout(client)
 			client:SetHealth(150)
 			client:SetArmor(150)
 		elseif (client:IsScanner()) then
-			if (client.ixScanner:GetClass() == "npc_clawscanner") then
+			if (client.grScanner:GetClass() == "npc_clawscanner") then
 				client:SetHealth(200)
 				client:SetMaxHealth(200)
 			end
 
-			client.ixScanner:SetHealth(client:Health())
-			client.ixScanner:SetMaxHealth(client:GetMaxHealth())
+			client.grScanner:SetHealth(client:Health())
+			client.grScanner:SetMaxHealth(client:GetMaxHealth())
 			client:StripWeapons()
 		else
 			client:SetArmor(self:IsCombineRank(client:Name(), "RCT") and 50 or 100)
 		end
 
-		local factionTable = ix.faction.Get(client:Team())
+		local factionTable = gr.faction.Get(client:Team())
 
 		if (factionTable and factionTable.OnNameChanged) then
 			factionTable:OnNameChanged(client, "", client:GetCharacter():GetName())
@@ -99,8 +99,8 @@ function Schema:PostPlayerLoadout(client)
 end
 
 function Schema:PrePlayerLoadedCharacter(client, character, oldCharacter)
-	if (IsValid(client.ixScanner)) then
-		client.ixScanner:Remove()
+	if (IsValid(client.grScanner)) then
+		client.grScanner:Remove()
 	end
 end
 
@@ -123,7 +123,7 @@ function Schema:CharacterVarChanged(character, key, oldValue, value)
 
 	-- names can change on a character whose player is gone or has switched to another one
 	if (IsValid(client) and client:GetCharacter() == character) then
-		local factionTable = ix.faction.Get(client:Team())
+		local factionTable = gr.faction.Get(client:Team())
 
 		if (factionTable and factionTable.OnNameChanged) then
 			factionTable:OnNameChanged(client, oldValue, value)
@@ -132,7 +132,7 @@ function Schema:CharacterVarChanged(character, key, oldValue, value)
 end
 
 function Schema:PlayerFootstep(client, position, foot, soundName, volume)
-	local factionTable = ix.faction.Get(client:Team())
+	local factionTable = gr.faction.Get(client:Team())
 
 	if (factionTable.runSounds and client:IsRunning()) then
 		client:EmitSound(factionTable.runSounds[foot])
@@ -149,8 +149,8 @@ end
 
 function Schema:PlayerDeath(client, inflicter, attacker)
 	if (client:IsCombine()) then
-		if (IsValid(client.ixScanner) and client.ixScanner:Health() > 0) then
-			client.ixScanner:TakeDamage(999)
+		if (IsValid(client.grScanner) and client.grScanner:Health() > 0) then
+			client.grScanner:TakeDamage(999)
 		end
 
 		-- a plugin with its own biosignal system (cto) returns false and announces it itself
@@ -177,23 +177,23 @@ function Schema:PlayerDeath(client, inflicter, attacker)
 
 		for k, v in ipairs(player.GetAll()) do
 			if (v:IsCombine()) then
-				ix.util.EmitQueuedSounds(v, sounds, 2, nil, v == client and 100 or 80)
+				gr.util.EmitQueuedSounds(v, sounds, 2, nil, v == client and 100 or 80)
 			end
 		end
 	end
 end
 
 function Schema:PlayerNoClip(client)
-	if (IsValid(client.ixScanner)) then
+	if (IsValid(client.grScanner)) then
 		return false
 	end
 end
 
 function Schema:EntityTakeDamage(entity, dmgInfo)
-	if (IsValid(entity.ixPlayer) and entity.ixPlayer:IsScanner()) then
-		entity.ixPlayer:SetHealth( math.max(entity:Health(), 0) )
+	if (IsValid(entity.grPlayer) and entity.grPlayer:IsScanner()) then
+		entity.grPlayer:SetHealth( math.max(entity:Health(), 0) )
 
-		hook.Run("PlayerHurt", entity.ixPlayer, dmgInfo:GetAttacker(), entity.ixPlayer:Health(), dmgInfo:GetDamage())
+		hook.Run("PlayerHurt", entity.grPlayer, dmgInfo:GetAttacker(), entity.grPlayer:Health(), dmgInfo:GetDamage())
 	end
 end
 
@@ -202,7 +202,7 @@ function Schema:PlayerHurt(client, attacker, health, damage)
 		return
 	end
 
-	if (client:IsCombine() and (client.ixTraumaCooldown or 0) < CurTime()) then
+	if (client:IsCombine() and (client.grTraumaCooldown or 0) < CurTime()) then
 		local text = "External"
 
 		if (damage > 50) then
@@ -215,7 +215,7 @@ function Schema:PlayerHurt(client, attacker, health, damage)
 			client:AddCombineDisplayMessage("@cDroppingVitals", Color(255, 0, 0, 255))
 		end
 
-		client.ixTraumaCooldown = CurTime() + 15
+		client.grTraumaCooldown = CurTime() + 15
 	end
 end
 
@@ -262,8 +262,8 @@ function Schema:GetPlayerDeathSound(client)
 end
 
 function Schema:OnNPCKilled(npc, attacker, inflictor)
-	if (IsValid(npc.ixPlayer)) then
-		hook.Run("PlayerDeath", npc.ixPlayer, inflictor, attacker)
+	if (IsValid(npc.grPlayer)) then
+		hook.Run("PlayerDeath", npc.grPlayer, inflictor, attacker)
 	end
 end
 
@@ -294,7 +294,7 @@ function Schema:PlayerMessageSend(speaker, chatType, text, anonymous, receivers,
 							sounds[#sounds + 1] = "NPC_MetroPolice.Radio.Off"
 						end
 
-						ix.util.EmitQueuedSounds(speaker, sounds, nil, nil, volume)
+						gr.util.EmitQueuedSounds(speaker, sounds, nil, nil, volume)
 					end
 				end
 
@@ -336,31 +336,31 @@ local SCANNER_SOUNDS = {
 }
 
 function Schema:KeyPress(client, key)
-	if (IsValid(client.ixScanner) and (client.ixScannerDelay or 0) < CurTime()) then
+	if (IsValid(client.grScanner) and (client.grScannerDelay or 0) < CurTime()) then
 		local source
 
 		if (key == IN_USE) then
 			source = SCANNER_SOUNDS[math.random(1, #SCANNER_SOUNDS)]
-			client.ixScannerDelay = CurTime() + 1.75
+			client.grScannerDelay = CurTime() + 1.75
 		elseif (key == IN_RELOAD) then
 			source = "npc/scanner/scanner_talk"..math.random(1, 2)..".wav"
-			client.ixScannerDelay = CurTime() + 10
+			client.grScannerDelay = CurTime() + 10
 		elseif (key == IN_WALK) then
-			if (client:GetViewEntity() == client.ixScanner) then
+			if (client:GetViewEntity() == client.grScanner) then
 				client:SetViewEntity(NULL)
 			else
-				client:SetViewEntity(client.ixScanner)
+				client:SetViewEntity(client.grScanner)
 			end
 		end
 
 		if (source) then
-			client.ixScanner:EmitSound(source)
+			client.grScanner:EmitSound(source)
 		end
 	end
 end
 
 function Schema:PlayerSpawnObject(client)
-	if (client:IsRestricted() or IsValid(client.ixScanner)) then
+	if (client:IsRestricted() or IsValid(client.grScanner)) then
 		return false
 	end
 end
@@ -395,12 +395,12 @@ netstream.Hook("ViewDataUpdate", function(client, target, text)
 
 	if (hook.Run("CanPlayerEditData", client, target)) then
 		-- every edit is announced to all Combine
-		if ((client.ixNextDataEdit or 0) > CurTime()) then
+		if ((client.grNextDataEdit or 0) > CurTime()) then
 			client:NotifyLocalized("dataTooFast")
 			return
 		end
 
-		client.ixNextDataEdit = CurTime() + 2
+		client.grNextDataEdit = CurTime() + 2
 
 		local data = {
 			text = string.Trim(text:sub(1, 1000)),
@@ -418,21 +418,21 @@ netstream.Hook("ViewObjectivesUpdate", function(client, text)
 	end
 
 	-- every revision is saved to disk and announced to all Combine
-	if ((client.ixNextObjectivesEdit or 0) > CurTime()) then
+	if ((client.grNextObjectivesEdit or 0) > CurTime()) then
 		client:NotifyLocalized("objectivesTooFast")
 		return
 	end
 
-	client.ixNextObjectivesEdit = CurTime() + 5
+	client.grNextObjectivesEdit = CurTime() + 5
 
-	local date = ix.date.Get()
+	local date = gr.date.Get()
 	local data = {
 		text = text:sub(1, 1000),
 		lastEditPlayer = client:GetCharacter():GetName(),
-		lastEditDate = ix.date.GetSerialized(date)
+		lastEditDate = gr.date.GetSerialized(date)
 	}
 
-	ix.data.Set("combineObjectives", data, false, true)
+	gr.data.Set("combineObjectives", data, false, true)
 	Schema.CombineObjectives = data
 	Schema:AddCombineDisplayMessage("@cViewObjectivesFiller", nil, client, date:spanseconds())
 end)

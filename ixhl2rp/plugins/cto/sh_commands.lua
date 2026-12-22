@@ -26,7 +26,7 @@ do
 	local COMMAND = {}
 	COMMAND.description = "Remotely disable a Combine camera - IDs are shown on the HUD."
 	COMMAND.arguments = {
-		ix.type.number
+		gr.type.number
 	}
 
 	function COMMAND:OnRun(client, ID)
@@ -53,14 +53,14 @@ do
 		return HasCameraAuthority(client)
 	end
 
-	ix.command.Add("CameraDisable", COMMAND)
+	gr.command.Add("CameraDisable", COMMAND)
 end
 
 do
 	local COMMAND = {}
 	COMMAND.description = "Remotely enable a Combine camera - IDs are shown on the HUD."
 	COMMAND.arguments = {
-		ix.type.number
+		gr.type.number
 	}
 
 	function COMMAND:OnRun(client, ID)
@@ -87,14 +87,14 @@ do
 		return HasCameraAuthority(client)
 	end
 
-	ix.command.Add("CameraEnable", COMMAND)
+	gr.command.Add("CameraEnable", COMMAND)
 end
 
 do
 	local COMMAND = {}
 	COMMAND.description = "Update the sociostability status of the city."
 	COMMAND.arguments = {
-		ix.type.string
+		gr.type.string
 	}
 	COMMAND.argumentNames = {"Socio-Status (green | blue | yellow | red | black)"}
 
@@ -139,14 +139,14 @@ do
 		return HasCameraAuthority(client)
 	end
 
-	ix.command.Add("SetSocioStatus", COMMAND)
+	gr.command.Add("SetSocioStatus", COMMAND)
 end
 
 do
 	local COMMAND = {}
 	COMMAND.description = "Turn your biosignal on or off. Will alert all other units."
 	COMMAND.arguments = {
-		ix.type.bool
+		gr.type.bool
 	}
 
 	function COMMAND:OnRun(client, bEnable)
@@ -160,18 +160,18 @@ do
 	end
 
 	function COMMAND:OnCheckAccess(client)
-		return client:IsCombine() and ix.config.Get("useBiosignalSystem")
+		return client:IsCombine() and gr.config.Get("useBiosignalSystem")
 	end
 
-	ix.command.Add("SetBiosignalStatus", COMMAND)
+	gr.command.Add("SetBiosignalStatus", COMMAND)
 end
 
 do
 	local COMMAND = {}
 	COMMAND.description = "Turn a character's biosignal on or off. Will alert other units."
 	COMMAND.arguments = {
-		ix.type.player,
-		ix.type.bool
+		gr.type.player,
+		gr.type.bool
 	}
 
 	function COMMAND:OnRun(client, target, bEnable)
@@ -189,18 +189,18 @@ do
 	end
 
 	function COMMAND:OnCheckAccess(client)
-		return client:IsAdmin() and ix.config.Get("useBiosignalSystem")
+		return client:IsAdmin() and gr.config.Get("useBiosignalSystem")
 	end
 
-	ix.command.Add("CharSetBiosignalStatus", COMMAND)
+	gr.command.Add("CharSetBiosignalStatus", COMMAND)
 end
 
 do
 	local COMMAND = {}
 	COMMAND.description = "Set whether a Citizen has CID tags on their clothes."
 	COMMAND.arguments = {
-		ix.type.player,
-		ix.type.bool
+		gr.type.player,
+		gr.type.bool
 	}
 
 	function COMMAND:OnRun(client, target, hasTags)
@@ -217,8 +217,8 @@ do
 	end
 
 	function COMMAND:OnCheckAccess(client)
-		return client:IsAdmin() and ix.config.Get("useTagSystem")
+		return client:IsAdmin() and gr.config.Get("useTagSystem")
 	end
 
-	ix.command.Add("CharSetHasTags", COMMAND)
+	gr.command.Add("CharSetHasTags", COMMAND)
 end

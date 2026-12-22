@@ -10,7 +10,7 @@ CAMI.RegisterPrivilege({
 	MinAccess = "admin"
 })
 
-ix.util.Include("sh_config.lua")
-ix.util.Include("sh_commands.lua")
-ix.util.Include("sv_hooks.lua")
-ix.util.Include("cl_hooks.lua")
+gr.util.Include("sh_config.lua")
+gr.util.Include("sh_commands.lua")
+gr.util.Include("sv_hooks.lua")
+gr.util.Include("cl_hooks.lua")

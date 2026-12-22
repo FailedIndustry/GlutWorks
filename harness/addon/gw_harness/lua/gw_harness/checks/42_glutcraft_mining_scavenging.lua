@@ -24,7 +24,7 @@ local function WorldQuantity(uniqueID, center, radius)
 	local total, found = 0, {}
 
 	for _, entity in ipairs(ents.FindInSphere(center, radius)) do
-		local item, quantity = ix.stack.FromEntity(entity)
+		local item, quantity = gr.stack.FromEntity(entity)
 
 		if (item and item.uniqueID == uniqueID and !entity:IsMarkedForDeletion()) then
 			total = total + quantity
@@ -37,7 +37,7 @@ end
 
 local function RemoveWorldItems(center, radius)
 	for _, entity in ipairs(ents.FindInSphere(center, radius)) do
-		if (entity:GetClass() == "ix_item") then
+		if (entity:GetClass() == "gr_item") then
 			entity:Remove()
 		end
 	end
@@ -64,14 +64,14 @@ local function PlaceFromItem(bot, inventory, uniqueID)
 		local item = inventory:GetItemsByUniqueID(uniqueID)[1]
 		bot:SetEyeAngles(Angle(45, yaw, 0))
 
-		if (ix.item.PerformInventoryAction(bot, "place", item.id, inventory:GetID())) then
+		if (gr.item.PerformInventoryAction(bot, "place", item.id, inventory:GetID())) then
 			return true
 		end
 	end
 end
 
 local function NewestStation(stationID)
-	local found = ents.FindByClass("ix_station_" .. stationID)
+	local found = ents.FindByClass("gr_station_" .. stationID)
 
 	for i = #found, 1, -1 do
 		if (!found[i]:IsMarkedForDeletion()) then
@@ -81,41 +81,41 @@ local function NewestStation(stationID)
 end
 
 local function Choose(entity, bot, data)
-	bot.ixNextStationAction = 0
+	bot.grNextStationAction = 0
 	entity:OnOptionSelected(bot, "test", data)
 end
 
--- The steps of Helix's ixEntityMenuSelect receiver for a station (which has no OnSelect<option>).
--- Returns false when Helix's entity-menu gate (ix.menu.CanInteract) refused it.
+-- The steps of Helix's grEntityMenuSelect receiver for a station (which has no OnSelect<option>).
+-- Returns false when Helix's entity-menu gate (gr.menu.CanInteract) refused it.
 local function Select(entity, client, data)
-	if (!ix.menu.CanInteract(client, entity, "test", data)) then
+	if (!gr.menu.CanInteract(client, entity, "test", data)) then
 		return false
 	end
 
-	client.ixNextStationAction = 0
+	client.grNextStationAction = 0
 	entity:OnOptionSelected(client, "test", data)
 
 	return true
 end
 
 local function Fuel(entity)
-	return entity.ixSmelting and entity.ixSmelting.fuel or 0
+	return entity.grSmelting and entity.grSmelting.fuel or 0
 end
 
 local function Coal(inventory)
-	return ix.stack.Count(inventory, "coal")
+	return gr.stack.Count(inventory, "coal")
 end
 
 GWH.Check("stations: every station is a solid, frozen entity with its model", function(fail)
-	local stations = ix.plugin.list.ixcraft.craft.stations
+	local stations = gr.plugin.list.ixcraft.craft.stations
 	local count = 0
 
 	for stationID, station in SortedPairs(stations) do
-		local entity = ents.Create("ix_station_" .. stationID)
+		local entity = ents.Create("gr_station_" .. stationID)
 		entity:Spawn()
 		count = count + 1
 
-		if (entity:GetClass() != "ix_station_" .. stationID or entity:GetStationID() != stationID) then
+		if (entity:GetClass() != "gr_station_" .. stationID or entity:GetStationID() != stationID) then
 			fail(stationID .. ": wrong class or station ID " .. entity:GetClass() .. "/" .. entity:GetStationID())
 		end
 
@@ -131,18 +131,18 @@ GWH.Check("stations: every station is a solid, frozen entity with its model", fu
 			fail(stationID .. ": physics is not frozen")
 		end
 
-		if (tobool(station.smelting) != tobool(entity.ixSmelting)) then
+		if (tobool(station.smelting) != tobool(entity.grSmelting)) then
 			fail(stationID .. ": smelting state does not match the definition")
 		end
 
 		entity:Remove()
 	end
 
-	local base = ents.Create("ix_station")
+	local base = ents.Create("gr_station")
 	base:Spawn()
 
 	if (!base:IsMarkedForDeletion()) then
-		fail("the bare ix_station base did not remove itself")
+		fail("the bare gr_station base did not remove itself")
 		base:Remove()
 	end
 
@@ -163,8 +163,8 @@ GWH.Check("stations: placing from the item and picking up round-trips", function
 
 	local entity = NewestStation("workbench")
 
-	if (!IsValid(entity)) then return fail("no ix_station_workbench after placing") end
-	if (ix.stack.Count(inventory, "workbench") != 0) then fail("placing did not consume the item") end
+	if (!IsValid(entity)) then return fail("no gr_station_workbench after placing") end
+	if (gr.stack.Count(inventory, "workbench") != 0) then fail("placing did not consume the item") end
 	if (entity:GetOwnerCharacter() != bot:GetCharacter():GetID()) then fail("placed station is not owned by the placer") end
 
 	-- it is where the bot is looking: in front of it, resting on the floor
@@ -176,28 +176,28 @@ GWH.Check("stations: placing from the item and picking up round-trips", function
 	-- a player who did not place it cannot pick it up (bots are not admins)
 	entity:SetOwnerCharacter(entity:GetOwnerCharacter() + 1)
 	Choose(entity, bot, {action = "pickup"})
-	if (entity:IsMarkedForDeletion() or ix.stack.Count(inventory, "workbench") != 0) then fail("a non-owner picked the station up") end
+	if (entity:IsMarkedForDeletion() or gr.stack.Count(inventory, "workbench") != 0) then fail("a non-owner picked the station up") end
 	entity:SetOwnerCharacter(bot:GetCharacter():GetID())
 
 	Choose(entity, bot, {action = "pickup"})
 	if (!entity:IsMarkedForDeletion()) then fail("the owner could not pick the station up") end
-	if (ix.stack.Count(inventory, "workbench") != 1) then fail("picking up gave " .. ix.stack.Count(inventory, "workbench") .. " workbench items, expected 1") end
+	if (gr.stack.Count(inventory, "workbench") != 1) then fail("picking up gave " .. gr.stack.Count(inventory, "workbench") .. " workbench items, expected 1") end
 
 	-- picking up twice in the same frame must not give two items
 	Choose(entity, bot, {action = "pickup"})
-	if (ix.stack.Count(inventory, "workbench") != 1) then fail("the station was picked up twice") end
+	if (gr.stack.Count(inventory, "workbench") != 1) then fail("the station was picked up twice") end
 
 	-- a smelter keeps its contents through pickup and placing again
 	inventory:Add("smelter")
 	ClearItems(inventory, {"coal"})
-	ix.stack.Give(inventory, "coal", 1.5)
+	gr.stack.Give(inventory, "coal", 1.5)
 
 	if (!PlaceFromItem(bot, inventory, "smelter")) then
 		fail("the bot could not place a smelter")
 	else
 		local smelter = NewestStation("smelter")
 		Choose(smelter, bot, {action = "fuel", uniqueID = "coal"})
-		if (smelter.ixSmelting.fuel != 60) then fail("smelter fuel is " .. smelter.ixSmelting.fuel .. " after 1.5 kg coal, expected 60") end
+		if (smelter.grSmelting.fuel != 60) then fail("smelter fuel is " .. smelter.grSmelting.fuel .. " after 1.5 kg coal, expected 60") end
 
 		Choose(smelter, bot, {action = "pickup"})
 		local item = inventory:GetItemsByUniqueID("smelter")[1]
@@ -208,7 +208,7 @@ GWH.Check("stations: placing from the item and picking up round-trips", function
 			fail("the bot could not place the smelter again")
 		else
 			local again = NewestStation("smelter")
-			if (again.ixSmelting.fuel != 60) then fail("the placed-again smelter has fuel " .. again.ixSmelting.fuel .. ", expected 60") end
+			if (again.grSmelting.fuel != 60) then fail("the placed-again smelter has fuel " .. again.grSmelting.fuel .. ", expected 60") end
 			again:Remove()
 		end
 	end
@@ -216,7 +216,7 @@ GWH.Check("stations: placing from the item and picking up round-trips", function
 	ClearItems(inventory, {"workbench", "smelter", "coal"})
 end)
 
-GWH.Check("smelter: fuel and ore in, exact resources out, through ix.stack", function(fail)
+GWH.Check("smelter: fuel and ore in, exact resources out, through gr.stack", function(fail)
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
 
@@ -224,16 +224,16 @@ GWH.Check("smelter: fuel and ore in, exact resources out, through ix.stack", fun
 	local items = {"coal", "coal_ore", "iron_ore", "copper_ore", "iron4_junk", "iron5_junk", "iron", "copper"}
 	ClearItems(inventory, items)
 
-	local smelter = ix.station.Spawn("smelter", bot:GetPos() + bot:GetForward() * 48, angle_zero, 0)
-	local state = smelter.ixSmelting
+	local smelter = gr.station.Spawn("smelter", bot:GetPos() + bot:GetForward() * 48, angle_zero, 0)
+	local state = smelter.grSmelting
 	local config = smelter:GetStationTable().smelting
 
-	ix.stack.Give(inventory, "coal", 2)
-	ix.stack.Give(inventory, "coal_ore", 1)
-	ix.stack.Give(inventory, "iron_ore", 3.5)
-	ix.stack.Give(inventory, "copper_ore", 1)
-	ix.stack.Give(inventory, "iron4_junk", 1)
-	ix.stack.Give(inventory, "iron5_junk", 2)
+	gr.stack.Give(inventory, "coal", 2)
+	gr.stack.Give(inventory, "coal_ore", 1)
+	gr.stack.Give(inventory, "iron_ore", 3.5)
+	gr.stack.Give(inventory, "copper_ore", 1)
+	gr.stack.Give(inventory, "iron4_junk", 1)
+	gr.stack.Give(inventory, "iron5_junk", 2)
 
 	-- through the entity menu path, as a client choice arrives
 	Choose(smelter, bot, {action = "fuel", uniqueID = "coal"})
@@ -245,11 +245,11 @@ GWH.Check("smelter: fuel and ore in, exact resources out, through ix.stack", fun
 
 	-- 2 kg coal at 4 operations/kg and 1 kg coal ore at 2/kg, in tenths of an operation
 	if (state.fuel != 100) then fail("fuel is " .. state.fuel .. ", expected 100") end
-	if (ix.stack.Count(inventory, "coal") != 0 or ix.stack.Count(inventory, "coal_ore") != 0) then fail("fuel was not taken from the inventory") end
+	if (gr.stack.Count(inventory, "coal") != 0 or gr.stack.Count(inventory, "coal_ore") != 0) then fail("fuel was not taken from the inventory") end
 
 	-- whole operations only: 3 of the 3.5 kg iron ore
-	if (!Near(ix.stack.Count(inventory, "iron_ore"), 0.5)) then fail("iron ore left is " .. ix.stack.Count(inventory, "iron_ore") .. ", expected 0.5") end
-	if (ix.stack.Count(inventory, "iron4_junk") != 0 or ix.stack.Count(inventory, "iron5_junk") != 0) then fail("junk was not taken") end
+	if (!Near(gr.stack.Count(inventory, "iron_ore"), 0.5)) then fail("iron ore left is " .. gr.stack.Count(inventory, "iron_ore") .. ", expected 0.5") end
+	if (gr.stack.Count(inventory, "iron4_junk") != 0 or gr.stack.Count(inventory, "iron5_junk") != 0) then fail("junk was not taken") end
 
 	local expectedQueue = {{"iron_ore", 3}, {"iron4_junk", 1}, {"copper_ore", 1}, {"iron5_junk", 2}}
 	if (util.TableToJSON(state.queue) != util.TableToJSON(expectedQueue)) then fail("queue is " .. util.TableToJSON(state.queue)) end
@@ -266,27 +266,27 @@ GWH.Check("smelter: fuel and ore in, exact resources out, through ix.stack", fun
 	-- out of range
 	local position = smelter:GetPos()
 	smelter:SetPos(position + Vector(0, 0, 4000))
-	ix.stack.Give(inventory, "iron_ore", 1)
+	gr.stack.Give(inventory, "iron_ore", 1)
 	Choose(smelter, bot, {action = "smelt", uniqueID = "iron_ore"})
-	if (!Near(ix.stack.Count(inventory, "iron_ore"), 1.5)) then fail("a choice from out of range was accepted") end
+	if (!Near(gr.stack.Count(inventory, "iron_ore"), 1.5)) then fail("a choice from out of range was accepted") end
 	smelter:SetPos(position)
 	ClearItems(inventory, {"iron_ore"})
 
 	-- it takes time: a partial operation produces nothing
-	if (ix.smelting.Advance(smelter, config.time - 1) != 0 or next(state.output)) then fail("output appeared before an operation finished") end
+	if (gr.smelting.Advance(smelter, config.time - 1) != 0 or next(state.output)) then fail("output appeared before an operation finished") end
 	if (smelter:GetSmeltEnd() <= CurTime()) then fail("the smelter does not report that it is working") end
 
-	if (ix.smelting.Advance(smelter, 1) != 1 or state.output.iron != 5 or state.fuel != 90) then
+	if (gr.smelting.Advance(smelter, 1) != 1 or state.output.iron != 5 or state.fuel != 90) then
 		fail("the first operation did not give 0.5 kg iron for one operation of fuel: " .. util.TableToJSON(state))
 	end
 
-	ix.smelting.Advance(smelter, config.time + 6)
+	gr.smelting.Advance(smelter, config.time + 6)
 	if (state.progress != 6) then fail("progress is " .. state.progress .. ", expected 6") end
 	if (state.output.iron != 10) then fail("after two operations iron is " .. tostring(state.output.iron) .. " tenths, expected 10") end
 	if (state.fuel != 80) then fail("after two operations fuel is " .. state.fuel .. ", expected 80") end
 
 	-- everything else: 1 iron ore, the fridge door, the copper ore, two cans = 5 more operations
-	local completed = ix.smelting.Advance(smelter, config.time * 10)
+	local completed = gr.smelting.Advance(smelter, config.time * 10)
 	if (completed != 5) then fail("completed " .. completed .. " operations, expected 5") end
 
 	-- 3 x 0.5 iron + 1.5 (door) + 2 x 0.2 (cans) = 3.4 kg iron; 0.5 kg copper; 7 operations of fuel used
@@ -295,29 +295,29 @@ GWH.Check("smelter: fuel and ore in, exact resources out, through ix.stack", fun
 	if (smelter:GetSmeltEnd() != 0) then fail("an idle smelter reports that it is working") end
 
 	-- without input or fuel nothing happens
-	if (ix.smelting.Advance(smelter, 100) != 0) then fail("an empty smelter ran") end
+	if (gr.smelting.Advance(smelter, 100) != 0) then fail("an empty smelter ran") end
 
-	local queued, output = ix.smelting.Decode(smelter:GetSmeltContents())
+	local queued, output = gr.smelting.Decode(smelter:GetSmeltContents())
 	if (#queued != 0 or output.iron != 34 or output.copper != 5) then fail("networked contents are " .. smelter:GetSmeltContents()) end
 
 	Choose(smelter, bot, {action = "collect"})
-	if (!Near(ix.stack.Count(inventory, "iron"), 3.4) or !Near(ix.stack.Count(inventory, "copper"), 0.5)) then
-		fail("collected iron " .. ix.stack.Count(inventory, "iron") .. ", copper " .. ix.stack.Count(inventory, "copper"))
+	if (!Near(gr.stack.Count(inventory, "iron"), 3.4) or !Near(gr.stack.Count(inventory, "copper"), 0.5)) then
+		fail("collected iron " .. gr.stack.Count(inventory, "iron") .. ", copper " .. gr.stack.Count(inventory, "copper"))
 	end
 	if (next(state.output)) then fail("output left after collecting: " .. util.TableToJSON(state.output)) end
 
 	-- capacity: the smelter holds 20 operations of fuel; 30 tenths are in, so 4.25 kg coal fits, taken as 4.2 kg
-	ix.stack.Give(inventory, "coal", 10)
+	gr.stack.Give(inventory, "coal", 10)
 	Choose(smelter, bot, {action = "fuel", uniqueID = "coal"})
-	if (state.fuel != 198 or !Near(ix.stack.Count(inventory, "coal"), 5.8)) then
-		fail("fuel capacity: fuel " .. state.fuel .. ", coal left " .. ix.stack.Count(inventory, "coal"))
+	if (state.fuel != 198 or !Near(gr.stack.Count(inventory, "coal"), 5.8)) then
+		fail("fuel capacity: fuel " .. state.fuel .. ", coal left " .. gr.stack.Count(inventory, "coal"))
 	end
 
 	-- a full output store pauses smelting until it is collected
 	state.output = {iron = config.output * 10}
-	ix.stack.Give(inventory, "iron_ore", 1)
+	gr.stack.Give(inventory, "iron_ore", 1)
 	Choose(smelter, bot, {action = "smelt", uniqueID = "iron_ore"})
-	if (ix.smelting.Advance(smelter, 100) != 0) then fail("smelted with a full output store") end
+	if (gr.smelting.Advance(smelter, 100) != 0) then fail("smelted with a full output store") end
 
 	smelter:Remove()
 	ClearItems(inventory, items)
@@ -333,8 +333,8 @@ GWH.Check("smelter: a choice that goes through is heard, not announced; a refusa
 	local items = {"coal", "iron_ore", "iron", Lib.FILLER}
 	ClearItems(inventory, items)
 
-	local smelter = ix.station.Spawn("smelter", bot:GetPos() + bot:GetForward() * 48, angle_zero, 0)
-	local state = smelter.ixSmelting
+	local smelter = gr.station.Spawn("smelter", bot:GetPos() + bot:GetForward() * 48, angle_zero, 0)
+	local state = smelter.grSmelting
 
 	Scoped(function(defer)
 		defer(function()
@@ -346,8 +346,8 @@ GWH.Check("smelter: a choice that goes through is heard, not announced; a refusa
 			return Lib.Capture(bot, function() Choose(smelter, bot, data) end).texts
 		end
 
-		ix.stack.Give(inventory, "coal", 1)
-		ix.stack.Give(inventory, "iron_ore", 1)
+		gr.stack.Give(inventory, "coal", 1)
+		gr.stack.Give(inventory, "iron_ore", 1)
 
 		Lib.Expect(fail, "fuel added: nothing said", Said({action = "fuel", uniqueID = "coal"}), "")
 		if (state.fuel <= 0) then fail("the fuel did not go in") end
@@ -360,7 +360,7 @@ GWH.Check("smelter: a choice that goes through is heard, not announced; a refusa
 
 		state.output = {iron = 5}
 		Lib.Expect(fail, "collected: nothing said", Said({action = "collect"}), "")
-		if (!Near(ix.stack.Count(inventory, "iron"), 0.5)) then fail("the output was not collected") end
+		if (!Near(gr.stack.Count(inventory, "iron"), 0.5)) then fail("the output was not collected") end
 
 		-- what does not fit stays, and that is said (no iron held for it to merge into)
 		ClearItems(inventory, {"iron"})
@@ -372,23 +372,23 @@ end)
 
 GWH.Check("smelter: Examine says its state in words, with no seconds", function(fail)
 	local bot = GWH.Bot()
-	if (!bot or !ix.smelting.DescribeState) then return fail("no bot or ix.smelting.DescribeState") end
+	if (!bot or !gr.smelting.DescribeState) then return fail("no bot or gr.smelting.DescribeState") end
 
-	local interaction = ix.plugin.list.interaction
+	local interaction = gr.plugin.list.interaction
 
 	Scoped(function(defer)
-		local smelter = ix.station.Spawn("smelter", bot:GetPos() + Vector(0, 0, 700), angle_zero, 0)
+		local smelter = gr.station.Spawn("smelter", bot:GetPos() + Vector(0, 0, 700), angle_zero, 0)
 		defer(function() if (IsValid(smelter)) then smelter:Remove() end end)
 
 		local config = smelter:GetStationTable().smelting
 
 		-- what Examine prints: the station's name and description, then the smelter's rows
 		local function Examine(state)
-			ix.smelting.Restore(smelter, state)
+			gr.smelting.Restore(smelter, state)
 
 			local rows = {{id = "name", text = "Smelter"}, {id = "description", text = "A conventional smeltery."}}
 
-			for _, row in ipairs(ix.smelting.DescribeState(smelter)) do
+			for _, row in ipairs(gr.smelting.DescribeState(smelter)) do
 				rows[#rows + 1] = row
 			end
 
@@ -443,7 +443,7 @@ GWH.Check("smelter: Examine says its state in words, with no seconds", function(
 		Says("no fuel", stalled, "There is no fuel.")
 
 		-- the last load done: a sound at the smelter, and it stops burning
-		ix.smelting.Restore(smelter, {fuel = 20, queue = {{"iron_ore", 1}}})
+		gr.smelting.Restore(smelter, {fuel = 20, queue = {{"iron_ore", 1}}})
 
 		local sounds = {}
 		local meta = FindMetaTable("Entity")
@@ -453,14 +453,14 @@ GWH.Check("smelter: Examine says its state in words, with no seconds", function(
 				if (entity == smelter) then sounds[#sounds + 1] = name end
 			end)
 
-			ix.smelting.Advance(smelter, config.time)
+			gr.smelting.Advance(smelter, config.time)
 		end)
 
-		Lib.Expect(fail, "finish sound", sounds[1], ix.smelting.finishSound)
+		Lib.Expect(fail, "finish sound", sounds[1], gr.smelting.finishSound)
 		Lib.Expect(fail, "stopped burning", smelter:GetSmeltEnd(), 0)
 
-		if (!file.Exists("sound/" .. tostring(ix.smelting.finishSound), "GAME")) then
-			fail("the finish sound " .. tostring(ix.smelting.finishSound) .. " is not in the game's content")
+		if (!file.Exists("sound/" .. tostring(gr.smelting.finishSound), "GAME")) then
+			fail("the finish sound " .. tostring(gr.smelting.finishSound) .. " is not in the game's content")
 		end
 	end)
 end)
@@ -469,7 +469,7 @@ GWH.Check("ore node: stages give their ore and the node respawns", function(fail
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
 
-	local node = ents.Create("ix_orenode_iron")
+	local node = ents.Create("gr_orenode_iron")
 	node:SetPos(bot:GetPos() + Vector(0, 0, 400))
 	node:Spawn()
 
@@ -492,7 +492,7 @@ GWH.Check("ore node: stages give their ore and the node respawns", function(fail
 	if (expected != 9) then fail("a node yields " .. expected .. " kg, expected 9") end
 	if (!node:IsDepleted() or !node:GetNoDraw()) then fail("the node is not depleted after its last stage") end
 
-	local delay = ix.config.Get("oreNodeRespawnTime")
+	local delay = gr.config.Get("oreNodeRespawnTime")
 	if (!node.respawnAt or math.abs(node.respawnAt - (os.time() + delay)) > 2) then fail("respawn time is not the configured delay") end
 
 	Damage(node, 1000, bot)
@@ -518,7 +518,7 @@ GWH.Check("scavenge props: physics, yields and respawn", function(fail)
 	ClearItems(inventory, {"blowtorch"})
 	inventory:Add("blowtorch")
 
-	for _, class in ipairs({"ix_barrel", "ix_bench", "ix_chair", "ix_pallet"}) do
+	for _, class in ipairs({"gr_barrel", "gr_bench", "gr_chair", "gr_pallet"}) do
 		local stored = scripted_ents.Get(class)
 		local prop = ents.Create(class)
 		prop:SetPos(bot:GetPos() + Vector(0, 0, 400))
@@ -562,7 +562,7 @@ GWH.Check("richness: harvests spend it, yields scale with it, the floor depletes
 	ClearItems(inventory, {"blowtorch"})
 
 	-- ore at half richness: the first stage gives half, and breaking it spends richness
-	local node = ents.Create("ix_orenode_iron")
+	local node = ents.Create("gr_orenode_iron")
 	node:SetPos(bot:GetPos() + Vector(0, 0, 500))
 	node:Spawn()
 	node.richness = 0.5
@@ -592,7 +592,7 @@ GWH.Check("richness: harvests spend it, yields scale with it, the floor depletes
 	node:Think()
 	if (!node:IsDepleted()) then fail("a node below its floor regrew on the respawn timer alone") end
 
-	node.lastHarvest = os.time() - ix.config.Get("oreRichnessRegen", 7200)
+	node.lastHarvest = os.time() - gr.config.Get("oreRichnessRegen", 7200)
 	if (!Near(node:GetRichness(), 1, 0.01)) then fail("a full regen gap gave richness " .. node:GetRichness()) end
 	node:Think()
 	if (node:IsDepleted() or node:GetStage() != 1) then fail("a regrown node did not refill") end
@@ -600,7 +600,7 @@ GWH.Check("richness: harvests spend it, yields scale with it, the floor depletes
 	node:Remove()
 
 	-- a wood prop at half richness gives half its scrap (never nothing)
-	local pallet = ents.Create("ix_pallet")
+	local pallet = ents.Create("gr_pallet")
 	pallet:SetPos(bot:GetPos() + Vector(0, 0, 500))
 	pallet:Spawn()
 	pallet.richness = 0.5
@@ -613,7 +613,7 @@ GWH.Check("richness: harvests spend it, yields scale with it, the floor depletes
 	pallet:Remove()
 
 	-- the metal drum ignores a tool-less player entirely, then breaks for a carried blowtorch
-	local barrel = ents.Create("ix_barrel")
+	local barrel = ents.Create("gr_barrel")
 	barrel:SetPos(bot:GetPos() + Vector(0, 0, 500))
 	barrel:Spawn()
 	center = barrel:WorldSpaceCenter()
@@ -634,16 +634,16 @@ GWH.Check("richness: harvests spend it, yields scale with it, the floor depletes
 	ClearItems(inventory, {"blowtorch"})
 
 	-- a save record from before richness (no richness keys at all) loads full
-	local mining = ix.plugin.list.mining
+	local mining = gr.plugin.list.mining
 	local saved = mining:GetData()
 	local spot = bot:GetPos() + Vector(0, 0, 900)
-	mining:SetData({{class = "ix_orenode_tin", pos = spot, ang = angle_zero, stage = 1, health = 200}})
-	ix.data.stored.mining = nil
+	mining:SetData({{class = "gr_orenode_tin", pos = spot, ang = angle_zero, stage = 1, health = 200}})
+	gr.data.stored.mining = nil
 	mining:LoadData()
 
 	local loaded
 
-	for _, entity in ipairs(ents.FindByClass("ix_orenode_tin")) do
+	for _, entity in ipairs(ents.FindByClass("gr_orenode_tin")) do
 		if (!entity:IsMarkedForDeletion() and entity:GetPos():Distance(spot) < 1) then loaded = entity end
 	end
 
@@ -654,39 +654,39 @@ GWH.Check("richness: harvests spend it, yields scale with it, the floor depletes
 	end
 
 	if (loaded) then loaded:Remove() end
-	timer.Remove("ixMiningSave")
+	timer.Remove("grMiningSave")
 	mining:SetData(saved)
 end)
 
 GWH.Check("persistence: stations, smelter contents, nodes and props survive save and load", function(fail)
 	local bot = GWH.Bot()
 	local origin = (IsValid(bot) and bot:GetPos() or vector_origin) + Vector(0, 0, 600)
-	local glutcraft, mining, scavenging = ix.plugin.list.glutcraft, ix.plugin.list.mining, ix.plugin.list.scavenging
+	local glutcraft, mining, scavenging = gr.plugin.list.glutcraft, gr.plugin.list.mining, gr.plugin.list.scavenging
 
-	local workbench = ix.station.Spawn("workbench", origin, Angle(0, 90, 0), 1234)
-	local smelter = ix.station.Spawn("smelter", origin + Vector(100, 0, 0), Angle(0, 45, 0), 5678)
-	ix.smelting.Restore(smelter, {fuel = 37, queue = {{"iron_ore", 2}, {"iron4_junk", 1}}, output = {iron = 15}, progress = 4})
+	local workbench = gr.station.Spawn("workbench", origin, Angle(0, 90, 0), 1234)
+	local smelter = gr.station.Spawn("smelter", origin + Vector(100, 0, 0), Angle(0, 45, 0), 5678)
+	gr.smelting.Restore(smelter, {fuel = 37, queue = {{"iron_ore", 2}, {"iron4_junk", 1}}, output = {iron = 15}, progress = 4})
 
-	local node = ents.Create("ix_orenode_copper")
+	local node = ents.Create("gr_orenode_copper")
 	node:SetPos(origin + Vector(200, 0, 0))
 	node:Spawn()
 	node:SetStage(3)
 	node:ApplyStage()
 	node.nodeHealth = 50
 
-	local depleted = ents.Create("ix_orenode_coal")
+	local depleted = ents.Create("gr_orenode_coal")
 	depleted:SetPos(origin + Vector(300, 0, 0))
 	depleted:Spawn()
 	depleted:Deplete(os.time() + 777)
 
-	local barrel = ents.Create("ix_barrel")
+	local barrel = ents.Create("gr_barrel")
 	barrel:SetPos(origin + Vector(400, 0, 0))
 	barrel:Spawn()
 	barrel:Deplete(os.time() + 555)
 
 	local expected = {
-		{workbench, "ix_station_workbench"}, {smelter, "ix_station_smelter"}, {node, "ix_orenode_copper"},
-		{depleted, "ix_orenode_coal"}, {barrel, "ix_barrel"}
+		{workbench, "gr_station_workbench"}, {smelter, "gr_station_smelter"}, {node, "gr_orenode_copper"},
+		{depleted, "gr_orenode_coal"}, {barrel, "gr_barrel"}
 	}
 
 	for _, v in ipairs(expected) do v[3] = v[1]:GetPos() end
@@ -706,7 +706,7 @@ GWH.Check("persistence: stations, smelter contents, nodes and props survive save
 	end
 
 	for _, key in ipairs({"glutcraft", "mining", "scavenging"}) do
-		ix.data.stored[key] = nil
+		gr.data.stored[key] = nil
 	end
 
 	glutcraft:LoadData()
@@ -725,26 +725,26 @@ GWH.Check("persistence: stations, smelter contents, nodes and props survive save
 		if (!restored[v[2]]) then fail(v[2] .. " was not restored at its position") end
 	end
 
-	local w, s = restored.ix_station_workbench, restored.ix_station_smelter
+	local w, s = restored.gr_station_workbench, restored.gr_station_smelter
 
 	if (w and (w:GetOwnerCharacter() != 1234 or math.abs(w:GetAngles().y - 90) > 1)) then fail("workbench owner or angle not restored") end
 
 	if (s) then
-		local state = s.ixSmelting
+		local state = s.grSmelting
 		local json = util.TableToJSON({state.fuel, state.queue, state.output, state.progress})
 
 		if (json != util.TableToJSON({37, {{"iron_ore", 2}, {"iron4_junk", 1}}, {iron = 15}, 4})) then fail("smelter contents restored as " .. json) end
 		if (s:GetOwnerCharacter() != 5678) then fail("smelter owner not restored") end
-		if (!ix.smelting.entities[s]) then fail("restored smelter is not ticking") end
+		if (!gr.smelting.entities[s]) then fail("restored smelter is not ticking") end
 	end
 
-	local n = restored.ix_orenode_copper
+	local n = restored.gr_orenode_copper
 	if (n and (n:GetStage() != 3 or n.nodeHealth != 50 or n:IsDepleted())) then fail("ore node stage/health not restored") end
 
-	local d = restored.ix_orenode_coal
+	local d = restored.gr_orenode_coal
 	if (d and (!d:IsDepleted() or math.abs(d.respawnAt - (os.time() + 777)) > 2 or !d:GetNoDraw())) then fail("depleted node not restored as depleted") end
 
-	local b = restored.ix_barrel
+	local b = restored.gr_barrel
 	if (b and (!b:IsDepleted() or math.abs(b.respawnAt - (os.time() + 555)) > 2)) then fail("scavenged barrel not restored as scavenged") end
 
 	for _, entity in ents.Iterator() do
@@ -756,7 +756,7 @@ end)
 
 GWH.Check("world review: station options refuse a downed player", function(fail)
 	local bot = GWH.Bot()
-	if (!bot or !ix.station) then return fail("no bot or ix.station") end
+	if (!bot or !gr.station) then return fail("no bot or gr.station") end
 
 	local inventory = bot:GetCharacter():GetInventory()
 
@@ -767,9 +767,9 @@ GWH.Check("world review: station options refuse a downed player", function(fail)
 
 		ResetBot(bot)
 		RemoveAll(inventory, "coal")
-		ix.stack.Give(inventory, "coal", 4)
+		gr.stack.Give(inventory, "coal", 4)
 
-		local smelter = ix.station.Spawn("smelter", bot:GetPos() + Vector(0, 0, 600), angle_zero, bot:GetCharacter():GetID())
+		local smelter = gr.station.Spawn("smelter", bot:GetPos() + Vector(0, 0, 600), angle_zero, bot:GetCharacter():GetID())
 		if (!IsValid(smelter)) then return fail("could not spawn a smelter") end
 		defer(function() smelter:Remove() end)
 
@@ -792,7 +792,7 @@ end)
 
 GWH.Check("world review: station options reach the whole large smelter", function(fail)
 	local bot = GWH.Bot()
-	if (!bot or !ix.station) then return fail("no bot or ix.station") end
+	if (!bot or !gr.station) then return fail("no bot or gr.station") end
 
 	local inventory = bot:GetCharacter():GetInventory()
 	local detail = {}
@@ -804,9 +804,9 @@ GWH.Check("world review: station options reach the whole large smelter", functio
 
 		ResetBot(bot)
 		RemoveAll(inventory, "coal")
-		ix.stack.Give(inventory, "coal", 10)
+		gr.stack.Give(inventory, "coal", 10)
 
-		local smelter = ix.station.Spawn("large_smelter", bot:GetPos() + Vector(0, 0, 800), angle_zero, 0)
+		local smelter = gr.station.Spawn("large_smelter", bot:GetPos() + Vector(0, 0, 800), angle_zero, 0)
 		if (!IsValid(smelter)) then return fail("could not spawn a large smelter") end
 		defer(function() smelter:Remove() end)
 
@@ -851,8 +851,8 @@ GWH.Check("world review: station options reach the whole large smelter", functio
 		prop:Spawn()
 		defer(function() prop:Remove() end)
 
-		if (ix.menu.CanInteract(bot, prop, "test", {})) then
-			fail("a prop 300 units away passes ix.menu.CanInteract")
+		if (gr.menu.CanInteract(bot, prop, "test", {})) then
+			fail("a prop 300 units away passes gr.menu.CanInteract")
 		end
 	end)
 
@@ -871,11 +871,11 @@ GWH.Check("world review: stations, ore nodes and props are kept out of Helix per
 
 		local classes = {}
 
-		for stationID in SortedPairs(ix.plugin.list.ixcraft.craft.stations) do
-			classes[#classes + 1] = "ix_station_" .. stationID
+		for stationID in SortedPairs(gr.plugin.list.ixcraft.craft.stations) do
+			classes[#classes + 1] = "gr_station_" .. stationID
 		end
 
-		for _, class in ipairs({"ix_orenode_coal", "ix_orenode_iron", "ix_barrel", "ix_pallet"}) do
+		for _, class in ipairs({"gr_orenode_coal", "gr_orenode_iron", "gr_barrel", "gr_pallet"}) do
 			classes[#classes + 1] = class
 		end
 
@@ -895,8 +895,8 @@ end)
 
 GWH.Check("world review: spawn-menu stations, nodes and props are saved", function(fail)
 	local bot = GWH.Bot()
-	local mining, scavenging = ix.plugin.list.mining, ix.plugin.list.scavenging
-	if (!bot or !ix.station or !mining or !scavenging) then return fail("no bot or plugins") end
+	local mining, scavenging = gr.plugin.list.mining, gr.plugin.list.scavenging
+	if (!bot or !gr.station or !mining or !scavenging) then return fail("no bot or plugins") end
 
 	local detail = {}
 
@@ -908,7 +908,7 @@ GWH.Check("world review: spawn-menu stations, nodes and props are saved", functi
 		local trace = {HitPos = position, HitNormal = Vector(0, 0, 1), Hit = true}
 		local workbench
 
-		for _, v in ipairs({{"ix_station_workbench", "ixStationSave"}, {"ix_orenode_iron", "ixMiningSave"}, {"ix_barrel", "ixScavengingSave"}}) do
+		for _, v in ipairs({{"gr_station_workbench", "grStationSave"}, {"gr_orenode_iron", "grMiningSave"}, {"gr_barrel", "grScavengingSave"}}) do
 			timer.Remove(v[2])
 
 			local entity = scripted_ents.Get(v[1]):SpawnFunction(bot, trace, v[1])
@@ -929,21 +929,21 @@ GWH.Check("world review: spawn-menu stations, nodes and props are saved", functi
 
 		local spot = workbench:GetPos()
 
-		ix.station.Save()
+		gr.station.Save()
 
 		local old = {}
 
-		for _, entity in ipairs(Live("ix_station_workbench")) do
+		for _, entity in ipairs(Live("gr_station_workbench")) do
 			old[entity] = true
 			entity:Remove()
 		end
 
-		ix.data.stored.glutcraft = nil
-		ix.station.Load()
+		gr.data.stored.glutcraft = nil
+		gr.station.Load()
 
 		local copies = 0
 
-		for _, entity in ipairs(Live("ix_station_workbench")) do
+		for _, entity in ipairs(Live("gr_station_workbench")) do
 			if (!old[entity] and entity:GetPos():Distance(spot) < 1) then
 				copies = copies + 1
 				defer(function() entity:Remove() end)
@@ -955,14 +955,14 @@ GWH.Check("world review: spawn-menu stations, nodes and props are saved", functi
 		if (copies != 1) then fail("the spawned workbench came back " .. copies .. " times after a save and load") end
 	end)
 
-	ix.station.Save()
+	gr.station.Save()
 
 	return detail
 end)
 
 GWH.Check("world review: records that cannot be spawned are kept on save", function(fail)
-	local glutcraft, mining, scavenging = ix.plugin.list.glutcraft, ix.plugin.list.mining, ix.plugin.list.scavenging
-	if (!glutcraft or !mining or !scavenging or !ix.station) then return fail("no plugins") end
+	local glutcraft, mining, scavenging = gr.plugin.list.glutcraft, gr.plugin.list.mining, gr.plugin.list.scavenging
+	if (!glutcraft or !mining or !scavenging or !gr.station) then return fail("no plugins") end
 
 	local function Has(data, key, value)
 		for _, v in ipairs(data) do
@@ -971,12 +971,12 @@ GWH.Check("world review: records that cannot be spawned are kept on save", funct
 	end
 
 	local cases = {
-		{plugin = glutcraft, key = "station", value = "gw_renamed_station", load = ix.station.Load, save = ix.station.Save,
+		{plugin = glutcraft, key = "station", value = "gw_renamed_station", load = gr.station.Load, save = gr.station.Save,
 			record = {station = "gw_renamed_station", pos = Vector(1, 2, 3), ang = angle_zero, owner = 7, smelter = {fuel = 30}}},
-		{plugin = mining, key = "class", value = "ix_orenode_gw_removed", load = function() mining:LoadData() end, save = function() mining:SaveNodes() end,
-			record = {class = "ix_orenode_gw_removed", pos = Vector(4, 5, 6), ang = angle_zero, stage = 2}},
-		{plugin = scavenging, key = "class", value = "ix_gw_removed_prop", load = function() scavenging:LoadData() end, save = function() scavenging:SaveProps() end,
-			record = {class = "ix_gw_removed_prop", pos = Vector(7, 8, 9), ang = angle_zero, damage = 3}}
+		{plugin = mining, key = "class", value = "gr_orenode_gw_removed", load = function() mining:LoadData() end, save = function() mining:SaveNodes() end,
+			record = {class = "gr_orenode_gw_removed", pos = Vector(4, 5, 6), ang = angle_zero, stage = 2}},
+		{plugin = scavenging, key = "class", value = "gr_gw_removed_prop", load = function() scavenging:LoadData() end, save = function() scavenging:SaveProps() end,
+			record = {class = "gr_gw_removed_prop", pos = Vector(7, 8, 9), ang = angle_zero, damage = 3}}
 	}
 
 	for _, case in ipairs(cases) do
@@ -991,7 +991,7 @@ GWH.Check("world review: records that cannot be spawned are kept on save", funct
 		end
 
 		-- and again after a second load and save, with its data intact
-		ix.data.stored[case.plugin.uniqueID] = nil
+		gr.data.stored[case.plugin.uniqueID] = nil
 		case.load()
 		case.save()
 		saved = case.plugin:GetData()

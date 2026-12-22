@@ -17,7 +17,7 @@ end
 
 function PLUGIN:PlayerLoadedCharacter(client, character, currentChar)
 	if (character:IsCombine()) then
-		net.Start("ixPTSync")
+		net.Start("grPTSync")
 			net.WriteBool(true)
 			net.WriteTable(self.teams)
 		net.Send(client)
@@ -26,7 +26,7 @@ function PLUGIN:PlayerLoadedCharacter(client, character, currentChar)
 			self:LeaveTeam(client)
 		end
 
-		net.Start("ixPTSync")
+		net.Start("grPTSync")
 			net.WriteBool(false)
 		net.Send(client)
 	end

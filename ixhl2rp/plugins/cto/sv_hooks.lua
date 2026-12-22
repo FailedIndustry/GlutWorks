@@ -21,7 +21,7 @@ function PLUGIN:Tick()
 							data[client] = nil
 						elseif (#data[client] < 1) then
 							local violations = {}
-							local walkSpeed = ix.config.Get("walkSpeed")
+							local walkSpeed = gr.config.Get("walkSpeed")
 							if (client:KeyDown(IN_SPEED) and client:GetVelocity():LengthSqr() >= (walkSpeed * walkSpeed)) then
 								violations[#violations + 1] = self.VIOLATION_RUNNING
 							end
@@ -90,7 +90,7 @@ function PLUGIN:PlayerSpawn(client)
 		self:SendHUDObjectives(client)
 
 		if (client:GetNetVar("IsBiosignalGone")) then
-			if (ix.config.Get("useBiosignalSystem")) then
+			if (gr.config.Get("useBiosignalSystem")) then
 				client:Notify("Note: Your character currently has no biosignal.")
 			else
 				client:SetNetVar("IsBiosignalGone", false)
@@ -125,9 +125,9 @@ end
 -- biosignal announcement, with one that names the unit.
 function PLUGIN:PlayerDeath(client, inflictor, attacker)
 	-- remembered for CanHearCombineDeath, which runs after the biosignal is gone
-	client.ixDiedWithBiosignal = client:IsCombine() and !client:GetNetVar("IsBiosignalGone")
+	client.grDiedWithBiosignal = client:IsCombine() and !client:GetNetVar("IsBiosignalGone")
 
-	if (client.ixDiedWithBiosignal) then
+	if (client.grDiedWithBiosignal) then
 		self:DoPostBiosignalLoss(client)
 	end
 end
@@ -139,7 +139,7 @@ end
 -- The schema picks the death sound (including the scanner ones) and plays it to the
 -- Combine; units without a biosignal neither send nor receive it.
 function PLUGIN:CanHearCombineDeath(listener, client)
-	if (!client.ixDiedWithBiosignal or (listener != client and listener:GetNetVar("IsBiosignalGone"))) then
+	if (!client.grDiedWithBiosignal or (listener != client and listener:GetNetVar("IsBiosignalGone"))) then
 		return false
 	end
 end
@@ -161,7 +161,7 @@ function PLUGIN:OnEntityCreated(entity)
 end
 
 function PLUGIN:SetupPlayerVisibility(client)
-	for _, terminal in pairs(ents.FindByClass("ix_ctocameraterminal")) do
+	for _, terminal in pairs(ents.FindByClass("gr_ctocameraterminal")) do
 		local camera = terminal:GetNWEntity("camera")
 
 		if (IsValid(camera) and client:IsLineOfSightClear(terminal)) then

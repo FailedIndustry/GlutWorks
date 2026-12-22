@@ -7,9 +7,11 @@ project's plugins (`ixhl2rp/`).
 
 - `gears/` is Gears, our fork of Helix: its upstream pin and our changes are in `UPSTREAM.md`,
   which says how a change to it is made. Fix a framework problem there; game behaviour goes
-  in a plugin. Its hooks are documented in `gears/docs/hooks/plugin.lua`.
+  in a plugin. Its hooks are documented in `gears/docs/hooks/plugin.lua`. We mean to replace what
+  is still Helix's in it: before adding to a system there, read its row in `UPSTREAM.md`'s
+  "What's left of Helix", and run `python3 harness/names.py checklist` after.
 - `ixhl2rp/schema` is the project's own schema: factions, classes, items, Combine logic.
-- `ixhl2rp/plugins` holds 59 plugins; 29 began as third-party code and most of those have
+- `ixhl2rp/plugins` holds the plugins; many began as third-party code and most of those have
   been changed here. `docs/plugins.md` has one row per plugin (what it owns, where it came
   from, what it depends on) and the rules that cut across plugins. Read it before deciding
   where a change goes.
@@ -20,7 +22,7 @@ project's plugins (`ixhl2rp/`).
 
 The UI rule: nothing is drawn in screen space for players during play. State is shown in the world, felt
 (full-screen post effects, sound) or said in one private chat line (notices already are; see `immersion`);
-short lists of choices go on `ix.worldui` as text, with no icons or glyphs. Nothing floats, nothing pops up. Exceptions: staff
+short lists of choices go on `gr.worldui` as text, with no icons or glyphs. Nothing floats, nothing pops up. Exceptions: staff
 tools, the line and keys at `arriving`'s mirror (which replaced the character menu), the Tab menu, the handheld
 inventory datapad, reading and typed-prompt windows, Combine terminals and the Combine visor; while the Tab menu is up
 (it hides the chat), a notice is Helix's corner notice. `immersionHideHUD` turns the hidden stock HUD back on
@@ -30,20 +32,25 @@ for comparison; the chat's look, the typing indicator and pruned notices do not 
 The rules that are easiest to break:
 
 - A stackable item (`ITEM.stackLimit`) is one instance holding `data.quantity`. Count, give,
-  take and spawn through `ix.stack` (`ixhl2rp/plugins/stacking`), not `HasItem`,
-  `GetItemCount`, `Remove` or `ix.item.Spawn`.
+  take and spawn through `gr.stack` (`ixhl2rp/plugins/stacking`), not `HasItem`,
+  `GetItemCount`, `Remove` or `gr.item.Spawn`.
 - Crafting is two plugins: `ixcraft` has the engine, the station panel, the recipes and the station
   definitions; `glutcraft` has the materials, station items, smelting and placement.
 - A hook that returns anything but nil stops every other implementation, the schema's
   included. Return nothing unless that is the point.
 - The file prefix is the realm: `sv_` server, `cl_` client, `sh_` both.
+- Every name is `gr` (`gr.stack`, `grStackSplit`, `gr_station`, `GR_RELOADED`), Helix's own
+  included, so a name never moves when we change its code. `harness/gw lint` errors on one spelled
+  `ix`, and `python3 harness/names.py rename` moves it. What we've changed from Helix, the HL2RP
+  schema or a third-party plugin is the tool's to say, not the prefix's:
+  `python3 harness/names.py changed`; what's still Helix's is `UPSTREAM.md`'s checklist.
 - Only plugins go directly in `ixhl2rp/plugins/`. Helix loads every file there as one, a
   README included.
 
 ## While working
 
 ```
-harness/gw lint                     # under a second: syntax errors, warnings on changed lines
+harness/gw lint                     # two seconds: syntax errors, names not spelled gr, warnings on changed lines
 harness/gw dump items metal_scrap   # what the game resolved: base, stack limit, price, recipes
 harness/gw headless --only "stacking"   # the checks whose name contains the text, one boot
 ```

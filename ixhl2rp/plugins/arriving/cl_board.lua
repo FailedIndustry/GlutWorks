@@ -11,11 +11,11 @@ local CRAWL_STEP = 0.15 -- seconds the crawl takes to move one letter
 local board
 
 local function Clock(format)
-	return ix.date and ix.date.GetFormatted and ix.date.GetFormatted(format) or os.date(format)
+	return gr.date and gr.date.GetFormatted and gr.date.GetFormatted(format) or os.date(format)
 end
 
 local function Compose()
-	local display = ix.display
+	local display = gr.display
 	local grid = display.Grid(32, 4)
 	local start = math.floor(RealTime() / CRAWL_STEP) % #CRAWL
 	local crawl = (CRAWL .. CRAWL):sub(start + 1, start + 32)
@@ -31,14 +31,14 @@ end
 
 --- Draws a departures booth's board (from its DrawTranslucent).
 function PLUGIN:DrawDeparturesBoard(booth)
-	if (!ix.display or !ix.display.New) then
+	if (!gr.display or !gr.display.New) then
 		return
 	end
 
-	board = board or ix.display.New({name = "DeparturesBoard", kind = "matrix", tint = "amber", cols = 32, rows = 4})
-	booth.ixBoardKey = booth.ixBoardKey or ("ixDeparturesBoard" .. booth:EntIndex())
+	board = board or gr.display.New({name = "DeparturesBoard", kind = "matrix", tint = "amber", cols = 32, rows = 4})
+	booth.grBoardKey = booth.grBoardKey or ("grDeparturesBoard" .. booth:EntIndex())
 
-	local tl, br, out = board:Show(booth.ixBoardKey, booth, BOARD_GLASS, Compose, CRAWL_STEP / 3)
+	local tl, br, out = board:Show(booth.grBoardKey, booth, BOARD_GLASS, Compose, CRAWL_STEP / 3)
 
 	if (tl) then
 		board:Light(booth:EntIndex() + 4096, tl, br, out)

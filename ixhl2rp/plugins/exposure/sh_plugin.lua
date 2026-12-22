@@ -12,56 +12,56 @@ Nothing is drawn as a bar, icon or number: the player feels it (shivering, breat
 slower legs, coughing others hear) and `/Feel` (immersion plugin, when loaded) says it in words.
 
 Factions may set `FACTION.warmth` (°C), `FACTION.waterproof` (0..1) and `FACTION.bClimateSealed`.
-Other plugins add heat sources with `ix.exposure.RegisterHeatSource(class, {radius, heat, IsActive})`.
+Other plugins add heat sources with `gr.exposure.RegisterHeatSource(class, {radius, heat, IsActive})`.
 ]]
 
-ix.exposure = ix.exposure or {}
-ix.exposure.heatSources = ix.exposure.heatSources or {}
+gr.exposure = gr.exposure or {}
+gr.exposure.heatSources = gr.exposure.heatSources or {}
 
-ix.char.RegisterVar("temperature", {
+gr.char.RegisterVar("temperature", {
 	field = "temperature",
-	fieldType = ix.type.number,
+	fieldType = gr.type.number,
 	default = 0,
 	isLocal = true,
 	bNoDisplay = true
 })
 
-ix.char.RegisterVar("wetness", {
+gr.char.RegisterVar("wetness", {
 	field = "wetness",
-	fieldType = ix.type.number,
+	fieldType = gr.type.number,
 	default = 0,
 	isLocal = true,
 	bNoDisplay = true
 })
 
-ix.config.Add("exposureEnabled", true, "Whether characters get cold, hot and wet. Off puts everyone back to comfortable and dry.", function(oldValue, newValue)
+gr.config.Add("exposureEnabled", true, "Whether characters get cold, hot and wet. Off puts everyone back to comfortable and dry.", function(oldValue, newValue)
 	if (SERVER) then
 		PLUGIN:OnEnabledChanged(newValue)
 	end
 end, {category = "Exposure"})
 
-ix.config.Add("exposureTickTime", 5, "Seconds between body temperature and wetness updates.", function(oldValue, newValue)
+gr.config.Add("exposureTickTime", 5, "Seconds between body temperature and wetness updates.", function(oldValue, newValue)
 	if (SERVER) then
 		PLUGIN:StartTimer()
 	end
 end, {data = {min = 1, max = 60}, category = "Exposure"})
 
-ix.config.Add("exposureAdjustTime", 20, "Minutes the body takes to go from comfortable to the worst cold or heat. Recovering is faster.", nil, {
+gr.config.Add("exposureAdjustTime", 20, "Minutes the body takes to go from comfortable to the worst cold or heat. Recovering is faster.", nil, {
 	data = {min = 1, max = 240},
 	category = "Exposure"
 })
 
-ix.config.Add("exposureDamage", 1, "Damage per tick while hypothermic or in heatstroke. 0 disables it.", nil, {
+gr.config.Add("exposureDamage", 1, "Damage per tick while hypothermic or in heatstroke. 0 disables it.", nil, {
 	data = {min = 0, max = 50},
 	category = "Exposure"
 })
 
-ix.config.Add("exposureLethal", false, "Whether exposure alone can kill. When off it never takes a player below a little health.", nil, {
+gr.config.Add("exposureLethal", false, "Whether exposure alone can kill. When off it never takes a player below a little health.", nil, {
 	category = "Exposure"
 })
 
 --- Every number of the model, in one place. Temperatures are °C, rates per minute unless said otherwise.
-ix.exposure.tuning = {
+gr.exposure.tuning = {
 	-- unclothed, a body is comfortable between these air temperatures
 	comfortLow = 18,
 	comfortHigh = 26,
@@ -125,11 +125,11 @@ ix.exposure.tuning = {
 
 -- Levels by how far temperature is from 0: index 1..4 are the four words, cold (negative) or heat (positive).
 -- The signed level is -4..4, 0 comfortable.
-ix.exposure.LEVELS = {25, 50, 75, 92}
-ix.exposure.COLD_WORDS = {"chilly", "cold", "freezing", "hypothermic"}
-ix.exposure.HEAT_WORDS = {"warm", "hot", "overheating", "heatstroke"}
+gr.exposure.LEVELS = {25, 50, 75, 92}
+gr.exposure.COLD_WORDS = {"chilly", "cold", "freezing", "hypothermic"}
+gr.exposure.HEAT_WORDS = {"warm", "hot", "overheating", "heatstroke"}
 
-ix.exposure.coughSounds = {
+gr.exposure.coughSounds = {
 	"ambient/voices/cough1.wav",
 	"ambient/voices/cough2.wav",
 	"ambient/voices/cough3.wav",
@@ -137,11 +137,11 @@ ix.exposure.coughSounds = {
 }
 
 --- The signed level (-4..4) for a temperature.
-function ix.exposure.GetLevel(temperature)
+function gr.exposure.GetLevel(temperature)
 	local magnitude = math.abs(temperature or 0)
 	local level = 0
 
-	for index, threshold in ipairs(ix.exposure.LEVELS) do
+	for index, threshold in ipairs(gr.exposure.LEVELS) do
 		if (magnitude >= threshold) then
 			level = index
 		end
@@ -156,34 +156,34 @@ function ix.exposure.GetLevel(temperature)
 end
 
 --- The word for a signed level ("comfortable", "chilly" .. "heatstroke").
-function ix.exposure.GetLevelWord(level)
+function gr.exposure.GetLevelWord(level)
 	if (level < 0) then
-		return ix.exposure.COLD_WORDS[-level]
+		return gr.exposure.COLD_WORDS[-level]
 	elseif (level > 0) then
-		return ix.exposure.HEAT_WORDS[level]
+		return gr.exposure.HEAT_WORDS[level]
 	end
 
 	return "comfortable"
 end
 
 --- The faction table of a player's character, or nil.
-function ix.exposure.GetFaction(client)
+function gr.exposure.GetFaction(client)
 	local character = IsValid(client) and client:GetCharacter()
 
-	return character and ix.faction.indices[character:GetFaction()] or nil
+	return character and gr.faction.indices[character:GetFaction()] or nil
 end
 
 --- Whether the player's faction wears a climate-sealed suit and so stays out of the system.
-function ix.exposure.IsSealed(client)
-	local faction = ix.exposure.GetFaction(client)
+function gr.exposure.IsSealed(client)
+	local faction = gr.exposure.GetFaction(client)
 
 	return faction != nil and faction.bClimateSealed == true
 end
 
 --- Whether the system applies to the player now: enabled, alive with a character, not in noclip or observing,
 -- not climate-sealed.
-function ix.exposure.Applies(client)
-	if (!ix.config.Get("exposureEnabled", true) or !IsValid(client) or !client:GetCharacter() or !client:Alive()) then
+function gr.exposure.Applies(client)
+	if (!gr.config.Get("exposureEnabled", true) or !IsValid(client) or !client:GetCharacter() or !client:Alive()) then
 		return false
 	end
 
@@ -191,45 +191,45 @@ function ix.exposure.Applies(client)
 		return false
 	end
 
-	return !ix.exposure.IsSealed(client)
+	return !gr.exposure.IsSealed(client)
 end
 
 --- The speed multiplier for a temperature: 1 above "freezing", then down to tuning.slowdown[2] at -100.
-function ix.exposure.GetSpeedScale(temperature)
-	local freezing = ix.exposure.LEVELS[3]
+function gr.exposure.GetSpeedScale(temperature)
+	local freezing = gr.exposure.LEVELS[3]
 
 	if (!temperature or temperature > -freezing) then
 		return 1
 	end
 
 	local fraction = math.Clamp((-temperature - freezing) / (100 - freezing), 0, 1)
-	local slowdown = ix.exposure.tuning.slowdown
+	local slowdown = gr.exposure.tuning.slowdown
 
 	return Lerp(fraction, slowdown[1], slowdown[2])
 end
 
 --- Stamina regeneration multiplier for a temperature: 1 when comfortable or mild, lower when hot,
 -- overheating, freezing, hypothermic or in heatstroke.
-function ix.exposure.GetStaminaRegenScale(temperature)
+function gr.exposure.GetStaminaRegenScale(temperature)
 	if (!isnumber(temperature)) then
 		return 1
 	end
 
-	local level = ix.exposure.GetLevel(temperature)
+	local level = gr.exposure.GetLevel(temperature)
 
-	return ix.exposure.tuning.staminaRegenScale[level] or 1
+	return gr.exposure.tuning.staminaRegenScale[level] or 1
 end
 
 --- Registers a heat source by entity class: radius (units), heat (°C at its centre, falling off linearly to
 -- nothing at the radius) and IsActive(entity) (optional; without it the entity always counts). Registering
 -- a class again replaces it; nil removes it.
-function ix.exposure.RegisterHeatSource(class, info)
+function gr.exposure.RegisterHeatSource(class, info)
 	if (info == nil) then
-		ix.exposure.heatSources[class] = nil
+		gr.exposure.heatSources[class] = nil
 		return
 	end
 
-	ix.exposure.heatSources[class] = {
+	gr.exposure.heatSources[class] = {
 		radius = tonumber(info.radius) or 200,
 		heat = tonumber(info.heat) or 10,
 		IsActive = info.IsActive
@@ -239,11 +239,11 @@ end
 -- Shared so the client predicts the same speed. Scales and never returns, so other SetupMove users
 -- (the stamina plugin's exhausted walk) still run.
 function PLUGIN:SetupMove(client, moveData)
-	if (!ix.exposure.Applies(client)) then
+	if (!gr.exposure.Applies(client)) then
 		return
 	end
 
-	local scale = ix.exposure.GetSpeedScale(client:GetCharacter():GetTemperature())
+	local scale = gr.exposure.GetSpeedScale(client:GetCharacter():GetTemperature())
 
 	if (scale < 1) then
 		moveData:SetMaxClientSpeed(moveData:GetMaxClientSpeed() * scale)
@@ -251,11 +251,11 @@ function PLUGIN:SetupMove(client, moveData)
 	end
 end
 
-ix.util.Include("sv_plugin.lua")
-ix.util.Include("cl_plugin.lua")
+gr.util.Include("sv_plugin.lua")
+gr.util.Include("cl_plugin.lua")
 
 -- Built-in heat sources. A smelter's station class is added at InitializedPlugins (sv_plugin.lua).
-ix.exposure.RegisterHeatSource("env_fire", {
+gr.exposure.RegisterHeatSource("env_fire", {
 	radius = 256,
 	heat = 20,
 	IsActive = function(entity)
@@ -266,13 +266,13 @@ ix.exposure.RegisterHeatSource("env_fire", {
 })
 
 local function SetCommand(name, setter, low, high, phrase)
-	ix.command.Add(name, {
+	gr.command.Add(name, {
 		description = "@cmd" .. name,
 		privilege = "Manage Character Attributes",
 		adminOnly = true,
 		arguments = {
-			ix.type.character,
-			ix.type.number
+			gr.type.character,
+			gr.type.number
 		},
 		OnRun = function(self, client, target, value)
 			local amount = math.Clamp(math.Round(value), low, high)

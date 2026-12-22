@@ -9,9 +9,9 @@ return {
 		cid:SetData("nextRationTime", 0)
 		scene:Restore(function() cid:SetData("nextRationTime", nextRation) end)
 		scene:Watch("ration", "token", "water", "supplements")
-		local station = scene:Spawn("ix_rationdispenser", 76, 0, 47)
+		local station = scene:Spawn("gr_rationdispenser", 76, 0, 47)
 		scene:Aim(station)
-		local economy = ix.plugin.list.cityeconomy
+		local economy = gr.plugin.list.cityeconomy
 		economy:SetRationConfig(station, {
 			contents = {{uniqueID = "water", amount = 1}, {uniqueID = "supplements", amount = 1}},
 			tokensPerRation = 10,

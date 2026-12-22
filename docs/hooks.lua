@@ -120,7 +120,7 @@ end
 -- @player client Player who sent the request
 -- @string message Request text
 -- @usage function PLUGIN:PlayerCombineRequest(client, message)
--- 	ix.log.AddRaw(client:Name() .. " requested: " .. message)
+-- 	gr.log.AddRaw(client:Name() .. " requested: " .. message)
 -- end
 --
 -- The return value is ignored. Implemented by `cto` (`cto/sv_hooks.lua`), which places a request marker
@@ -203,7 +203,7 @@ end
 -- end
 --
 -- Implemented by `Schema`, `cto`, `ragdollstate`, `survivaladditions`, Helix's `GM:PlayerDeath`, the Helix
--- `permakill` and `act` plugins, and the `ixStripClip` handler in Helix's `base_weapons`. The return value
+-- `permakill` and `act` plugins, and the `grStripClip` handler in Helix's `base_weapons`. The return value
 -- is ignored, but a non-nil return skips the rest of that list.
 function PlayerDeath(client, inflictor, attacker)
 end
@@ -211,7 +211,7 @@ end
 -- Schema entities: ixhl2rp/entities
 
 --- Whether a stunstick's secondary attack knocks on a door.
--- Fired by `SWEP:SecondaryAttack` in `ixhl2rp/entities/weapons/ix_stunstick.lua` when the hull trace in
+-- Fired by `SWEP:SecondaryAttack` in `ixhl2rp/entities/weapons/gr_stunstick.lua` when the hull trace in
 -- front of the player hits a door.
 -- @realm server
 -- @player client Player holding the stunstick
@@ -238,7 +238,7 @@ end
 -- @string name The name as it is kept ("Ada Black")
 -- @string number The five-figure number on their papers
 -- @usage function PLUGIN:CharacterRegistered(client, character, name, number)
--- 	ix.log.AddRaw(name .. " came into the city as " .. number)
+-- 	gr.log.AddRaw(name .. " came into the city as " .. number)
 -- end
 --
 -- The result is ignored. No implementation in this repository.
@@ -250,7 +250,7 @@ end
 --- How safe it is for a player to leave the game from a place, as a plugin knows it: their own flat, a door
 -- they hold the key to, a faction's own rooms. Areas of type `safe` and `dangerous` already say so for the
 -- places an admin drew; `dangerous` wins over `safe`, from an area or a hook alike.
--- Fired by `ix.logoff.GetSafety` in `logoff/sh_plugin.lua`, which switching characters (and leaving anywhere)
+-- Fired by `gr.logoff.GetSafety` in `logoff/sh_plugin.lua`, which switching characters (and leaving anywhere)
 -- asks.
 -- @realm shared
 -- @player client The player leaving
@@ -270,7 +270,7 @@ end
 
 --- Whether a player's body has to stay asleep the whole time they're away, wherever they leave from: a wanted
 -- system's say. Such a player can't leave cleanly even from a safe place, nor take the train out.
--- Fired by `ix.logoff.MustStay` in `logoff/sv_sleep.lua`, which a player leaving the server and the departures
+-- Fired by `gr.logoff.MustStay` in `logoff/sv_sleep.lua`, which a player leaving the server and the departures
 -- booth ask. A fight with another player in the last `logoffFightMemory` seconds holds them too, without it.
 -- @realm server
 -- @player client The player leaving
@@ -288,11 +288,11 @@ end
 
 -- immersion: immersion/cl_screen.lua
 
---- Whether a notice is shown. Every notice (`ix.util.Notify`, `ix.util.NotifyLocalized`, `Player:Notify` and
+--- Whether a notice is shown. Every notice (`gr.util.Notify`, `gr.util.NotifyLocalized`, `Player:Notify` and
 -- `Player:NotifyLocalized`, from the server or the client) passes through here before it is shown: as a private
 -- chat line in the notice colour with a sound while `immersionHideHUD` hides the HUD, as Helix's toast otherwise.
 -- Fired by `PLUGIN:ShowNotice` in `immersion/cl_screen.lua`, which `immersion` puts in place of Helix's client
--- `ix.util.Notify` and `ix.util.NotifyLocalized`.
+-- `gr.util.Notify` and `gr.util.NotifyLocalized`.
 -- @realm client
 -- @string text The notice, already translated
 -- @string[opt] phrase The language phrase it was sent as; nil for a plain notice
@@ -314,16 +314,16 @@ end
 
 --- Adds options to the ones held Use shows beside an entity, after its own entity menu.
 -- Fired by `PLUGIN:BuildRows` in `interaction/cl_plugin.lua` each time the options are built or refreshed
--- (every quarter second while they are open), for every entity, `ix_item` world items included.
+-- (every quarter second while they are open), for every entity, `gr_item` world items included.
 -- @realm client
 -- @entity entity The entity the options are for
 -- @player client The local player
 -- @tab options Label -> function, as `GetEntityMenu` returns. Add entries to it. A function that returns
--- anything but `false` also sends `ix.menu.NetworkChoice(entity, label, result)`, as Helix's menu did;
+-- anything but `false` also sends `gr.menu.NetworkChoice(entity, label, result)`, as Helix's menu did;
 -- return `false` when the function has done everything itself.
 -- @treturn nil The return value is ignored, but a non-nil return skips the other implementations.
 -- @usage function PLUGIN:PopulateInteractionOptions(entity, client, options)
--- 	if (entity:GetClass() == "ix_item") then
+-- 	if (entity:GetClass() == "gr_item") then
 -- 		options["Kick"] = function() net.Start("MyKick") net.WriteEntity(entity) net.SendToServer() return false end
 -- 	end
 -- end
@@ -335,7 +335,7 @@ end
 
 -- protectionteams: protectionteams/sv_plugin.lua (server), protectionteams/cl_plugin.lua (client)
 -- The server fires each team hook from the plugin's team methods. The client fires the same hook from
--- its own copy of the method when the matching `ixPT*` net message arrives (protectionteams/cl_hooks.lua).
+-- its own copy of the method when the matching `grPT*` net message arrives (protectionteams/cl_hooks.lua).
 -- Team indices are numbers from 1 to 99.
 
 --- Called after a protection team is created. Also fired by `ReassignTeam`, for the new index.
@@ -417,7 +417,7 @@ function OnLeaveTeam(client, index)
 end
 
 --- Fills the list of teams shown in the Protection Teams tab.
--- Fired from `PANEL:Init` of `ixTeamMenu` in `protectionteams/derma/cl_protectionteams.lua`. That happens
+-- Fired from `PANEL:Init` of `grTeamMenu` in `protectionteams/derma/cl_protectionteams.lua`. That happens
 -- each time the tab opens, and again whenever a team hook above rebuilds it.
 -- @realm client
 -- @tab teams Table to fill. Each key becomes a team button, and each value is `function(container)` that
@@ -429,7 +429,7 @@ end
 -- end
 --
 -- The return value is ignored. Implemented by `protectionteams` itself with
--- `hook.Add("PopulateTeamMenu", "ixTeamMenu")` in the same file, which adds one entry per team. A hook.Add
+-- `hook.Add("PopulateTeamMenu", "grTeamMenu")` in the same file, which adds one entry per team. A hook.Add
 -- handler runs last, so a plugin or schema method that returns a non-nil value stops the real teams from
 -- being listed.
 function PopulateTeamMenu(teams)
@@ -456,7 +456,7 @@ end
 --- Called when a player gets up from a ragdoll by any means and is handed back the weapon they held.
 -- Fired from the ragdoll's `"fixer"` remove callback, which `ragdollstate` replaces, after Helix's own
 -- callback has restored the player. It fires only when the ragdoll was not removed for a death or
--- respawn (`ixIgnoreDelete`) and the player has that weapon again.
+-- respawn (`grIgnoreDelete`) and the player has that weapon again.
 -- It never fires for a body that `persistent_corpses` turns into a corpse, because that plugin removes the
 -- `"fixer"` callback.
 -- @realm server
@@ -492,7 +492,7 @@ end
 
 --- Called after a dying player's corpse has been set up.
 -- Fired at the end of `PLUGIN:DoPlayerDeath` in `persistent_corpses.lua`. By then the corpse is marked
--- `isDeadPlayer`, detached from the player (`client.ixRagdoll` and `entity.ixPlayer` are cleared) and
+-- `isDeadPlayer`, detached from the player (`client.grRagdoll` and `entity.grPlayer` are cleared) and
 -- scheduled to decay.
 -- @realm server
 -- @player client Player who died
@@ -518,7 +518,7 @@ end
 -- @entity door Door that was hit
 -- @treturn bool `false` blocks both the breach and the lock bust. `nil` allows them.
 -- @usage function PLUGIN:CanPlayerBustLock(client, door)
--- 	if (IsValid(door.ixLock)) then
+-- 	if (IsValid(door.grLock)) then
 -- 		return false -- Combine locks resist bullets
 -- 	end
 -- end
@@ -530,20 +530,20 @@ end
 -- wear: wear/libs/sv_wear.lua
 
 --- An item's condition crossed a level boundary (pristine, good, worn, tattered, falling apart, ruined).
--- Fired by `ix.wear.SetCondition` in `wear/libs/sv_wear.lua`, so by wearing (`ix.wear.Damage`), repairing
--- (`ix.wear.Repair`) and any direct set, once per change with the level before and after, even when the
+-- Fired by `gr.wear.SetCondition` in `wear/libs/sv_wear.lua`, so by wearing (`gr.wear.Damage`), repairing
+-- (`gr.wear.Repair`) and any direct set, once per change with the level before and after, even when the
 -- change skips levels. Not fired while the condition stays within one level. The notice to the wearer is
--- sent by `ix.wear.Damage` after this hook, for equipped items getting worse.
+-- sent by `gr.wear.Damage` after this hook, for equipped items getting worse.
 -- @realm server
 -- @player client The item's owner, or `nil` when no player holds it
 -- @tab item Item instance whose condition changed
--- @number oldLevel Level index before (1 pristine ... 6 ruined, `ix.wear.LEVELS`)
+-- @number oldLevel Level index before (1 pristine ... 6 ruined, `gr.wear.LEVELS`)
 -- @number newLevel Level index after; higher is worse
 -- @string cause What changed it: `"walk"`, `"damage"`, `"time"`, `"water"`, `"repair"`, a cause another plugin
--- passed to `ix.wear.Damage` (such as `"soaked"`), or `nil` for a direct set
+-- passed to `gr.wear.Damage` (such as `"soaked"`), or `nil` for a direct set
 -- @treturn nil The return value is ignored; return nothing.
 -- @usage function PLUGIN:OnItemConditionLevelChanged(client, item, oldLevel, newLevel, cause)
--- 	if (newLevel == ix.wear.LEVEL_RUINED and IsValid(client)) then
+-- 	if (newLevel == gr.wear.LEVEL_RUINED and IsValid(client)) then
 -- 		client:EmitSound("physics/cardboard/cardboard_box_break1.wav")
 -- 	end
 -- end
@@ -586,7 +586,7 @@ function GetIconsForSpawnMenuItems(category)
 end
 
 --- A world pickup filled one or more carried stacks. The source quantity has already been deducted.
--- Fired by `ix.stack.Pickup`. Datapad records the destination in Carry.
+-- Fired by `gr.stack.Pickup`. Datapad records the destination in Carry.
 -- @realm server
 -- @player client Player who picked up the stack
 -- @item stack Last carried stack that received quantity
@@ -597,15 +597,15 @@ end
 -- weather: weather/sv_plugin.lua (server), weather/cl_plugin.lua (client)
 
 --- Called when the weather type changes.
--- The server fires it from `ix.weather.Set` as the transition begins, so `ix.weather.GetValue` still returns
--- values close to the old type's. Each client fires it when the `ixWeatherState` message brings a different
+-- The server fires it from `gr.weather.Set` as the transition begins, so `gr.weather.GetValue` still returns
+-- values close to the old type's. Each client fires it when the `grWeatherState` message brings a different
 -- type, including the first message after joining (where `oldType` is the client's default, `"clear"`).
 -- Setting the type that is already current only changes when it ends and does not fire it.
 -- @realm shared
--- @string newType ID in `ix.weather.types` of the type now being moved to (`ix.weather.Get()`)
+-- @string newType ID in `gr.weather.types` of the type now being moved to (`gr.weather.Get()`)
 -- @string oldType ID of the type before it
 -- @usage function PLUGIN:WeatherChanged(newType, oldType)
--- 	if (SERVER and ix.weather.types[newType].precipitation > 0) then
+-- 	if (SERVER and gr.weather.types[newType].precipitation > 0) then
 -- 		print("rain starts after " .. oldType)
 -- 	end
 -- end
@@ -617,13 +617,13 @@ end
 -- body: body/sv_wounds.lua
 
 --- Called after a persistent regional wound is inflicted or worsened on a character.
--- Fired by `ix.body.AddWound` and `ix.body.SetWound` in `body/sv_wounds.lua` after saving the
+-- Fired by `gr.body.AddWound` and `gr.body.SetWound` in `body/sv_wounds.lua` after saving the
 -- character's `wounds` data and syncing `bodyWounds` and `bodyWoundEffects`.
 -- @realm server
 -- @player client Player who was wounded
 -- @tab wound Wound table `{kind = "cut" | "gunshot", region = string, severity = number, state = "open"}`
 -- @usage function PLUGIN:OnCharacterWounded(client, wound)
--- 	ix.log.AddRaw(client:Name() .. " took a " .. wound.kind .. " on " .. wound.region)
+-- 	gr.log.AddRaw(client:Name() .. " took a " .. wound.kind .. " on " .. wound.region)
 -- end
 --
 -- The return value is ignored; return nothing. No implementation in this repository.
@@ -631,13 +631,13 @@ function OnCharacterWounded(client, wound)
 end
 
 --- Called after an open regional wound is dressed (treated with a bandage).
--- Fired by `ix.body.TreatWound` in `body/sv_wounds.lua` after setting `wound.state = "dressed"`,
+-- Fired by `gr.body.TreatWound` in `body/sv_wounds.lua` after setting `wound.state = "dressed"`,
 -- saving character data, syncing `bodyWounds` and `bodyWoundEffects`, and notifying the player.
 -- @realm server
 -- @player client Player whose wound was treated
 -- @tab wound Dressed wound table `{kind = string, region = string, severity = number, state = "dressed", dressedAt = number}`
 -- @usage function PLUGIN:OnWoundTreated(client, wound)
--- 	ix.log.AddRaw(client:Name() .. " dressed a " .. wound.kind .. " on " .. wound.region)
+-- 	gr.log.AddRaw(client:Name() .. " dressed a " .. wound.kind .. " on " .. wound.region)
 -- end
 --
 -- The return value is ignored; return nothing. No implementation in this repository.
@@ -649,10 +649,10 @@ end
 -- character data, syncing `bodyWounds` and `bodyWoundEffects`, and notifying the player.
 -- @realm server
 -- @player client Player whose wound healed
--- @string region Canonical body region ID (`ix.body.REGIONS`) that healed
+-- @string region Canonical body region ID (`gr.body.REGIONS`) that healed
 -- @string kind Wound kind (`"cut"` or `"gunshot"`) that healed
 -- @usage function PLUGIN:OnWoundHealed(client, region, kind)
--- 	ix.log.AddRaw(client:Name() .. "'s " .. kind .. " on " .. region .. " healed")
+-- 	gr.log.AddRaw(client:Name() .. "'s " .. kind .. " on " .. region .. " healed")
 -- end
 --
 -- The return value is ignored; return nothing. No implementation in this repository.

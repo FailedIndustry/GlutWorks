@@ -5,7 +5,7 @@ PLUGIN.name = "Enhanced Animations"
 PLUGIN.author = "GlutWorks"
 PLUGIN.description = "Animation classes for the extended citizen models and per-weapon hold types for every class."
 
-ix.util.Include("sh_classes.lua")
+gr.util.Include("sh_classes.lua")
 
 -- Stock Helix collapses most hold types into a few (ar2 into smg, knife into melee, ...). The
 -- extended citizens have a distinct player animation for each, so keep them apart.
@@ -43,7 +43,7 @@ PLUGIN.holdTypeFallback = {
 	melee = "normal"
 }
 
---- Whether an `ix.anim` entry is a model class whose per-hold-type tables the translator uses.
+--- Whether a `gr.anim` entry is a model class whose per-hold-type tables the translator uses.
 -- `player` animates through its own path and the zombie entries are flat activity maps.
 function PLUGIN:IsHoldTypeClass(name, class)
 	return name != "player" and istable(class) and istable(class.normal)
@@ -51,7 +51,7 @@ end
 
 --- Gives every animation class a table for every hold type the translator can produce.
 function PLUGIN:FillHoldTypes()
-	for name, class in pairs(ix.anim) do
+	for name, class in pairs(gr.anim) do
 		if (self:IsHoldTypeClass(name, class)) then
 			for _, holdType in ipairs(self.holdTypes) do
 				holdType = HOLDTYPE_TRANSLATOR[holdType] or holdType
@@ -78,35 +78,35 @@ end
 -- The extended citizen models live under models/player/, which stock Helix would treat as
 -- plain player models. Unknown models keep the stock classes.
 for i = 1, 11 do
-	ix.anim.SetModelClass(string.format("models/player/zelpa/male_%02d_extended.mdl", i), "citizen_male_enhanced")
+	gr.anim.SetModelClass(string.format("models/player/zelpa/male_%02d_extended.mdl", i), "citizen_male_enhanced")
 end
 
 for i = 1, 7 do
-	ix.anim.SetModelClass(string.format("models/player/zelpa/female_%02d_extended.mdl", i), "citizen_female_enhanced")
+	gr.anim.SetModelClass(string.format("models/player/zelpa/female_%02d_extended.mdl", i), "citizen_female_enhanced")
 end
 
-ix.anim.SetModelClass("models/police_nemez.mdl", "metrocop")
+gr.anim.SetModelClass("models/police_nemez.mdl", "metrocop")
 
 -- The extended citizens have every citizen sequence, so they get the same acts.
-hook.Add("SetupActs", "ixEnhancedAnims", function()
-	for _, classes in pairs(ix.act.stored) do
+hook.Add("SetupActs", "grEnhancedAnims", function()
+	for _, classes in pairs(gr.act.stored) do
 		classes.citizen_male_enhanced = classes.citizen_male_enhanced or classes.citizen_male
 		classes.citizen_female_enhanced = classes.citizen_female_enhanced or classes.citizen_female
 	end
 end)
 
 if (CLIENT) then
-	-- The bundled receiver indexes actEnterAngle unguarded, but ixActEnter is sent when the enter
+	-- The bundled receiver indexes actEnterAngle unguarded, but grActEnter is sent when the enter
 	-- sequence finishes, by which time the player may already have left the act.
-	net.Receive("ixActEnter", function()
-		local act = ix.plugin.Get("act")
+	net.Receive("grActEnter", function()
+		local act = gr.plugin.Get("act")
 		local angle = LocalPlayer():GetNetVar("actEnterAngle")
 
 		act.bIdle = net.ReadBool()
 
 		if (angle) then
 			act.forward = angle:Forward()
-			act.cameraTween = ix.tween.new(2, act, {
+			act.cameraTween = gr.tween.new(2, act, {
 				cameraFraction = 1
 			}, "outQuint")
 		end

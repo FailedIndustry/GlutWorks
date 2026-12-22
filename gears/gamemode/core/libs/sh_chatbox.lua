@@ -5,23 +5,23 @@ Chat manipulation and helper functions.
 Chat messages are a core part of the framework - it's takes up a good chunk of the gameplay, and is also used to interact with
 the framework. Chat messages can have types or "classes" that describe how the message should be interpreted. All chat messages
 will have some type of class: `ic` for regular in-character speech, `me` for actions, `ooc` for out-of-character, etc. These
-chat classes can affect how the message is displayed in each player's chatbox. See `ix.chat.Register` and `ChatClassStructure`
+chat classes can affect how the message is displayed in each player's chatbox. See `gr.chat.Register` and `ChatClassStructure`
 to create your own chat classes.
 ]]
--- @module ix.chat
+-- @module gr.chat
 
-ix.chat = ix.chat or {}
+gr.chat = gr.chat or {}
 
 --- List of all chat classes that have been registered by the framework, where each key is the name of the chat class, and value
 -- is the chat class data. Accessing a chat class's data is useful for when you want to copy some functionality or properties
 -- to use in your own. Note that if you're accessing this table, you should do so inside of the `InitializedChatClasses` hook.
 -- @realm shared
--- @table ix.chat.classes
--- @usage print(ix.chat.classes.ic.format)
+-- @table gr.chat.classes
+-- @usage print(gr.chat.classes.ic.format)
 -- > "%s says \"%s\""
-ix.chat.classes = ix.chat.classes or {}
+gr.chat.classes = gr.chat.classes or {}
 
-if (!ix.command) then
+if (!gr.command) then
 	include("sh_command.lua")
 end
 
@@ -37,7 +37,7 @@ Name = "Helix - Bypass OOC Timer",
 -- text is formatted, color, hearing distance, etc.
 -- @realm shared
 -- @table ChatClassStructure
--- @see ix.chat.Register
+-- @see gr.chat.Register
 -- @field[type=string] prefix What the player must type before their message in order to use this chat class. For example,
 -- having a prefix of `/Y` will require to type `/Y I am yelling` in order to send a message with this chat class. This can also
 -- be a table of strings if you want to allow multiple prefixes, such as `{"//", "/OOC"}`.
@@ -55,7 +55,7 @@ Name = "Helix - Bypass OOC Timer",
 -- speaking player's head
 -- @field[type=bool,opt=false] bNoIndicator Whether or not to avoid showing the typing indicator above the speaking player's
 -- head
--- @field[type=string,opt=ixChatFont] font Font to use for displaying a message with this chat class
+-- @field[type=string,opt=grChatFont] font Font to use for displaying a message with this chat class
 -- @field[type=bool,opt=false] deadCanChat Whether or not a dead player can send a message with this chat class
 -- @field[type=number] CanHear This can be either a `number` representing how far away another player can hear this message.
 -- IC messages will use the `chatRange` config, for example. This can also be a function, which returns `true` if the given
@@ -83,8 +83,8 @@ Name = "Helix - Bypass OOC Timer",
 -- @field[type=function,opt] GetFont Function to run to set the font of a message with this chat class. You should generally
 -- stick to using `font`, but this is useful for when you want the font of the message to change with some criteria.
 -- 	GetFont = function(self, speaker, text, data)
--- 		-- each message with this chat class will use whatever the "w" class uses, or the standard fallback "ixChatFont".
--- 		return ix.chat.classes.w.font or "ixChatFont"
+-- 		-- each message with this chat class will use whatever the "w" class uses, or the standard fallback "grChatFont".
+-- 		return gr.chat.classes.w.font or "grChatFont"
 -- 	end
 -- @field[type=function,opt] OnChatAdd Function to run when a message with this chat class should be added to the chatbox. If
 -- using this function, make sure you end the function by calling `chat.AddText` in order for the text to show up.
@@ -92,7 +92,7 @@ Name = "Helix - Bypass OOC Timer",
 -- **NOTE:** using your own `OnChatAdd` function will prevent `color`, `GetColor`, or `format` from being used since you'll be
 -- overriding the base function that uses those properties. In such cases you'll need to add that functionality back in
 -- manually. In general, you should avoid overriding this function where possible. The `data` argument in the function is
--- whatever is passed into the same `data` argument in `ix.chat.Send`.
+-- whatever is passed into the same `data` argument in `gr.chat.Send`.
 --
 -- 	OnChatAdd = function(self, speaker, text, bAnonymous, data)
 -- 		-- adds white text in the form of "Player Name: Message contents"
@@ -105,17 +105,17 @@ Name = "Helix - Bypass OOC Timer",
 -- @string chatType Name of the chat type
 -- @tparam ChatClassStructure data Properties and functions to assign to this chat class
 -- @usage -- this is the "me" chat class taken straight from the framework as an example
--- ix.chat.Register("me", {
+-- gr.chat.Register("me", {
 -- 	format = "** %s %s",
 -- 	color = Color(255, 50, 50),
--- 	CanHear = ix.config.Get("chatRange", 280) * 2,
+-- 	CanHear = gr.config.Get("chatRange", 280) * 2,
 -- 	prefix = {"/Me", "/Action"},
 -- 	description = "@cmdMe",
 -- 	indicator = "chatPerforming",
 -- 	deadCanChat = true
 -- })
 -- @see ChatClassStructure
-function ix.chat.Register(chatType, data)
+function gr.chat.Register(chatType, data)
 	chatType = string.lower(chatType)
 
 	if (!data.CanHear) then
@@ -174,9 +174,9 @@ function ix.chat.Register(chatType, data)
 		if (istable(data.prefix)) then
 			for _, v in ipairs(data.prefix) do
 				if (v:utf8sub(1, 1) == "/") then
-					ix.command.Add(v:utf8sub(2), {
+					gr.command.Add(v:utf8sub(2), {
 						description = data.description,
-						arguments = ix.type.text,
+						arguments = gr.type.text,
 						indicator = data.indicator,
 						bNoIndicator = data.bNoIndicator,
 						chatClass = data,
@@ -186,9 +186,9 @@ function ix.chat.Register(chatType, data)
 				end
 			end
 		else
-			ix.command.Add(isstring(data.prefix) and data.prefix:utf8sub(2) or chatType, {
+			gr.command.Add(isstring(data.prefix) and data.prefix:utf8sub(2) or chatType, {
 				description = data.description,
-				arguments = ix.type.text,
+				arguments = gr.type.text,
 				indicator = data.indicator,
 				bNoIndicator = data.bNoIndicator,
 				chatClass = data,
@@ -199,7 +199,7 @@ function ix.chat.Register(chatType, data)
 	end
 
 	data.uniqueID = chatType
-	ix.chat.classes[chatType] = data
+	gr.chat.classes[chatType] = data
 end
 
 --- Identifies which chat mode should be used.
@@ -210,12 +210,12 @@ end
 -- @treturn string Name of the chat type
 -- @treturn string Message that was parsed
 -- @treturn bool Whether or not the speaker should be anonymous
-function ix.chat.Parse(client, message, bNoSend)
+function gr.chat.Parse(client, message, bNoSend)
 	local anonymous = false
 	local chatType = "ic"
 
 	-- Loop through all chat classes and see if the message contains their prefix.
-	for k, v in pairs(ix.chat.classes) do
+	for k, v in pairs(gr.chat.classes) do
 		local isChosen = false
 		local chosenPrefix = ""
 		local noSpaceAfter = v.noSpaceAfter
@@ -252,7 +252,7 @@ function ix.chat.Parse(client, message, bNoSend)
 			-- Remove the prefix from the chat type so it does not show in the message.
 			message = message:utf8sub(chosenPrefix:utf8len() + 1)
 
-			if (ix.chat.classes[k].noSpaceAfter and message:utf8sub(1, 1):match("%s")) then
+			if (gr.chat.classes[k].noSpaceAfter and message:utf8sub(1, 1):match("%s")) then
 				message = message:utf8sub(2)
 			end
 
@@ -267,7 +267,7 @@ function ix.chat.Parse(client, message, bNoSend)
 	-- Only send if needed.
 	if (SERVER and !bNoSend) then
 		-- Send the correct chat type out so other player see the message.
-		ix.chat.Send(client, chatType, message, anonymous)
+		gr.chat.Send(client, chatType, message, anonymous)
 	end
 
 	-- Return the chosen chat type and the message that was sent if needed for some reason.
@@ -280,11 +280,11 @@ end
 -- @realm shared
 -- @string text String to format
 -- @treturn string Formatted string
--- @usage print(ix.chat.Format("hello"))
+-- @usage print(gr.chat.Format("hello"))
 -- > Hello.
--- @usage print(ix.chat.Format("wow!"))
+-- @usage print(gr.chat.Format("wow!"))
 -- > Wow!
-function ix.chat.Format(text)
+function gr.chat.Format(text)
 	text = string.Trim(text)
 	local last = text:utf8sub(-1)
 	local check = (last == "*" and text:utf8sub(-2, -2)) or last
@@ -306,7 +306,7 @@ function ix.chat.Format(text)
 end
 
 if (SERVER) then
-	util.AddNetworkString("ixChatMessage")
+	util.AddNetworkString("grChatMessage")
 
 	--- Send a chat message using the specified chat type.
 	-- @realm server
@@ -316,7 +316,7 @@ if (SERVER) then
 	-- @bool[opt=false] bAnonymous Whether or not the speaker should be anonymous
 	-- @tab[opt=nil] receivers The players to replicate send the message to
 	-- @tab[opt=nil] data Additional data for this chat message
-	function ix.chat.Send(speaker, chatType, text, bAnonymous, receivers, data)
+	function gr.chat.Send(speaker, chatType, text, bAnonymous, receivers, data)
 		if (!chatType) then
 			return
 		end
@@ -328,7 +328,7 @@ if (SERVER) then
 			return
 		end
 
-		local class = ix.chat.classes[chatType]
+		local class = gr.chat.classes[chatType]
 
 		if (class and class:CanSay(speaker, text, data) != false) then
 			if (class.CanHear and !receivers) then
@@ -347,7 +347,7 @@ if (SERVER) then
 
 			-- Format the message if needed before we run the hook.
 			local rawText = text
-			local maxLength = ix.config.Get("chatMax")
+			local maxLength = gr.config.Get("chatMax")
 
 			-- Trim the text and remove extra spaces.
 			text = string.gsub(text, "%s+", " ")
@@ -356,13 +356,13 @@ if (SERVER) then
 				text = text:utf8sub(0, maxLength)
 			end
 
-			if (ix.config.Get("chatAutoFormat") and hook.Run("CanAutoFormatMessage", speaker, chatType, text)) then
-				text = ix.chat.Format(text)
+			if (gr.config.Get("chatAutoFormat") and hook.Run("CanAutoFormatMessage", speaker, chatType, text)) then
+				text = gr.chat.Format(text)
 			end
 
 			text = hook.Run("PlayerMessageSend", speaker, chatType, text, bAnonymous, receivers, rawText, data) or text
 
-			net.Start("ixChatMessage")
+			net.Start("grChatMessage")
 				net.WriteEntity(speaker)
 				net.WriteString(chatType)
 				net.WriteString(text)
@@ -374,8 +374,8 @@ if (SERVER) then
 		end
 	end
 else
-	function ix.chat.Send(speaker, chatType, text, anonymous, data)
-		local class = ix.chat.classes[chatType]
+	function gr.chat.Send(speaker, chatType, text, anonymous, data)
+		local class = gr.chat.classes[chatType]
 
 		if (class) then
 			-- Trim the text and remove extra spaces.
@@ -383,14 +383,14 @@ else
 
 			-- luacheck: globals CHAT_CLASS
 			CHAT_CLASS = class
-				CHAT_CLASS.font = (class.GetFont and class:GetFont(speaker, text, data)) or class.font or "ixChatFont"
+				CHAT_CLASS.font = (class.GetFont and class:GetFont(speaker, text, data)) or class.font or "grChatFont"
 				class:OnChatAdd(speaker, text, anonymous, data)
 			CHAT_CLASS = nil
 		end
 	end
 
 	-- Call OnChatAdd for the appropriate chatType.
-	net.Receive("ixChatMessage", function()
+	net.Receive("grChatMessage", function()
 		local client = net.ReadEntity()
 		local chatType = net.ReadString()
 		local text = net.ReadString()
@@ -406,9 +406,9 @@ else
 			}
 
 			hook.Run("MessageReceived", client, info)
-			ix.chat.Send(client, info.chatType or chatType, info.text or text, info.anonymous or anonymous, info.data)
+			gr.chat.Send(client, info.chatType or chatType, info.text or text, info.anonymous or anonymous, info.data)
 		else
-			ix.chat.Send(nil, chatType, text, anonymous, data)
+			gr.chat.Send(nil, chatType, text, anonymous, data)
 		end
 	end)
 end
@@ -416,28 +416,28 @@ end
 -- Add the default chat types here.
 do
 	-- Load the chat types after the configs so we can access changed configs.
-	hook.Add("InitializedConfig", "ixChatTypes", function()
+	hook.Add("InitializedConfig", "grChatTypes", function()
 		-- The default in-character chat.
-		ix.chat.Register("ic", {
+		gr.chat.Register("ic", {
 			format = "%s says \"%s\"",
 			indicator = "chatTalking",
 			GetColor = function(self, speaker, text)
 				-- If you are looking at the speaker, make it greener to easier identify who is talking.
 				if (LocalPlayer():GetEyeTrace().Entity == speaker) then
-					return ix.config.Get("chatListenColor")
+					return gr.config.Get("chatListenColor")
 				end
 
 				-- Otherwise, use the normal chat color.
-				return ix.config.Get("chatColor")
+				return gr.config.Get("chatColor")
 			end,
-			CanHear = ix.config.Get("chatRange", 280)
+			CanHear = gr.config.Get("chatRange", 280)
 		})
 
 		-- Actions and such.
-		ix.chat.Register("me", {
+		gr.chat.Register("me", {
 			format = "** %s %s",
-			GetColor = ix.chat.classes.ic.GetColor,
-			CanHear = ix.config.Get("chatRange", 280) * 2,
+			GetColor = gr.chat.classes.ic.GetColor,
+			CanHear = gr.config.Get("chatRange", 280) * 2,
 			prefix = {"/Me", "/Action"},
 			description = "@cmdMe",
 			indicator = "chatPerforming",
@@ -445,11 +445,11 @@ do
 		})
 
 		-- Actions and such.
-		ix.chat.Register("it", {
+		gr.chat.Register("it", {
 			OnChatAdd = function(self, speaker, text)
-				chat.AddText(ix.config.Get("chatColor"), "** "..text)
+				chat.AddText(gr.config.Get("chatColor"), "** "..text)
 			end,
-			CanHear = ix.config.Get("chatRange", 280) * 2,
+			CanHear = gr.config.Get("chatRange", 280) * 2,
 			prefix = {"/It"},
 			description = "@cmdIt",
 			indicator = "chatPerforming",
@@ -457,47 +457,47 @@ do
 		})
 
 		-- Whisper chat.
-		ix.chat.Register("w", {
+		gr.chat.Register("w", {
 			format = "%s whispers \"%s\"",
 			GetColor = function(self, speaker, text)
-				local color = ix.chat.classes.ic:GetColor(speaker, text)
+				local color = gr.chat.classes.ic:GetColor(speaker, text)
 
 				-- Make the whisper chat slightly darker than IC chat.
 				return Color(color.r - 35, color.g - 35, color.b - 35)
 			end,
-			CanHear = ix.config.Get("chatRange", 280) * 0.25,
+			CanHear = gr.config.Get("chatRange", 280) * 0.25,
 			prefix = {"/W", "/Whisper"},
 			description = "@cmdW",
 			indicator = "chatWhispering"
 		})
 
 		-- Yelling out loud.
-		ix.chat.Register("y", {
+		gr.chat.Register("y", {
 			format = "%s yells \"%s\"",
 			GetColor = function(self, speaker, text)
-				local color = ix.chat.classes.ic:GetColor(speaker, text)
+				local color = gr.chat.classes.ic:GetColor(speaker, text)
 
 				-- Make the yell chat slightly brighter than IC chat.
 				return Color(color.r + 35, color.g + 35, color.b + 35)
 			end,
-			CanHear = ix.config.Get("chatRange", 280) * 2,
+			CanHear = gr.config.Get("chatRange", 280) * 2,
 			prefix = {"/Y", "/Yell"},
 			description = "@cmdY",
 			indicator = "chatYelling"
 		})
 
 		-- Out of character.
-		ix.chat.Register("ooc", {
+		gr.chat.Register("ooc", {
 			CanSay = function(self, speaker, text)
-				if (!ix.config.Get("allowGlobalOOC")) then
+				if (!gr.config.Get("allowGlobalOOC")) then
 					speaker:NotifyLocalized("Global OOC is disabled on this server.")
 					return false
 				else
-					local delay = ix.config.Get("oocDelay", 10)
+					local delay = gr.config.Get("oocDelay", 10)
 
 					-- Only need to check the time if they have spoken in OOC chat before.
-					if (delay > 0 and speaker.ixLastOOC) then
-						local lastOOC = CurTime() - speaker.ixLastOOC
+					if (delay > 0 and speaker.grLastOOC) then
+						local lastOOC = CurTime() - speaker.grLastOOC
 
 						-- Use this method of checking time in case the oocDelay config changes.
 						if (lastOOC <= delay and !CAMI.PlayerHasAccess(speaker, "Helix - Bypass OOC Timer", nil)) then
@@ -508,7 +508,7 @@ do
 					end
 
 					-- Save the last time they spoke in OOC.
-					speaker.ixLastOOC = CurTime()
+					speaker.grLastOOC = CurTime()
 				end
 			end,
 			OnChatAdd = function(self, speaker, text)
@@ -539,13 +539,13 @@ do
 		})
 
 		-- Local out of character.
-		ix.chat.Register("looc", {
+		gr.chat.Register("looc", {
 			CanSay = function(self, speaker, text)
-				local delay = ix.config.Get("loocDelay", 0)
+				local delay = gr.config.Get("loocDelay", 0)
 
 				-- Only need to check the time if they have spoken in OOC chat before.
-				if (delay > 0 and speaker.ixLastLOOC) then
-					local lastLOOC = CurTime() - speaker.ixLastLOOC
+				if (delay > 0 and speaker.grLastLOOC) then
+					local lastLOOC = CurTime() - speaker.grLastLOOC
 
 					-- Use this method of checking time in case the oocDelay config changes.
 					if (lastLOOC <= delay and !CAMI.PlayerHasAccess(speaker, "Helix - Bypass OOC Timer", nil)) then
@@ -556,22 +556,22 @@ do
 				end
 
 				-- Save the last time they spoke in OOC.
-				speaker.ixLastLOOC = CurTime()
+				speaker.grLastLOOC = CurTime()
 			end,
 			OnChatAdd = function(self, speaker, text)
-				chat.AddText(Color(255, 50, 50), "[LOOC] ", ix.config.Get("chatColor"), speaker:Name()..": "..text)
+				chat.AddText(Color(255, 50, 50), "[LOOC] ", gr.config.Get("chatColor"), speaker:Name()..": "..text)
 			end,
-			CanHear = ix.config.Get("chatRange", 280),
+			CanHear = gr.config.Get("chatRange", 280),
 			prefix = {".//", "[[", "/LOOC"},
 			description = "@cmdLOOC",
 			noSpaceAfter = true
 		})
 
 		-- Roll information in chat.
-		ix.chat.Register("roll", {
+		gr.chat.Register("roll", {
 			format = "** %s has rolled %s out of %s.",
 			color = Color(155, 111, 176),
-			CanHear = ix.config.Get("chatRange", 280),
+			CanHear = gr.config.Get("chatRange", 280),
 			deadCanChat = true,
 			OnChatAdd = function(self, speaker, text, bAnonymous, data)
 				local max = data.max or 100
@@ -589,7 +589,7 @@ do
 end
 
 -- Private messages between players.
-ix.chat.Register("pm", {
+gr.chat.Register("pm", {
 	format = "[PM] %s -> %s: %s",
 	color = Color(125, 150, 75, 255),
 	deadCanChat = true,
@@ -604,7 +604,7 @@ ix.chat.Register("pm", {
 })
 
 -- Global events.
-ix.chat.Register("event", {
+gr.chat.Register("event", {
 	CanHear = 1000000,
 	OnChatAdd = function(self, speaker, text)
 		chat.AddText(Color(255, 150, 0), text)
@@ -612,36 +612,36 @@ ix.chat.Register("event", {
 	indicator = "chatPerforming"
 })
 
-ix.chat.Register("connect", {
+gr.chat.Register("connect", {
 	CanSay = function(self, speaker, text)
 		return !IsValid(speaker)
 	end,
 	OnChatAdd = function(self, speaker, text)
-		local icon = ix.util.GetMaterial("icon16/user_add.png")
+		local icon = gr.util.GetMaterial("icon16/user_add.png")
 
 		chat.AddText(icon, Color(150, 150, 200), L("playerConnected", text))
 	end,
 	noSpaceAfter = true
 })
 
-ix.chat.Register("disconnect", {
+gr.chat.Register("disconnect", {
 	CanSay = function(self, speaker, text)
 		return !IsValid(speaker)
 	end,
 	OnChatAdd = function(self, speaker, text)
-		local icon = ix.util.GetMaterial("icon16/user_delete.png")
+		local icon = gr.util.GetMaterial("icon16/user_delete.png")
 
 		chat.AddText(icon, Color(200, 150, 200), L("playerDisconnected", text))
 	end,
 	noSpaceAfter = true
 })
 
-ix.chat.Register("notice", {
+gr.chat.Register("notice", {
 	CanSay = function(self, speaker, text)
 		return !IsValid(speaker)
 	end,
 	OnChatAdd = function(self, speaker, text, bAnonymous, data)
-		local icon = ix.util.GetMaterial(data.bError and "icon16/comment_delete.png" or "icon16/comment.png")
+		local icon = gr.util.GetMaterial(data.bError and "icon16/comment_delete.png" or "icon16/comment.png")
 		chat.AddText(icon, data.bError and Color(200, 175, 200, 255) or Color(175, 200, 255), text)
 	end,
 	noSpaceAfter = true

@@ -7,7 +7,7 @@ local HasNotice = Lib.HasNotice
 local S = Lib.NewS()
 
 GWH.Check("cto: coexists with the schema and edits the right character", function(fail)
-	local plugin = ix.plugin.list.cto
+	local plugin = gr.plugin.list.cto
 	if (!plugin) then return {skipped = "cto not loaded"} end
 
 	local bot, target = GWH.Bot(), S.Target()
@@ -23,7 +23,7 @@ GWH.Check("cto: coexists with the schema and edits the right character", functio
 		end
 	end
 
-	local request = debug.getinfo(ix.command.list.request.OnRun, "S").short_src
+	local request = debug.getinfo(gr.command.list.request.OnRun, "S").short_src
 
 	if (!string.find(request, "schema/sh_commands.lua", 1, true)) then
 		fail("/Request is defined in " .. request)
@@ -31,7 +31,7 @@ GWH.Check("cto: coexists with the schema and edits the right character", functio
 
 	-- the schema's scanner death sound survives
 	S.Become(bot, FACTION_MPF, "MPF-SCN.33333")
-	bot.ixDiedWithBiosignal = true
+	bot.grDiedWithBiosignal = true
 
 	local sound = hook.Run("GetPlayerDeathSound", bot)
 
@@ -83,7 +83,7 @@ GWH.Check("cto: coexists with the schema and edits the right character", functio
 end)
 
 GWH.Check("schema review: camera commands with an ID that is no entity", function(fail)
-	if (!ix.command.list.cameradisable) then return {skipped = "cto not loaded"} end
+	if (!gr.command.list.cameradisable) then return {skipped = "cto not loaded"} end
 
 	local bot = GWH.Bot()
 	if (!bot) then return fail("no bot") end
