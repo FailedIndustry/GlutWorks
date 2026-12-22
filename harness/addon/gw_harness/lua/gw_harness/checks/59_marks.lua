@@ -307,3 +307,303 @@ GWH.Check("marks: a body wears its player's marks and hands back what it gathers
 		if (Near(Zone(ix.marks.Get(character), "dust", "back"), 1)) then fail("a corpse handed its dust to the living") end
 	end)
 end)
+
+GWH.Check("marks: a wound bleeds where it was struck, on that side, and goes on while it's open", function(fail)
+	local P = ix.plugin.list.marks
+	if (!P) then return {skipped = "marks not loaded"} end
+	if (!ix.body or !ix.body.AddWound) then return {skipped = "body not loaded"} end
+
+	local bot = GWH.Bot()
+	if (!bot) then return fail("no bot") end
+
+	local character = bot:GetCharacter()
+
+	Scoped(function(defer)
+		local saved, sent, wounds = character:GetData("marks"), bot:GetNetVar("marks"), character:GetData("wounds")
+
+		defer(function()
+			character:SetData("marks", saved, true)
+			character:SetData("wounds", wounds)
+			ix.body.SyncWounds(bot)
+			bot:SetNetVar("marks", sent)
+			bot.ixMarksHit, bot.ixMarksWounds = nil, nil
+		end)
+
+		character:SetData("marks", nil, true)
+		character:SetData("wounds", {})
+		bot.ixMarksWounds = nil
+
+		if (P:BloodKind(bot) != "blood") then return fail("a player bleeds " .. tostring(P:BloodKind(bot))) end
+
+		local facing = Angle(0, bot:EyeAngles().y, 0)
+
+		-- a hit landing this tick at chest height, `forward` units in front of the bot and `right` to its right
+		local function Hit(forward, right)
+			bot.ixMarksHit = {pos = bot:GetPos() + Vector(0, 0, 48) + facing:Forward() * forward + facing:Right() * right,
+				at = CurTime()}
+		end
+
+		local function Spurt(severity) return P.bleeding.spurt[1] + P.bleeding.spurt[2] * severity / 100 end
+		local function Blood(zone) return Zone(ix.marks.Get(character), "blood", zone) end
+
+		Hit(0, -10)
+		ix.body.AddWound(bot, "arms", "cut", 40)
+		if (!Near(Blood("armL"), Spurt(40))) then fail("a cut to the left arm put " .. Blood("armL") .. " on the left sleeve") end
+		if (Blood("armR") > 0) then fail("a cut to the left arm bled on the right sleeve") end
+
+		Hit(-8, 0)
+		ix.body.AddWound(bot, "chest", "gunshot", 60)
+		if (!Near(Blood("chestBack"), Spurt(60))) then fail("a shot in the back of the chest put " .. Blood("chestBack") .. " there") end
+		if (Blood("chest") > 0) then fail("a shot in the back bled on the front") end
+
+		-- no hit this tick (an admin's wound): the front, the left
+		bot.ixMarksHit = nil
+		ix.body.AddWound(bot, "legs", "cut", 20)
+		if (!Near(Blood("legL"), Spurt(20))) then fail("a wound with no hit to place it didn't bleed on the left thigh") end
+
+		-- another cut on that open wound worsens it, but spurts only as much as the cut itself
+		Hit(0, -10)
+		bot.ixMarksHit.severity = 10
+		ix.body.AddWound(bot, "legs", "cut", 10)
+		if (!Near(Blood("legL"), Spurt(20) + Spurt(10))) then
+			fail("a second cut on an open wound put " .. Blood("legL") .. " there, as if it were the whole wound")
+		end
+
+		local zones = {}
+
+		for region, expected in pairs({head = "head", waist = "waist", feet = "footR"}) do
+			zones[#zones + 1] = P:WoundZone(bot, region, region == "feet" and bot:GetPos() + facing:Right() * 8 or nil)
+			if (zones[#zones] != expected) then fail("a wound to the " .. region .. " bleeds on " .. zones[#zones]) end
+		end
+
+		-- open, they go on bleeding where they were struck; dressed, they stop
+		local marks = ix.marks.Get(character)
+		local before = table.Copy(marks)
+
+		P:Bleed(bot, marks, 60)
+		if (!Near(Zone(marks, "blood", "armL") - Zone(before, "blood", "armL"), P.bleeding.open * 0.4 * 60)) then
+			fail("a minute of an open cut to the arm bled " .. Zone(marks, "blood", "armL") - Zone(before, "blood", "armL"))
+		end
+		if (Zone(marks, "blood", "chest") > 0) then fail("the shot in the back bled on the front") end
+
+		ix.body.TreatWound(bot, "arms")
+
+		local dressed = Zone(marks, "blood", "armL")
+
+		P:Bleed(bot, marks, 60)
+		if (Zone(marks, "blood", "armL") != dressed) then fail("a dressed wound went on bleeding") end
+
+		-- a wound older than the connection bleeds where its region is bloodiest; lying on it, there too
+		bot.ixMarksWounds = nil
+
+		local back = Zone(marks, "blood", "chestBack")
+
+		P:Bleed(bot, marks, 60, "back")
+		if (!(Zone(marks, "blood", "chestBack") > back) or Zone(marks, "blood", "chest") > 0) then
+			fail("a wound from before the connection didn't bleed where its region was bloodiest")
+		end
+		if (!(Zone(marks, "blood", "back") > 0)) then fail("lying on the back while bleeding didn't soak it") end
+	end)
+end)
+
+GWH.Check("marks: fresh blood dries from its edges into a stain; water takes it and what's wet beneath, not what dried", function(fail)
+	local P = ix.plugin.list.marks
+	if (!P) then return {skipped = "marks not loaded"} end
+
+	local dry = P.bleeding.dry
+	local marks = {blood = {chest = 0.6}, xen = {cuffR = 0.3}}
+
+	P:Dry(marks, dry / 3)
+	if (!Near(Zone(marks, "blood", "chest"), 0.6 - 1 / 3) or !Near(Zone(marks, "oldblood", "chest"), 0.6)) then
+		fail("a third of the drying time left " .. util.TableToJSON(marks))
+	end
+	if (!Near(Zone(marks, "oldxen", "cuffR"), 0.3)) then fail("Xen ichor didn't dry into its own stain") end
+
+	P:Dry(marks, dry)
+	if (marks.blood or marks.xen or !Near(Zone(marks, "oldblood", "chest"), 0.6)) then
+		fail("dried for the whole time: " .. util.TableToJSON(marks))
+	end
+
+	-- water takes the wet, not the dried
+	local soaked = {blood = {chest = 1, legL = 1}, oldblood = {chest = 1}}
+
+	P:Wash(soaked, 3, 10)
+	if (soaked.blood) then fail("ten seconds under water left fresh blood: " .. util.TableToJSON(soaked.blood)) end
+	if (Zone(soaked, "oldblood", "chest") != 1) then fail("water took dried blood") end
+
+	-- rinsed as it dries: blood a tick old leaves next to nothing, a third dried leaves its dried third, and a
+	-- stain set before new blood came stays whole
+	local function Rinsed(rinsed, after)
+		P:Dry(rinsed, after)
+		P:Wash(rinsed, 3, 10)
+
+		return rinsed
+	end
+
+	local fresh = Rinsed({blood = {chest = 0.6}}, P.tickTime)
+	if (fresh.blood or Zone(fresh, "oldblood", "chest") > 0.01) then
+		fail("blood rinsed a tick after it bled left " .. util.TableToJSON(fresh))
+	end
+
+	local third = Rinsed({blood = {chest = 0.6}}, dry / 3)
+	if (!Near(Zone(third, "oldblood", "chest"), 1 / 3)) then fail("blood a third dried, rinsed, left " .. util.TableToJSON(third)) end
+
+	local over = Rinsed({blood = {chest = 0.6}, oldblood = {chest = 0.5}}, P.tickTime)
+	if (!Near(Zone(over, "oldblood", "chest"), 0.5)) then fail("rinsing new blood took the stain beneath: " .. util.TableToJSON(over)) end
+
+	local under = Rinsed({blood = {chest = 0.2}, oldblood = {chest = 0.8}}, P.tickTime)
+	if (!Near(Zone(under, "oldblood", "chest"), 0.8)) then fail("rinsing a little new blood wore the stain: " .. util.TableToJSON(under)) end
+
+	-- soap takes every kind, in whichever order: none of the stain's wet is left behind it
+	for _, order in ipairs({{"oldblood", "blood"}, {"blood", "oldblood"}}) do
+		local soaped = {blood = {chest = 0.6}}
+
+		P:Dry(soaped, P.tickTime)
+		for _, kind in ipairs(order) do P:Take(soaped, kind, "chest", 1) end
+		if (next(soaped)) then fail("soap taking " .. table.concat(order, " then ") .. " left " .. util.TableToJSON(soaped)) end
+	end
+
+	local scrubbed = {blood = {chest = 0.6}}
+
+	P:Dry(scrubbed, P.tickTime)
+	P:Take(scrubbed, "oldblood", "chest", 0.4)
+	if (Zone(scrubbed, "wetblood", "chest") > Zone(scrubbed, "oldblood", "chest") + 1e-6) then
+		fail("scrubbing some of the stain left more of it wet than there is: " .. util.TableToJSON(scrubbed))
+	end
+
+	local drying = {blood = {chest = 0.6}}
+
+	P:Dry(drying, P.tickTime)
+
+	local sent = P:Sent(drying, 1)
+
+	if (!drying.wetblood or !sent or !sent.oldblood or sent.wetblood) then
+		fail("drying blood kept " .. util.TableToJSON(drying) .. " and sent " .. util.TableToJSON(sent or {}))
+	end
+
+	local wading = {blood = {legL = 1, chest = 1}}
+
+	P:Wash(wading, 2, 4)
+	if (!(Zone(wading, "blood", "legL") < 1) or Zone(wading, "blood", "chest") != 1) then
+		fail("wading waist deep washed " .. util.TableToJSON(wading.blood or {}))
+	end
+end)
+
+GWH.Check("marks: the hit that kills bleeds on the body made from the player", function(fail)
+	local P = ix.plugin.list.marks
+	if (!P) then return {skipped = "marks not loaded"} end
+	if (!ix.body or !ix.body.HitGroupToRegion) then return {skipped = "body not loaded"} end
+
+	local bot = GWH.Bot()
+	if (!bot) then return fail("no bot") end
+
+	local character = bot:GetCharacter()
+
+	Scoped(function(defer)
+		local saved, sent = character:GetData("marks"), bot:GetNetVar("marks")
+
+		defer(function()
+			character:SetData("marks", saved, true)
+			bot:SetNetVar("marks", sent)
+			bot.ixMarksHit, bot.ixMarksWounds = nil, nil
+		end)
+
+		character:SetData("marks", nil, true)
+
+		local function Total()
+			local sum = 0
+
+			for _, amount in pairs(ix.marks.Get(character).blood or {}) do sum = sum + amount end
+
+			return sum
+		end
+
+		bot.ixMarksHit = {pos = bot:GetPos() + Vector(0, 0, 48), at = CurTime(), wound = "gunshot", severity = 50,
+			damageType = DMG_BULLET}
+		P:Killed(bot)
+		if (!Near(Total(), P.bleeding.spurt[1] + P.bleeding.spurt[2] * 0.5)) then fail("the killing shot bled " .. Total()) end
+
+		P:Killed(bot)
+		if (!Near(Total(), P.bleeding.spurt[1] + P.bleeding.spurt[2] * 0.5)) then fail("one killing shot bled twice") end
+
+		-- a blow that draws no blood, or one from another tick, bleeds nothing
+		character:SetData("marks", nil, true)
+		bot.ixMarksHit = {at = CurTime(), damageType = DMG_CLUB}
+		P:Killed(bot)
+		bot.ixMarksHit = {at = CurTime() - 1, wound = "cut", severity = 50, damageType = DMG_SLASH}
+		P:Killed(bot)
+		if (Total() > 0) then fail("a blow that draws no blood, or an old one, bled on the body") end
+	end)
+end)
+
+GWH.Check("marks: a hit that draws blood spatters whoever is close in front of it, and the hand that cut", function(fail)
+	local P = ix.plugin.list.marks
+	if (!P) then return {skipped = "marks not loaded"} end
+	if (!ix.body or !ix.body.DamageWound) then return {skipped = "body not loaded"} end
+
+	local bot = GWH.Bot()
+	if (!bot) then return fail("no bot") end
+
+	local character = bot:GetCharacter()
+
+	Scoped(function(defer)
+		local saved, sent = character:GetData("marks"), bot:GetNetVar("marks")
+		local npc = ents.Create("npc_headcrab")
+
+		defer(function()
+			if (IsValid(npc)) then npc:Remove() end
+			character:SetData("marks", saved, true)
+			bot:SetNetVar("marks", sent)
+		end)
+
+		npc:SetPos(bot:GetPos() + Vector(0, 0, 200))
+		npc:Spawn()
+
+		if (P:BloodKind(npc) != "xen") then return fail("a headcrab bleeds " .. tostring(P:BloodKind(npc))) end
+
+		local facing = Angle(0, bot:EyeAngles().y, 0)
+
+		-- a hit on the headcrab `forward` units in front of the bot's middle
+		local function Hit(kind, forward, damage, took)
+			character:SetData("marks", nil, true)
+
+			local info = DamageInfo()
+
+			info:SetDamage(damage or 20)
+			info:SetDamageType(kind)
+			info:SetAttacker(bot)
+			info:SetInflictor(bot)
+			info:SetDamagePosition(bot:WorldSpaceCenter() + facing:Forward() * forward)
+			P:PostEntityTakeDamage(npc, info, took != false)
+
+			return ix.marks.Get(character)
+		end
+
+		local _, severity = ix.body.DamageWound((function()
+			local info = DamageInfo()
+			info:SetDamage(20)
+			info:SetDamageType(DMG_SLASH)
+			return info
+		end)())
+
+		local cut = Hit(DMG_SLASH, 32)
+
+		if (!Near(Zone(cut, "xen", "spatter"), P.spatter.amount * severity / 100 * (1 - 32 / P.spatter.reach))) then
+			fail("cutting a headcrab 32 units in front spattered " .. Zone(cut, "xen", "spatter"))
+		end
+		if (!Near(Zone(cut, "xen", "cuffR"), P.spatter.cuff * severity / 100)) then fail("the hand that cut wasn't bloodied") end
+		if (cut.blood) then fail("a headcrab's ichor marked as human blood") end
+
+		local shot = Hit(DMG_BULLET, 32)
+
+		if (!(Zone(shot, "xen", "spatter") > 0) or Zone(shot, "xen", "cuffR") > 0) then
+			fail("a shot from close by spattered " .. util.TableToJSON(shot))
+		end
+
+		if (Zone(Hit(DMG_SLASH, -32), "xen", "spatter") > 0) then fail("a hit behind spattered the front") end
+		if (next(Hit(DMG_SLASH, 32, 20, false))) then fail("a blow that didn't land spattered") end
+		if (next(Hit(DMG_CLUB, 32))) then fail("a blunt blow spattered") end
+		if (next(Hit(DMG_SLASH, 32, 3))) then fail("a scratch spattered") end
+		if (next(Hit(DMG_SLASH, 2 * P.spatter.reach))) then fail("a hit beyond reach spattered") end
+	end)
+end)
