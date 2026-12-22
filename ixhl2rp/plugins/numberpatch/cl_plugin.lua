@@ -323,18 +323,21 @@ end
 
 -- The painted suits, near and far.
 local near, far = {name = "", size = SIZE, slots = {}}, {name = "Far", size = SIZE / 4, slots = {}}
+-- How often the suits have been gone through (RenderScene). A slot is in use if someone was to wear it, or still wore
+-- it, this time or the last.
+local round = 0
 
 -- The slot in `pool` for `number` and `layers` on the suit texture `sheet`: the one that has them, or the longest out of
 -- use, or a new one. With all of them in use there is none, and the suit stays as it is.
 local function SlotFor(pool, sheet, number, layers)
-	local now, spare = RealTime(), nil
+	local spare
 
 	for _, slot in ipairs(pool.slots) do
 		if (slot.sheet == sheet and slot.number == number and slot.layers == layers) then
-			slot.used = now
+			slot.used = round
 
 			return slot
-		elseif (slot.used < (spare and spare.used or now - 1)) then
+		elseif (slot.used < (spare and spare.used or round - 1)) then
 			spare = slot
 		end
 	end
@@ -345,7 +348,7 @@ local function SlotFor(pool, sheet, number, layers)
 	end
 
 	if (spare) then
-		spare.sheet, spare.number, spare.layers, spare.used, spare.painted = sheet, number, layers, now, false
+		spare.sheet, spare.number, spare.layers, spare.used, spare.painted = sheet, number, layers, round, false
 		spare.materials[sheet] = spare.materials[sheet] or SuitMaterial(spare.texture, sheet)
 	end
 
@@ -394,21 +397,24 @@ local function Dress(entity, pool)
 	local index, sheet = SuitOf(entity)
 	local number = pool == near and (entity.ixPatchNumber or entity:GetNetVar("patchNumber")) or nil
 	local layers = pool and index and LayersOf(entity)
-	local worn, slot = entity.ixPatchIndex, nil
+	local shows = index and (number or layers) and pool.free > 0
+	local worn, slot = entity.ixPatchSlot, nil
 
-	if (index and (number or layers) and pool.free > 0) then
+	if (shows) then
 		pool.free = pool.free - 1
 		slot = SlotFor(pool, sheet, number, layers)
 	end
 
-	if (worn and (!slot or worn != index)) then
-		entity:SetSubMaterial(worn)
-		entity.ixPatchIndex, entity.ixPatchMaterial = nil, nil
+	if (worn and (!shows or worn.sheet != sheet or entity.ixPatchIndex != index)) then
+		entity:SetSubMaterial(entity.ixPatchIndex)
+		entity.ixPatchIndex, entity.ixPatchSlot, worn = nil, nil, nil
 	end
 
-	if (slot and slot.painted and entity.ixPatchMaterial != slot.materials[sheet]) then
-		entity.ixPatchIndex, entity.ixPatchMaterial = index, slot.materials[sheet]
-		entity:SetSubMaterial(index, entity.ixPatchMaterial)
+	if (slot and slot.painted and worn != slot) then
+		entity.ixPatchIndex, entity.ixPatchSlot = index, slot
+		entity:SetSubMaterial(index, slot.materials[sheet])
+	elseif (worn) then
+		worn.used = round
 	end
 
 	return slot
@@ -422,7 +428,7 @@ function PLUGIN:OnEntityCreated(entity)
 
 	self.wearers[entity] = math.huge
 	-- a full update makes everything again, without its sub-materials but with its Lua fields
-	entity.ixPatchIndex, entity.ixPatchMaterial = nil, nil
+	entity.ixPatchIndex, entity.ixPatchSlot = nil, nil
 end
 
 -- A death ragdoll made on this client (when no corpse is kept) takes its player's number; layers take their own.
@@ -440,8 +446,10 @@ function PLUGIN:RenderScene(origin, angles, fov)
 
 	local first, wearer
 
-	near.count, near.free = self.slotCount, self.slotCount
-	far.count, far.free = self.farCount, self.farCount
+	round = round + 1
+	-- one fewer to wear than there are, so there's always one to paint the next in
+	near.count, near.free = self.slotCount, self.slotCount - 1
+	far.count, far.free = self.farCount, self.farCount - 1
 
 	-- the nearest first: they have the slots when there are too few, and are painted first; what the client is no longer
 	-- told of has none
