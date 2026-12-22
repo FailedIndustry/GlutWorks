@@ -793,6 +793,7 @@ local function Sheet(name)
 		end
 
 		sheet.painted = true
+		coroutine.yield()
 	end
 
 	return sheet or nil
@@ -941,6 +942,8 @@ local function Base(sheet, zones, surface, window, kind)
 		local map = sheet.maps[name]
 
 		if (map and isnumber(step)) then
+			coroutine.yield()
+
 			local look, source, amount = PLUGIN.look, PLUGIN.sources[name], step / PLUGIN.STEPS
 			local front = kind.front or source.front or look.front
 			local edge = kind.edge or source.edge or look.edge
@@ -990,6 +993,8 @@ end
 -- Paints one coat over `slot`: where Base passes 1 + `past` (`past` of the reach behind the front),
 -- coverage rising `sharp` times as fast, mottled, and the cloth there times `mul` plus `add`.
 local function Coat(slot, past, sharp, mul, add)
+	coroutine.yield()
+
 	local cover, final = Scratch("Cover"), Scratch("Final")
 
 	render.CopyTexture(Scratch("Base"), cover)
@@ -1044,11 +1049,17 @@ function PLUGIN.layer:Key(entity)
 	return entity.ixMarksKey or nil, marks
 end
 
+-- Paints `marks` a zone or a coat a frame (each about a millisecond of an integrated GPU), so a suit with wounds all
+-- over holds no frame up. Everything drawn into on the way is this suit's until it's done: the painter paints one at a
+-- time.
 function PLUGIN.layer:Paint(slot, marks)
 	local sheet = Sheet(slot.sheet)
 
 	if (!sheet) then return end
-	if (!noisePainted) then PaintNoise() end
+	if (!noisePainted) then
+		PaintNoise()
+		coroutine.yield()
+	end
 
 	local look, seed = PLUGIN.look, marks.seed or 0
 	local surface = Surface(sheet, slot.sheet, seed)

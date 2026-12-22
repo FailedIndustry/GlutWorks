@@ -65,8 +65,9 @@ PLUGIN.farCount = 32
 
 --[[ What else is painted into a suit after the number, in the order added (marks). A layer is a table:
 `layer:Key(entity)` says what it would paint on that entity, as a string (nil for nothing), and gives the
-data to paint it from; `layer:Paint(slot, data)` paints it into `slot.texture`, `slot.size`² texels.
-Suits whose keys match share a painted slot. ]]
+data to paint it from; `layer:Paint(slot, data)` paints it into `slot.texture`, `slot.size`² texels. It runs in
+a coroutine: `coroutine.yield()` between two draws leaves the rest to the next frame, so a costly layer never
+holds one up. Suits whose keys match share a painted slot. ]]
 PLUGIN.layers = PLUGIN.layers or {}
 
 function PLUGIN:AddLayer(name, layer)
@@ -273,9 +274,12 @@ local function Number(sheet, number)
 	end
 end
 
--- Paints `slot` for `entity`: the suit, the number on each patch if it has one, then the layers.
+-- Paints `slot` for `entity`: the suit, the number on each patch if it has one, then the layers. A coroutine, as a
+-- layer may take several frames; what they paint is read first, as `entity` may change or go before they're done.
 local function Paint(slot, entity)
-	local sheet = PLUGIN.sheets[slot.sheet]
+	local sheet, layers = PLUGIN.sheets[slot.sheet], {}
+
+	for i, entry in ipairs(PLUGIN.layers) do layers[i] = {entry.layer, entry.layer:Key(entity)} end
 
 	if (!sheet.painted) then PaintNormals(sheet) end
 
@@ -294,10 +298,11 @@ local function Paint(slot, entity)
 	cam.End2D()
 	render.PopRenderTarget()
 
-	for _, entry in ipairs(PLUGIN.layers) do
-		local key, data = entry.layer:Key(entity)
-
-		if (key) then entry.layer:Paint(slot, data) end
+	for _, entry in ipairs(layers) do
+		if (entry[2]) then
+			coroutine.yield()
+			entry[1]:Paint(slot, entry[3])
+		end
 	end
 
 	slot.painted = true
@@ -348,7 +353,8 @@ local function SlotFor(pool, sheet, number, layers)
 	end
 
 	if (spare) then
-		spare.sheet, spare.number, spare.layers, spare.used, spare.painted = sheet, number, layers, round, false
+		spare.sheet, spare.number, spare.layers, spare.used = sheet, number, layers, round
+		spare.painted, spare.paint = false, nil
 		spare.materials[sheet] = spare.materials[sheet] or SuitMaterial(spare.texture, sheet)
 	end
 
@@ -437,6 +443,8 @@ function PLUGIN:CreateClientsideRagdoll(owner, ragdoll)
 	self.wearers[ragdoll] = math.huge
 end
 
+local painting -- the slot being painted, if its `paint` isn't done
+
 function PLUGIN:RenderScene(origin, angles, fov)
 	local range = ScrW() / (2 * self.legible * math.tan(math.rad(fov / 2)))
 
@@ -457,15 +465,26 @@ function PLUGIN:RenderScene(origin, angles, fov)
 		local pool = distance < range * range and near.free > 0 and near or distance < math.huge and far
 		local slot = Dress(entity, pool)
 
-		if (slot and !slot.painted and !first) then first, wearer = slot, entity end
+		if (slot and !slot.painted and (!first or slot == painting)) then first, wearer = slot, entity end
 	end
 
-	-- One suit a frame, worn from the next; the digits a frame before the first, as a render target's mipmaps are
-	-- made only once the frame that drew it is over.
-	if (first and atlas.painted) then
-		Paint(first, wearer)
-	elseif (first) then
-		PaintAtlas()
+	if (!first) then return end
+	-- the digits a frame before the first suit, as a render target's mipmaps are made only once the frame that drew it
+	-- is over
+	if (!atlas.painted) then return PaintAtlas() end
+
+	-- One step of one suit a frame, the one begun before any other. If no one is to wear that any more it's given up, as
+	-- layers may share what they draw with between suits.
+	if (painting and painting != first) then painting.paint = nil end
+
+	painting = first
+	first.paint = first.paint or coroutine.create(Paint)
+
+	local ok, problem = coroutine.resume(first.paint, first, wearer)
+
+	if (!ok) then
+		first.paint = nil
+		error(problem, 0)
 	end
 end
 
@@ -475,7 +494,7 @@ function PLUGIN:OnScreenSizeChanged()
 
 	for _, sheet in pairs(self.sheets) do sheet.painted = false end
 	for _, pool in ipairs({near, far}) do
-		for _, slot in ipairs(pool.slots) do slot.painted = false end
+		for _, slot in ipairs(pool.slots) do slot.painted, slot.paint = false, nil end
 	end
 end
 
