@@ -338,17 +338,26 @@ local function StandOnSpawn(bot)
 
 	if (#spawns == 0) then spawns = ents.FindByClass("info_player_*") end
 
-	local chosen = spawns[1]
-
-	for _, spawn in ipairs(spawns) do
-		if (!Occupied(bot, spawn:GetPos())) then
-			chosen = spawn
-			break
+	-- Extra test bots can fill every spawn. Also try level floor beside each spawn
+	-- before falling back to the map's first one.
+	local feet
+	for _, offset in ipairs({vector_origin, Vector(192, 0, 0), Vector(-192, 0, 0), Vector(0, 192, 0), Vector(0, -192, 0)}) do
+		for _, spawn in ipairs(spawns) do
+			local spot = spawn:GetPos() + offset
+			local floor = util.TraceHull({
+				start = spot + Vector(0, 0, 32), endpos = spot - Vector(0, 0, 64),
+				mins = bot:OBBMins(), maxs = bot:OBBMaxs(), filter = bot, mask = MASK_PLAYERSOLID
+			})
+			if (floor.HitWorld and !floor.StartSolid and floor.HitNormal.z > 0.9 and !Occupied(bot, floor.HitPos)) then
+				feet = floor.HitPos
+				break
+			end
 		end
+		if (feet) then break end
 	end
 
-	if (IsValid(chosen)) then
-		bot:SetPos(chosen:GetPos())
+	if (feet or IsValid(spawns[1])) then
+		bot:SetPos(feet or spawns[1]:GetPos())
 		bot:SetVelocity(-bot:GetVelocity())
 	end
 end

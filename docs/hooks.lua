@@ -658,3 +658,164 @@ end
 -- The return value is ignored; return nothing. No implementation in this repository.
 function OnWoundHealed(client, region, kind)
 end
+
+-- datanet: datanet/sv_devices.lua, datanet/sv_links.lua, datanet/sv_console.lua
+
+--- An entity became a datanet device: it has its node ID and state, and stands in the network.
+-- Fired by `ix.datanet.Adopt` in `datanet/sv_devices.lua`, from a device's Initialize or when a device another
+-- plugin spawned is matched to its saved state.
+-- @realm server
+-- @entity entity The device
+-- @tab state Its state (`entity.dnet`): `id`, `settings`, `slots` and whatever later layers keep there
+-- @usage function PLUGIN:DatanetDeviceAdopted(entity, state)
+-- 	print(state.id .. " is up")
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function DatanetDeviceAdopted(entity, state)
+end
+
+--- A device left the world for good: removed by staff or packed into an item (not a map cleanup or shutdown,
+-- which it comes back from). Its cables are dropped after this.
+-- Fired by the `EntityRemoved` handler in `datanet/sv_devices.lua`.
+-- @realm server
+-- @entity entity The device, still valid
+-- @tab state Its state
+-- @bool bPacked Whether it was packed into an item (its state went with it)
+-- @usage function PLUGIN:DatanetDeviceRemoved(entity, state, bPacked)
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function DatanetDeviceRemoved(entity, state, bPacked)
+end
+
+--- Someone finished unbolting a device and it is about to become an item in their hands.
+-- Fired by `ix.datanet.Pack` in `datanet/sv_devices.lua`, before its cables come off.
+-- @realm server
+-- @entity entity The device
+-- @tab state Its state, about to go into the item
+-- @player client Who unbolted it
+-- @usage function PLUGIN:DatanetDevicePacking(entity, state, client)
+-- 	ix.log.AddRaw(client:Name() .. " took " .. state.id)
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function DatanetDevicePacking(entity, state, client)
+end
+
+--- Whether two devices may link. Asked when a cable is connected, and for each pair of relays in range and in
+-- sight every time radio links are worked out (every two seconds).
+-- Fired by `ix.datanet.Connect` and `ix.datanet.ScanRadio` in `datanet/sv_links.lua`.
+-- @realm server
+-- @entity a One device
+-- @entity b The other
+-- @string kind `"cable"` or `"radio"`
+-- @treturn[opt] bool Return false to forbid the link (a jammer silencing relays); return nothing otherwise
+-- @usage function PLUGIN:DatanetCanLink(a, b, kind)
+-- 	if (kind == "radio" and IsJammed(a)) then
+-- 		return false
+-- 	end
+-- end
+--
+-- No implementation in this repository.
+function DatanetCanLink(a, b, kind)
+end
+
+--- A cable was connected between two devices, and its length taken from the player's spools.
+-- Fired by the `connect` option in `datanet/sv_links.lua`.
+-- @realm server
+-- @player client Who ran it
+-- @entity from The device it was run from
+-- @entity to The device it was connected to
+-- @number meters Its length
+-- @usage function PLUGIN:DatanetCableLaid(client, from, to, meters)
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function DatanetCableLaid(client, from, to, meters)
+end
+
+--- A cable came out: pulled at one end by a player, or cut by a shot.
+-- Fired by `ix.datanet.ShootCables` and the `pull` option in `datanet/sv_links.lua`, after it is gone.
+-- @realm server
+-- @tab cable `{a = id, b = id, meters = n}`
+-- @string how `"pulled"` or `"shot"`
+-- @player[opt] client Who pulled it
+-- @usage function PLUGIN:DatanetCableCut(cable, how, client)
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function DatanetCableCut(cable, how, client)
+end
+
+--- Segments were recomputed and some devices now reach a different set of devices: they were linked, cut off,
+-- placed or taken away.
+-- Fired by `ix.datanet.RecomputeTopology` in `datanet/sv_links.lua`, at the end of a tick that changed a link.
+-- @realm server
+-- @tab changed The node IDs whose segment changed, as a set `{[id] = true}`
+-- @usage function PLUGIN:DatanetTopologyChanged(changed)
+-- end
+--
+-- The return value is ignored; return nothing. Implemented by `datanet` (redraws consoles).
+function DatanetTopologyChanged(changed)
+end
+
+--- Someone stepped up to a console, or stepped away from it.
+-- Fired by `ix.datanet.Operate` and `ix.datanet.StepAway` in `datanet/sv_console.lua`.
+-- @realm server
+-- @tab session The console's session (`session.device` is the device)
+-- @player[opt] client Who stepped up; nil when they stepped away
+-- @usage function PLUGIN:DatanetOperatorChanged(session, client)
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function DatanetOperatorChanged(session, client)
+end
+
+--- An operator pressed a key at a console, before any page takes it.
+-- Fired by `ix.datanet.PressKey` in `datanet/sv_console.lua`.
+-- @realm server
+-- @tab session The console's session
+-- @treturn[opt] bool Return false to swallow the key (the session was ended under the operator, and the screen
+-- says why); return nothing otherwise
+-- @usage function PLUGIN:DatanetBeforeKey(session)
+-- end
+--
+-- No implementation in this repository.
+function DatanetBeforeKey(session)
+end
+
+--- A console went back to its first page, forgetting the rest (it was left alone, or reset).
+-- Fired by `ix.datanet.Reset` in `datanet/sv_console.lua`.
+-- @realm server
+-- @tab session The console's session
+-- @usage function PLUGIN:DatanetSessionReset(session)
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function DatanetSessionReset(session)
+end
+
+--- A console has been left alone long enough to reset, but already shows its first page.
+-- Fired by the session timer in `datanet/sv_console.lua`.
+-- @realm server
+-- @tab session The console's session
+-- @treturn[opt] bool Return true to reset it anyway (it is still logged in); return nothing otherwise
+-- @usage function PLUGIN:DatanetSessionIdle(session)
+-- end
+--
+-- No implementation in this repository.
+function DatanetSessionIdle(session)
+end
+
+--- Something changed under a console's screen (the network or its data), and it is about to be drawn again:
+-- take away whatever it may no longer show.
+-- Fired by `ix.datanet.RenderStale` in `datanet/sv_console.lua`, at the end of the tick.
+-- @realm server
+-- @tab session The console's session
+-- @usage function PLUGIN:DatanetSessionRecheck(session)
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function DatanetSessionRecheck(session)
+end
