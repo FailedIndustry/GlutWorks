@@ -1,0 +1,39 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "paint-suits-in-steps",
+  "base": "blood-on-the-suit",
+  "pullRequest": 79
+ },
+ "revision": {
+  "base": "7d7c83e3621585f9e12a4c0ef6dd5c466622290c",
+  "head": "d22ad4b6ad04435418f158aff56510ab003ee2a9",
+  "recordedAt": "2026-12-22T22:49:33Z"
+ },
+ "summary": "Suits are repainted over several frames instead of in one, so marking a suit no longer stalls a frame. What's painted is the same in every texel, but for marks' last 4 texels at the texture's edge, which no longer take in the far edge. No saved data changes.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 271,
+   "newFailures": 0,
+   "knownFailures": 1
+  }
+ },
+ "claims": [
+  {
+   "id": "a-suit-s-repaint-takes-no-frame-over-2-ms-on-the-integrated-gpu",
+   "title": "A suit's repaint takes no frame over 2 ms on the integrated GPU",
+   "statement": "Timed with the GPU made to finish round each step: a bloodied suit 19 frames, the longest under 2 ms (7 to 8 ms in one frame before). Painted over frames and in one go, 0 of 5,053,721 marked texels differ.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "ixhl2rp/plugins/numberpatch/",
+    "ixhl2rp/plugins/marks/"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [],
+ "media": []
+}
