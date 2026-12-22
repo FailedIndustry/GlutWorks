@@ -11,6 +11,7 @@ the shirt would show it: left then right, seen from behind. They were fitted to 
 PLUGIN.sheets = {
 	["models/bloo_ltcom_zel/citizens/citizen_sheet"] = {
 		name = "Male",
+		model = "models/player/zelpa/male_01_extended.mdl", -- one that wears it, for layers to read its mesh from
 		{
 			chest = {size = {36, 8}, {170, 354, 206, 354, 170, 362}},
 			back = {size = {50.6, 15.2}, spine = 0.492,
@@ -24,6 +25,7 @@ PLUGIN.sheets = {
 	},
 	["models/bloo_ltcom_zel/citizens/female/citizen_sheet"] = {
 		name = "Female",
+		model = "models/player/zelpa/female_01_extended.mdl",
 		{
 			chest = {size = {35, 9}, {185, 297, 220, 297, 185, 306}},
 			back = {size = {42.3, 14.6}, spine = 0.541,
@@ -57,6 +59,27 @@ PLUGIN.legible = 2.44
 -- Painted suits kept at most, 5.3 MB each: a render target can't be freed, so they're made as needed and reused.
 PLUGIN.slotCount = 16
 
+-- Suits with layers to show and none of those are painted without the number and at a quarter of the size, however far
+-- off: a stain is a colour, seen as far as the suit is. As many of these are kept at most, 448 KB each.
+PLUGIN.farCount = 32
+
+--[[ What else is painted into a suit after the number, in the order added (marks). A layer is a table:
+`layer:Key(entity)` says what it would paint on that entity, as a string (nil for nothing), and gives the
+data to paint it from; `layer:Paint(slot, data)` paints it into `slot.texture`, `slot.size`² texels.
+Suits whose keys match share a painted slot. ]]
+PLUGIN.layers = PLUGIN.layers or {}
+
+function PLUGIN:AddLayer(name, layer)
+	for _, entry in ipairs(self.layers) do
+		if (entry.name == name) then
+			entry.layer = layer
+			return
+		end
+	end
+
+	self.layers[#self.layers + 1] = {name = name, layer = layer}
+end
+
 local SIZE = 1024 -- the suit textures' width and height, and the painted copies': a sharper number looks stuck on
 local WHOLE = {0, 0, SIZE, 0, 0, SIZE} -- the map of a whole texture
 local OVERLAP = 0.04 -- how far past the spine each half is drawn, so filtering finds the same patch on both sides
@@ -70,8 +93,8 @@ local CELL_W, CELL_H = 1.28, 1.6
 -- A digit's width in digit heights, and the clear space either side of its ink within that.
 local ADVANCE, BEARING = 0.719, 0.035
 
-local function RenderTarget(name, height)
-	return GetRenderTargetEx("ixNumberPatch" .. name, SIZE, height or SIZE, RT_SIZE_LITERAL, MATERIAL_RT_DEPTH_NONE,
+local function RenderTarget(name, width, height)
+	return GetRenderTargetEx("ixNumberPatch" .. name, width, height or width, RT_SIZE_LITERAL, MATERIAL_RT_DEPTH_NONE,
 		TEXTURE_ANISOTROPIC, CREATERENDERTARGETFLAGS_AUTOMIPMAP, IMAGE_FORMAT_RGBA8888)
 end
 
@@ -150,7 +173,7 @@ local function Digits(number, patch, ink)
 	end
 end
 
-local atlas = {texture = RenderTarget("Digits", SIZE / 2), blank = Unlit("Blank", "vgui/white")}
+local atlas = {texture = RenderTarget("Digits", SIZE, SIZE / 2), blank = Unlit("Blank", "vgui/white")}
 
 atlas.material = Unlit("Digits", atlas.texture:GetName())
 
@@ -182,9 +205,9 @@ local function PaintAtlas()
 	atlas.painted = true
 end
 
--- Adds a whole texture.
-local function Whole()
-	Rect(WHOLE, 0, 0, 1, 1, WHOLE, 0, 0, 1, 1, WHITE)
+-- Adds a whole texture, `size` texels wide.
+local function Whole(size)
+	Rect(WHOLE, 0, 0, size / SIZE, size / SIZE, WHOLE, 0, 0, 1, 1, WHITE)
 end
 
 -- Adds the patches again, matte (no alpha, which is the sheen): the women's are the shiniest cloth on the suit, and
@@ -229,7 +252,7 @@ local function PaintNormals(sheet)
 	render.OverrideAlphaWriteEnable(true, true)
 	render.OverrideBlend(true, BLEND_ONE, BLEND_ZERO, BLENDFUNC_ADD, BLEND_ONE, BLEND_ZERO, BLENDFUNC_ADD)
 	cam.Start2D()
-	Quads(sheet.bump, 1, Whole)
+	Quads(sheet.bump, 1, Whole, SIZE)
 	Quads(sheet.bump, 10, Flatten, sheet)
 	cam.End2D()
 	render.OverrideBlend(false)
@@ -250,22 +273,32 @@ local function Number(sheet, number)
 	end
 end
 
--- Paints `slot`: the suit, and the number on each patch.
-local function Paint(slot)
+-- Paints `slot` for `entity`: the suit, the number on each patch if it has one, then the layers.
+local function Paint(slot, entity)
 	local sheet = PLUGIN.sheets[slot.sheet]
 
 	if (!sheet.painted) then PaintNormals(sheet) end
 
 	render.PushRenderTarget(slot.texture)
 	cam.Start2D()
-	Quads(sheet.suit, 1, Whole)
-	Quads(sheet.suit, 6, Soften, sheet)
-	-- what is there * (1 - coverage * (1 - ink))
-	render.OverrideBlend(true, BLEND_DST_COLOR, BLEND_ONE_MINUS_SRC_ALPHA, BLENDFUNC_ADD, BLEND_ZERO, BLEND_ONE, BLENDFUNC_ADD)
-	Quads(atlas.material, #sheet * #slot.number * 3 * #TAPS, Number, sheet, slot.number)
-	render.OverrideBlend(false)
+	Quads(sheet.suit, 1, Whole, slot.size)
+
+	if (slot.number) then
+		Quads(sheet.suit, 6, Soften, sheet)
+		-- what is there * (1 - coverage * (1 - ink))
+		render.OverrideBlend(true, BLEND_DST_COLOR, BLEND_ONE_MINUS_SRC_ALPHA, BLENDFUNC_ADD, BLEND_ZERO, BLEND_ONE, BLENDFUNC_ADD)
+		Quads(atlas.material, #sheet * #slot.number * 3 * #TAPS, Number, sheet, slot.number)
+		render.OverrideBlend(false)
+	end
+
 	cam.End2D()
 	render.PopRenderTarget()
+
+	for _, entry in ipairs(PLUGIN.layers) do
+		local key, data = entry.layer:Key(entity)
+
+		if (key) then entry.layer:Paint(slot, data) end
+	end
 
 	slot.painted = true
 end
@@ -280,7 +313,7 @@ local function SuitMaterial(texture, name)
 	if (!sheet.suit) then
 		sheet.suit = Unlit(sheet.name, material:GetTexture("$basetexture"):GetName())
 		sheet.bump = Unlit(sheet.name .. "Bump", material:GetTexture("$bumpmap"):GetName())
-		sheet.normals = RenderTarget(sheet.name .. "Normals")
+		sheet.normals = RenderTarget(sheet.name .. "Normals", SIZE)
 	end
 
 	values["$basetexture"], values["$bumpmap"] = texture:GetName(), sheet.normals:GetName()
@@ -288,34 +321,53 @@ local function SuitMaterial(texture, name)
 	return "!" .. CreateMaterial(texture:GetName() .. sheet.name, text:match("[%w_]+"), values):GetName()
 end
 
-PLUGIN.slots = {}
+-- The painted suits, near and far.
+local near, far = {name = "", size = SIZE, slots = {}}, {name = "Far", size = SIZE / 4, slots = {}}
+-- How often the suits have been gone through (RenderScene). A slot is in use if someone was to wear it, or still wore
+-- it, this time or the last.
+local round = 0
 
--- The slot for `number` on the suit texture `sheet`: the one that has it, or the longest out of use, or a new one.
--- With all of them in use there is none, and the suit stays as it is.
-local function SlotFor(sheet, number)
-	local now, spare = RealTime(), nil
+-- The slot in `pool` for `number` and `layers` on the suit texture `sheet`: the one that has them, or the longest out of
+-- use, or a new one. With all of them in use there is none, and the suit stays as it is.
+local function SlotFor(pool, sheet, number, layers)
+	local spare
 
-	for _, slot in ipairs(PLUGIN.slots) do
-		if (slot.sheet == sheet and slot.number == number) then
-			slot.used = now
+	for _, slot in ipairs(pool.slots) do
+		if (slot.sheet == sheet and slot.number == number and slot.layers == layers) then
+			slot.used = round
 
 			return slot
-		elseif (slot.used < (spare and spare.used or now - 1)) then
+		elseif (slot.used < (spare and spare.used or round - 1)) then
 			spare = slot
 		end
 	end
 
-	if (!spare and #PLUGIN.slots < PLUGIN.slotCount) then
-		spare = {texture = RenderTarget(#PLUGIN.slots + 1), materials = {}}
-		PLUGIN.slots[#PLUGIN.slots + 1] = spare
+	if (!spare and #pool.slots < pool.count) then
+		spare = {texture = RenderTarget(pool.name .. #pool.slots + 1, pool.size), size = pool.size, materials = {}}
+		pool.slots[#pool.slots + 1] = spare
 	end
 
 	if (spare) then
-		spare.sheet, spare.number, spare.used, spare.painted = sheet, number, now, false
+		spare.sheet, spare.number, spare.layers, spare.used, spare.painted = sheet, number, layers, round, false
 		spare.materials[sheet] = spare.materials[sheet] or SuitMaterial(spare.texture, sheet)
 	end
 
 	return spare
+end
+
+-- What the layers would paint on `entity`, as one string, or nil for nothing.
+local function LayersOf(entity)
+	local key
+
+	for _, entry in ipairs(PLUGIN.layers) do
+		local layerKey = entry.layer:Key(entity)
+
+		if (layerKey) then
+			key = (key and key .. "|" or "") .. entry.name .. "=" .. layerKey
+		end
+	end
+
+	return key
 end
 
 local suits = {}
@@ -339,25 +391,33 @@ local function SuitOf(entity)
 	return unpack(suits[model] or {})
 end
 
--- Puts the painted suit on `entity`, or takes it off when it has no number to show or isn't `near`. Returns whether it
--- needs a slot.
-local function Dress(entity, near)
-	local number = near and (entity.ixPatchNumber or entity:GetNetVar("patchNumber"))
+-- Puts a painted suit from `pool` on `entity`, or takes it off when it has nothing to show.
+-- It keeps the one it wears until the new one is painted. Returns the slot it is to wear.
+local function Dress(entity, pool)
 	local index, sheet = SuitOf(entity)
-	local slot = number and index and SlotFor(sheet, number)
-	local worn = entity.ixPatchIndex
+	local number = pool == near and (entity.ixPatchNumber or entity:GetNetVar("patchNumber")) or nil
+	local layers = pool and index and LayersOf(entity)
+	local shows = index and (number or layers) and pool.free > 0
+	local worn, slot = entity.ixPatchSlot, nil
 
-	if (worn and (!slot or worn != index)) then
-		entity:SetSubMaterial(worn)
-		entity.ixPatchIndex, entity.ixPatchMaterial = nil, nil
+	if (shows) then
+		pool.free = pool.free - 1
+		slot = SlotFor(pool, sheet, number, layers)
 	end
 
-	if (slot and slot.painted and entity.ixPatchMaterial != slot.materials[sheet]) then
-		entity.ixPatchIndex, entity.ixPatchMaterial = index, slot.materials[sheet]
-		entity:SetSubMaterial(index, entity.ixPatchMaterial)
+	if (worn and (!shows or worn.sheet != sheet or entity.ixPatchIndex != index)) then
+		entity:SetSubMaterial(entity.ixPatchIndex)
+		entity.ixPatchIndex, entity.ixPatchSlot, worn = nil, nil, nil
 	end
 
-	return number and index
+	if (slot and slot.painted and worn != slot) then
+		entity.ixPatchIndex, entity.ixPatchSlot = index, slot
+		entity:SetSubMaterial(index, slot.materials[sheet])
+	elseif (worn) then
+		worn.used = round
+	end
+
+	return slot
 end
 
 -- Everything that may wear a number, and how far off it is, squared: players, and bodies (knocked out, dead or asleep).
@@ -368,10 +428,10 @@ function PLUGIN:OnEntityCreated(entity)
 
 	self.wearers[entity] = math.huge
 	-- a full update makes everything again, without its sub-materials but with its Lua fields
-	entity.ixPatchIndex, entity.ixPatchMaterial = nil, nil
+	entity.ixPatchIndex, entity.ixPatchSlot = nil, nil
 end
 
--- A death ragdoll made on this client (when no corpse is kept) takes its player's number.
+-- A death ragdoll made on this client (when no corpse is kept) takes its player's number; layers take their own.
 function PLUGIN:CreateClientsideRagdoll(owner, ragdoll)
 	ragdoll.ixPatchNumber = IsValid(owner) and owner:GetNetVar("patchNumber") or nil
 	self.wearers[ragdoll] = math.huge
@@ -384,21 +444,28 @@ function PLUGIN:RenderScene(origin, angles, fov)
 		self.wearers[entity] = IsValid(entity) and (entity:IsDormant() and math.huge or entity:GetPos():DistToSqr(origin)) or nil
 	end
 
-	-- the nearest first: they have the slots when there are too few
-	local free = self.slotCount
+	local first, wearer
 
+	round = round + 1
+	-- one fewer to wear than there are, so there's always one to paint the next in
+	near.count, near.free = self.slotCount, self.slotCount - 1
+	far.count, far.free = self.farCount, self.farCount - 1
+
+	-- the nearest first: they have the slots when there are too few, and are painted first; what the client is no longer
+	-- told of has none
 	for entity, distance in SortedPairsByValue(self.wearers) do
-		if (Dress(entity, free > 0 and distance < range * range)) then free = free - 1 end
+		local pool = distance < range * range and near.free > 0 and near or distance < math.huge and far
+		local slot = Dress(entity, pool)
+
+		if (slot and !slot.painted and !first) then first, wearer = slot, entity end
 	end
 
 	-- One suit a frame, worn from the next; the digits a frame before the first, as a render target's mipmaps are
 	-- made only once the frame that drew it is over.
-	for _, slot in ipairs(self.slots) do
-		if (!slot.painted) then
-			if (atlas.painted) then Paint(slot) else PaintAtlas() end
-
-			break
-		end
+	if (first and atlas.painted) then
+		Paint(first, wearer)
+	elseif (first) then
+		PaintAtlas()
 	end
 end
 
@@ -407,7 +474,9 @@ function PLUGIN:OnScreenSizeChanged()
 	atlas.painted = false
 
 	for _, sheet in pairs(self.sheets) do sheet.painted = false end
-	for _, slot in ipairs(self.slots) do slot.painted = false end
+	for _, pool in ipairs({near, far}) do
+		for _, slot in ipairs(pool.slots) do slot.painted = false end
+	end
 end
 
 for _, entity in ents.Iterator() do PLUGIN:OnEntityCreated(entity) end
