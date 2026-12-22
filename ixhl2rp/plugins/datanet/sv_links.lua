@@ -363,6 +363,11 @@ function datanet.ComputeLamp(entity)
 		return datanet.LAMP_OFF
 	end
 
+	-- a hub of its realm answers for it (a hub answers for itself)
+	if (datanet.HubsFor and #datanet.HubsFor(entity) > 0) then
+		return datanet.LAMP_SERVED
+	end
+
 	local members = datanet.SegmentMembers(entity)
 
 	if (#members <= 1) then

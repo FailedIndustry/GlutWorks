@@ -315,15 +315,25 @@ datanet.RegisterPage("node", {
 
 		local y = TOP + 3
 
+		if (datanet.NodeDataLines) then
+			y = datanet.NodeDataLines(session, entity, screen, TOP + 2)
+		end
+
 		if (#items == 0) then
 			screen:Text(4, y, "NO LINKS.", ALERT)
 		else
 			datanet.DrawList(screen, state, items, y, BOTTOM - y + 1)
 		end
 
-		datanet.Hints(screen, "[BKSP] BACK")
+		datanet.Hints(screen, datanet.NodeHints and datanet.NodeHints(session, entity) or "[BKSP] BACK")
 	end,
 	Key = function(session, state, key, char)
+		local entity = datanet.GetDevice(state.id or datanet.NodeID(session.device))
+
+		if (entity and datanet.NodeKey and datanet.NodeKey(session, entity, key, char)) then
+			return
+		end
+
 		datanet.BrowseKey(session, state, key, char, NodeItems(state.id or datanet.NodeID(session.device)),
 			BOTTOM - TOP - 2)
 	end,

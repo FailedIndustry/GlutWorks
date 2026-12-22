@@ -819,3 +819,87 @@ end
 -- The return value is ignored; return nothing. No implementation in this repository.
 function DatanetSessionRecheck(session)
 end
+
+-- datanet: datanet/sv_data.lua, datanet/sv_slots.lua, datanet/sv_datapages.lua, datanet/cl_devices.lua
+
+--- A segment's online replicas are being gathered (to merge them, or to write to them): add any other replica a
+-- device holds online (a tap, layer 5).
+-- Fired by `ix.datanet.OnlineReplicas` in `datanet/sv_data.lua`, once per device on the segment.
+-- @realm server
+-- @entity entity The device
+-- @tab list The replicas gathered so far: add `{replica = <replica>, holder = entity, kind = "<kind>"}`
+-- @usage function PLUGIN:DatanetCollectReplicas(entity, list)
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function DatanetCollectReplicas(entity, list)
+end
+
+--- A row was written through a device, to the hub replicas online on its segment or to its module alone.
+-- Fired by `ix.datanet.Write` in `datanet/sv_data.lua`, after every replica it reached has it.
+-- @realm server
+-- @entity entity The device it was written through
+-- @string dataset The dataset
+-- @string key The row's key
+-- @tab[opt] data The row, or nil when it was deleted
+-- @string where `"hub"` or `"local"`
+-- @usage function PLUGIN:DatanetRowWritten(entity, dataset, key, data, where)
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function DatanetRowWritten(entity, dataset, key, data, where)
+end
+
+--- Something was fitted into a device's slot, or taken out of it.
+-- Fired by `ix.datanet.Fit` and `ix.datanet.Unfit` in `datanet/sv_slots.lua`.
+-- @realm server
+-- @entity entity The device
+-- @string slot `"module"`, `"stick"`, or a slot a later layer adds
+-- @tab[opt] fitted What is in it now, `{uniqueID, data}`; nil when it was taken out
+-- @usage function PLUGIN:DatanetSlotChanged(entity, slot, fitted)
+-- end
+--
+-- The return value is ignored; return nothing. Implemented by `datanet` (a stick merges with a screenless device's
+-- module; a module joins its segment's data).
+function DatanetSlotChanged(entity, slot, fitted)
+end
+
+--- Data was copied onto a fitted stick from what a device reads, or sent from the stick into it.
+-- Fired by the DATA STICK page in `datanet/sv_datapages.lua`.
+-- @realm server
+-- @tab session The console's session
+-- @string dataset The dataset
+-- @string action `"copy"` (onto the stick) or `"send"` (off it)
+-- @number rows How many rows changed
+-- @usage function PLUGIN:DatanetStickMoved(session, dataset, action, rows)
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function DatanetStickMoved(session, dataset, action, rows)
+end
+
+--- A node's setting was changed at a console: where it reads (layer 2), and its fallback (layer 3).
+-- Fired by THIS NODE's keys in `datanet/sv_datapages.lua`.
+-- @realm server
+-- @tab session The console's session
+-- @entity entity The node configured
+-- @string key The setting (`"source"`, `"fallback"`)
+-- @param value Its new value
+-- @usage function PLUGIN:DatanetNodeConfigured(session, entity, key, value)
+-- end
+--
+-- The return value is ignored; return nothing. No implementation in this repository.
+function DatanetNodeConfigured(session, entity, key, value)
+end
+
+--- A device's Examine is being composed: add rows for what you know of it.
+-- Fired by `ix.datanet.PopulateDeviceInfo` in `datanet/cl_devices.lua`.
+-- @realm client
+-- @entity entity The device
+-- @panel tooltip The tooltip whose rows become the Examine sentence (`tooltip:AddRow(id)`)
+-- @usage function PLUGIN:DatanetDeviceInfo(entity, tooltip)
+-- end
+--
+-- The return value is ignored; return nothing. Implemented by `datanet` (what's fitted).
+function DatanetDeviceInfo(entity, tooltip)
+end

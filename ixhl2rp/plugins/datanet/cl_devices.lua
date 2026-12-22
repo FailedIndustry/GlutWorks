@@ -312,4 +312,6 @@ function datanet.PopulateDeviceInfo(entity, tooltip)
 		cables:SetText(count == 1 and "One cable runs from it." or (count .. " cables run from it."))
 		cables:SizeToContents()
 	end
+
+	hook.Run("DatanetDeviceInfo", entity, tooltip)
 end

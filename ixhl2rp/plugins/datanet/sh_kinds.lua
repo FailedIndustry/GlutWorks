@@ -88,12 +88,22 @@ datanet.RegisterKind("ix_dnet_terminal", {
 	name = "Terminal",
 	ports = 2,
 	screen = true,
-	slots = {"stick"},
+	slots = {"stick", "module"},
 	item = "dnet_terminal",
 	mount = "floor",
 	port = Vector(-6, -2, 4),
 	lamp = Vector(4.2, 7.2, 44.2),
 	unbolt = 10,
+})
+
+datanet.RegisterKind("ix_dnet_hub", {
+	kind = "hub",
+	prefix = "H",
+	name = "Hub",
+	ports = 8,
+	item = "dnet_hub",
+	mount = "floor",
+	unbolt = 12,
 })
 
 datanet.RegisterKind("ix_dnet_junction", {
