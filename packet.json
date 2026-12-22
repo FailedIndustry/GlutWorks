@@ -1,0 +1,95 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "blood-on-the-suit",
+  "base": "suit-marks-dust",
+  "pullRequest": 77
+ },
+ "revision": {
+  "base": "cba22e3250401388ceae4ea1ec5f6ee0d773f972",
+  "head": "7d7c83e3621585f9e12a4c0ef6dd5c466622290c",
+  "recordedAt": "2026-12-22T22:47:23Z"
+ },
+ "summary": "Blood marks the blue suit where it happened: a wound bleeds on the side of the body it was struck, widest about the wound and running down the cloth to a ragged edge while it's open (soaked through, past the jacket's hem onto the trousers), the hit that kills bleeds on the body, a cut or shot close by spatters whoever faces it, and fresh blood dries into a brown stain. Water rinses fresh blood and the stain still wet beneath it, and leaves what had dried. Xen creatures bleed a yellow-green ichor instead. Saved data: new kinds under the character's existing marks data (two of them hidden: how much of a stain is still wet), nothing to migrate.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 271,
+   "newFailures": 0,
+   "knownFailures": 1
+  }
+ },
+ "claims": [
+  {
+   "id": "blood-where-struck",
+   "title": "A wound bleeds where it was struck",
+   "statement": "`/Tour blood-where-struck` stands four bots in front of you, just shot. Shot in the front of the chest, dark red blood spreads from the middle of the jacket's front, widest about the wound and running down from it, its edge ragged rather than a smooth slab with straight sides. Shot in the back (that bot turned away), the blood is high on its back. Shot in its left arm, the blood is on the bot's own left sleeve (on your right as it faces you). After three minutes of bleeding a chest wound soaks the jacket's front and runs past its hem onto the trousers.",
+   "result": "untested",
+   "playable": true,
+   "evidence": [],
+   "paths": [
+    "ixhl2rp/plugins/marks/",
+    "ixhl2rp/plugins/body/sv_wounds.lua"
+   ]
+  },
+  {
+   "id": "killing-hit-bleeds",
+   "title": "The hit that kills bleeds on the body",
+   "statement": "`/Tour killing-hit-bleeds` stands a wounded bot in front of you and finishes it with one shot through the front of its chest. Its body falls back from where it stood, by a body's length at most, and lies with fresh dark red blood on the front of its jacket, where the shot struck, though the killing hit makes no wound of its own. When the tour ends the body goes with the bot, and no other body is left lying anywhere near.",
+   "result": "untested",
+   "playable": true,
+   "evidence": [],
+   "paths": [
+    "ixhl2rp/plugins/marks/"
+   ]
+  },
+  {
+   "id": "blood-dries-to-a-stain",
+   "title": "Fresh blood dries into a stain",
+   "statement": "`/Tour blood-dries-to-a-stain` stands two bots in front of you with the same patch on the chest: fresh, a wet dark red; dried, a duller brown-black stain covering at least as far as the wet blood reaches.",
+   "result": "untested",
+   "playable": true,
+   "evidence": [],
+   "paths": [
+    "ixhl2rp/plugins/marks/"
+   ]
+  },
+  {
+   "id": "blood-rinses-while-wet",
+   "title": "Water rinses fresh blood, not what had dried",
+   "statement": "`/Tour blood-rinses-while-wet` stands four bots in front of you, bloodied alike on the chest. Of the two whose blood is seconds old, the one rinsed is all but clean. Of the two left to dry five minutes, the one rinsed keeps a brown stain smaller than the other's patch: what had dried stays.",
+   "result": "untested",
+   "playable": true,
+   "evidence": [],
+   "paths": [
+    "ixhl2rp/plugins/marks/sv_plugin.lua"
+   ]
+  },
+  {
+   "id": "xen-ichor",
+   "title": "Xen ichor is yellow-green",
+   "statement": "`/Tour xen-ichor` stands three bots in front of you: Xen ichor spattered over one's front and soaking another's chest is a sickly yellow-green, not red; the third's dried patch is a dull khaki brown, plainly not the fresh ichor's colour, and yellower than dried blood.",
+   "result": "untested",
+   "playable": true,
+   "evidence": [],
+   "paths": [
+    "ixhl2rp/plugins/marks/"
+   ]
+  },
+  {
+   "id": "cut-spatters-the-cutter",
+   "title": "A cut close by spatters whoever faces it, and the hand that cut",
+   "statement": "`/Tour cut-spatters-the-cutter` stands three bots in front of you. The one that cut a headcrab three times at arm's length shows yellow-green specks over the front of its suit and ichor soaking its right cuff (its own right hand), none on its back. The one that cut the third bot the same way shows dark red specks and cuff instead, and the bot it cut bleeds on the front of its jacket, where the blade struck.",
+   "result": "untested",
+   "playable": true,
+   "evidence": [],
+   "paths": [
+    "ixhl2rp/plugins/marks/"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [],
+ "media": []
+}
