@@ -173,8 +173,12 @@ local function srgb(l) -- the byte render.Clear stores for a linear value
 	return (l <= 0.0031308 and l * 12.92 or 1.055 * l ^ (1 / 2.4) - 0.055) * 255
 end
 
-local function RenderTarget(name, size)
-	return GetRenderTargetEx(name, size, size, RT_SIZE_LITERAL, MATERIAL_RT_DEPTH_NONE, 0, 0, IMAGE_FORMAT_RGBA8888)
+-- Clamped at its edges unless it should `wrap`: filtering at the sheet's edge would otherwise take in the far
+-- edge, another part of the body, and its marks.
+local function RenderTarget(name, size, wrap)
+	local flags = wrap and 0 or 4 + 8 -- the engine's TEXTUREFLAGS_CLAMPS and CLAMPT, which GMod doesn't name
+
+	return GetRenderTargetEx(name, size, size, RT_SIZE_LITERAL, MATERIAL_RT_DEPTH_NONE, flags, 0, IMAGE_FORMAT_RGBA8888)
 end
 
 local materials = {}
@@ -262,7 +266,7 @@ end
 
 local function PaintNoise()
 	grid = grid or RenderTarget("ixMarksGrid", GRID)
-	noise = noise or RenderTarget("ixMarksNoise", NOISE)
+	noise = noise or RenderTarget("ixMarksNoise", NOISE, true) -- windows read past its edge
 
 	-- the grid's values from a fixed sequence, so every client paints the same noise
 	local state = 1734
@@ -793,6 +797,7 @@ local function Sheet(name)
 		end
 
 		sheet.painted = true
+		coroutine.yield()
 	end
 
 	return sheet or nil
@@ -941,6 +946,8 @@ local function Base(sheet, zones, surface, window, kind)
 		local map = sheet.maps[name]
 
 		if (map and isnumber(step)) then
+			coroutine.yield()
+
 			local look, source, amount = PLUGIN.look, PLUGIN.sources[name], step / PLUGIN.STEPS
 			local front = kind.front or source.front or look.front
 			local edge = kind.edge or source.edge or look.edge
@@ -990,6 +997,8 @@ end
 -- Paints one coat over `slot`: where Base passes 1 + `past` (`past` of the reach behind the front),
 -- coverage rising `sharp` times as fast, mottled, and the cloth there times `mul` plus `add`.
 local function Coat(slot, past, sharp, mul, add)
+	coroutine.yield()
+
 	local cover, final = Scratch("Cover"), Scratch("Final")
 
 	render.CopyTexture(Scratch("Base"), cover)
@@ -1044,11 +1053,17 @@ function PLUGIN.layer:Key(entity)
 	return entity.ixMarksKey or nil, marks
 end
 
+-- Paints `marks` a zone or a coat a frame (each about a millisecond of an integrated GPU), so a suit with wounds all
+-- over holds no frame up. Everything drawn into on the way is this suit's until it's done: the painter paints one at a
+-- time.
 function PLUGIN.layer:Paint(slot, marks)
 	local sheet = Sheet(slot.sheet)
 
 	if (!sheet) then return end
-	if (!noisePainted) then PaintNoise() end
+	if (!noisePainted) then
+		PaintNoise()
+		coroutine.yield()
+	end
 
 	local look, seed = PLUGIN.look, marks.seed or 0
 	local surface = Surface(sheet, slot.sheet, seed)
