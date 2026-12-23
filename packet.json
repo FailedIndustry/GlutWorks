@@ -1,0 +1,191 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "arrests-2",
+  "base": "arrests-1",
+  "pullRequest": 101
+ },
+ "revision": {
+  "base": "40df347008dd3793d30af0f88aa7e25fc03283fe",
+  "head": "fa46ddce9a7b300f67d569ec7cf392aa7879e308",
+  "recordedAt": "2026-12-23T01:34:53Z"
+ },
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 269,
+   "newFailures": 0,
+   "knownFailures": 1
+  },
+  "playtest": {
+   "by": "agent",
+   "model": "claude-opus-5-6"
+  }
+ },
+ "claims": [
+  {
+   "id": "tied-and-left-alone-you-work-loose",
+   "title": "Tied and left alone, you work loose",
+   "statement": "Tied with a guard standing near, nothing happens however long they stay. Once the guard has gone, a private line says the tie is starting to give, and later another says it comes off: you're free and your pistol is back among your weapons. On a server it takes five minutes alone; the tour makes it 30 seconds. Someone who quits while tied leaves their body asleep where they were.",
+   "result": "seen",
+   "playable": true,
+   "observed": "Once the guard left, a private line said the tie was starting to give, and 15 seconds later another said it came off, leaving me free with my hands and pistol back.",
+   "evidence": [
+    {
+     "id": "tied-and-left-alone-you-work-loose-clip",
+     "kind": "clip",
+     "media": "sha256:0e1cd3d555ad82b4792fb9e0f5b0567e520db4d191e150bd5c492168104b08e3",
+     "recording": "sha256:1fd7fcda2eb7812c5d9a8bfbe67010d3a22da7bcb55f2ad29def0f1ba799a4b8",
+     "startMs": 110255,
+     "endMs": 132754
+    },
+    {
+     "id": "tied-and-left-alone-you-work-loose-shot",
+     "kind": "image",
+     "media": "sha256:62f1773fd93c6f579a3e82603bed76558f898d477f88c672d673ebea1343027e"
+    },
+    {
+     "id": "tied-and-left-alone-you-work-loose-shot-2",
+     "kind": "image",
+     "media": "sha256:5bcaec17edaa47a53edaf1c86b6b5b2177db1903cb714aaedfb0e87781a5b27a"
+    },
+    {
+     "id": "tied-and-left-alone-you-work-loose-clip-2",
+     "kind": "clip",
+     "media": "sha256:e9ece1a41671eb3c0d1099e3311a0c8cf72b3f8d917849329eaa71501d01df6e",
+     "recording": "sha256:1fd7fcda2eb7812c5d9a8bfbe67010d3a22da7bcb55f2ad29def0f1ba799a4b8",
+     "startMs": 138201,
+     "endMs": 160382
+    },
+    {
+     "id": "tied-and-left-alone-you-work-loose-shot-3",
+     "kind": "image",
+     "media": "sha256:6274b5173fa37d73b5ab1e1895fede8630fd21615a45ea7a7d97a093a6d61f18"
+    }
+   ],
+   "paths": [
+    "ixhl2rp/plugins/ties.lua",
+    "ixhl2rp/plugins/logoff/",
+    "harness/addon/",
+    "docs/"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [
+  {
+   "text": "Company pauses the tie: A guard put beside me after the first line stopped progress at 15 of 30 seconds for the 20 seconds I watched, and I stayed tied.",
+   "evidence": [
+    {
+     "id": "company-pauses-the-tie-clip",
+     "kind": "clip",
+     "media": "sha256:c9e28e7621ac37f9734585e15784362121e51397a49f1cf62879fe114dd4f315",
+     "recording": "sha256:1fd7fcda2eb7812c5d9a8bfbe67010d3a22da7bcb55f2ad29def0f1ba799a4b8",
+     "startMs": 197043,
+     "endMs": 220899
+    },
+    {
+     "id": "company-pauses-the-tie-shot",
+     "kind": "image",
+     "media": "sha256:dd2c3e67071e27de38ed9ae069953a54ae6172f435303ea4fa2e9bb6fb10ea7e"
+    }
+   ]
+  },
+  {
+   "text": "Reconnecting keeps the tie: I reconnected while tied and was still tied with my 15 seconds of progress kept; after a Lua respawn, needed because I came back dead, the tie came off with nobody near.",
+   "evidence": [
+    {
+     "id": "reconnecting-keeps-the-tie-shot",
+     "kind": "image",
+     "media": "sha256:c04a48524e39c6e89abe45f6526688c5933abef339de0b8cdf8dc237386e3eb6"
+    }
+   ]
+  },
+  {
+   "text": "Reconnecting with `retry` on this local server left me dead with no respawn, tied or untied; in the untied run the character loaded 0.5s after joining and Helix's one-second `KillSilent` on join then killed it, so it looks separate from this change.",
+   "evidence": []
+  },
+  {
+   "text": "After reconnecting tied and then working loose, the pistol was no longer equipped or among my weapons, though its item was still in my inventory after the reconnect; the new check in `46_arrests.lua` expects it to stay in the pockets.",
+   "evidence": []
+  },
+  {
+   "text": "The tour guard's sleeping body was later found dead at -50 health, more than 2,000 units from where it fell; I did not see what moved or killed it, and it lay close to where I had walked and reconnected.",
+   "evidence": []
+  },
+  {
+   "text": "The two private lines are small grey text that is hard to read against the pale ground and wall, so a tied player could miss them.",
+   "evidence": []
+  }
+ ],
+ "media": [
+  {
+   "id": "sha256:0e1cd3d555ad82b4792fb9e0f5b0567e520db4d191e150bd5c492168104b08e3",
+   "file": "media/0e1cd3d555ad82b4792fb9e0f5b0567e520db4d191e150bd5c492168104b08e3.mp4",
+   "type": "video/mp4",
+   "bytes": 667668,
+   "durationMs": 22500,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:62f1773fd93c6f579a3e82603bed76558f898d477f88c672d673ebea1343027e",
+   "file": "media/62f1773fd93c6f579a3e82603bed76558f898d477f88c672d673ebea1343027e.png",
+   "type": "image/png",
+   "bytes": 1302029,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:5bcaec17edaa47a53edaf1c86b6b5b2177db1903cb714aaedfb0e87781a5b27a",
+   "file": "media/5bcaec17edaa47a53edaf1c86b6b5b2177db1903cb714aaedfb0e87781a5b27a.png",
+   "type": "image/png",
+   "bytes": 1754885,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:e9ece1a41671eb3c0d1099e3311a0c8cf72b3f8d917849329eaa71501d01df6e",
+   "file": "media/e9ece1a41671eb3c0d1099e3311a0c8cf72b3f8d917849329eaa71501d01df6e.mp4",
+   "type": "video/mp4",
+   "bytes": 995881,
+   "durationMs": 22200,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:6274b5173fa37d73b5ab1e1895fede8630fd21615a45ea7a7d97a093a6d61f18",
+   "file": "media/6274b5173fa37d73b5ab1e1895fede8630fd21615a45ea7a7d97a093a6d61f18.png",
+   "type": "image/png",
+   "bytes": 1722509,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:c9e28e7621ac37f9734585e15784362121e51397a49f1cf62879fe114dd4f315",
+   "file": "media/c9e28e7621ac37f9734585e15784362121e51397a49f1cf62879fe114dd4f315.mp4",
+   "type": "video/mp4",
+   "bytes": 850595,
+   "durationMs": 23867,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:dd2c3e67071e27de38ed9ae069953a54ae6172f435303ea4fa2e9bb6fb10ea7e",
+   "file": "media/dd2c3e67071e27de38ed9ae069953a54ae6172f435303ea4fa2e9bb6fb10ea7e.png",
+   "type": "image/png",
+   "bytes": 1355978,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:c04a48524e39c6e89abe45f6526688c5933abef339de0b8cdf8dc237386e3eb6",
+   "file": "media/c04a48524e39c6e89abe45f6526688c5933abef339de0b8cdf8dc237386e3eb6.png",
+   "type": "image/png",
+   "bytes": 1341798,
+   "width": 1280,
+   "height": 720
+  }
+ ]
+}
