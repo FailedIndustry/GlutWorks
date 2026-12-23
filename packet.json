@@ -1,0 +1,250 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "arrests-1",
+  "base": "main",
+  "pullRequest": 100
+ },
+ "revision": {
+  "base": "bc460cd53693602c6a1de66a15b201f3fe98526e",
+  "head": "40df347008dd3793d30af0f88aa7e25fc03283fe",
+  "recordedAt": "2026-12-23T01:10:22Z"
+ },
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 267,
+   "newFailures": 0,
+   "knownFailures": 1
+  },
+  "playtest": {
+   "by": "agent",
+   "model": "claude-opus-5-6"
+  }
+ },
+ "claims": [
+  {
+   "id": "tied-mans-gun-is-one-gun",
+   "title": "A tied man's gun is one gun",
+   "statement": "Tie the armed man with the zip tie: his hands empty. Search him through the datapad's frisk screen and take his pistol, which now moves like anything else he carries. Untie him: he has no pistol, and it is in your inventory, where you can equip it. Before this change the pistol couldn't be taken in the search, and untied he held it again.",
+   "result": "seen",
+   "playable": true,
+   "observed": "I searched the tied man on the datapad and pressed Take on his USP Match, and it moved from his shoulder sling to mine.",
+   "evidence": [
+    {
+     "id": "tied-mans-gun-is-one-gun-clip",
+     "kind": "clip",
+     "media": "sha256:cde285c0ddb2a5ae540268ffbc8006812aa6ba4cf33f120e8fe8e114c067ed07",
+     "recording": "sha256:1944cbfa3ecffbaa18dec286fecdd15dc9920ef6ab6f189dc0bc193eb16737e8",
+     "startMs": 160515,
+     "endMs": 165791
+    },
+    {
+     "id": "tied-mans-gun-is-one-gun-shot",
+     "kind": "image",
+     "media": "sha256:fb94f72e2eeb2d564c02d629b32f7dc342bf32a9cbbe5fb25ad8987117eed4bd"
+    },
+    {
+     "id": "tied-mans-gun-is-one-gun-clip-2",
+     "kind": "clip",
+     "media": "sha256:11e885cb50921c703324b3ca444851bffaf66d76389da4fe62b1d8216bfd0997",
+     "recording": "sha256:1944cbfa3ecffbaa18dec286fecdd15dc9920ef6ab6f189dc0bc193eb16737e8",
+     "startMs": 120842,
+     "endMs": 129231
+    },
+    {
+     "id": "tied-mans-gun-is-one-gun-shot-2",
+     "kind": "image",
+     "media": "sha256:6d4b9ee07071e10ec561e81ac98dbecbd02d900c8cc20cf5b06948cb1a59cf21"
+    },
+    {
+     "id": "tied-mans-gun-is-one-gun-clip-3",
+     "kind": "clip",
+     "media": "sha256:dae670b06a7ff4bcd6f33c520349276538ec4a69211433bb419c1219643edc08",
+     "recording": "sha256:1944cbfa3ecffbaa18dec286fecdd15dc9920ef6ab6f189dc0bc193eb16737e8",
+     "startMs": 171898,
+     "endMs": 182412
+    },
+    {
+     "id": "tied-mans-gun-is-one-gun-shot-3",
+     "kind": "image",
+     "media": "sha256:d083e80c88640db1ad7b20600c6f4173c4cdf52ba10b81b7bc4d41f24c5059ec"
+    },
+    {
+     "id": "tied-mans-gun-is-one-gun-clip-4",
+     "kind": "clip",
+     "media": "sha256:d6faf6628cfc4e0515b256beea1a5b1e54f1354dd881174995aac5563f3e80b5",
+     "recording": "sha256:1944cbfa3ecffbaa18dec286fecdd15dc9920ef6ab6f189dc0bc193eb16737e8",
+     "startMs": 345809,
+     "endMs": 360954
+    },
+    {
+     "id": "tied-mans-gun-is-one-gun-shot-4",
+     "kind": "image",
+     "media": "sha256:4532b96d2343bf2da74557a26a5dc6790bfe511430e153e54ec5b41368753533"
+    }
+   ],
+   "paths": [
+    "gears/gamemode/",
+    "ixhl2rp/plugins/dropitems/",
+    "ixhl2rp/plugins/pacfixes.lua",
+    "ixhl2rp/plugins/ragdollstate.lua",
+    "harness/addon/",
+    "UPSTREAM.md",
+    "docs/plugins.md"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [
+  {
+   "text": "Gun put back returns: I took the pistol, stored it back on him and untied him, and he held it again with the same 7 rounds loaded and 30 spare.",
+   "evidence": [
+    {
+     "id": "gun-put-back-returns-clip",
+     "kind": "clip",
+     "media": "sha256:6ac147f9a6b592047654c356b62cf501626cb89c6dc698078221e1d92b93766f",
+     "recording": "sha256:1944cbfa3ecffbaa18dec286fecdd15dc9920ef6ab6f189dc0bc193eb16737e8",
+     "startMs": 258459,
+     "endMs": 269023
+    },
+    {
+     "id": "gun-put-back-returns-shot",
+     "kind": "image",
+     "media": "sha256:2c395125aaa3deb05720fbcb2ab8b560f84d8af04ba0b02f96511718bc91f3de"
+    }
+   ]
+  },
+  {
+   "text": "Knocked out keeps gun: I knocked the armed man out with server Lua, and he got up holding the same pistol with its ammo unchanged.",
+   "evidence": [
+    {
+     "id": "knocked-out-keeps-gun-clip",
+     "kind": "clip",
+     "media": "sha256:9a561e5ba02a5c8820cc58a4b7e248532064da14617bc7ed517f3f634f3d144c",
+     "recording": "sha256:1944cbfa3ecffbaa18dec286fecdd15dc9920ef6ab6f189dc0bc193eb16737e8",
+     "startMs": 282803,
+     "endMs": 292167
+    },
+    {
+     "id": "knocked-out-keeps-gun-shot",
+     "kind": "image",
+     "media": "sha256:4eafa7325bdddda9646ad22e76c96536a60761a38eeea75a175df6204613ff6b"
+    }
+   ]
+  },
+  {
+   "text": "Equipping the taken pistol leaves it lowered and out of view until you hold R, so the tour's last step (\"equip it, and you hold it\") can look as if nothing happened.",
+   "evidence": []
+  },
+  {
+   "text": "Restarting the tour leaves the previous Tour Suspect's body lying where the new one stands, which clutters the scene on a second run.",
+   "evidence": []
+  }
+ ],
+ "media": [
+  {
+   "id": "sha256:cde285c0ddb2a5ae540268ffbc8006812aa6ba4cf33f120e8fe8e114c067ed07",
+   "file": "media/cde285c0ddb2a5ae540268ffbc8006812aa6ba4cf33f120e8fe8e114c067ed07.mp4",
+   "type": "video/mp4",
+   "bytes": 104227,
+   "durationMs": 5300,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:fb94f72e2eeb2d564c02d629b32f7dc342bf32a9cbbe5fb25ad8987117eed4bd",
+   "file": "media/fb94f72e2eeb2d564c02d629b32f7dc342bf32a9cbbe5fb25ad8987117eed4bd.png",
+   "type": "image/png",
+   "bytes": 812572,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:11e885cb50921c703324b3ca444851bffaf66d76389da4fe62b1d8216bfd0997",
+   "file": "media/11e885cb50921c703324b3ca444851bffaf66d76389da4fe62b1d8216bfd0997.mp4",
+   "type": "video/mp4",
+   "bytes": 643500,
+   "durationMs": 8400,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:6d4b9ee07071e10ec561e81ac98dbecbd02d900c8cc20cf5b06948cb1a59cf21",
+   "file": "media/6d4b9ee07071e10ec561e81ac98dbecbd02d900c8cc20cf5b06948cb1a59cf21.png",
+   "type": "image/png",
+   "bytes": 1820947,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:dae670b06a7ff4bcd6f33c520349276538ec4a69211433bb419c1219643edc08",
+   "file": "media/dae670b06a7ff4bcd6f33c520349276538ec4a69211433bb419c1219643edc08.mp4",
+   "type": "video/mp4",
+   "bytes": 1073693,
+   "durationMs": 10533,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:d083e80c88640db1ad7b20600c6f4173c4cdf52ba10b81b7bc4d41f24c5059ec",
+   "file": "media/d083e80c88640db1ad7b20600c6f4173c4cdf52ba10b81b7bc4d41f24c5059ec.png",
+   "type": "image/png",
+   "bytes": 1853375,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:d6faf6628cfc4e0515b256beea1a5b1e54f1354dd881174995aac5563f3e80b5",
+   "file": "media/d6faf6628cfc4e0515b256beea1a5b1e54f1354dd881174995aac5563f3e80b5.mp4",
+   "type": "video/mp4",
+   "bytes": 691095,
+   "durationMs": 15167,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:4532b96d2343bf2da74557a26a5dc6790bfe511430e153e54ec5b41368753533",
+   "file": "media/4532b96d2343bf2da74557a26a5dc6790bfe511430e153e54ec5b41368753533.png",
+   "type": "image/png",
+   "bytes": 1817479,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:6ac147f9a6b592047654c356b62cf501626cb89c6dc698078221e1d92b93766f",
+   "file": "media/6ac147f9a6b592047654c356b62cf501626cb89c6dc698078221e1d92b93766f.mp4",
+   "type": "video/mp4",
+   "bytes": 1084928,
+   "durationMs": 10567,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:2c395125aaa3deb05720fbcb2ab8b560f84d8af04ba0b02f96511718bc91f3de",
+   "file": "media/2c395125aaa3deb05720fbcb2ab8b560f84d8af04ba0b02f96511718bc91f3de.png",
+   "type": "image/png",
+   "bytes": 1846984,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:9a561e5ba02a5c8820cc58a4b7e248532064da14617bc7ed517f3f634f3d144c",
+   "file": "media/9a561e5ba02a5c8820cc58a4b7e248532064da14617bc7ed517f3f634f3d144c.mp4",
+   "type": "video/mp4",
+   "bytes": 758378,
+   "durationMs": 9367,
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "sha256:4eafa7325bdddda9646ad22e76c96536a60761a38eeea75a175df6204613ff6b",
+   "file": "media/4eafa7325bdddda9646ad22e76c96536a60761a38eeea75a175df6204613ff6b.png",
+   "type": "image/png",
+   "bytes": 1842280,
+   "width": 1280,
+   "height": 720
+  }
+ ]
+}
