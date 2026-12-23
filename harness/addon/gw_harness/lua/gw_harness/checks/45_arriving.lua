@@ -170,6 +170,67 @@ GWH.Check("arriving: a returning player comes back as their most recent characte
 	end)
 end)
 
+GWH.Check("arriving: someone brought in within a second of joining isn't killed by the join", function(fail)
+	local P = Plugin()
+	if (!P) then return {skipped = "arriving not loaded"} end
+
+	local bot = GWH.Bot()
+	if (!bot) then return fail("no bot") end
+
+	ResetBot(bot)
+
+	local current = bot:GetCharacter()
+
+	Scoped(function(defer)
+		defer(function()
+			if (bot:GetCharacter() != current) then Switch(bot, current) end
+
+			ResetBot(bot)
+			StandOnSpawn(bot)
+		end)
+
+		for key, value in pairs({ixJoinTime = 0, ixCharList = {current:GetID()}, ixLoaded = true, ixNextArrive = 0}) do
+			Replace(defer, bot, key, value)
+		end
+
+		hook.Add("CanPlayerUseCharacter", "gwh_arriving", function(client, character)
+			if (character == current) then return true end
+		end)
+		defer(function() hook.Remove("CanPlayerUseCharacter", "gwh_arriving") end)
+
+		-- the bot joins again as a person does, with no character yet; returns what the join does a second later
+		local function Join()
+			local later
+
+			bot:SetNetVar("char", nil)
+
+			Scoped(function(joined)
+				Replace(joined, FindMetaTable("Player"), "IsBot", function() return false end)
+				Replace(joined, FindMetaTable("Player"), "LoadData", function() end)
+				Replace(joined, timer, "Simple", function(delay, callback) later = callback end)
+				GAMEMODE:PlayerInitialSpawn(bot)
+			end)
+
+			return later
+		end
+
+		Join()()
+		if (bot:Alive()) then fail("someone with no character is left standing on the map") end
+
+		local later = Join()
+
+		P:Arrive(bot)
+		if (bot:GetCharacter() != current or !bot:Alive()) then return fail("they weren't brought in") end
+
+		later()
+		if (!bot:Alive()) then fail("their character was loaded, and the join killed them") end
+
+		Join()
+		Lib.ReceiveReads("ixArrivingReady", bot, {})
+		if (bot:GetCharacter() != current) then fail("asked for, their arrival still waits") end
+	end)
+end)
+
 GWH.Check("arriving: the intake desk stands on no spawn point", function(fail)
 	local P = Plugin()
 	if (!P) then return {skipped = "arriving not loaded"} end
