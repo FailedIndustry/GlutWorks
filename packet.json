@@ -1,0 +1,40 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "joining-never-leaves-you-dead",
+  "base": "main",
+  "pullRequest": 103
+ },
+ "revision": {
+  "base": "bc460cd53693602c6a1de66a15b201f3fe98526e",
+  "head": "8149ce2452bb588151e298efd1027be503c630b6",
+  "recordedAt": "2026-12-23T02:09:19Z"
+ },
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 263,
+   "newFailures": 0,
+   "knownFailures": 1
+  }
+ },
+ "claims": [
+  {
+   "id": "joining-never-leaves-you-dead",
+   "title": "Joining never leaves you dead",
+   "statement": "Someone whose character loads within about a second of joining is alive and stays alive. Before this change the kill meant for people with no character could come after that, and they lay dead with no respawn.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "gears/gamemode/core/hooks/sv_hooks.lua",
+    "ixhl2rp/plugins/arriving/sv_plugin.lua",
+    "harness/addon/",
+    "UPSTREAM.md"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [],
+ "media": []
+}
