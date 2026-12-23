@@ -31,9 +31,6 @@ GWH.Check("gates: a hook saying yes can't let a tied or dead player use an item"
 			local water = inventory:HasItem("water")
 
 			if (state == "tied") then
-				-- SetRestricted keeps the weapons it removes, and removal takes effect at the end of the tick; untied
-				-- in the same tick (the next ResetBotFully), Give would hand back weapons the bot still has
-				bot:StripWeapons()
 				bot:SetRestricted(true)
 			else
 				bot:Kill()

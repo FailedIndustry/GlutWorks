@@ -3,7 +3,7 @@
 
 PLUGIN.name = "Miscellaneous PAC Fixes"
 PLUGIN.author = "Oebelysk"
-PLUGIN.description = "Re-applies PAC parts of equipped items after a character gets up, and clears them on death."
+PLUGIN.description = "Re-applies PAC parts of equipped items after a character gets up or is untied, and clears them on death."
 
 -- Without PAC3 the Helix PAC plugin never defines AddPart/RemovePart/GetParts, so there is
 -- nothing to fix. Returning here keeps the hooks below from being registered at all.
@@ -52,7 +52,12 @@ function PLUGIN:RestoreParts(client)
 	end
 end
 
--- Falling over unequips weapon items, which takes their parts off. Helix equips them again from
+-- Being tied unequips weapon items, which takes their parts off, and being untied equips them again.
+function PLUGIN:OnPlayerUnRestricted(client)
+	self:RestoreParts(client)
+end
+
+-- Falling over unequips them too. Helix equips them again from
 -- the ragdoll's remove callback, after OnCharacterWakeup and OnCharacterGetup have already run,
 -- and Equip does not wear parts. So the parts go back on once the ragdoll is gone, whichever way
 -- the character got up (timed, /CharGetUp or SetRagdolled(false)).

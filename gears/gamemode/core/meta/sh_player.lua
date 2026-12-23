@@ -337,6 +337,63 @@ if (SERVER) then
 		net.Send(self)
 	end
 
+	--- Takes the weapons out of this player's hands, for `TakeUpWeapons` to give back. One that belongs to an item is
+	-- unequipped, so it can be taken from this player like anything else they carry.
+	-- @realm server
+	function meta:PutAwayWeapons()
+		self.ixPutAway = self.ixPutAway or {}
+
+		for _, v in ipairs(self:GetWeapons()) do
+			local item = v.ixItem
+
+			self.ixPutAway[#self.ixPutAway + 1] = {
+				class = v:GetClass(),
+				item = item,
+				clip = v:Clip1(),
+				ammo = self:GetAmmoCount(v:GetPrimaryAmmoType())
+			}
+
+			if (item) then
+				item:Unequip(self, false)
+			end
+		end
+
+		self:StripWeapons()
+	end
+
+	--- Gives this player back the weapons `PutAwayWeapons` took, unless something still holds them: tied, ragdolled or
+	-- dead. One that belongs to an item comes back only if they still have the item.
+	-- @realm server
+	function meta:TakeUpWeapons()
+		if (!self.ixPutAway or !self:Alive() or self:IsRestricted() or IsValid(self.ixRagdoll)) then
+			return
+		end
+
+		local weapons = self.ixPutAway
+		local inventory = self:GetCharacter():GetInventory()
+
+		self.ixPutAway = nil
+
+		for _, v in ipairs(weapons) do
+			local weapon
+
+			if (!v.item) then
+				weapon = self:Give(v.class, true)
+
+				if (IsValid(weapon)) then
+					weapon:SetClip1(v.clip)
+				end
+			elseif (inventory:GetItemByID(v.item:GetID())) then
+				v.item:Equip(self, true, true)
+				weapon = self:GetWeapon(v.class)
+			end
+
+			if (IsValid(weapon)) then
+				self:SetAmmo(v.ammo, weapon:GetPrimaryAmmoType())
+			end
+		end
+	end
+
 	--- Sets this player's restricted status.
 	-- @realm server
 	-- @bool bState Whether or not to restrict this player
@@ -349,17 +406,7 @@ if (SERVER) then
 				self:SetLocalVar("restrictNoMsg", true)
 			end
 
-			self.ixRestrictWeps = self.ixRestrictWeps or {}
-
-			for _, v in ipairs(self:GetWeapons()) do
-				self.ixRestrictWeps[#self.ixRestrictWeps + 1] = {
-					class = v:GetClass(),
-					item = v.ixItem,
-					clip = v:Clip1()
-				}
-
-				v:Remove()
-			end
+			self:PutAwayWeapons()
 
 			hook.Run("OnPlayerRestricted", self)
 		else
@@ -369,19 +416,7 @@ if (SERVER) then
 				self:SetLocalVar("restrictNoMsg")
 			end
 
-			if (self.ixRestrictWeps) then
-				for _, v in ipairs(self.ixRestrictWeps) do
-					local weapon = self:Give(v.class, true)
-
-					if (v.item) then
-						weapon.ixItem = v.item
-					end
-
-					weapon:SetClip1(v.clip)
-				end
-
-				self.ixRestrictWeps = nil
-			end
+			self:TakeUpWeapons()
 
 			hook.Run("OnPlayerUnRestricted", self)
 		end
@@ -457,6 +492,10 @@ if (SERVER) then
 
 			entity:CallOnRemove("fixer", function()
 				if (IsValid(self)) then
+					if (self.ixRagdoll == entity) then
+						self.ixRagdoll = nil
+					end
+
 					self:SetLocalVar("blur", nil)
 					self:SetLocalVar("ragdoll", nil)
 
@@ -471,23 +510,7 @@ if (SERVER) then
 				end
 
 				if (IsValid(self) and !entity.ixIgnoreDelete) then
-					if (entity.ixWeapons) then
-						for _, v in ipairs(entity.ixWeapons) do
-							if (v.class) then
-								local weapon = self:Give(v.class, true)
-
-								if (v.item) then
-									weapon.ixItem = v.item
-								end
-
-								self:SetAmmo(v.ammo, weapon:GetPrimaryAmmoType())
-								weapon:SetClip1(v.clip)
-							elseif (v.item and v.invID == v.item.invID) then
-								v.item:Equip(self, true, true)
-								self:SetAmmo(v.ammo, self.carryWeapons[v.item.weaponCategory]:GetPrimaryAmmoType())
-							end
-						end
-					end
+					self:TakeUpWeapons()
 
 					if (entity.ixActiveWeapon) then
 						if (self:HasWeapon(entity.ixActiveWeapon)) then
@@ -520,7 +543,6 @@ if (SERVER) then
 			self:SetLocalVar("blur", 25)
 			self.ixRagdoll = entity
 
-			entity.ixWeapons = {}
 			entity.ixPlayer = self
 
 			if (getUpGrace) then
@@ -538,28 +560,8 @@ if (SERVER) then
 				entity.ixActiveWeapon = self:GetActiveWeapon():GetClass()
 			end
 
-			for _, v in ipairs(self:GetWeapons()) do
-				if (v.ixItem and v.ixItem.Equip and v.ixItem.Unequip) then
-					entity.ixWeapons[#entity.ixWeapons + 1] = {
-						item = v.ixItem,
-						invID = v.ixItem.invID,
-						ammo = self:GetAmmoCount(v:GetPrimaryAmmoType())
-					}
-					v.ixItem:Unequip(self, false)
-				else
-					local clip = v:Clip1()
-					local reserve = self:GetAmmoCount(v:GetPrimaryAmmoType())
-					entity.ixWeapons[#entity.ixWeapons + 1] = {
-						class = v:GetClass(),
-						item = v.ixItem,
-						clip = clip,
-						ammo = reserve
-					}
-				end
-			end
-
+			self:PutAwayWeapons()
 			self:GodDisable()
-			self:StripWeapons()
 			self:SetMoveType(MOVETYPE_OBSERVER)
 			self:SetNoDraw(true)
 			self:SetNotSolid(true)

@@ -24,10 +24,9 @@ GWH.Check("hygiene: paper can only be written by someone who can reach it", func
 		edit(writer, "paper", "x")
 		if (Text() != "") then fail("a malformed payload changed the paper") end
 
-		-- the net var behind IsRestricted; SetRestricted also strips weapons, which the sandbox cannot give back
-		writer:SetNetVar("restricted", true)
+		writer:SetRestricted(true)
 		edit(writer, paper:GetID(), "tied")
-		writer:SetNetVar("restricted", nil)
+		writer:SetRestricted(false)
 		if (Text() != "") then fail("a tied player wrote on paper") end
 
 		edit(writer, paper:GetID(), string.rep("a", 4000))

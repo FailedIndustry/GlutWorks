@@ -389,19 +389,17 @@ GWH.Check("immersion: /Feel says the hands are tied", function(fail)
 
 	if (!Has(plugin:DescribeCondition(bot, state), tied)) then fail("a tied state is not described as tied") end
 
-	-- the net var behind IsRestricted; SetRestricted also takes the weapons, which cannot be given back in
-	-- the same frame
 	GWH.Lib.Scoped(function(defer)
-		defer(function() bot:SetNetVar("restricted", nil) end)
+		defer(function() bot:SetRestricted(false) end)
 
 		ResetBot(bot)
-		bot:SetNetVar("restricted", true)
+		bot:SetRestricted(true)
 
 		local text = plugin:DescribeCondition(bot)
 
 		if (!Has(text, tied)) then fail("/Feel while tied says '" .. text .. "'") end
 
-		bot:SetNetVar("restricted", nil)
+		bot:SetRestricted(false)
 		text = plugin:DescribeCondition(bot)
 
 		if (Has(text, tied)) then fail("/Feel after untying still says '" .. text .. "'") end
@@ -413,12 +411,6 @@ GWH.Check("immersion: no restrained text while the HUD is hidden, and it comes b
 	if (!bot or !ix.immersionSetRestricted) then return fail("no bot, or SetRestricted is not wrapped") end
 
 	GWH.Lib.Scoped(function(defer)
-		-- Helix's SetRestricted, minus the weapons (they cannot be given back in the same frame)
-		GWH.Lib.Replace(defer, ix, "immersionSetRestricted", function(client, bState, bNoMessage)
-			client:SetNetVar("restricted", bState or nil)
-			client:SetLocalVar("restrictNoMsg", (bState and bNoMessage) and true or nil)
-		end)
-
 		defer(function() bot:SetRestricted(false) end)
 
 		WithConfig({immersionHideHUD = true}, function()

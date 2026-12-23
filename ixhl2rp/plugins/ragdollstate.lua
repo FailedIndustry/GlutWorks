@@ -55,11 +55,6 @@ local function OnRagdollRemoved(client, entity)
 		return
 	end
 
-	-- Helix never clears this, which leaves a NULL entity that is truthy for the rest of the life.
-	if (client.ixRagdoll == entity) then
-		client.ixRagdoll = nil
-	end
-
 	if (!entity.ixIgnoreDelete and entity.ixActiveWeapon and client:HasWeapon(entity.ixActiveWeapon)) then
 		hook.Run("OnCharacterWakeupWeapon", client, entity.ixActiveWeapon)
 	end

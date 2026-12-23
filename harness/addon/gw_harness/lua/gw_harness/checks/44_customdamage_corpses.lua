@@ -190,6 +190,11 @@ GWH.Check("survival: death runs its hooks and drops equipped weapons", function(
 
 	KillAndCheck("unconscious", stunstick)
 
+	-- tied: put away from the hands, as when they're knocked out
+	stunstick = Equip("stunstick")
+	bot:SetRestricted(true)
+	KillAndCheck("tied", stunstick)
+
 	RemoveAll(inventory, "stunstick")
 end)
 
