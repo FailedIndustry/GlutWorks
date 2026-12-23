@@ -1,0 +1,53 @@
+{
+ "schema": 1,
+ "change": {
+  "repository": "FailedIndustry/GlutWorks",
+  "branch": "worktree-world-items-table",
+  "base": "main",
+  "pullRequest": 104
+ },
+ "revision": {
+  "base": "bc460cd53693602c6a1de66a15b201f3fe98526e",
+  "head": "acb352f9e15faacdd9d198e593e1d3ab64730c4b",
+  "recordedAt": "2026-12-23T04:09:51Z"
+ },
+ "summary": "What lies in the world is saved as it lands and as it leaves, in a table beside ix_items, so any stop leaves the world as it was. The service now stops the server by typing quit at its console.",
+ "status": {
+  "verdict": "pass",
+  "checks": {
+   "passed": 264,
+   "newFailures": 0,
+   "knownFailures": 1
+  }
+ },
+ "claims": [
+  {
+   "id": "what-lies-in-the-world-survives-any-stop",
+   "title": "What lies in the world survives any stop",
+   "statement": "After a crash, a kill or a clean stop, every item that lay in the world is there again and none that was picked up is.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "gears/plugins/saveitems.lua",
+    "gears/gamemode/core/libs/sv_database.lua",
+    "harness/addon/gw_harness/lua/gw_harness/checks/17_saving.lua",
+    "harness/addon/gw_harness/lua/gw_harness/checks/60_schema.lua",
+    "UPSTREAM.md"
+   ]
+  },
+  {
+   "id": "the-service-stops-the-server-with-quit",
+   "title": "The service stops the server with quit",
+   "statement": "Stopping glutworks-game.service types quit at the server's console, so it saves as it closes; the signal follows only if it hangs.",
+   "result": "untested",
+   "evidence": [],
+   "paths": [
+    "infrastructure/setup-host",
+    "infrastructure/README.md"
+   ]
+  }
+ ],
+ "blockers": [],
+ "notes": [],
+ "media": []
+}
