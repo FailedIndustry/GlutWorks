@@ -260,7 +260,7 @@ local function ResetBot(bot)
 	end
 
 	if (IsValid(bot.ixRagdoll)) then
-		bot.ixRagdoll.ixWeapons = nil
+		bot.ixPutAway = nil
 		bot:SetRagdolled(false)
 	end
 
@@ -364,7 +364,7 @@ local function ResetBotFully(bot)
 	end
 
 	if (IsValid(bot.ixRagdoll)) then
-		bot.ixRagdoll.ixWeapons = nil
+		bot.ixPutAway = nil
 		bot:SetRagdolled(false)
 	end
 

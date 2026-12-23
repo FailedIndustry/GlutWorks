@@ -97,9 +97,8 @@ GWH.Check("wepselect: the wheel and the slot keys switch straight to a weapon, a
 			fail("could not put the tool gun in hand")
 		end
 
-		-- tied: the press is taken and nothing is switched to, whatever is still carried (Helix takes the weapons
-		-- too, but the removed ones linger to the end of the frame, and SetRestricted cannot give them back in the
-		-- same frame, so the net var behind IsRestricted is set instead)
+		-- tied: the press is taken and nothing is switched to, whatever is still carried (so the net var behind
+		-- IsRestricted alone: SetRestricted takes the weapons as well)
 		Scoped(function(inner)
 			inner(function() bot:SetNetVar("restricted", nil) end)
 			bot:SetNetVar("restricted", true)
