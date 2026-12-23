@@ -26,8 +26,8 @@ function ix.logoff.GetLastFight(client)
 	return client.ixLogoffFight
 end
 
---- Whether a player's body has to stay the whole time they're away, wherever they leave from: they're wanted
--- (the ShouldSleepWhileAway hook) or have just been in a fight.
+--- Whether a player's body has to stay the whole time they're away, wherever they leave from: they're tied
+-- or wanted (the ShouldSleepWhileAway hook) or have just been in a fight.
 function ix.logoff.MustStay(client)
 	local character = client:GetCharacter()
 

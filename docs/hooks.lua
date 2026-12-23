@@ -268,8 +268,8 @@ end
 function GetLogOffSafety(client, pos)
 end
 
---- Whether a player's body has to stay asleep the whole time they're away, wherever they leave from: a wanted
--- system's say. Such a player can't leave cleanly even from a safe place, nor take the train out.
+--- Whether a player's body has to stay asleep the whole time they're away, wherever they leave from: they're
+-- tied, or a wanted system says so. Such a player can't leave cleanly even from a safe place, nor take the train out.
 -- Fired by `ix.logoff.MustStay` in `logoff/sv_sleep.lua`, which a player leaving the server and the departures
 -- booth ask. A fight with another player in the last `logoffFightMemory` seconds holds them too, without it.
 -- @realm server
@@ -282,7 +282,7 @@ end
 -- 	end
 -- end
 --
--- No implementation in this repository yet: nothing marks anyone wanted.
+-- Implemented by `ties` for someone tied. Nothing marks anyone wanted yet.
 function ShouldSleepWhileAway(client, character)
 end
 

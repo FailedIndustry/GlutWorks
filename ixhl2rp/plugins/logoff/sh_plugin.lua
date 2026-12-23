@@ -16,7 +16,7 @@ Quitting is never blocked; what it does depends on where you are (the owner, 202
 - Switching characters needs a safe place (`arriving`'s departures).
 - Leaving anywhere else leaves your body asleep where you stood (`sv_sleep.lua`): for `logoffSleepTime`
   (5 minutes) somewhere ordinary; the whole time you're away somewhere dangerous, or anywhere when your
-  body must stay: you're wanted (the `ShouldSleepWhileAway` hook) or you've hurt or been hurt by another
+  body must stay: you're tied or wanted (the `ShouldSleepWhileAway` hook) or you've hurt or been hurt by another
   player within `logoffFightMemory` (5 minutes). A body that must stay can't leave cleanly even from a safe
   place, nor take the train out.
 - A sleeping body can be searched (its character's own inventory, through a search as long as a corpse's)
