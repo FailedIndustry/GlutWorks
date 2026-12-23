@@ -1,5 +1,6 @@
--- Arrests (Gears' PutAwayWeapons and TakeUpWeapons, dropitems): tying or knocking someone out puts their weapons away,
--- and each comes back only to whoever still has its item, so one gun is never in two pairs of hands.
+-- Arrests (Gears' PutAwayWeapons and TakeUpWeapons, dropitems, ties): tying or knocking someone out puts their weapons
+-- away, and each comes back only to whoever still has its item, so one gun is never in two pairs of hands. Quitting
+-- doesn't end a tie; being left alone with it does.
 
 local Lib = GWH.Lib
 local Scoped, Expect, GiveItem = Lib.Scoped, Lib.Expect, Lib.GiveItem
@@ -171,5 +172,125 @@ GWH.Check("arrests: another character of his isn't handed the tied one's gun", f
 		Switch(man, NewCharacter(man))
 		man:SetRestricted(false)
 		Expect(fail, "the other character holds the gun", Holds(man, gun), false)
+	end)
+end)
+
+-- ------------------------------------------------------------------ quitting, and working loose (ties)
+
+GWH.Check("arrests: quitting tied leaves his body until he's back, and he comes back tied", function(fail)
+	local man, L = GWH.Bot(), ix.plugin.list.logoff
+	if (!L) then return {skipped = "logoff not loaded"} end
+
+	Scoped(function(defer)
+		local gun = Arm(defer, man)
+		local mine = man:GetCharacter()
+		defer(function() Switch(man, mine) end)
+
+		-- even from somewhere safe, where he'd otherwise leave cleanly
+		Lib.Replace(defer, ix.logoff, "GetSafety", function() return ix.logoff.SAFE end)
+		man.ixLogoffFight = nil
+		Expect(fail, "untied, he leaves cleanly", ix.logoff.MayLeaveCleanly(man), true)
+
+		man:SetRestricted(true)
+		mine:SetData("tied", 100)
+		Expect(fail, "tied, his body sleeps (true: the whole time)", ix.logoff.GetSleep(man), true)
+		Expect(fail, "tied, he leaves cleanly", ix.logoff.MayLeaveCleanly(man), false)
+
+		Switch(man, NewCharacter(man))
+		Expect(fail, "his other character is tied", man:IsRestricted(), false)
+
+		-- plugins give weapons after a loadout too, in no fixed order (doors, the keys): here one comes last
+		local later, Simple = {}, timer.Simple
+		hook.Add("PostPlayerLoadout", "gwh_arrests", function(client) client:Give("ix_keys") end)
+		defer(function() hook.Remove("PostPlayerLoadout", "gwh_arrests") end)
+
+		Scoped(function(deferSwitch)
+			Lib.Replace(deferSwitch, timer, "Simple", function(delay, callback)
+				if (delay > 0) then return Simple(delay, callback) end
+				later[#later + 1] = callback
+			end)
+			Switch(man, mine)
+		end)
+
+		Expect(fail, "back, he's tied", man:IsRestricted(), true)
+		for _, callback in ipairs(later) do callback() end
+		Expect(fail, "back, his hands hold", #man:GetWeapons(), 0)
+		Expect(fail, "back, the seconds he'd worked at the tie", mine:GetData("tied"), 100)
+
+		man:SetRestricted(false)
+		Expect(fail, "untied, he has his hands", man:HasWeapon("ix_hands"), true)
+		Expect(fail, "his gun is still in his pockets", gun.invID, mine:GetInventory():GetID())
+
+		-- death ends it
+		man:SetRestricted(true)
+		man:Kill()
+		man:Spawn()
+		Expect(fail, "tied after dying", man:IsRestricted(), false)
+	end)
+end)
+
+GWH.Check("arrests: tied and left alone he works loose; someone near only pauses it", function(fail)
+	local man, guard, P = GWH.Bot(), OtherBot(), ix.plugin.list.ties
+	if (!P) then return fail("the ties plugin isn't loaded") end
+
+	Scoped(function(defer)
+		ResetBotFully(guard)
+
+		local gun = Arm(defer, man)
+		local character = man:GetCharacter()
+		local stood, stoodGuard = man:GetPos(), guard:GetPos()
+		local said = {}
+
+		defer(function()
+			ResetBotFully(guard)
+			man:SetPos(stood)
+			guard:SetPos(stoodGuard)
+		end)
+
+		Lib.Replace(defer, ix.plugin.list.immersion, "SendPrivate", function(_, client, text)
+			if (client == man) then said[#said + 1] = text end
+		end)
+
+		-- up in the air, away from the other checks' bots
+		local alone = stood + Vector(0, 0, 1000)
+		local time = ix.config.Get("tieWorkLooseTime", 300)
+
+		local function Work(seconds)
+			for _ = 1, seconds / P.interval do P:WorkLoose() end
+			return character:GetData("tied")
+		end
+
+		man:SetPos(alone)
+		man:SetRestricted(true)
+
+		guard:SetPos(alone + Vector(100, 0, 0))
+		Expect(fail, "worked with a guard beside him", Work(time), 0)
+
+		guard:SetPos(stoodGuard)
+		Expect(fail, "worked alone", Work(time / 2 - P.interval), time / 2 - P.interval)
+		Expect(fail, "lines before it gives", #said, 0)
+		Work(P.interval)
+		Expect(fail, "the line as it gives", table.concat(said, "|"), L("tieGives", man))
+
+		guard:SetPos(alone + Vector(100, 0, 0))
+		Expect(fail, "worked once the guard is back", Work(time), time / 2)
+
+		-- a guard who's down, or tied too, watches nobody
+		guard:SetRagdolled(true, 30)
+		Expect(fail, "worked beside a guard knocked out", Work(P.interval), time / 2 + P.interval)
+		WakeUp(guard)
+		guard:SetRestricted(true)
+		Expect(fail, "worked beside someone tied", Work(P.interval), time / 2 + P.interval * 2)
+
+		-- nor does he get anywhere while he's down himself
+		man:SetRagdolled(true, 30)
+		Expect(fail, "worked while knocked out", Work(P.interval), time / 2 + P.interval * 2)
+		WakeUp(man)
+
+		Work(time / 2 - P.interval * 2)
+		Expect(fail, "tied once the time is up", man:IsRestricted(), false)
+		Expect(fail, "the last line", said[2], L("tieLoose", man))
+		Expect(fail, "lines in all", #said, 2)
+		Expect(fail, "free, he holds his gun again", Holds(man, gun), true)
 	end)
 end)
