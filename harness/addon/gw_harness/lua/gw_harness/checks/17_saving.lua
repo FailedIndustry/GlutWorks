@@ -2,10 +2,13 @@
 -- saved character var, and the container on the other side of a money transfer, are saved at the end of the tick
 -- they change in, once however often they change, and a character's own save doesn't queue another. The checks run
 -- the end-of-tick queue themselves (ix.data.SaveQueued), with the saves replaced by counters.
+-- What lies in the world (gears/plugins/saveitems.lua) is checked as a crash would leave it: the plugin's LoadData, which
+-- the next start runs, is run after changes no save has followed.
 
 local Lib = GWH.Lib
 local Scoped, Replace, ReceiveReads, Expect = Lib.Scoped, Lib.Replace, Lib.ReceiveReads, Lib.Expect
 local ResetBot, NewCharacter = Lib.ResetBot, Lib.NewCharacter
+local ItemEntities, NewItemEntities, FILLER = Lib.ItemEntities, Lib.NewItemEntities, Lib.FILLER
 
 -- A stand-in character of the bot's that counts as a real one (bots' characters are never saved), with Save
 -- replaced by a counter: returns the character and a function giving the count.
@@ -217,5 +220,116 @@ GWH.Check("saving: the engine saves under data/gears", function(fail)
 
 		Expect(fail, "the folder saved to", ix.data.Set("gwh_probe", true, true, true), "gears/")
 		Expect(fail, "the saved file", file.Exists("gears/gwh_probe.txt", "DATA"), true)
+	end)
+end)
+
+-- Runs fn(Lay, Start, inventory). Lay(uniqueID) puts a new item in the world; Start() loads what a server starting now
+-- would put there, and returns those entities by item ID.
+local function InWorld(bot, fn)
+	Scoped(function(defer)
+		ResetBot(bot)
+
+		local inventory, before, items = Lib.Fresh(bot), ItemEntities(), {}
+
+		-- An item loaded again has two entities, and Item:Remove() finds only one, so they all go first.
+		defer(function()
+			for _, v in ipairs(NewItemEntities(before)) do
+				v.ixIsSafe = true
+				v:Remove()
+			end
+
+			for _, item in ipairs(items) do item:Remove() end
+			inventory.slots = {}
+		end)
+
+		Replace(defer, inventory, "noSave", nil) -- a bot's inventory isn't saved, a player's is
+		inventory:AddReceiver(bot)
+
+		fn(function(uniqueID)
+			local laid
+			ix.item.Spawn(uniqueID, bot:GetPos() + Vector(0, 0, 4000), function(item) laid = item end)
+			items[#items + 1] = laid
+
+			-- a new item can have the ID of one removed before it, whose place still stands
+			sql.Query("DELETE FROM ix_world_items WHERE item_id = " .. laid:GetID())
+
+			return laid
+		end, function()
+			local running, loaded = ItemEntities(), {}
+			ix.plugin.list.saveitems:LoadData()
+
+			for _, v in ipairs(NewItemEntities(running)) do loaded[v.ixItemID] = v end
+
+			return loaded
+		end, inventory)
+	end)
+end
+
+GWH.Check("saving: after a crash, what lay in the world is there and what was picked up isn't", function(fail)
+	local bot = GWH.Bot()
+	if (!bot) then return fail("no bot") end
+
+	InWorld(bot, function(Lay, Start, inventory)
+		local taken, moved, bag = Lay(FILLER), Lay(FILLER), Lay("suitcase")
+		local inside = Lib.GiveItem(bag:GetInventory(), FILLER)
+
+		hook.Run("SaveData")
+
+		for _, item in ipairs({taken, moved}) do
+			local entity = item:GetEntity()
+			Expect(fail, "the pickup", item:Transfer(inventory:GetID(), nil, nil, bot), true)
+			entity.ixIsSafe = true
+			entity:Remove()
+		end
+
+		local spot = bot:GetPos() + Vector(300, 0, 4000)
+		moved:Transfer(nil, nil, nil, bot):SetPos(spot)
+
+		local dropped, frozen, temporary = Lay(FILLER), Lay(FILLER), Lay(FILLER)
+		frozen:GetEntity():GetPhysicsObject():EnableMotion(false)
+		temporary:GetEntity().bTemporary = true
+		ix.data.SaveQueued()
+
+		local loaded = Start()
+
+		Expect(fail, "what was picked up since the last save is in the world", IsValid(loaded[taken:GetID()]), false)
+		Expect(fail, "what was dropped since the last save is in the world", IsValid(loaded[dropped:GetID()]), true)
+		Expect(fail, "a temporary item is in the world", IsValid(loaded[temporary:GetID()]), false)
+		Expect(fail, "a bag is in the world", IsValid(loaded[bag:GetID()]), true)
+		Expect(fail, "the bag holds what it held", bag:GetInventory():GetItemByID(inside:GetID()) != nil, true)
+
+		local entity = loaded[moved:GetID()]
+		Expect(fail, "what was picked up and dropped again is where it was dropped last",
+			IsValid(entity) and math.Round(entity:GetPos():Distance(spot)), 0)
+
+		entity = loaded[frozen:GetID()]
+		Expect(fail, "a frozen item is there, still frozen", IsValid(entity) and !entity:GetPhysicsObject():IsMoveable(), true)
+	end)
+end)
+
+GWH.Check("saving: the old list of what lies in the world is read once, less what was picked up", function(fail)
+	local bot = GWH.Bot()
+	if (!bot) then return fail("no bot") end
+
+	InWorld(bot, function(Lay, Start, inventory)
+		local plugin = ix.plugin.list.saveitems
+		local lying, taken = Lay(FILLER), Lay(FILLER)
+		local spot = lying:GetEntity():GetPos() + Vector(0, 0, 50)
+
+		taken:Transfer(inventory:GetID(), nil, nil, bot)
+		plugin:SetData({{lying:GetID(), spot, Angle(0, 90, 0), false}, {taken:GetID(), spot, Angle(0, 90, 0)}})
+
+		local loaded = Start()
+		local entity = loaded[lying:GetID()]
+
+		Expect(fail, "an item on the list is in the world", IsValid(entity), true)
+		Expect(fail, "one that was picked up is in the world", IsValid(loaded[taken:GetID()]), false)
+		Expect(fail, "the list after it was read", #plugin:GetData(nil, nil, nil, true), 0)
+
+		if (IsValid(entity)) then
+			Expect(fail, "its distance from its place", math.Round(entity:GetPos():Distance(spot)), 0)
+			Expect(fail, "its yaw", math.Round(entity:GetAngles().y), 90)
+			Expect(fail, "it can move", entity:GetPhysicsObject():IsMoveable(), false)
+		end
 	end)
 end)

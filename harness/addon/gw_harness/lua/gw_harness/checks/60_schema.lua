@@ -661,7 +661,7 @@ end)
 local CLEANUP_CLASSES = {"ix_rationdispenser", "ix_vendingmachine", "ix_forcefield"}
 local CLEANUP_SAVES = {ix_rationdispenser = "rationDispensers", ix_vendingmachine = "vendingMachines", ix_forcefield = "forceFields"}
 
-GWH.Check("schema review: a map cleanup keeps the saved dispensers, vending machines and forcefields", function(fail)
+GWH.Check("schema review: a map cleanup keeps the saved dispensers, vending machines, forcefields and items on the ground", function(fail)
 	local base = Vector(5100, 5100, 64)
 	local positions = {}
 
@@ -675,6 +675,10 @@ GWH.Check("schema review: a map cleanup keeps the saved dispensers, vending mach
 			positions[class][i] = entity:GetPos()
 		end
 	end
+
+	local item
+	ix.item.Spawn("suitcase", base, function(laid) item = laid end)
+	Lib.GiveItem(item:GetInventory(), Lib.FILLER)
 
 	hook.Run("SaveData")
 
@@ -694,6 +698,16 @@ GWH.Check("schema review: a map cleanup keeps the saved dispensers, vending mach
 		if (#Live(class) != before[class]) then fail("after a cleanup " .. #Live(class) .. " " .. class .. " remain, expected " .. before[class]) end
 		if (saved != before[class]) then fail("after a cleanup " .. saved .. " " .. class .. " are saved, expected " .. before[class]) end
 	end
+
+	local bags = {}
+
+	for _, v in ipairs(Live("ix_item")) do
+		if (v.ixItemID == item:GetID()) then bags[#bags + 1] = v end
+	end
+
+	Lib.Expect(fail, "after a cleanup, bags on the ground", #bags, 1)
+	Lib.Expect(fail, "after a cleanup, things in the bag", table.Count(item:GetInventory():GetItems()), 1)
+	for _, v in ipairs(bags) do v:Remove() end
 
 	-- an entity removed this frame is not saved again
 	local removed = Live("ix_rationdispenser")[1]
