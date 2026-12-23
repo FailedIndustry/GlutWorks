@@ -101,6 +101,16 @@ function ix.db.LoadTables()
 		query:PrimaryKey("item_id")
 	query:Execute()
 
+	-- where the items in the world (inventory 0) lie, for the saveitems plugin
+	query = mysql:Create("ix_world_items")
+		query:Create("item_id", "INT(11) UNSIGNED NOT NULL")
+		query:Create("map", "VARCHAR(64) NOT NULL")
+		query:Create("position", "VARCHAR(64) NOT NULL")
+		query:Create("angles", "VARCHAR(64) NOT NULL")
+		query:Create("movable", "TINYINT(1) NOT NULL")
+		query:PrimaryKey("item_id")
+	query:Execute()
+
 	query = mysql:Create("ix_players")
 		query:Create("steamid", "VARCHAR(20) NOT NULL")
 		query:Create("steam_name", "VARCHAR(32) NOT NULL")
@@ -150,6 +160,9 @@ function ix.db.WipeTables(callback)
 	query:Execute()
 
 	query = mysql:Drop("ix_items")
+	query:Execute()
+
+	query = mysql:Drop("ix_world_items")
 	query:Execute()
 
 	query = mysql:Drop("ix_players")

@@ -67,7 +67,12 @@ RequiresMountsFor=/srv/glutworks
 User=glutworks
 Group=glutworks
 WorkingDirectory=$game
-ExecStart=$game/srcds_run_x64 -norestart -game garrysmod -console -port 27015 +exec glutworks-login.cfg +hostname GlutWorks +sv_lan 0 +maxplayers $MAX_PLAYERS +gamemode ixhl2rp +map $START_MAP
+RuntimeDirectory=glutworks-game
+ExecStartPre=/usr/bin/mkfifo -m 600 %t/glutworks-game/console
+ExecStart=/bin/bash -c 'exec $game/srcds_run_x64 -norestart -game garrysmod -console -port 27015 +exec glutworks-login.cfg +hostname GlutWorks +sv_lan 0 +maxplayers $MAX_PLAYERS +gamemode ixhl2rp +map $START_MAP <> %t/glutworks-game/console'
+# Only "quit" at its console makes the server save as it stops; a signal ends it at once, so that is for one that hangs.
+# This runs too, without a MAINPID, when the server has closed by itself: nothing reads the pipe then.
+ExecStop=/bin/bash -c 'if [ "\$MAINPID" ]; then echo quit > %t/glutworks-game/console; tail --pid=\$MAINPID -f /dev/null; fi'
 Restart=always
 RestartSec=10
 KillSignal=SIGINT
