@@ -93,8 +93,10 @@ function GM:PlayerInitialSpawn(client)
 	client:Lock()
 	client:SyncVars()
 
+	-- Until they have a character they aren't in the world. One who has theirs already is left alone: this
+	-- death sets no deathTime, so they'd never respawn from it.
 	timer.Simple(1, function()
-		if (!IsValid(client)) then
+		if (!IsValid(client) or client:GetCharacter()) then
 			return
 		end
 

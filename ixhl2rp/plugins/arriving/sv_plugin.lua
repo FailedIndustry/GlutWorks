@@ -360,10 +360,7 @@ net.Receive("ixArrivingReady", function(length, client)
 	client.ixNextArrive = RealTime() + 2
 	client.ixArriving = true
 
-	-- Helix kills a joining player a second after they join (they have no character yet), and the set is
-	-- built as the map starts: arrive after both.
-	local wait = math.max(0, (client.ixJoinTime or 0) + 1.25 - RealTime())
-
+	-- The set is built as the map starts: arrive after it.
 	local function Go()
 		if (!IsValid(client)) then
 			return
@@ -381,7 +378,7 @@ net.Receive("ixArrivingReady", function(length, client)
 		end
 	end
 
-	timer.Simple(wait, Go)
+	Go()
 end)
 
 -- Whether a character may be loaded for its player now, as Helix's own checks (and the plugins') say.
